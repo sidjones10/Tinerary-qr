@@ -19,6 +19,7 @@ import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useToast } from "@/components/ui/use-toast"
 import { recordInteraction } from "@/lib/feed-service"
+import { getCanonicalTripUrl } from "@/components/copy-trip-link-button"
 
 interface ShareDialogProps {
   itineraryId: string
@@ -39,7 +40,7 @@ export function ShareDialog({ itineraryId, title, description, trigger, userId, 
   const [togglingInvites, setTogglingInvites] = useState(false)
   const { toast } = useToast()
 
-  const shareUrl = `${typeof window !== "undefined" ? window.location.origin : ""}/event/${itineraryId}`
+  const shareUrl = getCanonicalTripUrl(itineraryId)
   const inviteUrl = `${shareUrl}?invite=true`
   const inviteMessage = `You're invited to ${title}! 🎉\n${inviteUrl}`
   const [inviteCopied, setInviteCopied] = useState(false)

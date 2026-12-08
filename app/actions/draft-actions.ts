@@ -1,6 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { isValidTripDateRange, TRIP_DATE_ORDER_ERROR } from "@/lib/trip-dates"
 
 export interface EventDraft {
   id: string
@@ -219,6 +220,13 @@ export async function publishDraft(draftId: string) {
       return {
         success: false,
         error: fetchError.message,
+      }
+    }
+
+    if (!isValidTripDateRange(draft.start_date, draft.end_date)) {
+      return {
+        success: false,
+        error: TRIP_DATE_ORDER_ERROR,
       }
     }
 

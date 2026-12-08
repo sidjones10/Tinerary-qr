@@ -15,7 +15,7 @@ import { InlineComments } from "@/components/inline-comments"
 import { FeedItemSkeleton } from "@/components/skeleton-screens"
 import Link from "next/link"
 import confetti from "canvas-confetti"
-import { parseLocalDate } from "@/lib/utils"
+import { formatTripDates, isMultiDayTrip } from "@/lib/trip-dates"
 import { ThemeIcon, getThemeColor } from "@/components/theme-selector"
 import { getFontFamily } from "@/components/font-selector"
 import { useTranslation } from "react-i18next"
@@ -126,6 +126,8 @@ export function DiscoveryFeed() {
   const [showHeartAnimation, setShowHeartAnimation] = useState(false)
   const [showScrollPrompt, setShowScrollPrompt] = useState(false)
   const [hasScrolled, setHasScrolled] = useState(false)
+  // Touch devices get the swipe hint; everything else gets scroll / arrow keys.
+  const [isTouch, setIsTouch] = useState(false)
   const { user } = useAuth()
   const { toast } = useToast()
 
@@ -280,6 +282,44 @@ export function DiscoveryFeed() {
     })
     return () => cancelAnimationFrame(frame)
   }, [loading, discoveryItems])
+
+  useEffect(() => {
+    const query = window.matchMedia("(hover: none) and (pointer: coarse)")
+    const update = () => setIsTouch(query.matches)
+    update()
+    query.addEventListener("change", update)
+    return () => query.removeEventListener("change", update)
+  }, [])
+
+  // Arrow keys move one trip at a time.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+
+      // Leave the keys alone while someone is typing or a dialog is open.
+      const target = e.target as HTMLElement | null
+      if (target?.closest("input, textarea, select, [contenteditable='true'], [role='dialog'], [role='menu']")) return
+      if (document.querySelector("[role='dialog']")) return
+
+      const container = scrollRef.current
+      if (!container || container.children.length === 0) return
+
+      const cardHeight = (container.children[0] as HTMLElement).offsetHeight || 1
+      const index = Math.round(container.scrollTop / cardHeight)
+      const next = Math.min(Math.max(index + (e.key === "ArrowDown" ? 1 : -1), 0), container.children.length - 1)
+      if (next === index) return
+
+      e.preventDefault()
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      container.scrollTo({
+        top: (container.children[next] as HTMLElement).offsetTop,
+        behavior: reduceMotion ? "auto" : "smooth",
+      })
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [])
 
   // Record view when scrolling to a new item
   useEffect(() => {
@@ -612,32 +652,9 @@ export function DiscoveryFeed() {
       }
     }
 
-    const startDate = parseLocalDate(item.start_date)
-    const endDate = parseLocalDate(item.end_date)
-
-    // Determine if it's an Event or Trip
-    // Same day = Event, multi-day = Trip
-    const isTrip = startDate.toDateString() !== endDate.toDateString()
-
-    let dateStr = ""
-    if (!isTrip) {
-      // Event (single day)
-      dateStr = startDate.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric"
-      })
-    } else {
-      // Trip (multi-day)
-      dateStr = `${startDate.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric"
-      })} - ${endDate.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric"
-      })}`
-    }
+    // Same day (or a legacy reversed range) = Event, multi-day = Trip
+    const isTrip = isMultiDayTrip(item.start_date, item.end_date)
+    const dateStr = formatTripDates(item.start_date, item.end_date)
 
     // Metrics can come as an array from Supabase join, or as object after local state updates
     const metrics = Array.isArray(item.metrics) && item.metrics.length > 0
@@ -666,9 +683,10 @@ export function DiscoveryFeed() {
       theme: item.theme || null,
       font: item.font || null,
       user: {
-        name: item.owner?.name || "Travel Enthusiast",
-        username: `@${item.owner?.username || "traveler"}`,
-        avatar: item.owner?.avatar_url || "/placeholder.svg?height=40&width=40",
+        name: item.owner?.name || item.owner?.username || "Tinerary traveler",
+        // Real handle only. No username on the profile means no handle line.
+        username: item.owner?.username ? `@${item.owner.username}` : "",
+        avatar: item.owner?.avatar_url || "",
       },
       highlights: item.highlights || [],
       promoted: isFeatured,
@@ -805,18 +823,23 @@ export function DiscoveryFeed() {
         </div>
       )}
 
-      {/* Scroll prompt for first-time users */}
-      {showScrollPrompt && !hasScrolled && (
-        <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-50 animate-bounce">
-          <div className="bg-black/70 backdrop-blur-md px-4 py-2 rounded-full shadow-lg flex items-center gap-2 text-white">
-            <span className="text-sm font-medium">{t("discover.swipeUp")}</span>
-            <span className="text-lg">👆</span>
+      {/* How to move through the feed: swipe on touch, scroll / arrow keys otherwise */}
+      {showScrollPrompt && !hasScrolled && itemsToDisplay.length > 1 && (
+        <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-50">
+          <div className="bg-black/75 px-4 py-2 rounded-full shadow-lg flex items-center gap-2 text-white whitespace-nowrap">
+            <span className="text-sm font-medium">
+              {isTouch ? t("discover.swipeUp") : t("discover.scrollHint", "Scroll or use the ↑ ↓ arrow keys")}
+            </span>
+            {isTouch && <span className="text-lg" aria-hidden="true">👆</span>}
           </div>
         </div>
       )}
 
       <div
         ref={scrollRef}
+        tabIndex={0}
+        role="region"
+        aria-label={t("discover.title")}
         className="h-full w-full overflow-y-auto overflow-x-hidden snap-y snap-mandatory scrollbar-hide"
         onScroll={handleScroll}
         onTouchStart={handleTouchStart}
@@ -837,7 +860,7 @@ export function DiscoveryFeed() {
           <div key={item.id} className="relative h-[calc(100vh-160px)] min-h-[500px] max-h-[900px] w-full snap-start snap-always">
             {/* Theme icon cluster decoration */}
             {themeColor && item.theme && item.theme !== "none" && item.theme !== "default" && (
-              <div className="absolute top-4 left-4 z-30 flex items-center gap-1">
+              <div className="absolute top-16 left-5 z-30 flex items-center gap-1">
                 <ThemeIcon theme={item.theme} className="h-6 w-6 drop-shadow-lg" />
                 <ThemeIcon theme={item.theme} className="h-4 w-4 opacity-70 drop-shadow-lg" />
                 <ThemeIcon theme={item.theme} className="h-3 w-3 opacity-50 drop-shadow-lg" />
@@ -853,14 +876,12 @@ export function DiscoveryFeed() {
               {item.image ? (
                 <img src={item.image} alt={item.title} className="h-full w-full object-cover" />
               ) : (
+                // No cover photo: the brand gradient, not a letter placeholder.
                 <div
-                  className="h-full w-full flex items-center justify-center"
-                  style={{ background: item.defaultBackground || 'var(--brand-gradient-vivid)' }}
-                >
-                  <div className="text-white/30 text-9xl font-bold">
-                    {item.title.charAt(0).toUpperCase()}
-                  </div>
-                </div>
+                  aria-hidden="true"
+                  className="h-full w-full"
+                  style={{ background: item.defaultBackground || "var(--brand-gradient-vivid)" }}
+                />
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
 
@@ -935,7 +956,7 @@ export function DiscoveryFeed() {
                     </Avatar>
                     <div>
                       <p className="text-sm font-medium">{item.user.name}</p>
-                      <p className="text-xs opacity-80">{item.user.username}</p>
+                      {item.user.username && <p className="text-xs opacity-80">{item.user.username}</p>}
                     </div>
                   </div>
 

@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js"
 import { getSiteUrl } from "@/lib/site-url"
+import { formatTripDates } from "@/lib/trip-dates"
 
 /**
  * What a link preview is allowed to say about a trip.
@@ -29,25 +30,6 @@ function publicClient() {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-/** "Feb 4 – Feb 6, 2026". Dates are plain calendar days, so format them in UTC. */
-export function formatShareDateRange(start?: string | null, end?: string | null): string | null {
-  if (!start) return null
-
-  const day = (value: string, withYear: boolean) =>
-    new Date(`${value.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      ...(withYear ? { year: "numeric" } : {}),
-      timeZone: "UTC",
-    })
-
-  // A missing, identical or earlier end date is shown as the single start day.
-  if (!end || end.slice(0, 10) <= start.slice(0, 10)) return day(start, true)
-
-  const sameYear = start.slice(0, 4) === end.slice(0, 4)
-  return `${day(start, !sameYear)} – ${day(end, true)}`
-}
-
 /** The one URL a trip is shared as: no query string, no trailing slash. */
 export function canonicalTripUrl(id: string, origin: string = getSiteUrl()): string {
   return `${origin.replace(/\/$/, "")}/event/${id}`
@@ -74,6 +56,6 @@ export async function getPublicTripForSharing(id: string): Promise<SharedTrip | 
     description: data.description?.trim() || null,
     location: data.location?.trim() || null,
     imageUrl: data.image_url || null,
-    dateRange: formatShareDateRange(data.start_date, data.end_date),
+    dateRange: formatTripDates(data.start_date, data.end_date) || null,
   }
 }

@@ -19,6 +19,7 @@ import { parseLocalDate } from "@/lib/utils"
 import { ThemeIcon, getThemeColor } from "@/components/theme-selector"
 import { getFontFamily } from "@/components/font-selector"
 import { useTranslation } from "react-i18next"
+import { rememberFeedPosition, takeFeedPosition } from "@/lib/feed-position"
 import { FoundersListSignup } from "@/components/founders-list-signup"
 
 interface MetricsData {
@@ -258,6 +259,27 @@ export function DiscoveryFeed() {
   useEffect(() => {
     fetchDiscovery()
   }, [user?.id])
+
+  // Coming back from a trip page: return to the trip that was opened.
+  useEffect(() => {
+    if (loading || discoveryItems.length === 0) return
+    const returnTo = takeFeedPosition()
+    if (!returnTo) return
+    const index = discoveryItems.findIndex((item) => item.id === returnTo)
+    if (index <= 0) return
+
+    // Wait a frame so the cards exist, then jump (no smooth scroll: the
+    // visitor should land where they were, not watch the feed replay).
+    const frame = requestAnimationFrame(() => {
+      const container = scrollRef.current
+      const card = container?.children[index] as HTMLElement | undefined
+      if (!container || !card) return
+      container.scrollTo({ top: card.offsetTop, behavior: "instant" as ScrollBehavior })
+      setCurrentIndex(index)
+      setHasScrolled(true)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [loading, discoveryItems])
 
   // Record view when scrolling to a new item
   useEffect(() => {
@@ -961,7 +983,7 @@ export function DiscoveryFeed() {
                       </Button>
                     </Link>
                   ) : (
-                    <Link href={`/event/${item.id}`}>
+                    <Link href={`/event/${item.id}`} onClick={() => rememberFeedPosition(item.id)}>
                       <Button
                         variant="outline"
                         size="sm"

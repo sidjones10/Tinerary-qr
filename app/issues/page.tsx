@@ -59,7 +59,7 @@ export default async function IssuesPage() {
       <main className="max-w-6xl mx-auto px-6 pb-24">
         {issues.length === 0 ? (
           <div className="border border-dashed border-neutral-300 p-12 text-center">
-            <p className="opacity-70 mb-2">Issue 00 ships June 2026.</p>
+            <p className="opacity-70 mb-2">Issue 00 is in the works.</p>
             <p className="text-sm opacity-60">Founders' List members will be first to receive a copy.</p>
           </div>
         ) : (

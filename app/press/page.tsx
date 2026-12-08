@@ -24,7 +24,7 @@ export default function PressPage() {
         <p className="text-xs tracking-[0.4em] uppercase opacity-60 mb-3">For editorial consideration</p>
         <h1 className="font-serif text-4xl sm:text-6xl leading-tight mb-6">Press.</h1>
         <p className="text-base sm:text-lg opacity-80">
-          Sid Fall — Founder, Tinerary. Beta launching July 2026 · Austin, TX.
+          Sid Fall — Founder, Tinerary. In beta · Austin, TX.
         </p>
       </section>
 

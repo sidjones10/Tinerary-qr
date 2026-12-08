@@ -9,13 +9,29 @@ function getResendClient(): Resend {
     if (!process.env.RESEND_API_KEY) {
       throw new Error("RESEND_API_KEY is not set")
     }
-    resendClient = new Resend(process.env.RESEND_API_KEY)
+    const client = new Resend(process.env.RESEND_API_KEY)
+
+    // The SDK resolves with { data: null, error } instead of throwing when the
+    // API rejects a send (e.g. an unverified from-domain). Throw so each
+    // sender's catch block logs the email as failed rather than sent.
+    const send = client.emails.send.bind(client.emails)
+    client.emails.send = (async (...args: Parameters<typeof send>) => {
+      const result = await send(...args)
+      if (result.error) {
+        throw new Error(result.error.message)
+      }
+      return result
+    }) as typeof send
+
+    resendClient = client
   }
   return resendClient
 }
 
-const FROM_EMAIL = "Tinerary <noreply@tinerary-app.com>"
-export const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://tinerary-app.com"
+// The from-domain must be verified in Resend, or every send is rejected.
+const FROM_EMAIL = "Tinerary <noreply@tinerary.com>"
+// www is the canonical host; the bare domain redirects to it.
+export const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://www.tinerary.com"
 
 // ─── Shared email shell ───────────────────────────────────────────────
 // Clean modern layout with Nohemi headings and warm cream + orange + black brand palette.

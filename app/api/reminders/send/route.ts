@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
-import { createClient } from "@/lib/supabase/server"
 import {
   getItinerariesNeedingReminders,
   getItinerariesNeedingCoverPrompt,
   getActivitiesNeedingReminders,
+  markCoverUpdatePrompted,
   sendCountdownReminder,
   sendActivityReminder,
 } from "@/lib/reminder-service"
@@ -35,6 +35,7 @@ export async function POST(request: NextRequest) {
           "event",
           {
             eventDate: reminder.startDate.toISOString(),
+            timeZone: reminder.timeZone,
             location: reminder.location || undefined,
           }
         )
@@ -93,11 +94,7 @@ export async function POST(request: NextRequest) {
           results.coverPrompts.sent++
 
           // Mark the itinerary as prompted
-          const supabase = await createClient()
-          await supabase
-            .from("itineraries")
-            .update({ cover_update_prompted: true })
-            .eq("id", prompt.itineraryId)
+          await markCoverUpdatePrompted(prompt.itineraryId)
         } else {
           results.coverPrompts.failed++
           if (result.error) {

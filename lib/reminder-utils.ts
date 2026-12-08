@@ -1,6 +1,8 @@
 // Pure utility functions for reminders - safe to import in client components.
 // Server-side functions (Supabase queries) live in reminder-service.ts.
 
+import { calendarDaysBetween, dateInTimeZone, resolveTimeZone, zonedTimeToUtc } from "@/lib/timezone"
+
 // Reminder intervals in milliseconds
 export const REMINDER_INTERVALS = {
   "5_days": 5 * 24 * 60 * 60 * 1000,      // 5 days
@@ -18,6 +20,10 @@ export const REMINDER_INTERVALS = {
 } as const
 
 export type ReminderType = keyof typeof REMINDER_INTERVALS | "post_event_cover"
+
+// How long after the start time the "started" reminder can still be sent.
+// Wide enough that a 1-minute cron always lands inside it.
+export const STARTED_WINDOW_MS = 3 * 60 * 1000
 
 // Human readable labels for reminder types
 export const REMINDER_LABELS: Record<ReminderType, string> = {
@@ -55,7 +61,7 @@ export function getReminderTypeForTime(millisUntilStart: number): ReminderType |
   }
 
   // Check if event just started (within 3 minutes of start time)
-  if (millisUntilStart <= 0 && millisUntilStart >= -3 * 60 * 1000) {
+  if (millisUntilStart <= 0 && millisUntilStart >= -STARTED_WINDOW_MS) {
     return "started"
   }
 
@@ -115,4 +121,44 @@ export function shouldPromptCoverUpdate(endDate: Date): boolean {
   const twoDaysAfterEnd = new Date(endDate.getTime() + 2 * 24 * 60 * 60 * 1000)
 
   return now >= oneDayAfterEnd && now < twoDaysAfterEnd
+}
+
+/**
+ * The instant an itinerary starts. `start_date` and `time` are wall-clock
+ * values with no offset, so they are read in the itinerary's own timezone
+ * (the app default when none was saved). Without a time, the start is
+ * midnight on the start date.
+ */
+export function getItineraryStartTime(
+  startDate: string | null | undefined,
+  time: string | null | undefined,
+  timeZone: string | null | undefined,
+): Date {
+  return zonedTimeToUtc(startDate, time, resolveTimeZone(timeZone))
+}
+
+/**
+ * Whether an itinerary is due its post-event cover prompt: the day after it
+ * ends, or the day after that, counted on the itinerary's own calendar so an
+ * evening event is not treated as over while it is still happening.
+ */
+export function isCoverPromptDue(
+  endDate: string | null | undefined,
+  timeZone: string | null | undefined,
+  now: Date = new Date(),
+): boolean {
+  if (!endDate) return false
+  const today = dateInTimeZone(now, resolveTimeZone(timeZone))
+  const daysSinceEnd = calendarDaysBetween(endDate, today)
+  return daysSinceEnd === 1 || daysSinceEnd === 2
+}
+
+/**
+ * Activities saved without a time are stored with the moment they were saved
+ * as their start_time. They have no real start, so they must not get a
+ * "starting now" reminder the instant they are created.
+ */
+export function isUntimedActivity(startTime: Date, createdAt: Date | null): boolean {
+  if (!createdAt || Number.isNaN(createdAt.getTime())) return false
+  return Math.abs(startTime.getTime() - createdAt.getTime()) < 5 * 1000
 }

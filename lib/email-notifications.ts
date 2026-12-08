@@ -776,10 +776,12 @@ export async function sendCountdownReminderEmail(params: {
   itineraryId: string
   timeRemaining: string
   eventDate: string
+  /** IANA timezone the event date is shown in; the server's zone when omitted. */
+  timeZone?: string
   location?: string
   eventType?: "event" | "trip"
 }) {
-  const { email, name, itineraryTitle, itineraryId, timeRemaining, eventDate, location, eventType = "event" } = params
+  const { email, name, itineraryTitle, itineraryId, timeRemaining, eventDate, timeZone, location, eventType = "event" } = params
   try {
     const eventUrl = `${APP_URL}/event/${itineraryId}`
     const typeLabel = eventType === "trip" ? "trip" : "event"
@@ -811,7 +813,7 @@ export async function sendCountdownReminderEmail(params: {
 
           <div class="info-card" style="border-radius:8px;border-left:4px solid #D4792C;">
             <div class="detail-row">
-              <span class="detail-label">When:</span> ${new Date(eventDate).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+              <span class="detail-label">When:</span> ${new Date(eventDate).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone })}
             </div>
             ${safeLocation ? `<div class="detail-row"><span class="detail-label">Where:</span> ${safeLocation}</div>` : ''}
           </div>

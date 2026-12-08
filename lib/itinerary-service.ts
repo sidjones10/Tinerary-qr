@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/client"
 import { createNotification, notifyFirstPost } from "@/lib/notification-service"
 import { moderateItineraryContent, censorText } from "@/lib/content-moderation"
 import { parseLocalDate } from "@/lib/utils"
+import { getLocalTimeZone } from "@/lib/timezone"
 
 /**
  * Ensure user profile exists in the profiles table
@@ -70,6 +71,8 @@ export interface CreateItineraryData {
   startDate: string
   endDate?: string
   time?: string
+  /** IANA timezone the date and time are in. Defaults to the browser's. */
+  timezone?: string
   type?: "event" | "trip"
   isPublic?: boolean
   packingListPublic?: boolean
@@ -166,6 +169,9 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
         font: data.font || 'default',
         countdown_reminders_enabled: data.countdownRemindersEnabled !== undefined ? data.countdownRemindersEnabled : true,
         time: data.time || null,
+        // The date and time above are wall-clock values; reminders need the
+        // zone they were entered in to know the real start instant.
+        timezone: data.timezone || getLocalTimeZone(),
         is_template: false,
         user_id: userId,
         image_url: data.imageUrl || null,
@@ -501,6 +507,11 @@ export async function updateItinerary(
     if (data.font !== undefined) updateData.font = data.font
     if (data.countdownRemindersEnabled !== undefined) updateData.countdown_reminders_enabled = data.countdownRemindersEnabled
     if (data.time !== undefined) updateData.time = data.time || null
+    // Keep the timezone in step with whoever last set the date or time
+    if (data.startDate || data.time !== undefined) {
+      const timezone = data.timezone || getLocalTimeZone()
+      if (timezone) updateData.timezone = timezone
+    }
     if (data.imageUrl !== undefined) updateData.image_url = data.imageUrl
 
     const { data: itinerary, error: updateError } = await supabase

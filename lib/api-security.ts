@@ -6,6 +6,8 @@ import { NextResponse } from "next/server"
 
 const ALLOWED_ORIGINS = [
   process.env.NEXT_PUBLIC_APP_URL,
+  "https://tinerary.com",
+  "https://www.tinerary.com",
   "https://tinerary-app.com",
   "https://www.tinerary-app.com",
 ].filter(Boolean) as string[]

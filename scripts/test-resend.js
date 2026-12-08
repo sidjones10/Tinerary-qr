@@ -15,7 +15,7 @@
  *   RESEND_API_KEY=re_xxx node scripts/test-resend.js you@example.com "Tinerary <onboarding@resend.dev>"
  *
  * Notes:
- *   - Default "from" matches production: Tinerary <noreply@tinerary-app.com>.
+ *   - Default "from" matches production: Tinerary <noreply@tinerary.com>.
  *     This only works if that domain is verified in your Resend account.
  *   - If the domain isn't verified yet, pass the Resend test sender as the
  *     3rd arg: "Tinerary <onboarding@resend.dev>" (delivers only to the
@@ -24,7 +24,7 @@
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const recipient = process.argv[2] || process.env.TEST_EMAIL_TO;
-const fromEmail = process.argv[3] || 'Tinerary <noreply@tinerary-app.com>';
+const fromEmail = process.argv[3] || 'Tinerary <noreply@tinerary.com>';
 
 async function main() {
   if (!RESEND_API_KEY) {
@@ -76,7 +76,7 @@ async function main() {
     console.error(JSON.stringify(body, null, 2));
     if (body?.message && /domain is not verified/i.test(body.message)) {
       console.error('\n💡 The "from" domain is not verified in Resend.');
-      console.error('   Either verify tinerary-app.com at https://resend.com/domains,');
+      console.error('   Either verify tinerary.com at https://resend.com/domains,');
       console.error('   or re-run with the Resend test sender:');
       console.error(`   RESEND_API_KEY=… node scripts/test-resend.js ${recipient} "Tinerary <onboarding@resend.dev>"`);
     }

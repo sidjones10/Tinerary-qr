@@ -27,10 +27,10 @@ export const metadata: Metadata = {
     // Per-itinerary pages set just their title; this frames it.
     template: "%s · Tinerary",
   },
-  description: "A taste-driven platform for the way you actually travel.",
+  description: "Get the trip out of the group chat. One link, everyone's plans, who's actually in.",
   openGraph: {
     title: "Tinerary",
-    description: "A taste-driven platform for the way you actually travel.",
+    description: "Get the trip out of the group chat. One link, everyone's plans, who's actually in.",
     url: "/",
     siteName: "Tinerary",
     type: "website",
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Tinerary",
-    description: "A taste-driven platform for the way you actually travel.",
+    description: "Get the trip out of the group chat. One link, everyone's plans, who's actually in.",
     images: ["/icons/icon-512x512.png"],
   },
   manifest: '/manifest.json',

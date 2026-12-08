@@ -1,0 +1,81 @@
+import { createClient } from "@/lib/supabase/client"
+import { formatTripDates, isMultiDayTrip } from "@/lib/trip-dates"
+import { generalizeLocation } from "@/lib/location-utils"
+
+export interface FeaturedTripActivity {
+  id: string
+  title: string
+  time: string | null
+  location: string | null
+  description: string | null
+}
+
+export interface FeaturedTrip {
+  id: string
+  title: string
+  description: string | null
+  location: string | null
+  imageUrl: string | null
+  dates: string
+  isTrip: boolean
+  author: { name: string; username: string | null; avatarUrl: string | null } | null
+  activities: FeaturedTripActivity[]
+}
+
+/**
+ * The curated trips (itineraries.is_featured) shown to logged-out visitors on
+ * the homepage. Read with the visitor's own (anonymous) access, so row-level
+ * security still applies.
+ */
+export async function getFeaturedTrips(limit = 6): Promise<FeaturedTrip[]> {
+  const supabase = createClient()
+  const { data, error } = await supabase
+    .from("itineraries")
+    .select(
+      `id, title, description, location, start_date, end_date, image_url, share_precise_location,
+       profiles:user_id(name, username, avatar_url),
+       activities(id, title, location, start_time, description)`,
+    )
+    .eq("is_public", true)
+    .eq("is_featured", true)
+    .order("created_at", { ascending: false })
+    .limit(limit)
+
+  if (error || !data) return []
+
+  return data.map((row: any) => {
+    const owner = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles
+    const hidePrecise = row.share_precise_location === false
+    const place = (value: string | null) => (value && hidePrecise ? generalizeLocation(value) : value)
+
+    const activities: FeaturedTripActivity[] = [...(row.activities ?? [])]
+      .sort((a, b) => String(a.start_time ?? "").localeCompare(String(b.start_time ?? "")))
+      .map((activity) => ({
+        id: activity.id,
+        title: activity.title,
+        time: activity.start_time
+          ? new Date(activity.start_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+          : null,
+        location: place(activity.location),
+        description: activity.description,
+      }))
+
+    return {
+      id: row.id,
+      title: (row.title || "").trim(),
+      description: row.description,
+      location: place(row.location) || null,
+      imageUrl: row.image_url || null,
+      dates: formatTripDates(row.start_date, row.end_date),
+      isTrip: isMultiDayTrip(row.start_date, row.end_date),
+      author: owner
+        ? {
+            name: owner.name || owner.username || "Tinerary traveler",
+            username: owner.username || null,
+            avatarUrl: owner.avatar_url || null,
+          }
+        : null,
+      activities,
+    }
+  })
+}

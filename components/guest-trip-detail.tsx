@@ -2,9 +2,10 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, Calendar, Clock, MapPin } from "lucide-react"
+import { ArrowLeft, Calendar, MapPin } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { TripActivityList } from "@/components/trip-activity-list"
 import { SiteHeader } from "@/components/site/site-header"
 import { CopyTripLinkButton } from "@/components/copy-trip-link-button"
 import { FEED_RETURN_KEY } from "@/lib/feed-position"
@@ -79,7 +80,7 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
         <div className="relative mt-2 aspect-[16/9] w-full overflow-hidden rounded-xl bg-brand-vivid">
           {trip.image_url && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={trip.image_url} alt="" className="h-full w-full object-cover" />
+            <img src={trip.image_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
           )}
         </div>
 
@@ -148,30 +149,7 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
                       {formatDayLabel(day.date) && <span className="font-normal"> · {formatDayLabel(day.date)}</span>}
                     </h3>
                   )}
-                  <ol className="space-y-3">
-                    {day.activities.map((activity) => (
-                      <li key={activity.id} className="rounded-xl border border-neutral-200 p-4">
-                        <p className="font-semibold">{activity.title}</p>
-                        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-neutral-600">
-                          {activity.time && (
-                            <span className="flex items-center gap-1">
-                              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                              {activity.time}
-                            </span>
-                          )}
-                          {activity.location && (
-                            <span className="flex items-center gap-1">
-                              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                              {activity.location}
-                            </span>
-                          )}
-                        </div>
-                        {activity.description && (
-                          <p className="mt-2 whitespace-pre-line text-neutral-800">{activity.description}</p>
-                        )}
-                      </li>
-                    ))}
-                  </ol>
+                  <TripActivityList activities={day.activities} />
                 </div>
               ))}
             </div>

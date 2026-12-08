@@ -70,7 +70,7 @@ export default function PressPage() {
           <p>
             <a href="mailto:press@tinerary.com" className="text-brand font-medium underline">press@tinerary.com</a>
             <br />
-            Founders' List: <Link href="/" className="text-brand font-medium underline">tinerary.com</Link>
+            Early access: <Link href="/" className="text-brand font-medium underline">tinerary.com</Link>
           </p>
           <p className="mt-6 text-sm text-neutral-600">
             Brand assets, founder photography, and the press one-pager PDF are available on request.

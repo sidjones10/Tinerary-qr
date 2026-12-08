@@ -1,32 +1,63 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** Postgres unique-violation: the email is already on the list. */
+const UNIQUE_VIOLATION = "23505"
+
+/**
+ * Email signup for the early-access list.
+ *
+ * Responses the form relies on:
+ *   200 { ok: true, status: "joined" }    row inserted
+ *   200 { ok: true, status: "already" }   email was already on the list
+ *   400 { error }                         invalid body or email
+ *   500 { error }                         the insert failed
+ */
 export async function POST(request: Request) {
-  let body: { email?: string; source?: string; referrer?: string }
+  let body: { email?: unknown; source?: unknown; referrer?: unknown }
   try {
     body = await request.json()
   } catch {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 })
+    return NextResponse.json({ error: "We couldn't read that request. Please try again." }, { status: 400 })
   }
 
-  const email = (body.email ?? "").trim().toLowerCase()
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-  if (!email || !emailRegex.test(email) || email.length > 254) {
-    return NextResponse.json({ error: "Please enter a valid email." }, { status: 400 })
+  const email = (typeof body?.email === "string" ? body.email : "").trim().toLowerCase()
+  if (!email) {
+    return NextResponse.json({ error: "Enter your email address." }, { status: 400 })
+  }
+  if (!EMAIL_REGEX.test(email) || email.length > 254) {
+    return NextResponse.json(
+      { error: "That doesn't look like an email address. Check it and try again." },
+      { status: 400 },
+    )
   }
 
-  const supabase = await createClient()
-  const { error } = await supabase
-    .from("founders_list")
-    .insert({
-      email,
-      source: body.source?.slice(0, 100) ?? null,
-      referrer: body.referrer?.slice(0, 500) ?? null,
-    })
+  const source = typeof body.source === "string" ? body.source.slice(0, 100) : null
+  const referrer = typeof body.referrer === "string" && body.referrer ? body.referrer.slice(0, 500) : null
 
-  if (error && error.code !== "23505") {
-    return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 })
+  try {
+    const supabase = await createClient()
+    const { error } = await supabase.from("founders_list").insert({ email, source, referrer })
+
+    if (error?.code === UNIQUE_VIOLATION) {
+      return NextResponse.json({ ok: true, status: "already" })
+    }
+    if (error) {
+      console.error("founders-list insert failed:", error.code, error.message)
+      return NextResponse.json(
+        { error: "We couldn't save your email just now. Please try again in a minute." },
+        { status: 500 },
+      )
+    }
+  } catch (err) {
+    console.error("founders-list insert threw:", err)
+    return NextResponse.json(
+      { error: "We couldn't save your email just now. Please try again in a minute." },
+      { status: 500 },
+    )
   }
 
-  return NextResponse.json({ ok: true })
+  return NextResponse.json({ ok: true, status: "joined" })
 }

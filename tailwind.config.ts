@@ -53,6 +53,12 @@ const config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        brand: {
+          orange: "var(--brand-orange)",
+          pink: "var(--brand-pink)",
+          "orange-vivid": "var(--brand-orange-vivid)",
+          "pink-vivid": "var(--brand-pink-vivid)",
+        },
         tinerary: {
           dark: "#1f150c",
           salmon: "#ff9a8b",

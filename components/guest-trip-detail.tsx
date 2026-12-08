@@ -80,7 +80,7 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
       </header>
 
       <main className="mx-auto max-w-3xl px-4 pb-20">
-        <div className="relative mt-4 aspect-[16/9] w-full overflow-hidden rounded-xl bg-gradient-to-br from-orange-500 to-pink-500">
+        <div className="relative mt-4 aspect-[16/9] w-full overflow-hidden rounded-xl bg-brand-vivid">
           {trip.image_url && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={trip.image_url} alt="" className="h-full w-full object-cover" />

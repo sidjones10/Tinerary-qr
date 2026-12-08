@@ -6,7 +6,7 @@ import { FeedPage } from "@/components/feed-page"
 import { AppHeader } from "@/components/app-header"
 import { FoundersListSignup } from "@/components/founders-list-signup"
 import { useAuth } from "@/providers/auth-provider"
-import { TINERARY_YELLOW } from "@/lib/brand"
+import { SiteFooter } from "@/components/site/site-footer"
 import { Loader2 } from "lucide-react"
 
 export default function HomePage() {
@@ -36,51 +36,34 @@ export default function HomePage() {
     )
   }
 
-  // Manifesto homepage for non-authenticated visitors.
-  // Per the Phase 1 rollout: a single statement of belief, no feature list,
-  // no app screenshots, no "Get Started" CTA — only the Founders' List.
+  // Homepage for logged-out visitors.
   return (
-    <div
-      className="min-h-screen flex flex-col"
-      style={{ background: "#0a0a0a", color: "#f5f5f0" }}
-    >
-      <header className="px-6 sm:px-10 py-6 flex items-center justify-between text-sm tracking-[0.2em] uppercase">
-        <span style={{ color: TINERARY_YELLOW }}>Tinerary</span>
+    <div className="min-h-screen flex flex-col bg-brand">
+      <header className="px-6 sm:px-10 py-6 flex items-center justify-between text-sm font-semibold">
+        <span className="text-lg font-bold">Tinerary</span>
         <nav className="flex items-center gap-5">
-          <Link href="/browse" className="hover:opacity-80">Browse</Link>
-          <Link href="/auteurs" className="hover:opacity-80 hidden sm:inline">Auteurs</Link>
-          <Link href="/journal" className="hover:opacity-80 hidden sm:inline">Journal</Link>
-          <Link href="/auth" className="hover:opacity-80">Sign in</Link>
+          <Link href="/browse" className="hover:underline">Browse</Link>
+          <Link href="/auteurs" className="hover:underline hidden sm:inline">Auteurs</Link>
+          <Link href="/journal" className="hover:underline hidden sm:inline">Journal</Link>
+          <Link href="/auth" className="hover:underline">Sign in</Link>
         </nav>
       </header>
 
       <main className="flex-1 flex items-center justify-center px-6 sm:px-10 py-16">
         <div className="w-full max-w-3xl text-center">
-          <h1 className="font-serif text-3xl sm:text-5xl md:text-6xl leading-[1.15] mb-10">
+          <h1 className="brand-heading text-4xl sm:text-6xl mb-8">
             Travel with a point of view.
           </h1>
 
-          <p className="text-base sm:text-lg leading-relaxed max-w-xl mx-auto opacity-90 mb-12">
+          <p className="text-lg sm:text-xl leading-relaxed max-w-xl mx-auto mb-10">
             Tinerary is a taste-driven travel platform — authored, attributed, and shareable.
-            Built for the way you actually travel, not the way a booking funnel wants you to.
           </p>
 
-          <FoundersListSignup source="homepage" />
-
-          <p className="mt-6 text-xs tracking-widest uppercase opacity-60">
-            🟡
-          </p>
+          <FoundersListSignup source="homepage" tone="brand" placeholder="you@example.com" />
         </div>
       </main>
 
-      <footer className="px-6 sm:px-10 py-8 text-xs tracking-widest uppercase opacity-60 flex flex-wrap gap-x-6 gap-y-2 justify-center">
-        <Link href="/browse" className="hover:opacity-100">Browse</Link>
-        <Link href="/auteurs" className="hover:opacity-100">Auteurs</Link>
-        <Link href="/journal" className="hover:opacity-100">Journal</Link>
-        <Link href="/press" className="hover:opacity-100">Press</Link>
-        <Link href="/terms" className="hover:opacity-100">Terms</Link>
-        <Link href="/privacy" className="hover:opacity-100">Privacy</Link>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

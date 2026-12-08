@@ -560,7 +560,7 @@ export function ConsentDialog({ userId, onConsentComplete }: ConsentDialogProps)
               <p className="text-muted-foreground mb-4">
                 {accountType === "minor"
                   ? "Your minor account has been set up. Start planning your adventures!"
-                  : "Your account is ready. Start planning your perfect journey!"}
+                  : "Your account is ready. Start planning your first trip."}
               </p>
               <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />

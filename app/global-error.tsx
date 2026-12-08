@@ -77,11 +77,11 @@ export default function GlobalError({
               marginTop: 28,
               padding: "10px 20px",
               fontSize: 14,
-              fontWeight: 500,
-              color: "#1C1917",
-              background: "#E8B43A",
+              fontWeight: 600,
+              color: "#ffffff",
+              background: "linear-gradient(135deg, #c8450d 0%, #d42372 100%)",
               border: "none",
-              borderRadius: 8,
+              borderRadius: 9999,
               cursor: "pointer",
             }}
           >

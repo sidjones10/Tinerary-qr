@@ -36,7 +36,7 @@ export default function AuthPage() {
   // Prevent hydration mismatch - show loading during initial mount
   if (!mounted || isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-orange-50 to-pink-50 p-4">
+      <div className="flex min-h-screen items-center justify-center bg-brand-tint p-4">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     )
@@ -48,12 +48,12 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-orange-50 to-pink-50 p-4">
-      <Card className="w-full max-w-md">
+    <div className="flex min-h-screen items-center justify-center bg-brand-tint p-4">
+      <Card className="w-full max-w-md rounded-xl bg-white text-neutral-900">
         <CardHeader>
           <CardTitle className="text-2xl font-bold text-center">Tinerary</CardTitle>
           <CardDescription className="text-center">
-            Sign in to start planning your perfect journey
+            Sign in to Tinerary
           </CardDescription>
         </CardHeader>
         <CardContent>

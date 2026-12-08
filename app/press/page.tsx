@@ -1,5 +1,7 @@
 import Link from "next/link"
 import type { Metadata } from "next"
+import { PageHero } from "@/components/site/page-hero"
+import { SiteFooter } from "@/components/site/site-footer"
 
 export const metadata: Metadata = {
   title: "Press — Tinerary",
@@ -20,17 +22,15 @@ export default function PressPage() {
         </div>
       </header>
 
-      <section className="max-w-3xl mx-auto px-6 pt-16 pb-10">
-        <p className="text-xs tracking-[0.4em] uppercase opacity-60 mb-3">For editorial consideration</p>
-        <h1 className="font-serif text-4xl sm:text-6xl leading-tight mb-6">Press.</h1>
-        <p className="text-base sm:text-lg opacity-80">
-          Sid Fall — Founder, Tinerary. In beta · Austin, TX.
-        </p>
-      </section>
+      <PageHero
+        eyebrow="For editorial consideration"
+        title="Press."
+        lead="Sid Fall — Founder, Tinerary. In beta · Austin, TX."
+      />
 
-      <main className="max-w-3xl mx-auto px-6 pb-24 space-y-12 text-[17px] leading-relaxed">
+      <main className="max-w-3xl mx-auto px-6 pt-12 pb-24 space-y-12 text-[17px] leading-relaxed">
         <section>
-          <h2 className="font-serif text-2xl mb-3">The pitch</h2>
+          <h2 className="brand-heading text-2xl mb-3">The pitch</h2>
           <p>
             Tinerary drives what happens after the flights and hotels are booked. Takes ideas out of the
             group chat. Brings idea boards to life.
@@ -38,7 +38,7 @@ export default function PressPage() {
         </section>
 
         <section>
-          <h2 className="font-serif text-2xl mb-3">Why now</h2>
+          <h2 className="brand-heading text-2xl mb-3">Why now</h2>
           <p>
             Booking agents get you to your location — Tinerary guides you while you're there. And more
             importantly, it answers:<em> who travels like me, and where are they going?</em> Tinerary is
@@ -47,7 +47,7 @@ export default function PressPage() {
         </section>
 
         <section>
-          <h2 className="font-serif text-2xl mb-3">Why this founder</h2>
+          <h2 className="brand-heading text-2xl mb-3">Why this founder</h2>
           <p>
             Sid Fall wants to change the pitfalls of traveling. Too often, individuals are told "Go here,"
             "See this," but are not given the full roadmap or guide that makes them feel comfortable
@@ -56,7 +56,7 @@ export default function PressPage() {
         </section>
 
         <section>
-          <h2 className="font-serif text-2xl mb-3">The angle</h2>
+          <h2 className="brand-heading text-2xl mb-3">The angle</h2>
           <p>
             Tinerary is a curation site. You document how you travel — for yourself, for others — or
             peruse like a record store on a rainy day.
@@ -64,7 +64,7 @@ export default function PressPage() {
         </section>
 
         <section>
-          <h2 className="font-serif text-2xl mb-3">Available for</h2>
+          <h2 className="brand-heading text-2xl mb-3">Available for</h2>
           <ul className="list-disc pl-5 space-y-1">
             <li>Founder profile</li>
             <li>Q&amp;A on the creator economy meets travel</li>
@@ -74,18 +74,19 @@ export default function PressPage() {
         </section>
 
         <section className="border-t border-neutral-200 pt-8">
-          <h2 className="font-serif text-2xl mb-3">Contact</h2>
+          <h2 className="brand-heading text-2xl mb-3">Contact</h2>
           <p>
-            <a href="mailto:press@tinerary.com" className="underline">press@tinerary.com</a>
+            <a href="mailto:press@tinerary.com" className="text-brand font-medium underline">press@tinerary.com</a>
             <br />
-            Founders' List: <Link href="/" className="underline">tinerary.com</Link>
+            Founders' List: <Link href="/" className="text-brand font-medium underline">tinerary.com</Link>
           </p>
-          <p className="mt-6 text-sm opacity-70">
+          <p className="mt-6 text-sm text-neutral-600">
             Brand assets, founder photography, and the press one-pager PDF are available on request.
             Full kit coming with the Phase 2 site update.
           </p>
         </section>
       </main>
+      <SiteFooter />
     </div>
   )
 }

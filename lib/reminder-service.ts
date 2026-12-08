@@ -15,8 +15,19 @@ export {
 export type { ReminderType } from "@/lib/reminder-utils"
 
 import type { ReminderType } from "@/lib/reminder-utils"
-import { REMINDER_LABELS } from "@/lib/reminder-utils"
-import { parseLocalDate } from "@/lib/utils"
+import {
+  REMINDER_LABELS,
+  STARTED_WINDOW_MS,
+  getItineraryStartTime,
+  isCoverPromptDue,
+  isUntimedActivity,
+} from "@/lib/reminder-utils"
+import { resolveTimeZone } from "@/lib/timezone"
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+// Postgres "undefined column": a column this code selects has not been migrated in yet.
+const UNDEFINED_COLUMN = "42703"
 
 /**
  * Check if a reminder has already been sent
@@ -80,6 +91,7 @@ export async function sendCountdownReminder(
   eventType: "event" | "trip" = "event",
   options?: {
     eventDate?: string
+    timeZone?: string
     location?: string
     sendEmail?: boolean
   }
@@ -205,6 +217,7 @@ export async function sendCountdownReminder(
             itineraryId,
             timeRemaining: timeLabel,
             eventDate: options?.eventDate || new Date().toISOString(),
+            timeZone: options?.timeZone,
             location: options?.location,
             eventType,
           })
@@ -252,6 +265,7 @@ export async function getItinerariesNeedingReminders(): Promise<{
   userId: string
   title: string
   startDate: Date
+  timeZone: string
   location: string | null
   reminderType: ReminderType
 }[]> {
@@ -259,27 +273,32 @@ export async function getItinerariesNeedingReminders(): Promise<{
   const supabase = createServiceRoleClient()
   const now = new Date()
 
-  // Try selecting with the time column first; fall back without it
-  // (the time column is added by migration 048 which may not have been applied yet)
+  // start_date is a calendar date in the trip's own timezone, which can be a
+  // day behind the server's UTC date. Fetch from two days back and decide on
+  // the exact start instant below.
+  const earliestStartDate = new Date(now.getTime() - 2 * DAY_MS).toISOString().split("T")[0]
+
+  // Try selecting with the time and timezone columns first; fall back without them
+  // (added by migrations 048 and 079, which may not have been applied yet)
   let itineraries: any[] | null = null
-  let hasTimeColumn = true
+  let hasTimeColumns = true
 
   const { data, error } = await supabase
     .from("itineraries")
-    .select("id, user_id, title, start_date, end_date, time, location")
+    .select("id, user_id, title, start_date, end_date, time, timezone, location")
     .eq("countdown_reminders_enabled", true)
-    .gte("start_date", now.toISOString().split("T")[0])
+    .gte("start_date", earliestStartDate)
     .order("start_date", { ascending: true })
 
   if (error) {
-    // If the error is about the time column not existing, retry without it
-    if (error.message?.includes("time") || error.code === "42703") {
-      hasTimeColumn = false
+    // If the error is about a time column not existing, retry without them
+    if (error.message?.includes("time") || error.code === UNDEFINED_COLUMN) {
+      hasTimeColumns = false
       const fallback = await supabase
         .from("itineraries")
         .select("id, user_id, title, start_date, end_date, location")
         .eq("countdown_reminders_enabled", true)
-        .gte("start_date", now.toISOString().split("T")[0])
+        .gte("start_date", earliestStartDate)
         .order("start_date", { ascending: true })
 
       if (fallback.error || !fallback.data) {
@@ -307,24 +326,18 @@ export async function getItinerariesNeedingReminders(): Promise<{
     userId: string
     title: string
     startDate: Date
+    timeZone: string
     location: string | null
     reminderType: ReminderType
   }[] = []
 
   for (const itinerary of itineraries) {
-    // Combine start_date + time to get the actual event datetime
-    let startDate: Date
-    const timeValue = hasTimeColumn ? itinerary.time : null
-    if (timeValue) {
-      // Time is stored as "HH:MM" (e.g. "14:30")
-      // Use parseLocalDate to get the correct date, then set the time
-      startDate = parseLocalDate(itinerary.start_date)
-      const [hours, minutes] = timeValue.split(':').map(Number)
-      startDate.setHours(hours, minutes, 0, 0)
-    } else {
-      // No time set — use start of day (midnight)
-      startDate = parseLocalDate(itinerary.start_date)
-    }
+    // Combine start_date + time ("HH:MM", e.g. "14:30") into the actual event
+    // instant, read in the trip's timezone. No time set means start of day.
+    const timeValue = hasTimeColumns ? itinerary.time : null
+    const timeZone = resolveTimeZone(hasTimeColumns ? itinerary.timezone : null)
+    const startDate = getItineraryStartTime(itinerary.start_date, timeValue, timeZone)
+    if (Number.isNaN(startDate.getTime())) continue
 
     const millisUntilStart = startDate.getTime() - now.getTime()
     const reminderType = getReminderTypeForTime(millisUntilStart)
@@ -344,6 +357,7 @@ export async function getItinerariesNeedingReminders(): Promise<{
           userId,
           title: itinerary.title,
           startDate,
+          timeZone,
           location: itinerary.location ?? null,
           reminderType,
         })
@@ -376,14 +390,18 @@ export async function getActivitiesNeedingReminders(): Promise<{
   // Only check activities that start within the next 5 days (no need to scan further)
   const fiveDaysFromNow = new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000)
 
+  // Reach back over the "started" window so an activity can still be
+  // announced in the minutes right after it begins.
+  const startedWindowStart = new Date(now.getTime() - STARTED_WINDOW_MS)
+
   const { data: activities, error } = await supabase
     .from("activities")
     .select(`
-      id, title, start_time, itinerary_id, user_id,
+      id, title, start_time, created_at, itinerary_id, user_id,
       itineraries!inner(title, countdown_reminders_enabled)
     `)
     .eq("itineraries.countdown_reminders_enabled", true)
-    .gte("start_time", now.toISOString())
+    .gte("start_time", startedWindowStart.toISOString())
     .lte("start_time", fiveDaysFromNow.toISOString())
     .order("start_time", { ascending: true })
 
@@ -411,6 +429,9 @@ export async function getActivitiesNeedingReminders(): Promise<{
     if (!activity.start_time) continue
 
     const startTime = new Date(activity.start_time)
+    const createdAt = activity.created_at ? new Date(activity.created_at) : null
+    if (isUntimedActivity(startTime, createdAt)) continue
+
     const millisUntilStart = startTime.getTime() - now.getTime()
     const reminderType = getReminderTypeForTime(millisUntilStart)
 
@@ -529,25 +550,49 @@ export async function getItinerariesNeedingCoverPrompt(): Promise<{
 }[]> {
   const supabase = createServiceRoleClient()
   const now = new Date()
-  const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000)
-  const twoDaysAgo = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000)
 
-  // Get itineraries that ended 1-2 days ago and haven't been prompted
-  const { data: itineraries, error } = await supabase
+  // end_date is a calendar date in the trip's own timezone. Fetch a window
+  // wide enough for any timezone, then decide per trip on its own calendar.
+  const latestEndDate = now.toISOString().split("T")[0]
+  const earliestEndDate = new Date(now.getTime() - 4 * DAY_MS).toISOString().split("T")[0]
+
+  // Get unprompted itineraries that ended recently
+  // (the timezone column is added by migration 079, which may not have been applied yet)
+  let itineraries: any[] | null = null
+
+  const { data, error } = await supabase
     .from("itineraries")
-    .select("id, user_id, title, end_date")
+    .select("id, user_id, title, end_date, timezone")
     .eq("cover_update_prompted", false)
-    .lte("end_date", yesterday.toISOString().split("T")[0])
-    .gte("end_date", twoDaysAgo.toISOString().split("T")[0])
+    .lte("end_date", latestEndDate)
+    .gte("end_date", earliestEndDate)
 
-  if (error || !itineraries) {
+  if (error?.code === UNDEFINED_COLUMN) {
+    const fallback = await supabase
+      .from("itineraries")
+      .select("id, user_id, title, end_date")
+      .eq("cover_update_prompted", false)
+      .lte("end_date", latestEndDate)
+      .gte("end_date", earliestEndDate)
+
+    if (fallback.error || !fallback.data) {
+      console.error("Error fetching itineraries for cover prompts:", fallback.error)
+      return []
+    }
+    itineraries = fallback.data
+  } else if (error || !data) {
     console.error("Error fetching itineraries for cover prompts:", error)
     return []
+  } else {
+    itineraries = data
   }
 
   // Send cover prompts to all attendees, not just the owner
   const results: { itineraryId: string; userId: string; title: string }[] = []
   for (const it of itineraries) {
+    // Only once the trip's last day is over where the trip is
+    if (!isCoverPromptDue(it.end_date, it.timezone)) continue
+
     const attendeeIds = await getItineraryAttendeeIds(supabase, it.id, it.user_id)
     for (const userId of attendeeIds) {
       results.push({
@@ -559,4 +604,22 @@ export async function getItinerariesNeedingCoverPrompt(): Promise<{
   }
 
   return results
+}
+
+/**
+ * Record that an itinerary's cover prompt went out, so the cron stops
+ * reconsidering it. Uses the service role: cron requests carry no user
+ * session, so a cookie-based client cannot update the row.
+ */
+export async function markCoverUpdatePrompted(itineraryId: string): Promise<void> {
+  const supabase = createServiceRoleClient()
+
+  const { error } = await supabase
+    .from("itineraries")
+    .update({ cover_update_prompted: true })
+    .eq("id", itineraryId)
+
+  if (error) {
+    console.error("Error marking itinerary as cover-prompted:", error)
+  }
 }

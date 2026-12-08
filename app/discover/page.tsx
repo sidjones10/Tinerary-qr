@@ -3,8 +3,8 @@
 import { useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
-import { Loader2, ArrowLeft } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { SiteHeader } from "@/components/site/site-header"
+import { Loader2 } from "lucide-react"
 import { useAuth } from "@/providers/auth-provider"
 import { DiscoveryFeed } from "@/components/discovery-feed"
 import { useTranslation } from "react-i18next"
@@ -35,36 +35,14 @@ export default function DiscoverPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-background">
-      {/* Header */}
-      <header className="bg-white dark:bg-card shadow-sm py-4 sticky top-0 z-40">
-        <div className="container mx-auto px-4 flex justify-between items-center">
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" asChild aria-label="Go back">
-              <Link href="/">
-                <ArrowLeft className="h-5 w-5" />
-              </Link>
-            </Button>
-            <h1 className="text-xl font-bold">{t("discover.title")}</h1>
-          </div>
-          {isGuest && (
-            <div className="flex items-center gap-2">
-              <Button variant="outline" asChild>
-                <Link href="/auth">{t("nav.signIn")}</Link>
-              </Button>
-              <Button asChild>
-                <Link href="/auth?tab=signup">{t("nav.signUp")}</Link>
-              </Button>
-            </div>
-          )}
-        </div>
-      </header>
+      <SiteHeader />
 
       {/* Soft guest notice — no counter, no hard wall */}
       {isGuest && (
         <div className="bg-amber-50 dark:bg-amber-900/10 border-b border-amber-100 dark:border-amber-900/20">
           <div className="container mx-auto px-4 py-2 text-center text-sm text-amber-900/80 dark:text-amber-200/70">
             You're browsing as a guest.{" "}
-            <Link href="/auth?tab=signup" className="font-medium underline underline-offset-2">
+            <Link href="/auth?tab=signup" className="inline-block py-2 font-medium underline underline-offset-2">
               Create an account
             </Link>{" "}
             to save itineraries and follow auteurs.
@@ -74,6 +52,7 @@ export default function DiscoverPage() {
 
       {/* Discovery feed — open scroll for everyone */}
       <main className="container mx-auto px-4 py-4">
+        <h1 className="sr-only">{t("discover.title")}</h1>
         <DiscoveryFeed />
       </main>
     </div>

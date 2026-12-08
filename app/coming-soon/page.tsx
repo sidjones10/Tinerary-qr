@@ -3,21 +3,14 @@
 import Link from "next/link"
 import { FoundersListSignup } from "@/components/founders-list-signup"
 import { SiteFooter } from "@/components/site/site-footer"
+import { SiteHeader } from "@/components/site/site-header"
 
 export default function ComingSoonPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-brand">
-      <header className="px-6 sm:px-10 py-6 flex items-center justify-between text-sm font-semibold">
-        <Link href="/" className="text-lg font-bold hover:underline">
-          Tinerary
-        </Link>
-        <nav className="flex items-center gap-5">
-          <Link href="/" className="hover:underline">Home</Link>
-          <Link href="/auth" className="hover:underline">Sign in</Link>
-        </nav>
-      </header>
+    <div className="min-h-screen flex flex-col bg-white">
+      <SiteHeader />
 
-      <main className="flex-1 flex items-center justify-center px-6 sm:px-10 py-16">
+      <main className="bg-brand flex-1 flex items-center justify-center px-6 sm:px-10 py-16">
         <div className="w-full max-w-2xl text-center">
           <p className="brand-eyebrow mb-6">Early access</p>
 

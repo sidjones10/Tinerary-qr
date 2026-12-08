@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { ArrowLeft, Calendar, Clock, MapPin } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { SiteHeader } from "@/components/site/site-header"
 import { CopyTripLinkButton } from "@/components/copy-trip-link-button"
 import { FEED_RETURN_KEY } from "@/lib/feed-position"
 
@@ -65,22 +66,17 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
 
   return (
     <div className="min-h-screen bg-white text-neutral-900">
-      <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2">
-          <Button variant="ghost" asChild className="min-h-[44px] -ml-3 px-3">
-            <Link href="/browse" onClick={handleBack}>
-              <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-              Back to trips
-            </Link>
-          </Button>
-          <Button asChild className="min-h-[44px]">
-            <Link href="/auth?tab=signup">Sign up</Link>
-          </Button>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main className="mx-auto max-w-3xl px-4 pb-20">
-        <div className="relative mt-4 aspect-[16/9] w-full overflow-hidden rounded-xl bg-brand-vivid">
+        <Button variant="ghost" asChild className="mt-2 min-h-[44px] -ml-3 px-3">
+          <Link href="/browse" onClick={handleBack}>
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+            Back to trips
+          </Link>
+        </Button>
+
+        <div className="relative mt-2 aspect-[16/9] w-full overflow-hidden rounded-xl bg-brand-vivid">
           {trip.image_url && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={trip.image_url} alt="" className="h-full w-full object-cover" />

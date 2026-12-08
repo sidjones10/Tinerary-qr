@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { SiteFooter } from "@/components/site/site-footer"
+import { SiteHeader } from "@/components/site/site-header"
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
 import { createClient } from "@/lib/supabase/server"
@@ -48,16 +49,7 @@ export default async function JournalPostPage({ params }: PageProps) {
 
   return (
     <div className="min-h-screen bg-white text-neutral-900">
-      <header className="border-b border-neutral-200">
-        <div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between text-sm tracking-[0.2em] uppercase">
-          <Link href="/">Tinerary</Link>
-          <nav className="flex items-center gap-5">
-            <Link href="/journal" className="hover:opacity-70">Journal</Link>
-            <Link href="/browse" className="hover:opacity-70">Browse</Link>
-            <Link href="/auth" className="hover:opacity-70">Sign in</Link>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader />
 
       <article className="max-w-2xl mx-auto px-6 pt-16 pb-24">
         {post.category && (

@@ -1,22 +1,12 @@
 "use client"
 
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
-import { ArrowLeft } from "lucide-react"
+import { SiteHeader } from "@/components/site/site-header"
 
 export default function TermsOfServicePage() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-background">
-      <header className="bg-white dark:bg-card shadow-sm py-4 sticky top-0 z-40">
-        <div className="container mx-auto px-4 flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild aria-label="Go back">
-            <Link href="/">
-              <ArrowLeft className="h-5 w-5" />
-            </Link>
-          </Button>
-          <h1 className="text-xl font-bold">Terms of Service</h1>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main className="container mx-auto px-4 py-8 max-w-4xl">
         <div className="bg-white dark:bg-card rounded-lg shadow-sm p-8 prose prose-gray max-w-none">

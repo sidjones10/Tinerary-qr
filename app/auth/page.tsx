@@ -12,6 +12,7 @@ import { Loader2 } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useSearchParams } from "next/navigation"
 import { useAuth } from "@/providers/auth-provider"
+import { SiteHeader } from "@/components/site/site-header"
 
 export default function AuthPage() {
   const [mounted, setMounted] = useState(false)
@@ -48,7 +49,9 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-brand-tint p-4">
+    <div className="flex min-h-screen flex-col bg-brand-tint">
+      <SiteHeader />
+      <div className="flex flex-1 items-center justify-center p-4">
       <Card className="w-full max-w-md rounded-xl bg-white text-neutral-900">
         <CardHeader>
           <CardTitle className="text-2xl font-bold text-center">Tinerary</CardTitle>
@@ -73,6 +76,7 @@ export default function AuthPage() {
           <EmailAuthForm />
         </CardContent>
       </Card>
+      </div>
     </div>
   )
 }

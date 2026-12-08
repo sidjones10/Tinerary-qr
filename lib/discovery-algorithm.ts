@@ -90,6 +90,8 @@ export interface DiscoveryFilters {
   searchQuery?: string
   limit?: number
   offset?: number
+  /** Only itineraries an admin has curated (itineraries.is_featured). Used for logged-out visitors. */
+  featuredOnly?: boolean
 }
 
 // Helper function to get user preferences
@@ -406,6 +408,10 @@ export async function discoverItineraries(
       .eq("is_public", true)
 
     // Apply filters
+    if (filters.featuredOnly) {
+      query = query.eq("is_featured", true)
+    }
+
     if (filters.categories && filters.categories.length > 0) {
       query = query.in("itinerary_categories.category", filters.categories)
     }

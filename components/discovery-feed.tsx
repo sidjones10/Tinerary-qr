@@ -19,6 +19,7 @@ import { parseLocalDate } from "@/lib/utils"
 import { ThemeIcon, getThemeColor } from "@/components/theme-selector"
 import { getFontFamily } from "@/components/font-selector"
 import { useTranslation } from "react-i18next"
+import { FoundersListSignup } from "@/components/founders-list-signup"
 
 interface MetricsData {
   view_count: number
@@ -80,6 +81,32 @@ interface FeedCard {
   _isDeal?: boolean
   _outboundUrl?: string | null
   [key: string]: unknown
+}
+
+/**
+ * Shown to logged-out visitors when no trips have been featured yet, so the
+ * guest feed is never a blank box.
+ */
+function GuestFeedEmptyState() {
+  return (
+    <div className="min-h-[500px] flex items-center justify-center rounded-xl bg-gradient-to-b from-orange-50 to-pink-50 px-6 py-16 text-neutral-900">
+      <div className="w-full max-w-md text-center">
+        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-orange-500 to-pink-500">
+          <MapPin className="h-8 w-8 text-white" aria-hidden="true" />
+        </div>
+        <h2 className="text-2xl font-bold mb-3">We're picking the first trips</h2>
+        <p className="text-neutral-700 mb-8">
+          Featured trips will show up here. Leave your email and we'll tell you when the first ones are up.
+        </p>
+        <FoundersListSignup
+          source="guest-feed-empty"
+          tone="light"
+          placeholder="you@example.com"
+          buttonLabel="Tell me"
+        />
+      </div>
+    </div>
+  )
 }
 
 export function DiscoveryFeed() {
@@ -172,7 +199,8 @@ export function DiscoveryFeed() {
     try {
       const [result, dealItems] = await Promise.all([
         getTrendingItineraries(user?.id || null, 30),
-        fetchDeals(),
+        // The guest feed is curated trips only: no promoted deals.
+        user?.id ? fetchDeals() : Promise.resolve([]),
       ])
 
       if (result.success && result.items) {
@@ -644,6 +672,10 @@ export function DiscoveryFeed() {
   // Prevent hydration errors by not rendering until mounted
   if (!mounted || loading) {
     return <FeedItemSkeleton />
+  }
+
+  if (discoveryItems.length === 0 && !user) {
+    return <GuestFeedEmptyState />
   }
 
   if (discoveryItems.length === 0) {

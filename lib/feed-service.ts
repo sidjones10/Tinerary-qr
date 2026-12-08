@@ -183,7 +183,8 @@ export async function getTrendingItineraries(userId: string | null, limit = 10) 
     // Use the discovery algorithm instead of simple query
     const { discoverItineraries } = await import("@/lib/discovery-algorithm")
 
-    const items = await discoverItineraries(userId, { limit })
+    // Logged-out visitors only ever see the curated set.
+    const items = await discoverItineraries(userId, { limit, featuredOnly: !userId })
 
     // Format the data to match the expected structure
     const formattedItems = items.map((item) => ({

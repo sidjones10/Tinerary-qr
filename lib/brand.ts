@@ -20,3 +20,23 @@ export const BRAND_GRADIENT = `linear-gradient(135deg, ${BRAND_PINK} 0%, ${BRAND
 
 /** Browser chrome / PWA theme colour. */
 export const BRAND_THEME_COLOR = BRAND_PINK
+
+/**
+ * Where the gradient may be used. Everything else is a working surface and
+ * stays white (or the pale tint for chips).
+ */
+export const BRAND_GRADIENT_USES = ["page header", "cover", "primary button", "selected state"] as const
+
+/**
+ * Type scale, mirroring --brand-text-* in app/globals.css. Sizes in px for
+ * the places CSS cannot reach (generated images, emails).
+ */
+export const BRAND_TYPE_SCALE = {
+  display: { size: 34, sizeMd: 56, lineHeight: 1.08 },
+  title: { size: 32, sizeMd: 44, lineHeight: 1.15 },
+  heading: { size: 24, lineHeight: 1.2 },
+  subheading: { size: 18, lineHeight: 1.2 },
+  body: { size: 16, lineHeight: 1.5 },
+  small: { size: 14, lineHeight: 1.45 },
+  label: { size: 13, lineHeight: 1.25 },
+} as const

@@ -61,6 +61,26 @@
     /* Type: Space Grotesk bold lowercase headings, Inter for reading. */
     --brand-font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
     --brand-font-body: Inter, ui-sans-serif, system-ui, sans-serif;
+    /* Type scale: size / line height, phone first. The two page-title steps
+       grow at the md breakpoint (see .brand-text-* below). */
+    --brand-text-display: 2.125rem; /* 34px, the first screen's question */
+    --brand-leading-display: 1.08;
+    --brand-text-display-md: 3.5rem;
+    --brand-text-title: 2rem; /* 32px, a page title */
+    --brand-leading-title: 1.15;
+    --brand-text-title-md: 2.75rem;
+    --brand-text-heading: 1.5rem; /* 24px, a section heading */
+    --brand-leading-heading: 1.2;
+    --brand-text-subheading: 1.125rem; /* 18px, a card title */
+    --brand-leading-subheading: 1.2;
+    --brand-text-body: 1rem; /* 16px, reading text */
+    --brand-leading-body: 1.5;
+    --brand-text-small: 0.875rem; /* 14px, supporting text */
+    --brand-leading-small: 1.45;
+    --brand-text-label: 0.8125rem; /* 13px, pills, labels, step counts */
+    --brand-leading-label: 1.25;
+    /* Smaller radius for things inside a card (rows, fields). */
+    --brand-radius-inner: 1.125rem;
   }
 
   .dark {
@@ -246,6 +266,16 @@
   .btn-brand-outline:hover {
     background: var(--brand-tint);
   }
+  .btn-brand-outline:focus-visible {
+    outline: 3px solid var(--brand-ink);
+    outline-offset: 3px;
+  }
+  .btn-brand-outline:disabled {
+    background: var(--brand-disabled);
+    border-color: var(--brand-disabled);
+    color: var(--brand-muted);
+    cursor: default;
+  }
 
   /* Card: white, 2px ink outline, big radius, hard offset shadow. */
   .brand-card {
@@ -309,6 +339,121 @@
   .brand-eyebrow {
     @apply text-sm font-semibold;
     text-transform: lowercase;
+  }
+
+  /* ── Type scale ─────────────────────────────────────────────────────
+     Size and line height only. Pair the first four with .brand-heading
+     for the display face; the rest are body text. */
+  .brand-text-display {
+    font-size: var(--brand-text-display);
+    line-height: var(--brand-leading-display);
+  }
+  .brand-text-title {
+    font-size: var(--brand-text-title);
+    line-height: var(--brand-leading-title);
+  }
+  @media (min-width: 768px) {
+    .brand-text-display {
+      font-size: var(--brand-text-display-md);
+    }
+    .brand-text-title {
+      font-size: var(--brand-text-title-md);
+    }
+  }
+  .brand-text-heading {
+    font-size: var(--brand-text-heading);
+    line-height: var(--brand-leading-heading);
+  }
+  .brand-text-subheading {
+    font-size: var(--brand-text-subheading);
+    line-height: var(--brand-leading-subheading);
+  }
+  .brand-text-body {
+    font-size: var(--brand-text-body);
+    line-height: var(--brand-leading-body);
+  }
+  .brand-text-small {
+    font-size: var(--brand-text-small);
+    line-height: var(--brand-leading-small);
+  }
+  .brand-text-label {
+    font-size: var(--brand-text-label);
+    line-height: var(--brand-leading-label);
+  }
+
+  /* Selected state: the picked card or option. One of the four places the
+     gradient is allowed (page headers, covers, primary buttons, selected). */
+  .brand-selected {
+    background-color: var(--brand-pink);
+    background-image: var(--brand-gradient);
+    color: var(--brand-on-gradient);
+  }
+  .brand-card.brand-selected-ring,
+  .brand-card-flat.brand-selected-ring {
+    box-shadow: var(--brand-shadow-card-active);
+  }
+
+  /* Numbered stop pill: ink dot with the number, then the stop's name. */
+  .brand-stop-pill {
+    @apply inline-flex min-h-[28px] max-w-full items-center gap-1.5 py-0.5 pl-1 pr-3 font-semibold;
+    font-size: var(--brand-text-label);
+    line-height: var(--brand-leading-label);
+    background-color: var(--brand-tint);
+    color: var(--brand-ink);
+    border-radius: 9999px;
+  }
+  .brand-stop-number {
+    @apply inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center px-1 text-[11px] font-bold;
+    background-color: var(--brand-ink);
+    color: #ffffff;
+    border-radius: 9999px;
+  }
+  /* The same dot at row size, for a stop listed inside a day card. */
+  .brand-stop-number-lg {
+    @apply h-7 min-w-[28px] text-[13px];
+  }
+
+  /* Type label: "trip" or "event". Tint on a white surface, white on a cover. */
+  .brand-type-label {
+    @apply inline-flex min-h-[24px] items-center px-3 font-bold;
+    font-size: var(--brand-text-label);
+    line-height: var(--brand-leading-label);
+    text-transform: lowercase;
+    background-color: var(--brand-tint);
+    color: var(--brand-ink);
+    border-radius: 9999px;
+  }
+  .brand-type-label-on-cover {
+    background-color: #ffffff;
+  }
+
+  /* Avatar: round, ink outline, white behind a display-face initial. */
+  .brand-avatar {
+    @apply relative inline-flex shrink-0 items-center justify-center overflow-hidden;
+    font-family: var(--brand-font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    background-color: var(--brand-surface);
+    color: var(--brand-ink);
+    border: var(--brand-border-width) solid var(--brand-ink);
+    border-radius: 9999px;
+  }
+
+  /* Skeleton block: a quiet pulse where content is loading. Still for
+     people who ask for less motion. */
+  .brand-skeleton {
+    background-color: var(--brand-disabled);
+    border-radius: 0.375rem;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .brand-skeleton {
+      animation: brand-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  }
+  @keyframes brand-pulse {
+    50% {
+      opacity: 0.5;
+    }
   }
 }
 

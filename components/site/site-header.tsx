@@ -46,7 +46,7 @@ export function SiteHeader() {
 
   const linkClass = (current: boolean) =>
     `inline-flex min-h-[44px] min-w-[44px] items-center rounded-full px-4 text-sm font-semibold lowercase transition-colors ${
-      current ? "bg-brand text-white" : "text-brand-ink hover:bg-brand-tint"
+      current ? "bg-brand text-brand-ink" : "text-brand-ink hover:bg-brand-tint"
     }`
 
   return (

@@ -10,7 +10,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         // Primary buttons are the brand gradient everywhere (see globals.css).
-        default: "bg-brand text-white hover:brightness-95",
+        default: "bg-brand text-brand-ink hover:brightness-95",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:

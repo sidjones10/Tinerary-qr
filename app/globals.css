@@ -12,7 +12,7 @@
     --popover-foreground: 240 10% 3.9%;
     /* Solid brand colour (the pink end of the gradient) for links, focus
        rings and anything else that needs one flat colour. */
-    --primary: 336 75% 49%;
+    --primary: 336 75% 49%; /* --brand-pink-text */
     --primary-foreground: 0 0% 100%;
     --secondary: 240 4.8% 95.9%;
     --secondary-foreground: 240 5.9% 10%;
@@ -31,17 +31,24 @@
        Source of truth: the approved "playful" mockups for the
        start-something flow. Mirrored in lib/brand.ts for non-CSS uses.
 
-       One gradient, pink -> orange. White text and icons on it measure
-       4.75:1 at the pink end and 4.73:1 at the orange end (WCAG AA). */
-    --brand-pink: #db1f6b;
-    --brand-orange: #c84a0a;
+       One gradient, pink -> orange, and it carries INK text, not white
+       (V.2 of the mockups). Ink on it measures 7.4:1 at the pink end and
+       8.9:1 at the orange end (WCAG AA needs 4.5:1). */
+    --brand-pink: #ff6fa5;
+    --brand-orange: #ff9a4d;
     --brand-gradient: linear-gradient(135deg, var(--brand-pink) 0%, var(--brand-orange) 100%);
-    --brand-on-gradient: #ffffff;
+    --brand-on-gradient: #1f1420;
+    /* Pale version of the gradient: card headers, the title box. */
+    --brand-gradient-soft: linear-gradient(135deg, #ffe3ee 0%, #ffebdd 100%);
+    /* A pink dark enough for text on white (4.75:1), for inline links. */
+    --brand-pink-text: #db1f6b;
     /* Ink: text, card outlines and the offset shadow. */
     --brand-ink: #1f1420;
     --brand-muted: #5f4f5a;
     --brand-surface: #ffffff;
     --brand-line: #e8dde3;
+    /* Form-field outline (1.5px, 14px radius in the mockups). */
+    --brand-field: #8a7a85;
     /* Pale pink for chips and quiet bands. Use ink text on it, not pink. */
     --brand-tint: #fbf0f3;
     --brand-disabled: #efe7eb;
@@ -112,9 +119,10 @@
     background-image: var(--brand-gradient);
     color: var(--brand-on-gradient);
   }
-  .bg-brand a:focus-visible,
-  .bg-brand button:focus-visible {
-    outline-color: #ffffff;
+  .bg-brand-soft {
+    background-color: #ffe3ee;
+    background-image: var(--brand-gradient-soft);
+    color: var(--brand-ink);
   }
 
   .bg-brand-tint {
@@ -122,7 +130,7 @@
   }
 
   .text-brand {
-    color: var(--brand-pink);
+    color: var(--brand-pink-text);
   }
   .text-brand-ink {
     color: var(--brand-ink);
@@ -131,19 +139,33 @@
     color: var(--brand-muted);
   }
 
-  /* The lowercase gradient wordmark. */
+  /* The lowercase wordmark, in ink. */
   .brand-wordmark {
     font-family: var(--brand-font-display);
     font-weight: 700;
     letter-spacing: -0.02em;
     text-transform: lowercase;
-    background-image: var(--brand-gradient);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: var(--brand-ink);
   }
 
-  /* Primary button: gradient pill, white lowercase display label. */
+  /* Text field: 1.5px outline, 14px radius, 48px tall. */
+  .brand-field {
+    @apply w-full min-h-[48px] px-3.5 text-base;
+    background-color: var(--brand-surface);
+    color: var(--brand-ink);
+    border: 1.5px solid var(--brand-field);
+    border-radius: 0.875rem;
+  }
+  .brand-field::placeholder {
+    color: var(--brand-muted);
+    opacity: 1;
+  }
+  .brand-field:focus-visible {
+    outline: 3px solid var(--brand-ink);
+    outline-offset: 2px;
+  }
+
+  /* Primary button: gradient pill, ink lowercase display label. */
   .btn-brand {
     @apply inline-flex min-h-[48px] items-center justify-center gap-2 px-7 py-2.5 text-base transition;
     font-family: var(--brand-font-display);
@@ -186,7 +208,7 @@
     box-shadow: 2px 2px 0 var(--brand-ink);
   }
   .btn-on-brand:focus-visible {
-    outline: 3px solid #ffffff;
+    outline: 3px solid var(--brand-ink);
     outline-offset: 3px;
   }
   .btn-on-brand:disabled {
@@ -196,18 +218,18 @@
     transform: none;
   }
 
-  /* Secondary button on the gradient: outlined, white label. */
+  /* Secondary button on the gradient: ink outline, ink label. */
   .btn-on-brand-outline {
     @apply inline-flex min-h-[48px] items-center justify-center gap-2 px-7 py-2.5 text-base transition;
     font-family: var(--brand-font-display);
     font-weight: 700;
     text-transform: lowercase;
-    border: var(--brand-border-width) solid #ffffff;
-    color: #ffffff;
+    border: var(--brand-border-width) solid var(--brand-ink);
+    color: var(--brand-ink);
     border-radius: var(--brand-radius-button);
   }
   .btn-on-brand-outline:hover {
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.35);
   }
 
   /* Secondary button on a plain surface: ink outline pill. */

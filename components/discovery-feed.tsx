@@ -93,7 +93,7 @@ function GuestFeedEmptyState() {
     <div className="min-h-[500px] flex items-center justify-center rounded-3xl border-2 border-brand-ink bg-brand-tint px-6 py-16 text-brand-ink shadow-[5px_5px_0_var(--brand-ink)]">
       <div className="w-full max-w-md text-center">
         <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-brand">
-          <MapPin className="h-8 w-8 text-white" aria-hidden="true" />
+          <MapPin className="h-8 w-8 text-brand-ink" aria-hidden="true" />
         </div>
         <h2 className="brand-heading text-2xl mb-3">We're picking the first trips</h2>
         <p className="text-neutral-700 mb-8">
@@ -912,10 +912,10 @@ export function DiscoveryFeed() {
                         item.type === "deal"
                           ? "bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 border-0 text-sm px-3 py-1"
                           : item.type === "trip"
-                            ? "bg-brand border-0 text-sm px-3 py-1"
+                            ? "bg-brand text-brand-ink border-0 text-sm px-3 py-1"
                             : item.type === "business"
                               ? "bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 border-0 text-sm px-3 py-1"
-                              : "bg-brand border-0 text-sm px-3 py-1"
+                              : "bg-brand text-brand-ink border-0 text-sm px-3 py-1"
                       }
                     >
                       {item.type === "deal" ? (
@@ -992,7 +992,7 @@ export function DiscoveryFeed() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="bg-brand min-h-[44px] rounded-full px-5 border-white/20 text-white hover:text-white hover:brightness-95 font-semibold shadow-lg transition-all hover:scale-105"
+                        className="bg-brand min-h-[44px] rounded-full px-5 border-2 border-brand-ink text-brand-ink hover:text-brand-ink hover:brightness-95 font-semibold shadow-lg transition-all hover:scale-105"
                       >
                         {item.type === "business" ? t("discover.learnMore") : t("discover.viewTrip")}
                       </Button>
@@ -1093,7 +1093,7 @@ export function DiscoveryFeed() {
 
       {/* Fun floating "Discover" badge */}
       <div className="absolute top-4 left-4 z-10">
-        <Badge className="bg-brand border-0 text-white font-bold px-4 py-2 text-sm shadow-xl">
+        <Badge className="bg-brand border-0 text-brand-ink font-bold px-4 py-2 text-sm shadow-xl">
           <Sparkles className="h-4 w-4 mr-1" />
           {t("feed.discover")}
         </Badge>

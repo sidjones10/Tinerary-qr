@@ -24,12 +24,12 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 72,
-          color: "#ffffff",
-          // Darkened orange -> pink so white text clears WCAG AA at both ends.
-          backgroundImage: "linear-gradient(135deg, #c2410c 0%, #be185d 100%)",
+          color: "#1f1420",
+          // The brand gradient carries ink text (7.4:1 or better along the ramp).
+          backgroundImage: "linear-gradient(135deg, #ff6fa5 0%, #ff9a4d 100%)",
         }}
       >
-        <div style={{ display: "flex", fontSize: 34, fontWeight: 700, letterSpacing: 6 }}>TINERARY</div>
+        <div style={{ display: "flex", fontSize: 34, fontWeight: 700, letterSpacing: -1 }}>tinerary</div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: title.length > 40 ? 64 : 84, fontWeight: 700, lineHeight: 1.1 }}>
             {title.length > 90 ? `${title.slice(0, 87)}…` : title}

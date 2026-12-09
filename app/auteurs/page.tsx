@@ -31,7 +31,7 @@ function AuteurCard({ auteur }: { auteur: Auteur }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={auteur.imageUrl} alt={auteur.name} className="h-full w-full object-cover" />
         ) : (
-          <span aria-hidden="true" className="brand-heading normal-case text-6xl text-white">
+          <span aria-hidden="true" className="brand-heading normal-case text-6xl">
             {auteur.name
               .split(/\s+/)
               .map((part) => part[0])

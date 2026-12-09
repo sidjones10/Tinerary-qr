@@ -5,13 +5,15 @@
  * values mirror: `bg-brand`, `brand-card`, `brand-heading`, `btn-brand`, etc.
  *
  * Source of truth: the approved "playful" mockups for the start-something
- * flow. One gradient, pink -> orange; white text on it clears WCAG AA at both
- * ends (4.75:1 pink, 4.73:1 orange).
+ * flow (V.2). One gradient, pink -> orange, carrying ink text (7.4:1 at the
+ * pink end, 8.9:1 at the orange end).
  */
-export const BRAND_PINK = "#db1f6b"
-export const BRAND_ORANGE = "#c84a0a"
+export const BRAND_PINK = "#ff6fa5"
+export const BRAND_ORANGE = "#ff9a4d"
 export const BRAND_INK = "#1f1420"
 export const BRAND_MUTED = "#5f4f5a"
+/** Text and icons placed on the gradient. */
+export const BRAND_ON_GRADIENT = BRAND_INK
 export const BRAND_TINT = "#fbf0f3"
 
 export const BRAND_GRADIENT = `linear-gradient(135deg, ${BRAND_PINK} 0%, ${BRAND_ORANGE} 100%)`

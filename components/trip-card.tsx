@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { Calendar, MapPin } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { tripTypeLabel } from "@/lib/trip-type"
 
 export interface TripCardData {
   id: string
@@ -27,7 +28,7 @@ export function TripCard({ trip, headingLevel = "h3" }: { trip: TripCardData; he
           <img src={trip.imageUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
         )}
         <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-bold lowercase text-brand-ink">
-          {trip.isTrip ? "Trip" : "Event"}
+          {tripTypeLabel(trip.isTrip)}
         </span>
       </div>
 

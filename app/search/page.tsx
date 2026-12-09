@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { searchContent, getPopularSearches, saveSearchHistory, type SearchResults } from "@/lib/search-service"
 import { createClient } from "@/lib/supabase/client"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { isTripKind, tripTypeLabel } from "@/lib/trip-type"
 
 function SearchContent() {
   const searchParams = useSearchParams()
@@ -108,7 +109,7 @@ function SearchContent() {
   const renderItineraryCard = (item: any) => {
     const startDate = new Date(item.start_date)
     const endDate = new Date(item.end_date)
-    const isTrip = startDate.toDateString() !== endDate.toDateString()
+    const isTrip = isTripKind(item.kind, item.start_date, item.end_date)
 
     return (
       <Link href={`/event/${item.id}`} key={item.id}>
@@ -120,7 +121,7 @@ function SearchContent() {
               fill
               className="object-cover"
             />
-            <Badge className="absolute top-2 left-2 bg-violet-500">{isTrip ? "Trip" : "Event"}</Badge>
+            <Badge className="absolute top-2 left-2 bg-violet-500">{tripTypeLabel(isTrip)}</Badge>
           </div>
           <CardContent className="p-4">
             <h3 className="font-semibold text-lg mb-1 line-clamp-1">{item.title}</h3>

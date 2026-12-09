@@ -11,7 +11,7 @@ import { EventNotFound } from "@/components/event-not-found"
 import { EventPrivate } from "@/components/event-private"
 import { GuestTripDetail, type GuestTrip } from "@/components/guest-trip-detail"
 import { censorText } from "@/lib/content-moderation"
-import { formatTripDates, isMultiDayTrip } from "@/lib/trip-dates"
+import { isTripKind, tripDateLine } from "@/lib/trip-type"
 
 // Function to check if a string is a valid UUID
 const isValidUUID = (id: string) => {
@@ -124,7 +124,7 @@ const getEventById = async (id: string) => {
     }
 
     // Determine if this is a trip or event based on date fields
-    const isTrip = isMultiDayTrip(itineraryData.start_date, itineraryData.end_date)
+    const isTrip = isTripKind(itineraryData.kind, itineraryData.start_date, itineraryData.end_date)
 
     // Group activities by day for trips
     let days = []
@@ -197,7 +197,7 @@ const getEventById = async (id: string) => {
       image_url: itineraryData.image_url,
       start_date: itineraryData.start_date,
       end_date: itineraryData.end_date,
-      date: formatTripDates(itineraryData.start_date, itineraryData.end_date),
+      date: tripDateLine(itineraryData.start_date, itineraryData.end_date, itineraryData.date_tbd),
       location: itineraryData.location,
       is_public: itineraryData.is_public,
       share_precise_location: itineraryData.share_precise_location ?? true,
@@ -301,7 +301,7 @@ const getEventByInviteLink = async (id: string): Promise<any> => {
   const { itinerary: itineraryData, activities: activitiesData, packingItems: packingData, expenses: expensesData, attendees: attendeesData } = await res.json()
 
   // Reuse the same formatting logic as getEventById
-  const isTrip = isMultiDayTrip(itineraryData.start_date, itineraryData.end_date)
+  const isTrip = isTripKind(itineraryData.kind, itineraryData.start_date, itineraryData.end_date)
 
   let days: any[] = []
   if (activitiesData && activitiesData.length > 0) {
@@ -343,7 +343,7 @@ const getEventByInviteLink = async (id: string): Promise<any> => {
     image_url: itineraryData.image_url,
     start_date: itineraryData.start_date,
     end_date: itineraryData.end_date,
-    date: formatTripDates(itineraryData.start_date, itineraryData.end_date),
+    date: tripDateLine(itineraryData.start_date, itineraryData.end_date, itineraryData.date_tbd),
     location: itineraryData.location,
     is_public: itineraryData.is_public,
     share_precise_location: itineraryData.share_precise_location ?? true,

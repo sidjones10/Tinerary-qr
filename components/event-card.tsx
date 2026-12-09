@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { ThemeIcon, getThemeColor } from "@/components/theme-selector"
 import { getFontFamily } from "@/components/font-selector"
+import { tripTypeLabel } from "@/lib/trip-type"
 
 interface EventCardProps {
   event: {
@@ -58,7 +59,7 @@ export function EventCard({ event }: EventCardProps) {
               event.type === "Trip" ? "bg-blue-500 hover:bg-blue-600" : "bg-purple-500 hover:bg-purple-600"
             } text-white border-0`}
           >
-            {event.type}
+            {tripTypeLabel(event.type === "Trip")}
           </Badge>
           <img src={event.image || "/placeholder.svg"} alt={event.title} className="w-full h-full object-cover" />
         </div>

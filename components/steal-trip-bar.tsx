@@ -5,7 +5,7 @@ import { stealHref } from "@/lib/steal"
  * The one way to make someone else's trip yours. Stays pinned to the bottom
  * of the trip page; it is part of the page, not a pop-up.
  */
-export function StealTripBar({ tripId, scratchHref = "/create" }: { tripId: string; scratchHref?: string }) {
+export function StealTripBar({ tripId, scratchHref = "/start" }: { tripId: string; scratchHref?: string }) {
   return (
     <div className="brand-page fixed inset-x-0 bottom-0 z-30 border-t-2 border-brand-ink">
       <div className="mx-auto flex max-w-3xl flex-col items-center gap-x-6 gap-y-1 px-4 py-3 sm:flex-row sm:justify-between">

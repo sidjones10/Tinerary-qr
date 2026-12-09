@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/client"
-import { formatTripDates, isMultiDayTrip } from "@/lib/trip-dates"
+import { isTripKind, tripDateLine } from "@/lib/trip-type"
 import { generalizeLocation } from "@/lib/location-utils"
 
 export interface FeaturedTripActivity {
@@ -32,7 +32,7 @@ export async function getFeaturedTrips(limit = 6): Promise<FeaturedTrip[]> {
   const { data, error } = await supabase
     .from("itineraries")
     .select(
-      `id, title, description, location, start_date, end_date, image_url, share_precise_location,
+      `id, title, description, location, start_date, end_date, kind, date_tbd, image_url, share_precise_location,
        profiles:user_id(name, username, avatar_url),
        activities(id, title, location, start_time, description)`,
     )
@@ -66,8 +66,8 @@ export async function getFeaturedTrips(limit = 6): Promise<FeaturedTrip[]> {
       description: row.description,
       location: place(row.location) || null,
       imageUrl: row.image_url || null,
-      dates: formatTripDates(row.start_date, row.end_date),
-      isTrip: isMultiDayTrip(row.start_date, row.end_date),
+      dates: tripDateLine(row.start_date, row.end_date, row.date_tbd),
+      isTrip: isTripKind(row.kind, row.start_date, row.end_date),
       author: owner
         ? {
             name: owner.name || owner.username || "Tinerary traveler",

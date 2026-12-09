@@ -4,12 +4,13 @@ import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { useAuth } from "@/providers/auth-provider"
-import { Loader2 } from "lucide-react"
 import { generalizeLocation } from "@/lib/location-utils"
-import { EventDetail } from "@/components/event-detail"
 import { EventNotFound } from "@/components/event-not-found"
 import { EventPrivate } from "@/components/event-private"
-import { GuestTripDetail, type GuestTrip } from "@/components/guest-trip-detail"
+import { TripPageSkeleton, TripPageView, type TripCredit, type TripPageTrip } from "@/components/trip-page/trip-page-view"
+import { useTripRsvp } from "@/components/trip-page/use-trip-rsvp"
+import { answerFromParam, arrivedInApp, visitorKind } from "@/lib/trip-page"
+import { logGrowthEvent } from "@/lib/growth"
 import { censorText } from "@/lib/content-moderation"
 import { isTripKind, tripDateLine } from "@/lib/trip-type"
 import { formatStopTime, groupStopsByDay, sortStops } from "@/lib/stop-times"
@@ -151,6 +152,7 @@ const getEventById = async (id: string) => {
       start_date: itineraryData.start_date,
       end_date: itineraryData.end_date,
       date: tripDateLine(itineraryData.start_date, itineraryData.end_date, itineraryData.date_tbd),
+    date_tbd: itineraryData.date_tbd ?? false,
       location: itineraryData.location,
       is_public: itineraryData.is_public,
       share_precise_location: itineraryData.share_precise_location ?? true,
@@ -174,7 +176,7 @@ const getEventById = async (id: string) => {
       view_count: metrics?.view_count || 0,
       description: censor(itineraryData.description),
       days: days,
-      activities: sortStops(activitiesData || []), // Include raw activities data for the EventDetail component
+      activities: sortStops(activitiesData || []), // Raw stops, in order
       // Format packing items
       packingList: packingData ? packingData.map((item: any) => ({
         id: item.id,
@@ -224,7 +226,6 @@ const getEventById = async (id: string) => {
         }
       })(),
       // Format attendees/participants (confirmed attendees from itinerary_attendees)
-      // Invited users are merged in by event-detail.tsx from its own invitations fetch
       attendees: attendeesData ? attendeesData.map((attendee: any) => {
         const profile = Array.isArray(attendee.profiles) ? attendee.profiles[0] : attendee.profiles
         return {
@@ -273,6 +274,7 @@ const getEventByInviteLink = async (id: string): Promise<any> => {
     start_date: itineraryData.start_date,
     end_date: itineraryData.end_date,
     date: tripDateLine(itineraryData.start_date, itineraryData.end_date, itineraryData.date_tbd),
+    date_tbd: itineraryData.date_tbd ?? false,
     location: itineraryData.location,
     is_public: itineraryData.is_public,
     share_precise_location: itineraryData.share_precise_location ?? true,
@@ -471,6 +473,48 @@ interface EventData {
   [key: string]: unknown
 }
 
+const ARRIVAL_KEY = "tinerary_trip_arrival:"
+
+/**
+ * Whether this visitor was sent the link ("invited") or is browsing. Decided
+ * once per trip per tab, so signing in and coming back does not change it.
+ */
+function readArrival(tripId: string, hasInviteParam: boolean): "invited" | "browsing" {
+  const key = ARRIVAL_KEY + tripId
+  try {
+    const stored = sessionStorage.getItem(key)
+    if (stored === "invited" || (stored === "browsing" && !hasInviteParam)) return stored
+  } catch {
+    // No storage: decide afresh each time.
+  }
+
+  const pathOf = (url: string | undefined | null) => {
+    if (!url) return null
+    try {
+      const parsed = new URL(url)
+      return parsed.origin === window.location.origin ? parsed.pathname : null
+    } catch {
+      return null
+    }
+  }
+  const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined
+  const browsing =
+    !hasInviteParam &&
+    arrivedInApp({
+      loadedPath: pathOf(navigation?.name),
+      currentPath: window.location.pathname,
+      tripId,
+      sameSiteReferrerPath: pathOf(document.referrer),
+    })
+  const arrival = browsing ? "browsing" : "invited"
+  try {
+    sessionStorage.setItem(key, arrival)
+  } catch {
+    // Fine.
+  }
+  return arrival
+}
+
 /**
  * The trip page itself. Rendered at /p/[slug] (the address people share) and,
  * for a trip the visitor cannot be redirected for, at /event/[id].
@@ -483,33 +527,41 @@ export function TripPageClient({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [isPrivate, setIsPrivate] = useState(false)
+  const [isInvitee, setIsInvitee] = useState(false)
+  const [isCohost, setIsCohost] = useState(false)
+  const [credit, setCredit] = useState<TripCredit | null>(null)
+  const [arrival, setArrival] = useState<{ invited: boolean; answer: ReturnType<typeof answerFromParam> } | null>(null)
 
-  // Redirect unauthenticated users to sign in when accessing an invite link
+  // How they got here, and any answer carried in the address.
   useEffect(() => {
-    if (authLoading) return // Wait for auth to finish loading
-    if (user) return // Already signed in
-
-    const urlParams = new URLSearchParams(window.location.search)
-    const isInviteLink = urlParams.has("invite") || urlParams.has("rsvp")
-    if (!isInviteLink) return // Not an invite link, show guest view instead
-
-    // Redirect to auth with the full invite URL as the return destination
-    const returnPath = `/event/${id}?${urlParams.toString()}`
-    router.replace(`/auth?redirectTo=${encodeURIComponent(returnPath)}`)
-  }, [authLoading, user, id, router])
+    const params = new URLSearchParams(window.location.search)
+    const hasInviteParam = params.has("invite") || params.has("rsvp")
+    setArrival({
+      invited: readArrival(id, hasInviteParam) === "invited",
+      answer: answerFromParam(params.get("rsvp")),
+    })
+  }, [id])
 
   useEffect(() => {
+    if (authLoading) return
     let cancelled = false
 
     const fetchEvent = async () => {
+      const urlParams = new URLSearchParams(window.location.search)
+      const isInviteLink = urlParams.has("invite") || urlParams.has("rsvp")
+
+      // A plan that is not public can only be opened by its people. Someone
+      // holding an invite link signs in first, then comes straight back.
+      const signInToSeeIt = () => {
+        const returnPath = `${window.location.pathname}?${urlParams.toString()}`
+        router.replace(`/auth?redirectTo=${encodeURIComponent(returnPath)}`)
+      }
+
       try {
         setLoading(true)
         setError(null)
         setNotFound(false)
         setIsPrivate(false)
-
-        const urlParams = new URLSearchParams(window.location.search)
-        const isInviteLink = urlParams.has("invite") || urlParams.has("rsvp")
 
         let eventData: any
 
@@ -523,6 +575,9 @@ export function TripPageClient({ id }: { id: string }) {
           // invite-view API route which bypasses RLS on the server side.
           if (user && isInviteLink) {
             eventData = await getEventByInviteLink(id as string)
+          } else if (!user && isInviteLink && directErr instanceof TripNotFoundError) {
+            signInToSeeIt()
+            return
           } else {
             throw directErr
           }
@@ -536,35 +591,44 @@ export function TripPageClient({ id }: { id: string }) {
         const isMockData = !isNaN(Number(id)) && !isValidUUID(id as string)
 
         // Co-hosts (admins) can view a private itinerary just like the owner.
-        const isCohost =
+        const cohost =
           !!user &&
           Array.isArray(eventData.attendees) &&
           eventData.attendees.some(
             (a: any) => a.id === user.id && (a.role === "admin" || a.role === "owner"),
           )
+        const isOwner = !!user && user.id === eventData.user_id
 
-        if (!isMockData && eventData.is_public === false && !isCohost && (!user || user.id !== eventData.user_id)) {
-          if (user && isInviteLink) {
-            // Invite link grants access — user will see RSVP banner
-          } else if (user) {
-            // Check if user has an invitation for this event
-            const supabase = createClient()
-            const { data: invitation, error: invError } = await supabase
-              .from("itinerary_invitations")
-              .select("id")
-              .eq("itinerary_id", id as string)
-              .eq("invitee_id", user.id)
-              .limit(1)
-              .maybeSingle()
+        // Someone already on the list is asked "are you in?" however they got here.
+        let invitee =
+          !!user && Array.isArray(eventData.attendees) && eventData.attendees.some((a: any) => a.id === user.id)
+        let invitationReadFailed = false
+        if (user && !isOwner && !isMockData && !invitee) {
+          const supabase = createClient()
+          const { data: invitation, error: invError } = await supabase
+            .from("itinerary_invitations")
+            .select("id")
+            .eq("itinerary_id", id as string)
+            .eq("invitee_id", user.id)
+            .limit(1)
+            .maybeSingle()
+          if (cancelled) return
+          invitee = !!invitation
+          invitationReadFailed = !!invError
+        }
 
-            if (cancelled) return
-
-            // If query failed (e.g. RLS error), don't block access
-            if (!invitation && !invError) {
-              setIsPrivate(true)
+        if (!isMockData && eventData.is_public === false && !cohost && !isOwner) {
+          if (!user) {
+            if (isInviteLink) {
+              signInToSeeIt()
               return
             }
-          } else {
+            setIsPrivate(true)
+            return
+          }
+          // An invite link grants access. So does an invitation; if that
+          // could not be read (e.g. an RLS error), don't block access.
+          if (!isInviteLink && !invitee && !invitationReadFailed) {
             setIsPrivate(true)
             return
           }
@@ -572,8 +636,7 @@ export function TripPageClient({ id }: { id: string }) {
 
         // Mask precise location for non-owners on public itineraries
         // (co-hosts are treated like the owner and see the precise location).
-        const isOwner = user && user.id === eventData.user_id
-        if (!isOwner && !isCohost && eventData.is_public && eventData.share_precise_location === false) {
+        if (!isOwner && !cohost && eventData.is_public && eventData.share_precise_location === false) {
           eventData.location = generalizeLocation(eventData.location || "")
           // Also mask activity locations
           if (eventData.activities) {
@@ -594,6 +657,8 @@ export function TripPageClient({ id }: { id: string }) {
         }
 
         if (!cancelled) {
+          setIsInvitee(invitee)
+          setIsCohost(cohost)
           setEvent(eventData)
         }
       } catch (err: any) {
@@ -623,7 +688,7 @@ export function TripPageClient({ id }: { id: string }) {
     return () => {
       cancelled = true
     }
-  }, [id, user])
+  }, [id, user, authLoading, router])
 
   // Track view when event loads successfully
   useEffect(() => {
@@ -634,15 +699,44 @@ export function TripPageClient({ id }: { id: string }) {
     return () => controller.abort()
   }, [event?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Show loading spinner while auth or event data is loading.
-  // Also show spinner while redirecting unauthenticated invite-link users to /auth.
-  if (loading || authLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    )
-  }
+  // Count the open of a shared link by someone with no account.
+  useEffect(() => {
+    if (!event || authLoading || user) return
+    logGrowthEvent("link_opened_logged_out", event.id)
+  }, [event?.id, authLoading, user]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // "stolen from [author]" when this is a copy.
+  useEffect(() => {
+    if (!event || !isValidUUID(event.id)) return
+    let cancelled = false
+    createClient()
+      .rpc("itinerary_stolen_from", { p_itinerary_id: event.id })
+      .then(({ data }) => {
+        const row = Array.isArray(data) ? data[0] : data
+        if (cancelled || !row?.source_id) return
+        setCredit({ name: row.author_name || "the original", href: `/event/${row.source_id}` })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [event?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const ready = !!event && !loading && !authLoading && !!arrival
+  const isOwner = !!user && !!event && user.id === event.user_id
+  const kind = visitorKind({
+    isOwner: isOwner || isCohost,
+    isPublic: event?.is_public !== false,
+    hasInviteParam: false, // already folded into `arrival`
+    isInvitee,
+    arrivedInApp: !arrival?.invited,
+  })
+
+  const rsvp = useTripRsvp({
+    tripId: id,
+    signedIn: !!user,
+    enabled: ready && isValidUUID(id),
+    initialAnswer: kind === "invited" ? (arrival?.answer ?? null) : null,
+  })
 
   if (notFound) {
     return <EventNotFound />
@@ -652,22 +746,37 @@ export function TripPageClient({ id }: { id: string }) {
     return <EventPrivate />
   }
 
+  if (loading || authLoading || !arrival) {
+    return <TripPageSkeleton />
+  }
+
   if (error || !event) {
     return (
-      <div className="container px-4 py-8">
-        <div className="max-w-3xl mx-auto text-center">
-          <h1 className="text-2xl font-bold mb-4">Error</h1>
-          <p className="text-muted-foreground mb-6">{error || TRIP_LOAD_FAILED_MESSAGE}</p>
+      <div className="brand-page flex min-h-screen items-center justify-center px-5 py-10 text-center lowercase">
+        <div className="max-w-md">
+          <h1 className="font-display text-2xl font-bold">that didn’t load</h1>
+          <p role="alert" className="mt-2 normal-case text-brand-muted">
+            {error || TRIP_LOAD_FAILED_MESSAGE}
+          </p>
         </div>
       </div>
     )
   }
 
-  // Logged-out visitors get the read-only trip page (public trips only:
-  // private ones were turned away above).
-  if (!user) {
-    return <GuestTripDetail trip={event as unknown as GuestTrip} />
+  const trip: TripPageTrip = {
+    id: event.id,
+    slug: event.slug ?? null,
+    title: event.title,
+    isTrip: event.type === "Trip",
+    location: (event.location as string | null) ?? null,
+    start_date: event.start_date,
+    end_date: event.end_date,
+    date_tbd: (event.date_tbd as boolean | undefined) ?? false,
+    user_id: event.user_id ?? null,
+    host_name: (event.host_name as string | undefined) ?? null,
+    host_avatar: (event.host_avatar as string | undefined) ?? null,
+    days: (event.days as TripPageTrip["days"] | undefined) ?? [],
   }
 
-  return <EventDetail event={event} />
+  return <TripPageView trip={trip} kind={kind} isOwner={isOwner} signedIn={!!user} credit={credit} rsvp={rsvp} />
 }

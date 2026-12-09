@@ -81,11 +81,15 @@ describe("shared components", () => {
         ],
       }),
     )
-    expect(out).toContain("brand-card")
-    expect(out).toContain("day 1")
-    expect(out).toContain("9:00 am · the pearl")
+    // The approved trip page's day card: outlined, offset shadow, tinted heading strip.
+    expect(out).toContain("border-2 border-brand-ink")
+    expect(out).toContain("shadow-[4px_4px_0_var(--brand-ink)]")
+    expect(out).toMatch(/<h3[^>]*bg-brand-tint[^>]*><span>day 1<\/span>/)
+    expect(out).toContain("9:00 am")
+    expect(out).toContain("the pearl")
     expect(out.indexOf("tacos")).toBeLessThan(out.indexOf("dinner"))
-    expect(out.match(/brand-text-small break-words/g)).toHaveLength(1) // "dinner" has no time or place line
+    expect(out.match(/whitespace-nowrap/g)).toHaveLength(1) // "dinner" has no time
+    expect(out.match(/normal-case/g)).toHaveLength(1) // and no line under it
     expect(html(createElement(DayCard, { heading: "day 2", stops: [] }))).toContain("nothing planned yet")
   })
 

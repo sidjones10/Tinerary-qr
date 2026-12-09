@@ -1,12 +1,12 @@
 "use client"
 
+import { formatTripDates } from "@/lib/trip-dates"
 import { useState, useEffect } from "react"
 import { Calendar, Clock, Briefcase, ChevronDown, ChevronUp } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { getMutualConnections, getEventMutuals, type MutualConnection } from "@/lib/mutuals-service"
 import { useAuth } from "@/providers/auth-provider"
-import { format } from "date-fns"
 import Link from "next/link"
 
 interface MutualsSectionProps {
@@ -199,7 +199,7 @@ export function MutualsSection({ eventId, limit = 8, showSeeAll = true, classNam
                 <div className="flex items-center text-white/50 text-xs text-center">
                   <Clock className="w-3 h-3 mr-1 flex-shrink-0" />
                   <span className="line-clamp-1">
-                    {mutual.next_shared_event.title} · {format(new Date(mutual.next_shared_event.start_date), 'M/d/yy')}
+                    {mutual.next_shared_event.title} · {formatTripDates(mutual.next_shared_event.start_date)}
                   </span>
                 </div>
               )}

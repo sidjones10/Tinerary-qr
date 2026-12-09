@@ -1,5 +1,7 @@
 "use client"
 
+import { tripDateLine } from "@/lib/trip-type"
+import { tripStartSortValue } from "@/lib/trip-dates"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
@@ -116,7 +118,7 @@ export default function SavedItemsPage() {
       )
     } else if (sortBy === "date") {
       items = [...items].sort((a, b) =>
-        new Date(a.itineraries?.start_date || 0).getTime() - new Date(b.itineraries?.start_date || 0).getTime()
+        tripStartSortValue(a.itineraries?.start_date, null, Number.MAX_SAFE_INTEGER) - tripStartSortValue(b.itineraries?.start_date, null, Number.MAX_SAFE_INTEGER)
       )
     }
 
@@ -152,18 +154,8 @@ export default function SavedItemsPage() {
     return daysDiff > 1 ? "Trip" : "Event"
   }
 
-  const formatDate = (startDate?: string | null, endDate?: string | null) => {
-    if (!startDate || !endDate) return "Date TBD"
-    const start = parseLocalDate(startDate)
-    const end = parseLocalDate(endDate)
-    const daysDiff = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1
-
-    if (daysDiff === 1) {
-      return start.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-    }
-
-    return `${daysDiff} days`
-  }
+  // The same date line as the trip page and the feed.
+  const formatDate = (startDate?: string | null, endDate?: string | null) => tripDateLine(startDate, endDate)
 
   return (
     <div className="flex min-h-screen flex-col">

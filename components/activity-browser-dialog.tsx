@@ -1,5 +1,6 @@
 "use client"
 
+import { tripDateLine } from "@/lib/trip-type"
 import { useState, useEffect } from "react"
 import {
   Dialog,
@@ -181,14 +182,6 @@ export function ActivityBrowserDialog({
     }
   }
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString(undefined, {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    })
-  }
-
   const formatTime = (timeString: string) => {
     return new Date(timeString).toLocaleTimeString(undefined, {
       hour: "2-digit",
@@ -316,7 +309,7 @@ export function ActivityBrowserDialog({
                           </div>
                           <div className="text-xs text-muted-foreground mt-1 flex items-center gap-2">
                             <Calendar className="h-3 w-3" />
-                            {formatDate(itinerary.start_date)}
+                            {tripDateLine(itinerary.start_date, itinerary.end_date)}
                           </div>
                           <div className="text-xs text-primary mt-1">
                             {itinerary.activities?.length || 0} activities
@@ -357,7 +350,7 @@ export function ActivityBrowserDialog({
                           </div>
                           <div className="text-xs text-muted-foreground mt-1 flex items-center gap-2">
                             <Calendar className="h-3 w-3" />
-                            {formatDate(itinerary.start_date)}
+                            {tripDateLine(itinerary.start_date, itinerary.end_date)}
                           </div>
                           <div className="text-xs text-primary mt-1">
                             {itinerary.activities?.length || 0} activities

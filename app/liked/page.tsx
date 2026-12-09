@@ -1,5 +1,7 @@
 "use client"
 
+import { tripDateLine } from "@/lib/trip-type"
+import { tripStartSortValue } from "@/lib/trip-dates"
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { ArrowLeft, Heart, Calendar, MapPin, Loader2, Sparkles, Eye, Bookmark, TrendingUp, Search } from "lucide-react"
@@ -106,7 +108,7 @@ export default function LikedPage() {
       )
     } else if (sortBy === "date") {
       items = [...items].sort((a, b) =>
-        new Date(a.itineraries?.start_date || 0).getTime() - new Date(b.itineraries?.start_date || 0).getTime()
+        tripStartSortValue(a.itineraries?.start_date, null, Number.MAX_SAFE_INTEGER) - tripStartSortValue(b.itineraries?.start_date, null, Number.MAX_SAFE_INTEGER)
       )
     } else if (sortBy === "popular") {
       items = [...items].sort((a, b) => {
@@ -125,17 +127,8 @@ export default function LikedPage() {
 
   const filteredItems = getFilteredAndSortedItems()
 
-  const formatDate = (startDate?: string | null, endDate?: string | null) => {
-    if (!startDate || !endDate) return "Date TBD"
-    const start = parseLocalDate(startDate)
-    const end = parseLocalDate(endDate)
-
-    if (start.toDateString() === end.toDateString()) {
-      return start.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-    }
-
-    return `${start.toLocaleDateString("en-US", { month: "short", day: "numeric" })} - ${end.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
-  }
+  // The same date line as the trip page and the feed.
+  const formatDate = (startDate?: string | null, endDate?: string | null) => tripDateLine(startDate, endDate)
 
   const getItineraryType = (startDate?: string | null, endDate?: string | null) => {
     if (!startDate || !endDate) return "Event"

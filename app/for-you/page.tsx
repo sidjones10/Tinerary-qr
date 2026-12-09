@@ -1,4 +1,5 @@
 "use client"
+import { tripDateLine } from "@/lib/trip-type"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
@@ -8,7 +9,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { supabase } from "@/lib/supabase-client"
-import { parseLocalDate } from "@/lib/utils"
 
 // Define types for our data
 type User = {
@@ -210,23 +210,8 @@ export default function ForYouPage() {
   }
 
   // Format date range for display
-  const formatDateRange = (startDate: string, endDate: string) => {
-    const start = parseLocalDate(startDate)
-    const end = parseLocalDate(endDate)
-
-    // If same day, just show one date
-    if (start.toDateString() === end.toDateString()) {
-      return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(start)
-    }
-
-    // If same month and year, show range like "June 15-18, 2023"
-    if (start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()) {
-      return `${new Intl.DateTimeFormat("en-US", { month: "short" }).format(start)} ${start.getDate()}-${end.getDate()}, ${start.getFullYear()}`
-    }
-
-    // Otherwise show full range
-    return `${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(start)} - ${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(end)}`
-  }
+  // The same date line as the trip page and the feed.
+  const formatDateRange = (startDate?: string | null, endDate?: string | null) => tripDateLine(startDate, endDate)
 
   // Generate a default cover image based on location
   const getDefaultCoverImage = (location: string) => {

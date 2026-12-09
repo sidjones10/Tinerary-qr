@@ -12,6 +12,33 @@ import { EventPrivate } from "@/components/event-private"
 import { GuestTripDetail, type GuestTrip } from "@/components/guest-trip-detail"
 import { censorText } from "@/lib/content-moderation"
 import { isTripKind, tripDateLine } from "@/lib/trip-type"
+import { formatStopTime, groupStopsByDay, sortStops } from "@/lib/stop-times"
+
+/**
+ * The trip's stops, grouped into the days shown on the page. A stop without a
+ * time shows no time, and a trip without a date shows no day date.
+ */
+function buildTripDays(activities: any[] | null | undefined, isTrip: boolean, startDate: string | null) {
+  if (!activities || activities.length === 0) return []
+  const toStop = (activity: any) => ({
+    id: activity.id,
+    title: activity.title,
+    time: formatStopTime(activity.start_time),
+    location: activity.location,
+    description: activity.description,
+    going: 0,
+    maybe: 0,
+    attendees: [],
+  })
+  if (!isTrip) {
+    return [{ day: 1, date: startDate, activities: sortStops(activities).map(toStop) }]
+  }
+  return groupStopsByDay(activities).map((group, index) => ({
+    day: index + 1,
+    date: group.date ? group.date.toDateString() : null,
+    activities: group.stops.map(toStop),
+  }))
+}
 
 // Function to check if a string is a valid UUID
 const isValidUUID = (id: string) => {
@@ -125,55 +152,7 @@ const getEventById = async (id: string) => {
     // Determine if this is a trip or event based on date fields
     const isTrip = isTripKind(itineraryData.kind, itineraryData.start_date, itineraryData.end_date)
 
-    // Group activities by day for trips
-    let days = []
-    if (activitiesData && activitiesData.length > 0) {
-      if (isTrip) {
-        // For trips, group by day
-        const dayMap = new Map()
-
-        activitiesData.forEach((activity) => {
-          const activityDate = new Date(activity.start_time).toDateString()
-          if (!dayMap.has(activityDate)) {
-            dayMap.set(activityDate, {
-              day: dayMap.size + 1,
-              date: activityDate,
-              activities: [],
-            })
-          }
-          dayMap.get(activityDate).activities.push({
-            id: activity.id,
-            title: activity.title,
-            time: new Date(activity.start_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-            location: activity.location,
-            description: activity.description,
-            going: 0, // Default values since we don't have this data yet
-            maybe: 0,
-            attendees: [],
-          })
-        })
-
-        days = Array.from(dayMap.values())
-      } else {
-        // For single-day events, put all activities in one day
-        days = [
-          {
-            day: 1,
-            date: itineraryData.start_date,
-            activities: activitiesData.map((activity) => ({
-              id: activity.id,
-              title: activity.title,
-              time: new Date(activity.start_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-              location: activity.location,
-              description: activity.description,
-              going: 0, // Default values
-              maybe: 0,
-              attendees: [],
-            })),
-          },
-        ]
-      }
-    }
+    const days = buildTripDays(activitiesData, isTrip, itineraryData.start_date)
 
     // Extract owner information
     const owner = Array.isArray(itineraryData.owner) ? itineraryData.owner[0] : itineraryData.owner
@@ -220,7 +199,7 @@ const getEventById = async (id: string) => {
       view_count: metrics?.view_count || 0,
       description: censor(itineraryData.description),
       days: days,
-      activities: activitiesData || [], // Include raw activities data for the EventDetail component
+      activities: sortStops(activitiesData || []), // Include raw activities data for the EventDetail component
       // Format packing items
       packingList: packingData ? packingData.map((item: any) => ({
         id: item.id,
@@ -302,33 +281,7 @@ const getEventByInviteLink = async (id: string): Promise<any> => {
   // Reuse the same formatting logic as getEventById
   const isTrip = isTripKind(itineraryData.kind, itineraryData.start_date, itineraryData.end_date)
 
-  let days: any[] = []
-  if (activitiesData && activitiesData.length > 0) {
-    if (isTrip) {
-      const dayMap = new Map()
-      activitiesData.forEach((activity: any) => {
-        const activityDate = new Date(activity.start_time).toDateString()
-        if (!dayMap.has(activityDate)) {
-          dayMap.set(activityDate, { day: dayMap.size + 1, date: activityDate, activities: [] })
-        }
-        dayMap.get(activityDate).activities.push({
-          id: activity.id, title: activity.title,
-          time: new Date(activity.start_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          location: activity.location, description: activity.description, going: 0, maybe: 0, attendees: [],
-        })
-      })
-      days = Array.from(dayMap.values())
-    } else {
-      days = [{
-        day: 1, date: itineraryData.start_date,
-        activities: activitiesData.map((activity: any) => ({
-          id: activity.id, title: activity.title,
-          time: new Date(activity.start_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-          location: activity.location, description: activity.description, going: 0, maybe: 0, attendees: [],
-        })),
-      }]
-    }
-  }
+  const days = buildTripDays(activitiesData, isTrip, itineraryData.start_date)
 
   const owner = Array.isArray(itineraryData.owner) ? itineraryData.owner[0] : itineraryData.owner
   const metrics = Array.isArray(itineraryData.metrics) ? itineraryData.metrics[0] : itineraryData.metrics
@@ -366,7 +319,7 @@ const getEventByInviteLink = async (id: string): Promise<any> => {
     view_count: metrics?.view_count || 0,
     description: itineraryData.description,
     days: days,
-    activities: activitiesData || [],
+    activities: sortStops(activitiesData || []),
     packingList: packingData ? packingData.map((item: any) => ({
       id: item.id, name: item.name, category: item.category || "clothing",
       quantity: item.quantity || 1, packed: item.is_packed || false, url: item.url, tripId: id,

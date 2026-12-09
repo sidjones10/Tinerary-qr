@@ -1,5 +1,6 @@
 "use client"
 
+import { stopTimeInputValue } from "@/lib/stop-times"
 import { isTripKind } from "@/lib/trip-type"
 import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -275,7 +276,7 @@ function CreatePageContent() {
               const formattedActivities = itineraryData.activities.map((act: any) => ({
                 title: act.title || "",
                 location: act.location || "",
-                time: act.start_time ? new Date(act.start_time).toTimeString().slice(0, 5) : "",
+                time: stopTimeInputValue(act.start_time),
                 description: act.description || "",
                 requireRsvp: act.require_rsvp || false,
                 day: act.day || "",
@@ -414,8 +415,9 @@ function CreatePageContent() {
         title,
         description,
         location,
-        start_date: startDate || new Date().toISOString().split("T")[0],
-        end_date: endDate || startDate || new Date().toISOString().split("T")[0],
+        // A draft with no date keeps no date.
+        start_date: startDate || null,
+        end_date: startDate ? endDate || startDate : null,
         time: time || null,
         type,
         is_public: isPublic,
@@ -532,8 +534,9 @@ function CreatePageContent() {
 
     try {
       // Format dates properly
-      const formattedStartDate = startDate || new Date().toISOString().split("T")[0]
-      const formattedEndDate = type === "event"
+      // No date picked means none is stored; the page says "no date yet".
+      const formattedStartDate = startDate || undefined
+      const formattedEndDate = !formattedStartDate || type === "event"
         ? formattedStartDate
         : (endDate && endDate >= formattedStartDate ? endDate : formattedStartDate)
 
@@ -670,7 +673,7 @@ function CreatePageContent() {
     const formattedActivities = importedActivities.map((activity) => ({
       title: activity.title,
       location: activity.location || "",
-      time: activity.start_time ? new Date(activity.start_time).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false }) : "",
+      time: stopTimeInputValue(activity.start_time),
       description: activity.description || "",
       requireRsvp: activity.require_rsvp || false,
       day: activity.day || "",
@@ -1557,8 +1560,8 @@ function CreatePageContent() {
           title,
           description,
           location,
-          start_date: startDate || new Date().toISOString().split("T")[0],
-          end_date: endDate || startDate || new Date().toISOString().split("T")[0],
+          start_date: startDate,
+          end_date: endDate || startDate,
           type,
           is_public: isPublic,
           activities,

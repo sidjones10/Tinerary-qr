@@ -13,6 +13,7 @@ import { GuestTripDetail, type GuestTrip } from "@/components/guest-trip-detail"
 import { censorText } from "@/lib/content-moderation"
 import { isTripKind, tripDateLine } from "@/lib/trip-type"
 import { formatStopTime, groupStopsByDay, sortStops } from "@/lib/stop-times"
+import { loadTripRow, tripLoadMessage, TRIP_LOAD_FAILED_MESSAGE, TripLoadError, TripNotFoundError } from "@/lib/event-load"
 
 /**
  * The trip's stops, grouped into the days shown on the page. A stop without a
@@ -67,36 +68,9 @@ const getEventById = async (id: string) => {
 
     const supabase = createClient()
 
-    // Fetch the itinerary with owner profile information and metrics
-    const { data: itineraryData, error: itineraryError } = await supabase
-      .from("itineraries")
-      .select(`
-        *,
-        owner:profiles!itineraries_user_id_fkey(
-          id,
-          name,
-          username,
-          avatar_url
-        ),
-        metrics:itinerary_metrics(
-          like_count,
-          comment_count,
-          save_count,
-          view_count
-        )
-      `)
-      .eq("id", id)
-      .single()
-
-    if (itineraryError) {
-      console.error("Error fetching itinerary:", itineraryError)
-      throw new Error(itineraryError.message)
-    }
-
-    if (!itineraryData) {
-      console.error("No itinerary found with ID:", id)
-      throw new Error("Itinerary not found")
-    }
+    // The trip with its owner and counts. No row (missing, or hidden from this
+    // viewer by row-level security) throws TripNotFoundError.
+    const itineraryData = await loadTripRow(supabase, id)
 
     // Fetch activities, packing items, expenses, and attendees in parallel for better performance
     const [
@@ -272,8 +246,9 @@ const getEventById = async (id: string) => {
 const getEventByInviteLink = async (id: string): Promise<any> => {
   const res = await fetch(`/api/itineraries/${id}/invite-view`)
   if (!res.ok) {
-    const data = await res.json().catch(() => ({}))
-    throw new Error(data.error || "Failed to load event via invite link")
+    if (res.status === 404) throw new TripNotFoundError()
+    console.error("Error loading trip via invite link:", res.status)
+    throw new TripLoadError()
   }
 
   const { itinerary: itineraryData, activities: activitiesData, packingItems: packingData, expenses: expensesData, attendees: attendeesData } = await res.json()
@@ -624,10 +599,10 @@ export default function EventPage() {
         if (isAbortError(err) || cancelled) return
 
         console.error("Error fetching event:", err)
-        if (err.message === "Itinerary not found") {
+        if (err instanceof TripNotFoundError) {
           setNotFound(true)
         } else {
-          setError(err.message || "An error occurred while fetching the event")
+          setError(tripLoadMessage(err))
         }
       } finally {
         if (!cancelled) {
@@ -677,7 +652,7 @@ export default function EventPage() {
       <div className="container px-4 py-8">
         <div className="max-w-3xl mx-auto text-center">
           <h1 className="text-2xl font-bold mb-4">Error</h1>
-          <p className="text-muted-foreground mb-6">{error || "Failed to load this itinerary"}</p>
+          <p className="text-muted-foreground mb-6">{error || TRIP_LOAD_FAILED_MESSAGE}</p>
         </div>
       </div>
     )

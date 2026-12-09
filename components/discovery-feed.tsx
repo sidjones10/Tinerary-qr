@@ -682,6 +682,7 @@ export function DiscoveryFeed() {
       description: item.description || "",
       theme: item.theme || null,
       font: item.font || null,
+      _authorId: item.user_id || null,
       user: {
         name: item.owner?.name || item.owner?.username || "Tinerary traveler",
         // Real handle only. No username on the profile means no handle line.
@@ -955,7 +956,17 @@ export function DiscoveryFeed() {
                       <AvatarFallback>{item.user.name[0]}</AvatarFallback>
                     </Avatar>
                     <div>
-                      <p className="text-sm font-medium">{item.user.name}</p>
+                      {(item as any)._authorId ? (
+                        <Link
+                          href={`/user/${(item as any)._authorId}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="text-sm font-medium underline-offset-4 hover:underline"
+                        >
+                          {item.user.name}
+                        </Link>
+                      ) : (
+                        <p className="text-sm font-medium">{item.user.name}</p>
+                      )}
                       {item.user.username && <p className="text-xs opacity-80">{item.user.username}</p>}
                     </div>
                   </div>

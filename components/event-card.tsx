@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { AuthorLink } from "@/components/author-link"
 import { Calendar, MapPin, Users, Heart, MessageCircle, CheckCircle2 } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -15,6 +16,7 @@ interface EventCardProps {
     date: string
     location: string
     organizer: {
+      id?: string
       name: string
       avatar?: string
       isCreator?: boolean
@@ -78,7 +80,16 @@ export function EventCard({ event }: EventCardProps) {
               <AvatarFallback>{event.organizer.name[0]}</AvatarFallback>
             </Avatar>
             <div className="flex items-center">
-              <span className="text-sm text-gray-700 dark:text-gray-300">By {event.organizer.name}</span>
+              <span className="text-sm text-gray-700 dark:text-gray-300">
+                By{" "}
+                {event.organizer.id ? (
+                  <AuthorLink userId={event.organizer.id} className="font-medium">
+                    {event.organizer.name}
+                  </AuthorLink>
+                ) : (
+                  event.organizer.name
+                )}
+              </span>
               {event.organizer.isCreator && (
                 <CheckCircle2 className="ml-1 h-4 w-4 text-[#7C3AED]" />
               )}

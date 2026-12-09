@@ -1,6 +1,7 @@
 "use client"
 
 import { isTripKind } from "@/lib/trip-type"
+import { FollowingFeed } from "@/components/following-feed"
 
 import { useState, useEffect } from "react"
 import { Plus, Loader2, Calendar, MapPin, FileText, Trash2 } from "lucide-react"
@@ -165,7 +166,7 @@ const pastEvents = [
 ]
 
 export function FeedPage() {
-  const [feedTab, setFeedTab] = useState<"forYou" | "discover">("forYou")
+  const [feedTab, setFeedTab] = useState<"forYou" | "following" | "discover">("forYou")
   const [timeTab, setTimeTab] = useState<"upcoming" | "past">("upcoming")
   const [feedItems, setFeedItems] = useState<FeedItem[]>([])
   const [drafts, setDrafts] = useState<Draft[]>([])
@@ -341,6 +342,7 @@ export function FeedPage() {
       date: dateStr,
       location: item.location || "Location TBD",
       organizer: {
+        id: item.user_id,
         name: item.owner?.name || "Unknown",
         avatar: item.owner?.avatar_url || "/placeholder.svg?height=40&width=40",
       },
@@ -369,12 +371,20 @@ export function FeedPage() {
         {/* Feed Tabs */}
         <div className="bg-white dark:bg-card rounded-full p-1 mb-4 inline-flex w-full max-w-md mr-3">
           <button
-            className={`flex-1 px-6 py-2 rounded-full text-sm font-medium transition-colors ${
+            className={`flex-1 px-4 py-2 rounded-full text-sm font-medium transition-colors ${
               feedTab === "forYou" ? "bg-[#FF9B7D] text-white" : "text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
             }`}
             onClick={() => setFeedTab("forYou")}
           >
             {t("feed.forYou")}
+          </button>
+          <button
+            className={`flex-1 px-6 py-2 rounded-full text-sm font-medium transition-colors ${
+              feedTab === "following" ? "bg-[#FF9B7D] text-white" : "text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+            }`}
+            onClick={() => setFeedTab("following")}
+          >
+            {t("feed.following", "Following")}
           </button>
           <button
             className={`flex-1 px-6 py-2 rounded-full text-sm font-medium transition-colors ${
@@ -504,6 +514,8 @@ export function FeedPage() {
             )}
           </>
         )}
+
+        {feedTab === "following" && user?.id && <FollowingFeed userId={user.id} />}
 
         {feedTab === "discover" && (
           <div className="w-full max-w-4xl mx-auto">

@@ -10,7 +10,8 @@ export interface TripCardData {
   imageUrl: string | null
   dates: string
   isTrip: boolean
-  author: { name: string; username: string | null; avatarUrl: string | null } | null
+  /** `id` links the credit to the author's profile. */
+  author: { id?: string; name: string; username: string | null; avatarUrl: string | null } | null
 }
 
 /**
@@ -56,13 +57,23 @@ export function TripCard({ trip, headingLevel = "h3" }: { trip: TripCardData; he
         </div>
 
         {trip.author && (
-          <div className="mt-auto flex items-center gap-2 pt-4">
+          <div className="mt-auto flex items-center gap-2 pt-2">
             <Avatar className="h-7 w-7">
               {trip.author.avatarUrl && <AvatarImage src={trip.author.avatarUrl} alt="" />}
               <AvatarFallback className="text-xs">{trip.author.name[0]?.toUpperCase()}</AvatarFallback>
             </Avatar>
             <p className="text-sm">
-              <span className="font-medium">{trip.author.name}</span>
+              {trip.author.id ? (
+                // Sits above the card's stretched link so the author is its own target.
+                <Link
+                  href={`/user/${trip.author.id}`}
+                  className="relative z-10 inline-flex min-h-[44px] items-center font-medium underline-offset-4 hover:underline"
+                >
+                  {trip.author.name}
+                </Link>
+              ) : (
+                <span className="font-medium">{trip.author.name}</span>
+              )}
               {trip.author.username && <span className="ml-1.5 text-brand-muted">@{trip.author.username}</span>}
             </p>
           </div>

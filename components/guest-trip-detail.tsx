@@ -38,6 +38,7 @@ export interface GuestTrip {
   date?: string | null
   location?: string | null
   description?: string | null
+  user_id?: string | null
   host_name?: string | null
   host_username?: string | null
   host_avatar?: string | null
@@ -126,7 +127,13 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
             <div>
               <p className="text-sm text-brand-muted">Planned by</p>
               <p className="font-medium">
-                {trip.host_name}
+                {trip.user_id ? (
+                  <Link href={`/user/${trip.user_id}`} className="underline underline-offset-4">
+                    {trip.host_name}
+                  </Link>
+                ) : (
+                  trip.host_name
+                )}
                 {trip.host_username && (
                   <span className="ml-2 font-normal text-brand-muted">{trip.host_username}</span>
                 )}

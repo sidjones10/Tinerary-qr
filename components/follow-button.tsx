@@ -7,6 +7,8 @@ import { toggleFollow, isFollowing } from "@/lib/follow-service"
 import { useAuth } from "@/providers/auth-provider"
 import { useToast } from "@/components/ui/use-toast"
 import confetti from "canvas-confetti"
+import { useRouter } from "next/navigation"
+import { followSignupHref } from "@/lib/author-profile"
 
 interface FollowButtonProps {
   userId: string
@@ -27,6 +29,7 @@ export function FollowButton({
 }: FollowButtonProps) {
   const { user } = useAuth()
   const { toast } = useToast()
+  const router = useRouter()
   const [following, setFollowing] = useState(false)
   const [loading, setLoading] = useState(true)
   const [actionLoading, setActionLoading] = useState(false)
@@ -51,11 +54,9 @@ export function FollowButton({
 
   const handleToggle = async () => {
     if (!user?.id) {
-      toast({
-        title: "Sign in required",
-        description: "Please sign in to follow users",
-        variant: "destructive",
-      })
+      // Guests can look, following needs an account: send them to make one
+      // and bring them straight back to this profile.
+      router.push(followSignupHref(userId))
       return
     }
 

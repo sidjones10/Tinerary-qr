@@ -31,6 +31,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { useToast } from "@/components/ui/use-toast"
+import { useAuth } from "@/providers/auth-provider"
+import { PublicProfile } from "@/components/public-profile"
 
 interface UserProfile {
   id: string
@@ -58,7 +60,7 @@ interface Itinerary {
   type: string | null
 }
 
-export default function UnifiedProfilePage() {
+function MemberProfile() {
   const params = useParams()
   const router = useRouter()
   const userId = params.id as string
@@ -966,4 +968,20 @@ export default function UnifiedProfilePage() {
       </Dialog>
     </div>
   )
+}
+
+/**
+ * The author's profile, at a stable URL. Signed-out visitors get the public
+ * page (name, bio, published trips); members keep the full member view.
+ */
+export default function UserProfilePage() {
+  const { user, isLoading } = useAuth()
+  const params = useParams()
+  if (isLoading) {
+    return <div className="brand-page min-h-screen" aria-busy="true" />
+  }
+  if (!user) {
+    return <PublicProfile userId={params.id as string} />
+  }
+  return <MemberProfile />
 }

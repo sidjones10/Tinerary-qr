@@ -33,7 +33,7 @@ export async function getFeaturedTrips(limit = 6): Promise<FeaturedTrip[]> {
     .from("itineraries")
     .select(
       `id, title, description, location, start_date, end_date, kind, date_tbd, image_url, share_precise_location,
-       profiles:user_id(name, username, avatar_url),
+       profiles:user_id(id, name, username, avatar_url),
        activities(id, title, location, start_time, description)`,
     )
     .eq("is_public", true)
@@ -70,6 +70,7 @@ export async function getFeaturedTrips(limit = 6): Promise<FeaturedTrip[]> {
       isTrip: isTripKind(row.kind, row.start_date, row.end_date),
       author: owner
         ? {
+            id: owner.id,
             name: owner.name || owner.username || "Tinerary traveler",
             username: owner.username || null,
             avatarUrl: owner.avatar_url || null,

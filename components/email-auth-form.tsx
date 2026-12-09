@@ -16,6 +16,7 @@ import { Loader2, Mail, Eye, EyeOff, AlertTriangle, MailCheck } from "lucide-rea
 import { useSearchParams } from "next/navigation"
 import { toast } from "@/hooks/use-toast"
 import { createClient } from "@/lib/supabase/client"
+import { safeRedirectPath } from "@/lib/steal"
 import { triggerWelcomeEmail } from "@/app/actions/send-welcome-email"
 
 const currentYear = new Date().getFullYear()
@@ -259,6 +260,8 @@ export default function EmailAuthForm() {
         ? new URLSearchParams(window.location.search).get("ref")
         : null
 
+      const postAuthPath = safeRedirectPath(new URLSearchParams(window.location.search).get("redirectTo"))
+
       const { data, error } = await supabase.auth.signUp({
         email: formData.email,
         password: formData.password,
@@ -271,6 +274,9 @@ export default function EmailAuthForm() {
             privacy_accepted: true,
             referred_by: referralCode || undefined,
           },
+          // Coming from "Steal this trip" (or any deep link): the emailed
+          // confirmation link returns to the same place.
+          ...(postAuthPath ? { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(postAuthPath)}` } : {}),
         },
       })
 

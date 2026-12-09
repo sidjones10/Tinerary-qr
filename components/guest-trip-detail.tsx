@@ -7,6 +7,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { TripActivityList } from "@/components/trip-activity-list"
 import { SiteHeader } from "@/components/site/site-header"
+import { StealTripBar } from "@/components/steal-trip-bar"
+import { StolenFromCredit } from "@/components/stolen-from-credit"
 import { GuestRsvp } from "@/components/guest-rsvp"
 import { CopyTripLinkButton } from "@/components/copy-trip-link-button"
 import { FEED_RETURN_KEY } from "@/lib/feed-position"
@@ -70,7 +72,7 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
     <div className="brand-page min-h-screen">
       <SiteHeader />
 
-      <main className="mx-auto max-w-3xl px-4 pb-20">
+      <main className="mx-auto max-w-3xl px-4 pb-40 sm:pb-28">
         <Button variant="ghost" asChild className="mt-2 min-h-[44px] -ml-3 px-3">
           <Link href="/browse" onClick={handleBack}>
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
@@ -125,6 +127,8 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
           </div>
         )}
 
+        <StolenFromCredit tripId={trip.id} className="mt-4 text-brand-muted" />
+
         <div className="mt-6">
           <CopyTripLinkButton tripId={trip.id} variant="outline" label="Share this trip" />
         </div>
@@ -161,21 +165,9 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
           )}
         </section>
 
-        <section className="brand-card mt-12 p-6 text-center">
-          <h2 className="brand-heading text-2xl">Planning something like this?</h2>
-          <p className="mt-2 text-brand-muted">
-            Start a trip, send one link, and see who's actually in.
-          </p>
-          <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
-            <Button asChild className="min-h-[44px]">
-              <Link href="/auth?tab=signup">Create an account</Link>
-            </Button>
-            <Button asChild variant="outline" className="min-h-[44px]">
-              <Link href="/browse">Browse more trips</Link>
-            </Button>
-          </div>
-        </section>
       </main>
+
+      <StealTripBar tripId={trip.id} />
     </div>
   )
 }

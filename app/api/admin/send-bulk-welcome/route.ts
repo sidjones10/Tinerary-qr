@@ -34,7 +34,7 @@ export async function POST(request: Request) {
 
     // Fetch all users with an email address
     let query = supabase
-      .from("profiles")
+      .from("admin_profiles")
       .select("id, email, name, username")
       .not("email", "is", null)
 

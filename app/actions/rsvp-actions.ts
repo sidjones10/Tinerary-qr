@@ -97,7 +97,8 @@ export async function rsvpToEvent(
           notifClient,
         )
 
-        // Send email to host (best-effort)
+        // Send email to host (best-effort). notifClient is the service role:
+        // the host's email is not readable with a session client.
         const { data: hostProfile } = await (notifClient || supabase)
           .from("profiles")
           .select("email, name")

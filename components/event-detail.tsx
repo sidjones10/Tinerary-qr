@@ -241,7 +241,7 @@ export function EventDetail({ event }: EventDetailProps) {
         .from("itinerary_invitations")
         .select(`
           id, status, created_at,
-          invitee:profiles!invitee_id (id, name, email, avatar_url)
+          invitee:profiles!invitee_id (id, name, avatar_url)
         `)
         .eq("itinerary_id", event.id)
         .order("created_at", { ascending: false })
@@ -268,7 +268,6 @@ export function EventDetail({ event }: EventDetailProps) {
             status: inv.status as "pending" | "accepted" | "declined",
             created_at: inv.created_at,
             invitee_name: invitee?.name || "Unknown",
-            invitee_email: isOwner ? invitee?.email : undefined,
             invitee_avatar: invitee?.avatar_url,
           })
         }

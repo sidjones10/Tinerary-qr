@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { createClient } from "@/lib/supabase/server"
+import { createClient, createServiceRoleClient } from "@/lib/supabase/server"
 
 async function verifyAdmin(supabase: any) {
   const {
@@ -34,8 +34,10 @@ export async function GET(request: NextRequest) {
     const limit = parseInt(searchParams.get("limit") || "20")
     const offset = (page - 1) * limit
 
-    // First try with column-based FK disambiguation (more reliable than constraint names)
-    let query = supabase
+    // First try with column-based FK disambiguation (more reliable than constraint names).
+    // Reported-user and reporter emails are not readable with a session client,
+    // so this runs with the service role now that the caller is a confirmed admin.
+    let query = createServiceRoleClient()
       .from("user_reports")
       .select(
         `

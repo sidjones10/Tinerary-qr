@@ -56,7 +56,7 @@ export function ProfileSettings() {
         try {
           const supabase = createClient()
           const { data, error } = await supabase
-            .from("profiles")
+            .from("my_profile")
             .select("name, username, bio, location, website, phone, avatar_url, avatar_path")
             .eq("id", user.id)
             .single()

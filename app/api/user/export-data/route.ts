@@ -27,7 +27,7 @@ export async function GET(request: Request) {
 
     // First, fetch profile and itineraries to get itinerary IDs
     const [profileResult, itinerariesResult] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).single(),
+      supabase.from("my_profile").select("*").eq("id", user.id).single(),
       supabase.from("itineraries").select("*").eq("user_id", user.id),
     ])
 

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client"
+import { PUBLIC_PROFILE_COLUMNS } from "@/lib/profile-columns"
 import type { User } from "@supabase/supabase-js"
 
 export interface SignUpData {
@@ -297,7 +298,7 @@ export async function getUserProfile(userId: string) {
   try {
     const supabase = createClient()
 
-    const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).single()
+    const { data, error } = await supabase.from("profiles").select(PUBLIC_PROFILE_COLUMNS).eq("id", userId).single()
 
     if (error) {
       console.error("Error fetching profile:", error)

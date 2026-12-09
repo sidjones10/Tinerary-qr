@@ -84,7 +84,7 @@ export function ConsentDialog({ userId, onConsentComplete }: ConsentDialogProps)
       try {
         const supabase = createClient()
         const { data } = await supabase
-          .from("profiles")
+          .from("my_profile")
           .select("date_of_birth, account_type, tos_accepted_at, privacy_policy_accepted_at, parental_consent")
           .eq("id", userId)
           .single()

@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, MapPin, Calendar, Grid3X3, Bookmark, Share2, MoreHorizontal, ExternalLink, FileEdit, Settings, Loader2, Trash2, Edit, MessageCircle, Lock, Users, CheckCircle2, Mail, Briefcase, ChevronDown, Send, Flag, AlertTriangle } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
+import { PUBLIC_PROFILE_COLUMNS } from "@/lib/profile-columns"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -107,7 +108,7 @@ export default function UnifiedProfilePage() {
       // Fetch the profile
       const { data: profileData, error: profileError } = await supabase
         .from("profiles")
-        .select("*")
+        .select(PUBLIC_PROFILE_COLUMNS)
         .eq("id", userId)
         .single()
 
@@ -118,7 +119,8 @@ export default function UnifiedProfilePage() {
         return
       }
 
-      setProfile(profileData)
+      // `profiles` has no display_name column, so there is never one to show
+      setProfile({ ...profileData, display_name: null })
 
       // Fetch follow counts
       const countsResult = await getFollowCounts(userId)

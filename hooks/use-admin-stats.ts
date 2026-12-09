@@ -85,8 +85,9 @@ export function useAdminUsers(page = 1, limit = 20, search = "", refreshKey = 0)
     setIsLoading(true)
     const supabase = createClient()
 
+    // admin_profiles returns every column, but only to an admin
     let query = supabase
-      .from("profiles")
+      .from("admin_profiles")
       .select("*", { count: "exact" })
       .order("created_at", { ascending: false })
       .range((page - 1) * limit, page * limit - 1)
@@ -104,17 +105,17 @@ export function useAdminUsers(page = 1, limit = 20, search = "", refreshKey = 0)
 
     // Fetch total counts for admins, minors, and suspended (across all users, not just current page)
     const { count: totalAdmins } = await supabase
-      .from("profiles")
+      .from("admin_profiles")
       .select("*", { count: "exact", head: true })
       .eq("is_admin", true)
 
     const { count: totalMinors } = await supabase
-      .from("profiles")
+      .from("admin_profiles")
       .select("*", { count: "exact", head: true })
       .eq("account_type", "minor")
 
     const { count: totalSuspended } = await supabase
-      .from("profiles")
+      .from("admin_profiles")
       .select("*", { count: "exact", head: true })
       .eq("is_suspended", true)
 

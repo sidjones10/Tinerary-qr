@@ -13,7 +13,7 @@ import { parseLocalDate } from "@/lib/utils"
 // Define types for our data
 type User = {
   id: string
-  email: string
+  name: string
   avatar_url?: string
 }
 
@@ -70,7 +70,7 @@ export default function ForYouPage() {
         if (session?.user) {
           setCurrentUser({
             id: session.user.id,
-            email: session.user.email || "",
+            name: session.user.user_metadata?.name || session.user.email?.split("@")[0] || "",
             avatar_url: session.user.user_metadata?.avatar_url,
           })
         }
@@ -90,7 +90,8 @@ export default function ForYouPage() {
           created_at,
           profiles:user_id (
             id,
-            email,
+            name,
+            username,
             avatar_url
           )
         `)
@@ -125,7 +126,7 @@ export default function ForYouPage() {
               is_draft: true,
               profiles: {
                 id: session.user.id,
-                email: session.user.email,
+                name: session.user.user_metadata?.name || session.user.email?.split("@")[0],
                 avatar_url: session.user.user_metadata?.avatar_url
               }
             }))
@@ -141,7 +142,9 @@ export default function ForYouPage() {
             return {
               ...itinerary,
               is_draft: false,
-              user: profile || { id: itinerary.user_id, email: "Anonymous", avatar_url: null },
+              user: profile
+                ? { id: profile.id, name: profile.name || profile.username || "Anonymous", avatar_url: profile.avatar_url }
+                : { id: itinerary.user_id, name: "Anonymous", avatar_url: null },
             }
           })
 
@@ -150,7 +153,7 @@ export default function ForYouPage() {
             const profile = Array.isArray(draft.profiles) ? draft.profiles[0] : draft.profiles
             return {
               ...draft,
-              user: profile || { id: draft.user_id, email: "Anonymous", avatar_url: null },
+              user: profile || { id: draft.user_id, name: "Anonymous", avatar_url: null },
             }
           })
 
@@ -338,9 +341,9 @@ export default function ForYouPage() {
                                 src={itinerary.user?.avatar_url || "/placeholder.svg?height=40&width=40"}
                                 alt="Creator"
                               />
-                              <AvatarFallback>{itinerary.user?.email?.charAt(0).toUpperCase() || "U"}</AvatarFallback>
+                              <AvatarFallback>{itinerary.user?.name?.charAt(0).toUpperCase() || "U"}</AvatarFallback>
                             </Avatar>
-                            <span className="text-xs ml-2">{itinerary.user?.email?.split("@")[0] || "Anonymous"}</span>
+                            <span className="text-xs ml-2">{itinerary.user?.name || "Anonymous"}</span>
                           </div>
                           <div className="flex items-center gap-3">
                             <div className="flex items-center text-xs text-muted-foreground">
@@ -410,11 +413,11 @@ export default function ForYouPage() {
                               <Avatar className="h-5 w-5">
                                 <AvatarImage
                                   src={trip.user?.avatar_url || "/placeholder.svg?height=40&width=40"}
-                                  alt={trip.user?.email}
+                                  alt={trip.user?.name}
                                 />
-                                <AvatarFallback>{trip.user?.email?.charAt(0).toUpperCase() || "U"}</AvatarFallback>
+                                <AvatarFallback>{trip.user?.name?.charAt(0).toUpperCase() || "U"}</AvatarFallback>
                               </Avatar>
-                              <span className="text-xs ml-1">{trip.user?.email?.split("@")[0] || "Anonymous"}</span>
+                              <span className="text-xs ml-1">{trip.user?.name || "Anonymous"}</span>
                             </div>
                             <Badge variant="outline" className="text-xs h-5">
                               {Math.floor(Math.random() * 5) + 1} mutual friends

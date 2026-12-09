@@ -82,8 +82,7 @@ const getEventById = async (id: string) => {
           id,
           name,
           username,
-          avatar_url,
-          email
+          avatar_url
         ),
         metrics:itinerary_metrics(
           like_count,
@@ -241,11 +240,11 @@ const getEventById = async (id: string) => {
       theme: itineraryData.theme,
       font: itineraryData.font,
       cover_update_prompted: itineraryData.cover_update_prompted,
-      host_name: owner?.name || owner?.username || owner?.email?.split('@')[0] || "Anonymous",
+      host_name: owner?.name || owner?.username || "Anonymous",
       host_username: owner?.username ? `@${owner.username}` : null,
       host_avatar: owner?.avatar_url,
       organizer: {
-        name: owner?.name || owner?.username || owner?.email?.split('@')[0] || "Anonymous",
+        name: owner?.name || owner?.username || "Anonymous",
         username: owner?.username ? `@${owner.username}` : "@anonymous",
         avatar: owner?.avatar_url || "/placeholder.svg?height=40&width=40",
       },
@@ -389,11 +388,11 @@ const getEventByInviteLink = async (id: string): Promise<any> => {
     theme: itineraryData.theme,
     font: itineraryData.font,
     cover_update_prompted: itineraryData.cover_update_prompted,
-    host_name: owner?.name || owner?.username || owner?.email?.split('@')[0] || "Anonymous",
+    host_name: owner?.name || owner?.username || "Anonymous",
     host_username: owner?.username ? `@${owner.username}` : null,
     host_avatar: owner?.avatar_url,
     organizer: {
-      name: owner?.name || owner?.username || owner?.email?.split('@')[0] || "Anonymous",
+      name: owner?.name || owner?.username || "Anonymous",
       username: owner?.username ? `@${owner.username}` : "@anonymous",
       avatar: owner?.avatar_url || "/placeholder.svg?height=40&width=40",
     },

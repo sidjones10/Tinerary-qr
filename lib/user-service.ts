@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client"
+import { PUBLIC_PROFILE_COLUMNS } from "@/lib/profile-columns"
 
 /**
  * Follow a user
@@ -149,7 +150,7 @@ export async function getUserProfile(identifier: string) {
     // Try to fetch by ID first, then by username
     let query = supabase
       .from("profiles")
-      .select("*")
+      .select(PUBLIC_PROFILE_COLUMNS)
 
     // Check if identifier is a UUID
     const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier)

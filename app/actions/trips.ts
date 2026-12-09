@@ -12,8 +12,7 @@ export async function getTripById(tripId: string) {
         *,
         user:user_id (
           id,
-          email,
-          full_name,
+          name,
           avatar_url
         )
       `)

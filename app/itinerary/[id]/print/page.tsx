@@ -8,6 +8,7 @@ import { QRCodeSVG } from "qrcode.react"
 import { createClient } from "@/lib/supabase/client"
 import { formatTripDates, hasTripDate, PRINT_NO_DATE_LABEL } from "@/lib/trip-dates"
 import { formatStopTime, groupStopsByDay } from "@/lib/stop-times"
+import { printQrUrl, printShortUrl } from "@/lib/print-link"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Page geometry — letter sheet, passport-sized cards
@@ -135,8 +136,8 @@ function shapeItinerary(itin: RawItin, activities: RawActivity[]): Itinerary {
     title: (itin.title || "Untitled").toUpperCase(),
     dateRange,
     description: itin.description || "",
-    shortUrl: `tinerary.app/i/${itin.id.slice(0, 8)}`,
-    shareUrl: `${origin}/event/${itin.id}`,
+    shortUrl: printShortUrl(itin.id),
+    shareUrl: printQrUrl(itin.id),
     days,
   }
 }
@@ -474,7 +475,7 @@ function TokyoTimeline({
               color: "#999",
             }}
           >
-            SCAN FOR LIVE MAP
+            scan for the live plan
           </div>
           <div
             style={{
@@ -662,7 +663,7 @@ function WavyGarden({
                 color: "#5C6A3A",
               }}
             >
-              SCAN FOR LIVE MAP
+              scan for the live plan
             </div>
             <div
               style={{

@@ -402,7 +402,7 @@ export async function discoverItineraries(
       .from("itineraries")
       .select(`
         *,
-        profiles:user_id(name, avatar_url, tier, is_verified),
+        profiles:user_id(name, username, avatar_url, tier, is_verified),
         itinerary_metrics(*),
         itinerary_categories(category)
       `)

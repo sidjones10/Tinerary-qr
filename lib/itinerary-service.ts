@@ -3,6 +3,7 @@ import { createNotification, notifyFirstPost } from "@/lib/notification-service"
 import { moderateItineraryContent, censorText } from "@/lib/content-moderation"
 import { parseLocalDate } from "@/lib/utils"
 import { getLocalTimeZone } from "@/lib/timezone"
+import { isValidTripDateRange, TRIP_DATE_ORDER_ERROR } from "@/lib/trip-dates"
 
 /**
  * Ensure user profile exists in the profiles table
@@ -109,8 +110,8 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
     }
 
     // Validate end date is not before start date
-    if (data.startDate && data.endDate && data.endDate < data.startDate) {
-      return { success: false, error: "End date cannot be before start date" }
+    if (!isValidTripDateRange(data.startDate, data.endDate)) {
+      return { success: false, error: TRIP_DATE_ORDER_ERROR }
     }
 
     // Ensure user profile exists (for foreign key constraint)
@@ -472,7 +473,7 @@ export async function updateItinerary(
     // Verify ownership
     const { data: existing, error: checkError } = await supabase
       .from("itineraries")
-      .select("user_id")
+      .select("user_id, start_date, end_date")
       .eq("id", itineraryId)
       .single()
 
@@ -484,9 +485,13 @@ export async function updateItinerary(
       return { success: false, error: "Unauthorized" }
     }
 
-    // Validate end date is not before start date
-    if (data.startDate && data.endDate && data.endDate < data.startDate) {
-      return { success: false, error: "End date cannot be before start date" }
+    // Validate end date is not before start date. An edit may change only
+    // one of the two, so compare against what is already saved.
+    if (
+      (data.startDate || data.endDate) &&
+      !isValidTripDateRange(data.startDate || existing.start_date, data.endDate || existing.end_date)
+    ) {
+      return { success: false, error: TRIP_DATE_ORDER_ERROR }
     }
 
     // Update the itinerary

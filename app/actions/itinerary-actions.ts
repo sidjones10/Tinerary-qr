@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { createClient } from "@/utils/supabase/server"
 import type { Database } from "@/lib/database.types"
+import { isValidTripDateRange, TRIP_DATE_ORDER_ERROR } from "@/lib/trip-dates"
 
 type Itinerary = Database["public"]["Tables"]["itineraries"]["Row"]
 // Derive inserts from the Insert type, not Row — Row marks every
@@ -71,6 +72,10 @@ export async function createItinerary(formData: FormData) {
       is_template: formData.get("is_template") === "true",
     }
 
+    if (!isValidTripDateRange(data.start_date, data.end_date)) {
+      return { success: false, error: TRIP_DATE_ORDER_ERROR }
+    }
+
     const { data: itinerary, error } = await supabase
       .from("itineraries")
       .insert([{ ...data, user_id: session.user.id }])
@@ -117,6 +122,23 @@ export async function updateItinerary(id: string, formData: FormData) {
     const { allowed } = await canEditItinerary(supabase, id, session.user.id)
     if (!allowed) {
       return { success: false, error: "You don't have permission to update this itinerary" }
+    }
+
+    // An edit may change only one date, so compare against the saved row.
+    if (updates.start_date || updates.end_date) {
+      const { data: current } = await supabase
+        .from("itineraries")
+        .select("start_date, end_date")
+        .eq("id", id)
+        .single()
+      if (
+        !isValidTripDateRange(
+          updates.start_date || current?.start_date,
+          updates.end_date || current?.end_date,
+        )
+      ) {
+        return { success: false, error: TRIP_DATE_ORDER_ERROR }
+      }
     }
 
     const { data, error } = await supabase.from("itineraries").update(updates).eq("id", id).select().single()

@@ -1,9 +1,9 @@
 /**
- * The start-something flow: trip or plan → starter → editable plan.
+ * The start-something flow: trip or event → starter → editable plan.
  * Pure helpers live here so the screens stay thin and the rules are testable.
  */
 
-/** What the person is starting. "plan" is stored as the existing `event` type. */
+/** What the person is starting. "plan" is the internal name for an event and is stored as the existing `event` type. */
 export type StartKind = "trip" | "plan"
 
 export interface Starter {
@@ -48,7 +48,7 @@ export function newStopId(): string {
 export function draftFromStarter(kind: StartKind, starter: Starter | null): PlanDraft {
   return {
     kind,
-    title: starter ? starter.name : kind === "trip" ? "untitled trip" : "untitled plan",
+    title: starter ? starter.name : kind === "trip" ? "untitled trip" : "untitled event",
     date: "",
     place: "",
     stops: starter ? starter.stops.map((name) => ({ id: newStopId(), name })) : [],

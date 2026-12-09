@@ -4,7 +4,7 @@ import { pickHref, planHref } from "@/lib/start-flow"
 
 export const metadata: Metadata = {
   title: "Start something | Tinerary",
-  description: "Start a trip or a plan, pick a starter, and send one link to the group chat.",
+  description: "Start a trip or an event, pick a starter, and send one link to the group chat.",
 }
 
 const CHOICES = [
@@ -23,10 +23,10 @@ const CHOICES = [
   },
   {
     kind: "plan" as const,
-    name: "plan",
+    name: "event",
     heading: "staying in town",
     example: "like “birthday dinner Saturday”",
-    cta: "start a plan",
+    cta: "start an event",
     icon: (
       <>
         <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
@@ -36,7 +36,7 @@ const CHOICES = [
   },
 ]
 
-/** Step 1 of 3: trip or plan? */
+/** Step 1 of 3: trip or event? */
 export default function StartPage() {
   return (
     <div className="brand-page flex min-h-screen flex-col">

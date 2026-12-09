@@ -7,6 +7,7 @@ import { ArrowLeft, Check, LayoutGrid, Loader2, Printer, Square } from "lucide-r
 import { QRCodeSVG } from "qrcode.react"
 import { createClient } from "@/lib/supabase/client"
 import { parseLocalDate } from "@/lib/utils"
+import { printQrUrl, printShortUrl } from "@/lib/print-link"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Page geometry — letter sheet, passport-sized cards
@@ -140,14 +141,13 @@ function shapeItinerary(itin: RawItin, activities: RawActivity[]): Itinerary {
     }
   })
 
-  const origin = typeof window !== "undefined" ? window.location.origin : ""
   return {
     id: itin.id,
     title: (itin.title || "Untitled").toUpperCase(),
     dateRange,
     description: itin.description || "",
-    shortUrl: `tinerary.app/i/${itin.id.slice(0, 8)}`,
-    shareUrl: `${origin}/event/${itin.id}`,
+    shortUrl: printShortUrl(itin.id),
+    shareUrl: printQrUrl(itin.id),
     days,
   }
 }
@@ -508,7 +508,7 @@ function TokyoTimeline({
               color: "#999",
             }}
           >
-            SCAN FOR LIVE MAP
+            scan for the live plan
           </div>
           <div
             style={{
@@ -696,7 +696,7 @@ function WavyGarden({
                 color: "#5C6A3A",
               }}
             >
-              SCAN FOR LIVE MAP
+              scan for the live plan
             </div>
             <div
               style={{

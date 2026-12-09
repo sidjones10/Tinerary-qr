@@ -1,6 +1,7 @@
 import Link from "next/link"
 import type { Metadata } from "next"
 import { createClient } from "@/lib/supabase/server"
+import { FoundersListSignup } from "@/components/founders-list-signup"
 
 export const metadata: Metadata = {
   title: "Journal — Tinerary",
@@ -57,8 +58,17 @@ export default async function JournalPage() {
 
       <main className="max-w-3xl mx-auto px-6 pb-24">
         {posts.length === 0 ? (
-          <div className="border border-dashed border-neutral-300 p-12 text-center">
-            <p className="opacity-70">No journal entries yet. Issue 00 launches in June.</p>
+          <div className="border border-neutral-200 px-6 py-12 sm:p-12 text-center">
+            <h2 className="font-serif text-2xl mb-3">The first dispatch is on its way.</h2>
+            <p className="opacity-70 mb-8 max-w-md mx-auto">
+              Nothing published yet. Leave your email and we'll send it to you when it lands.
+            </p>
+            <FoundersListSignup
+              source="journal-empty"
+              tone="light"
+              placeholder="you@example.com"
+              buttonLabel="Tell me when it's out"
+            />
           </div>
         ) : (
           <ul className="divide-y divide-neutral-200">

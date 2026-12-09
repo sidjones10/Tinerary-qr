@@ -56,10 +56,6 @@ export default function HomePage() {
 
       <main className="flex-1 flex items-center justify-center px-6 sm:px-10 py-16">
         <div className="w-full max-w-3xl text-center">
-          <p className="text-xs sm:text-sm tracking-[0.4em] uppercase opacity-70 mb-10">
-            Beta — July 2026
-          </p>
-
           <h1 className="font-serif text-3xl sm:text-5xl md:text-6xl leading-[1.15] mb-10">
             Travel with a point of view.
           </h1>
@@ -82,7 +78,6 @@ export default function HomePage() {
         <Link href="/auteurs" className="hover:opacity-100">Auteurs</Link>
         <Link href="/journal" className="hover:opacity-100">Journal</Link>
         <Link href="/press" className="hover:opacity-100">Press</Link>
-        <Link href="/issues" className="hover:opacity-100">Issues</Link>
         <Link href="/terms" className="hover:opacity-100">Terms</Link>
         <Link href="/privacy" className="hover:opacity-100">Privacy</Link>
       </footer>

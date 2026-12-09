@@ -155,7 +155,7 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
           </h2>
 
           {days.length === 0 ? (
-            <p className="mt-3 text-brand-muted">No plans have been added to this {isTrip ? "trip" : "plan"} yet.</p>
+            <p className="mt-3 text-brand-muted">No plans have been added to this {isTrip ? "trip" : "event"} yet.</p>
           ) : (
             <div className="mt-4 space-y-8">
               {days.map((day) => (

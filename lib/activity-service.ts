@@ -1,13 +1,14 @@
 import { createClient } from "@/lib/supabase/client"
 import { locationMatchesSearch, extractState } from "@/lib/location-utils"
-import { parseLocalDate } from "@/lib/utils"
+import { stopStartTime, stopTimeInputValue } from "@/lib/stop-times"
+import { isMultiDayTrip } from "@/lib/trip-dates"
 
 export interface Activity {
   id: string
   title: string
   description?: string
   location?: string
-  start_time: string
+  start_time: string | null
   day?: string
   require_rsvp: boolean
   order_index: number
@@ -159,20 +160,12 @@ export async function copyActivitiesToItinerary(
 
     const maxOrderIndex = existingActivities?.[0]?.order_index ?? -1
 
-    // Prepare activities for insertion
-    // Use parseLocalDate to avoid UTC midnight interpretation
-    const baseDate = targetStartDate ? parseLocalDate(targetStartDate) : parseLocalDate(itinerary.start_date)
+    // Prepare activities for insertion. A copied stop keeps its clock time on
+    // the target trip's day; a stop without a time stays without one.
+    const targetDate = targetStartDate || itinerary.start_date
 
     const activitiesToInsert = activities.map((activity, index) => {
-      // Calculate new start_time based on target itinerary's start date
-      let newStartTime = baseDate.toISOString()
-
-      if (activity.start_time) {
-        const originalTime = new Date(activity.start_time)
-        const newTime = new Date(baseDate)
-        newTime.setHours(originalTime.getHours(), originalTime.getMinutes(), 0, 0)
-        newStartTime = newTime.toISOString()
-      }
+      const newStartTime = stopStartTime(targetDate, stopTimeInputValue(activity.start_time))
 
       return {
         itinerary_id: targetItineraryId,
@@ -322,9 +315,7 @@ export async function getSuggestedItinerariesWithActivities(
 
         // Score based on event type (single day vs multi-day trip)
         if (currentType) {
-          const startDate = new Date(item.start_date)
-          const endDate = new Date(item.end_date)
-          const isTrip = startDate.toDateString() !== endDate.toDateString()
+          const isTrip = isMultiDayTrip(item.start_date, item.end_date)
           const itemType = isTrip ? "trip" : "event"
 
           if (currentType === itemType) {

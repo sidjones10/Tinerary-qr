@@ -1,5 +1,6 @@
 "use client"
 
+import { tripDateLine } from "@/lib/trip-type"
 import { useEffect, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import Link from "next/link"
@@ -675,9 +676,7 @@ function MemberProfile() {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2">
                     <div className="text-white">
                       <p className="font-semibold text-sm line-clamp-1">{itinerary.title}</p>
-                      {itinerary.start_date && (
-                        <p className="text-xs opacity-80">{formatDate(itinerary.start_date)}</p>
-                      )}
+                      <p className="text-xs opacity-80">{tripDateLine(itinerary.start_date, itinerary.end_date)}</p>
                     </div>
                   </div>
                   {isOwnProfile && !itinerary.is_public && (

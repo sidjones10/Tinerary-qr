@@ -1,7 +1,7 @@
 "use client"
 
+import { tripDateLine } from "@/lib/trip-type"
 import { useState, useEffect } from "react"
-import { format } from "date-fns"
 import { Calendar, MapPin, Heart, MessageCircle, Bookmark, ChevronLeft, ChevronRight, Loader2, Eye } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -108,15 +108,6 @@ export function GuestItineraryBrowser() {
     setShowSignupPrompt(true)
   }
 
-  const formatDate = (dateStr: string | null) => {
-    if (!dateStr) return ""
-    try {
-      return format(new Date(dateStr), "MMM d, yyyy")
-    } catch {
-      return dateStr
-    }
-  }
-
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center py-12">
@@ -204,15 +195,10 @@ export function GuestItineraryBrowser() {
                   {currentItinerary.location}
                 </span>
               )}
-              {currentItinerary.startDate && (
-                <span className="flex items-center gap-1">
-                  <Calendar className="h-4 w-4" />
-                  {formatDate(currentItinerary.startDate)}
-                  {currentItinerary.endDate && currentItinerary.endDate !== currentItinerary.startDate && (
-                    <> - {formatDate(currentItinerary.endDate)}</>
-                  )}
-                </span>
-              )}
+              <span className="flex items-center gap-1">
+                <Calendar className="h-4 w-4" />
+                {tripDateLine(currentItinerary.startDate, currentItinerary.endDate)}
+              </span>
             </div>
           </div>
 

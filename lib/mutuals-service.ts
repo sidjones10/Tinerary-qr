@@ -1,3 +1,4 @@
+import { localToday } from "@/lib/trip-dates"
 import { createClient } from "@/lib/supabase/client"
 import { one } from "@/lib/supabase-relations"
 
@@ -162,12 +163,14 @@ async function getMutualsConnectionsFallback(
         )
 
         // Sort by date and get the next upcoming event
-        const sortedEvents = uniqueEvents.sort((a, b) =>
-          new Date(a.start_date).getTime() - new Date(b.start_date).getTime()
-        )
+        // Calendar days compared as days; events with no date yet have no
+        // "next" to show.
+        const sortedEvents = uniqueEvents
+          .filter(e => !!e.start_date)
+          .sort((a, b) => a.start_date.localeCompare(b.start_date))
 
-        const now = new Date()
-        const upcomingEvent = sortedEvents.find(e => new Date(e.start_date) >= now)
+        const today = localToday()
+        const upcomingEvent = sortedEvents.find(e => e.start_date.slice(0, 10) >= today)
 
         return {
           id: profile.id,

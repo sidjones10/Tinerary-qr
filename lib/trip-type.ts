@@ -1,4 +1,4 @@
-import { formatTripDates, isMultiDayTrip } from "@/lib/trip-dates"
+import { isMultiDayTrip, tripDateLabel } from "@/lib/trip-dates"
 
 /**
  * Trip or plan, decided in one place so every card and page agrees.
@@ -21,10 +21,7 @@ export function tripTypeLabel(isTrip: boolean): "Trip" | "Event" {
   return isTrip ? "Trip" : "Event"
 }
 
-export const DATE_TBD_LABEL = "Date to be decided"
-
-/** The date line, or the "not decided" line when the organiser sent it undated. */
+/** The date line every card and page shows: the dates, or "no date yet". */
 export function tripDateLine(start?: string | null, end?: string | null, dateTbd?: boolean | null): string {
-  if (dateTbd) return DATE_TBD_LABEL
-  return formatTripDates(start, end)
+  return tripDateLabel(start, end, dateTbd)
 }

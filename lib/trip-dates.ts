@@ -61,3 +61,67 @@ export function formatTripDates(start?: string | null, end?: string | null): str
   if (s.m !== e.m) return `${label(s, {})} – ${label(e, { year: true })}`
   return `${label(s, {})} – ${e.d}, ${e.y}`
 }
+
+/** Shown wherever a trip's dates go when none has been chosen. */
+export const NO_DATE_LABEL = "no date yet"
+/** The same thing on a printed card, where space is tight. */
+export const PRINT_NO_DATE_LABEL = "date tbd"
+
+/**
+ * Whether a trip has a date. A trip sent without one stores no date; rows
+ * from before that stored a placeholder and set `date_tbd` instead, so the
+ * flag still wins over whatever date is in the row.
+ */
+export function hasTripDate(start?: string | null, dateTbd?: boolean | null): boolean {
+  return !dateTbd && !!parts(start)
+}
+
+/** The one date line every screen shows: the dates, or "no date yet". */
+export function tripDateLabel(
+  start?: string | null,
+  end?: string | null,
+  dateTbd?: boolean | null,
+  noDateLabel: string = NO_DATE_LABEL,
+): string {
+  if (!hasTripDate(start, dateTbd)) return noDateLabel
+  return formatTripDates(start, end)
+}
+
+/** Today as a calendar day ("YYYY-MM-DD") where the viewer is, not in UTC. */
+export function localToday(now: Date = new Date()): string {
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, "0")
+  const d = String(now.getDate()).padStart(2, "0")
+  return `${y}-${m}-${d}`
+}
+
+export type TripStatus = "upcoming" | "ongoing" | "past"
+
+/**
+ * Where a trip sits relative to today, compared as calendar days. A trip with
+ * no date has not happened yet, so it is upcoming.
+ */
+export function tripStatus(
+  start: string | null | undefined,
+  end: string | null | undefined,
+  today: string = localToday(),
+  dateTbd?: boolean | null,
+): TripStatus {
+  const s = hasTripDate(start, dateTbd) ? parts(start) : null
+  if (!s) return "upcoming"
+  const e = parts(end)
+  const last = e && e.key > s.key ? e.key : s.key
+  if (last < today) return "past"
+  if (s.key <= today) return "ongoing"
+  return "upcoming"
+}
+
+/** A sortable number for a trip's start day; undated trips sort as `undated`. */
+export function tripStartSortValue(
+  start?: string | null,
+  dateTbd?: boolean | null,
+  undated: number = Number.POSITIVE_INFINITY,
+): number {
+  const s = hasTripDate(start, dateTbd) ? parts(start) : null
+  return s ? Date.UTC(s.y, s.m - 1, s.d) : undated
+}

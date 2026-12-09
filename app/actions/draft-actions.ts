@@ -238,8 +238,10 @@ export async function publishDraft(draftId: string) {
         title: draft.title || "Untitled Event",
         description: draft.description,
         location: draft.location,
-        start_date: draft.start_date,
-        end_date: draft.end_date,
+        // A draft published without a date stays without one.
+        start_date: draft.start_date || null,
+        end_date: draft.start_date ? draft.end_date || draft.start_date : null,
+        date_tbd: !draft.start_date,
         image_url: draft.cover_image_url,
         user_id: userId,
         created_at: new Date().toISOString(),

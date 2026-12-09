@@ -1,5 +1,6 @@
 "use client"
 
+import { isTripKind } from "@/lib/trip-type"
 import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
@@ -266,10 +267,8 @@ function CreatePageContent() {
               setCoverImage(itineraryData.image_url)
             }
 
-            // Determine type based on dates
-            const start = new Date(itineraryData.start_date)
-            const end = new Date(itineraryData.end_date)
-            setType(start.toDateString() === end.toDateString() ? "event" : "trip")
+            // The organiser's choice when there is one; otherwise more than one day is a trip.
+            setType(isTripKind(itineraryData.kind, itineraryData.start_date, itineraryData.end_date) ? "trip" : "event")
 
             // Load activities if they exist
             if (itineraryData.activities && itineraryData.activities.length > 0) {

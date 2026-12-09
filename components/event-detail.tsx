@@ -30,6 +30,7 @@ import { getFontFamily } from "@/components/font-selector"
 import { PostEventCoverPrompt } from "@/components/post-event-cover-prompt"
 import { shouldPromptCoverUpdate } from "@/lib/reminder-utils"
 import { ReportDialog } from "@/components/report-dialog"
+import { GuestResponses } from "@/components/guest-responses"
 import { RsvpBanner, submitRsvp, type RsvpStatus } from "@/components/rsvp-banner"
 import { PartifulRsvpModal } from "@/components/partiful-rsvp-modal"
 import { CohostManager } from "@/components/cohost-manager"
@@ -997,6 +998,13 @@ export function EventDetail({ event }: EventDetailProps) {
             </div>
           )}
         </div>
+
+        {/* Answers from people who used the shared link without an account. */}
+        {isOwner && (
+          <div className="mt-4">
+            <GuestResponses tripId={event.id} />
+          </div>
+        )}
 
         {/* RSVP Banner — shown to logged-in non-owners who have an invitation, or arrived via invite link (when invitations are enabled) */}
         {user && !isOwner && (myInvitation || (arrivedViaInviteLink && invitationsEnabled)) && (

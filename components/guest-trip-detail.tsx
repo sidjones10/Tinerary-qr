@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { TripActivityList } from "@/components/trip-activity-list"
 import { SiteHeader } from "@/components/site/site-header"
+import { GuestRsvp } from "@/components/guest-rsvp"
 import { CopyTripLinkButton } from "@/components/copy-trip-link-button"
 import { FEED_RETURN_KEY } from "@/lib/feed-position"
 
@@ -126,6 +127,10 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
 
         <div className="mt-6">
           <CopyTripLinkButton tripId={trip.id} variant="outline" label="Share this trip" />
+        </div>
+
+        <div className="mt-8">
+          <GuestRsvp tripId={trip.id} />
         </div>
 
         {trip.description && (

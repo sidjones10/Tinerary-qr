@@ -2,6 +2,7 @@ import Link from "next/link"
 import type { Metadata } from "next"
 import { createClient } from "@/lib/supabase/server"
 import { PageHero } from "@/components/site/page-hero"
+import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { FoundersListSignup } from "@/components/founders-list-signup"
 
@@ -39,16 +40,7 @@ export default async function JournalPage() {
 
   return (
     <div className="min-h-screen bg-white text-neutral-900">
-      <header className="border-b border-neutral-200">
-        <div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between text-sm tracking-[0.2em] uppercase">
-          <Link href="/">Tinerary</Link>
-          <nav className="flex items-center gap-5">
-            <Link href="/browse" className="hover:opacity-70">Browse</Link>
-            <Link href="/auteurs" className="hover:opacity-70">Auteurs</Link>
-            <Link href="/press" className="hover:opacity-70">Press</Link>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader />
 
       <PageHero
         eyebrow="The Journal"

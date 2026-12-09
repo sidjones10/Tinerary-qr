@@ -30,6 +30,8 @@ import { getFontFamily } from "@/components/font-selector"
 import { PostEventCoverPrompt } from "@/components/post-event-cover-prompt"
 import { shouldPromptCoverUpdate } from "@/lib/reminder-utils"
 import { ReportDialog } from "@/components/report-dialog"
+import { StolenFromCredit } from "@/components/stolen-from-credit"
+import { stealHref } from "@/lib/steal"
 import { GuestResponses } from "@/components/guest-responses"
 import { RsvpBanner, submitRsvp, type RsvpStatus } from "@/components/rsvp-banner"
 import { PartifulRsvpModal } from "@/components/partiful-rsvp-modal"
@@ -997,6 +999,17 @@ export function EventDetail({ event }: EventDetailProps) {
             </div>
           )}
         </div>
+
+        <StolenFromCredit tripId={event.id} className="mt-3 text-muted-foreground" />
+
+        {/* One way to make someone else's public trip yours. */}
+        {user && !isOwner && event.is_public && (
+          <div className="mt-4">
+            <Button asChild>
+              <Link href={stealHref(event.id)}>Steal this trip</Link>
+            </Button>
+          </div>
+        )}
 
         {/* Answers from people who used the shared link without an account. */}
         {isOwner && (

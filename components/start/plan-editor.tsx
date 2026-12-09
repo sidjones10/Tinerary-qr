@@ -185,7 +185,7 @@ export function PlanEditor() {
   const stops = draft.stops
   const noStops = stops.length === 0
   const sendable = canSend(draft)
-  const noun = draft.kind === "trip" ? "trip" : "plan"
+  const noun = draft.kind === "trip" ? "trip" : "event"
   const dateText = draft.date ? formatTripDates(draft.date, draft.date) : ""
 
   const sendButton = noStops ? (

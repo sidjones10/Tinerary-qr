@@ -4,7 +4,7 @@ import { formatTripDates, isMultiDayTrip } from "@/lib/trip-dates"
  * Trip or plan, decided in one place so every card and page agrees.
  *
  * A trip is "going somewhere"; an event is "staying in town" (the start flow
- * calls it a plan while it is being made). Itineraries made in the start flow carry the
+ * keeps "plan" only as its internal name). Itineraries made in the start flow carry the
  * organiser's choice in `kind`. Older ones have none, so they fall back to the
  * original rule: more than one day is a trip.
  */

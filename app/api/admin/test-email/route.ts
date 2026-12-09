@@ -19,7 +19,7 @@ export async function POST(request: Request) {
 
     // Get user's profile to check admin status
     const { data: profile } = await supabase
-      .from("profiles")
+      .from("my_profile")
       .select("email, is_admin")
       .eq("id", user.id)
       .single()

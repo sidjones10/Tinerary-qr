@@ -68,7 +68,7 @@ export function NotificationSettings() {
 
         // Load marketing & activity digest consent from profiles
         const { data: profile, error: profileError } = await supabase
-          .from("profiles")
+          .from("my_profile")
           .select("marketing_consent, activity_digest_consent")
           .eq("id", user.id)
           .single()
@@ -129,18 +129,17 @@ export function NotificationSettings() {
       if (!savedPrefs) throw new Error("Failed to save notification preferences")
 
       // 2. Save marketing & activity digest consent to profiles (independent of step 1)
-      const { data: savedProfile, error: profileError } = await supabase
+      // No .select() here: these columns are not readable through `profiles`
+      // from the browser, and returning them would make the update fail.
+      const { error: profileError } = await supabase
         .from("profiles")
         .update({
           marketing_consent: marketingConsent,
           activity_digest_consent: activityDigestConsent,
         })
         .eq("id", user.id)
-        .select("marketing_consent, activity_digest_consent")
-        .single()
 
       if (profileError) throw profileError
-      if (!savedProfile) throw new Error("Failed to save profile preferences")
 
       // 3. Record consent changes in audit log
       await supabase.from("consent_records").insert([

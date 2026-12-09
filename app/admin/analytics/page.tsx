@@ -264,8 +264,8 @@ export default function AdminAnalyticsPage() {
       const likeCommentRatio = (totalComments || 0) > 0 ? (totalLikes / (totalComments || 1)) : totalLikes
 
       // User metrics
-      const { count: totalUsers } = await supabase.from("profiles").select("*", { count: "exact", head: true })
-      const { count: newUsers } = await supabase.from("profiles").select("*", { count: "exact", head: true }).gte("created_at", startDate.toISOString())
+      const { count: totalUsers } = await supabase.from("profiles").select("id", { count: "exact", head: true })
+      const { count: newUsers } = await supabase.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", startDate.toISOString())
       const { data: activeUserIds } = await supabase.from("user_interactions").select("user_id").gte("created_at", startDate.toISOString())
       const uniqueActiveUsers = new Set(activeUserIds?.map((u) => u.user_id) || []).size
 
@@ -285,12 +285,12 @@ export default function AdminAnalyticsPage() {
       const retentionData = []
       for (let i = 4; i >= 0; i--) {
         const weekEnd = new Date(Date.now() - i * 7 * 86400000)
-        const { count: weekUsers } = await supabase.from("profiles").select("*", { count: "exact", head: true }).lte("created_at", weekEnd.toISOString())
+        const { count: weekUsers } = await supabase.from("profiles").select("id", { count: "exact", head: true }).lte("created_at", weekEnd.toISOString())
         retentionData.push({ week: `Week ${5 - i}`, retained: weekUsers || 0 })
       }
 
       // Growth
-      const { count: previousUsers } = await supabase.from("profiles").select("*", { count: "exact", head: true }).lt("created_at", startDate.toISOString()).gte("created_at", previousStartDate.toISOString())
+      const { count: previousUsers } = await supabase.from("profiles").select("id", { count: "exact", head: true }).lt("created_at", startDate.toISOString()).gte("created_at", previousStartDate.toISOString())
       const { count: previousItineraries } = await supabase.from("itineraries").select("*", { count: "exact", head: true }).lt("created_at", startDate.toISOString()).gte("created_at", previousStartDate.toISOString())
       const { count: currentItineraries } = await supabase.from("itineraries").select("*", { count: "exact", head: true }).gte("created_at", startDate.toISOString())
 

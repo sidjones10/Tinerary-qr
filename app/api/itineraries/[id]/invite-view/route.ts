@@ -32,8 +32,7 @@ export async function GET(
           id,
           name,
           username,
-          avatar_url,
-          email
+          avatar_url
         ),
         metrics:itinerary_metrics(
           like_count,

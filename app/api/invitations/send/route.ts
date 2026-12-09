@@ -59,7 +59,9 @@ export async function POST(request: NextRequest) {
     const expiresAt = computeInvitationExpiry(itineraryRow?.start_date)
 
     // Use service role client for creating notifications for other users
-    // This bypasses RLS so the inviter can insert notifications for the invitee
+    // This bypasses RLS so the inviter can insert notifications for the invitee.
+    // It is also what finds an existing account by email or phone: those
+    // columns are not readable with a session client.
     let serviceClient: ReturnType<typeof createServiceRoleClient> | null = null
     try {
       serviceClient = createServiceRoleClient()
@@ -78,7 +80,7 @@ export async function POST(request: NextRequest) {
           const formattedPhone = formatPhoneNumber(contact)
 
           // Look up existing user by phone number
-          const { data: existingUser } = await supabase
+          const { data: existingUser } = await (serviceClient || supabase)
             .from("profiles")
             .select("id, email, name, phone")
             .or(`phone.eq.${formattedPhone},phone.eq.${contact}`)
@@ -167,7 +169,7 @@ export async function POST(request: NextRequest) {
         const email = contact
 
         // Check if user exists with this email
-        const { data: existingUser } = await supabase
+        const { data: existingUser } = await (serviceClient || supabase)
           .from("profiles")
           .select("id, email, name")
           .eq("email", email)

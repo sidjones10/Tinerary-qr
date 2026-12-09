@@ -43,7 +43,7 @@ export function ConsentProvider({ children }: ConsentProviderProps) {
 
       // First try to get just the basic profile fields that definitely exist
       const { data: profile, error } = await supabase
-        .from("profiles")
+        .from("my_profile")
         .select("id, name, email")
         .eq("id", user.id)
         .single()
@@ -59,7 +59,7 @@ export function ConsentProvider({ children }: ConsentProviderProps) {
       // Try to get consent-related fields if they exist (migration may not have run)
       try {
         const { data: consentData } = await supabase
-          .from("profiles")
+          .from("my_profile")
           .select("tos_accepted_at, privacy_policy_accepted_at, date_of_birth, account_type, parental_consent, location_tracking_consent")
           .eq("id", user.id)
           .single()

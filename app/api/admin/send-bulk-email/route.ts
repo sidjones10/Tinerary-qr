@@ -53,7 +53,7 @@ export async function POST(request: Request) {
 
     // Fetch all users with marketing consent enabled
     let query = supabase
-      .from("profiles")
+      .from("admin_profiles")
       .select("id, email, name, username, marketing_consent")
       .eq("marketing_consent", true)
       .not("email", "is", null)

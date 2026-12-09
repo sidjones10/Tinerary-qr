@@ -47,7 +47,7 @@ export default function AdminErrorsPage() {
       .from("error_logs")
       .select(`
         *,
-        profiles:user_id (name, email)
+        profiles:user_id (name)
       `)
       .order("created_at", { ascending: false })
       .limit(100)
@@ -65,7 +65,25 @@ export default function AdminErrorsPage() {
       // Table might not exist yet
       setErrors([])
     } else {
-      setErrors(data || [])
+      // Emails are not readable through `profiles` from the browser, so look
+      // them up in admin_profiles, which only answers for an admin.
+      const rows = data || []
+      const userIds = [...new Set(rows.map((row) => row.user_id).filter(Boolean))]
+      const emailById = new Map<string, string>()
+      if (userIds.length > 0) {
+        const { data: adminProfiles } = await supabase
+          .from("admin_profiles")
+          .select("id, email")
+          .in("id", userIds)
+        for (const profile of adminProfiles || []) {
+          emailById.set(profile.id, profile.email)
+        }
+      }
+      setErrors(
+        rows.map((row) =>
+          row.profiles ? { ...row, profiles: { ...row.profiles, email: emailById.get(row.user_id) ?? "" } } : row
+        )
+      )
     }
     setIsLoading(false)
   }

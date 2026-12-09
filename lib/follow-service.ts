@@ -1,6 +1,5 @@
 import { createClient } from "@/lib/supabase/client"
-import { notifyNewFollower, getUserNotificationPreferences } from "@/lib/notification-service"
-import { sendNewFollowerEmail } from "@/lib/email-notifications"
+import { notifyNewFollower } from "@/lib/notification-service"
 
 export interface FollowUser {
   id: string
@@ -64,25 +63,14 @@ export async function followUser(
           userId
         )
 
-        // Send email notification if user has email notifications enabled
-        const targetPrefs = await getUserNotificationPreferences(targetUserId)
-        if (targetPrefs.email) {
-          const { data: targetProfile } = await supabase
-            .from("profiles")
-            .select("email, name")
-            .eq("id", targetUserId)
-            .single()
-
-          if (targetProfile?.email) {
-            sendNewFollowerEmail(
-              targetProfile.email,
-              targetProfile.name || "there",
-              followerProfile.name || "Someone",
-              followerProfile.username || userId,
-              followerProfile.avatar_url
-            ).catch(err => console.error("Failed to send follower email:", err))
-          }
-        }
+        // Email notification. The server looks up the recipient's address and
+        // preferences: another user's email is not readable from the browser,
+        // and sending needs the server-only mail key.
+        fetch("/api/notifications/email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "follow", recipientUserId: targetUserId }),
+        }).catch(err => console.error("Failed to send follower email:", err))
       }
     } catch (notifyError) {
       // Don't fail the follow if notification fails

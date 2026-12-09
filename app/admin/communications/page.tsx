@@ -153,7 +153,7 @@ export default function AdminCommunicationsPage() {
     setIsSearching(true)
     const supabase = createClient()
     const { data } = await supabase
-      .from("profiles")
+      .from("admin_profiles")
       .select("id, email, name, username, avatar_url")
       .not("email", "is", null)
       .or(`name.ilike.%${query}%,email.ilike.%${query}%,username.ilike.%${query}%`)

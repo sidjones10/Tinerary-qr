@@ -12,6 +12,7 @@ export interface FeaturedTripActivity {
 
 export interface FeaturedTrip {
   id: string
+  slug: string | null
   title: string
   description: string | null
   location: string | null
@@ -32,7 +33,7 @@ export async function getFeaturedTrips(limit = 6): Promise<FeaturedTrip[]> {
   const { data, error } = await supabase
     .from("itineraries")
     .select(
-      `id, title, description, location, start_date, end_date, kind, date_tbd, image_url, share_precise_location,
+      `id, slug, title, description, location, start_date, end_date, kind, date_tbd, image_url, share_precise_location,
        profiles:user_id(id, name, username, avatar_url),
        activities(id, title, location, start_time, description)`,
     )
@@ -62,6 +63,7 @@ export async function getFeaturedTrips(limit = 6): Promise<FeaturedTrip[]> {
 
     return {
       id: row.id,
+      slug: row.slug ?? null,
       title: (row.title || "").trim(),
       description: row.description,
       location: place(row.location) || null,

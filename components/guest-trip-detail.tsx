@@ -32,6 +32,7 @@ interface GuestDay {
 
 export interface GuestTrip {
   id: string
+  slug?: string | null
   title: string
   type?: string
   image_url?: string | null
@@ -145,7 +146,7 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
         <StolenFromCredit tripId={trip.id} className="mt-4 text-brand-muted" />
 
         <div className="mt-6">
-          <CopyTripLinkButton tripId={trip.id} variant="outline" label={`Share this ${tripNoun(isTrip)}`} />
+          <CopyTripLinkButton tripId={trip.id} slug={trip.slug} variant="outline" label={`Share this ${tripNoun(isTrip)}`} />
         </div>
 
         <div className="mt-8">

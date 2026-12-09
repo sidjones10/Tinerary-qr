@@ -163,7 +163,7 @@ export function PlanEditor() {
       setError(result.error || "that didn’t send. try again.")
       return
     }
-    const url = canonicalTripUrl(result.itinerary.id, window.location.origin)
+    const url = canonicalTripUrl(result.itinerary.id, window.location.origin, result.itinerary.slug)
     setLink(url)
     clearDraft()
     setEdited(false)

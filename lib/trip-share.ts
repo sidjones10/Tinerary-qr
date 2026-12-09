@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js"
 import { getSiteUrl } from "@/lib/site-url"
 import { formatTripDates } from "@/lib/trip-dates"
+import { isTripSlug, tripUrl } from "@/lib/trip-link"
 
 /**
  * What a link preview is allowed to say about a trip.
@@ -11,6 +12,7 @@ import { formatTripDates } from "@/lib/trip-dates"
  */
 export interface SharedTrip {
   id: string
+  slug: string | null
   title: string
   description: string | null
   location: string | null
@@ -30,9 +32,28 @@ function publicClient() {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
-/** The one URL a trip is shared as: no query string, no trailing slash. */
-export function canonicalTripUrl(id: string, origin: string = getSiteUrl()): string {
-  return `${origin.replace(/\/$/, "")}/event/${id}`
+/**
+ * The one URL a trip is shared as: /p/<slug>, no query string, no trailing
+ * slash. Without a slug it is the /event/<id> address, which redirects there.
+ */
+export function canonicalTripUrl(id: string, origin: string = getSiteUrl(), slug?: string | null): string {
+  return tripUrl({ id, slug }, origin)
+}
+
+/**
+ * The id behind a /p/<slug> address, or null when there is no such plan.
+ * Answers for private plans too (the id says nothing about them); what the
+ * visitor may then read is decided by row-level security as usual.
+ */
+export async function resolveTripSlug(slug: string): Promise<string | null> {
+  const value = slug.trim().toLowerCase()
+  if (!isTripSlug(value)) return null
+
+  const supabase = publicClient()
+  if (!supabase) return null
+
+  const { data } = await supabase.rpc("resolve_trip_slug", { p_slug: value })
+  return typeof data === "string" ? data : null
 }
 
 export async function getPublicTripForSharing(id: string): Promise<SharedTrip | null> {
@@ -43,7 +64,7 @@ export async function getPublicTripForSharing(id: string): Promise<SharedTrip | 
 
   const { data } = await supabase
     .from("itineraries")
-    .select("id, title, description, location, image_url, start_date, end_date")
+    .select("id, slug, title, description, location, image_url, start_date, end_date")
     .eq("id", id)
     .eq("is_public", true)
     .maybeSingle()
@@ -52,6 +73,7 @@ export async function getPublicTripForSharing(id: string): Promise<SharedTrip | 
 
   return {
     id: data.id,
+    slug: data.slug ?? null,
     title: (data.title || "").trim() || "A trip on Tinerary",
     description: data.description?.trim() || null,
     location: data.location?.trim() || null,

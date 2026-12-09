@@ -152,7 +152,7 @@ describe("User Interactions – View Tracking on Event Page", () => {
   it("event detail page posts the view to the view API route", () => {
     // View tracking moved off the page and into POST /api/itineraries/[id]/view,
     // which increments the metric and records the interaction server-side.
-    const eventPagePath = path.join(basePath, "app/event/[id]/page.tsx")
+    const eventPagePath = path.join(basePath, "components/trip-page-client.tsx")
     expect(fs.existsSync(eventPagePath)).toBe(true)
 
     const src = fs.readFileSync(eventPagePath, "utf-8")

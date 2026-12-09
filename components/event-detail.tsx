@@ -840,6 +840,7 @@ export function EventDetail({ event }: EventDetailProps) {
                 <ShareDialog
                   noun={noun}
                   itineraryId={event.id}
+                  slug={typeof event.slug === "string" ? event.slug : null}
                   title={event.title}
                   description={event.description ?? undefined}
                   userId={user?.id}

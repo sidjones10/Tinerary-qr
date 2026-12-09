@@ -20,26 +20,26 @@ export function TripCard({ trip, headingLevel = "h3" }: { trip: TripCardData; he
   const Heading = headingLevel
 
   return (
-    <article className="brand-card group relative flex h-full flex-col overflow-hidden text-neutral-900 transition-shadow hover:shadow-lg focus-within:shadow-lg">
-      <div className="relative aspect-[16/10] w-full bg-brand-vivid">
+    <article className="brand-card brand-card-link group relative flex h-full flex-col overflow-hidden">
+      <div className="relative aspect-[16/10] w-full border-b-2 border-brand-ink bg-brand">
         {trip.imageUrl && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={trip.imageUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
         )}
-        <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-semibold text-neutral-900">
+        <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-bold lowercase text-brand-ink">
           {trip.isTrip ? "Trip" : "Event"}
         </span>
       </div>
 
       <div className="flex flex-1 flex-col p-4">
-        <Heading className="text-lg font-bold leading-snug">
+        <Heading className="brand-heading text-xl normal-case">
           {/* The link's hit area is stretched over the whole card. */}
           <Link href={`/event/${trip.id}`} className="after:absolute after:inset-0 focus-visible:outline-none">
             {trip.title}
           </Link>
         </Heading>
 
-        <div className="mt-2 space-y-1 text-sm text-neutral-700">
+        <div className="mt-2 space-y-1 text-sm text-brand-muted">
           {trip.location && (
             <p className="flex items-center gap-1.5">
               <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -62,7 +62,7 @@ export function TripCard({ trip, headingLevel = "h3" }: { trip: TripCardData; he
             </Avatar>
             <p className="text-sm">
               <span className="font-medium">{trip.author.name}</span>
-              {trip.author.username && <span className="ml-1.5 text-neutral-600">@{trip.author.username}</span>}
+              {trip.author.username && <span className="ml-1.5 text-brand-muted">@{trip.author.username}</span>}
             </p>
           </div>
         )}

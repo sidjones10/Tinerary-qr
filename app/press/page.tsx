@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function PressPage() {
   return (
-    <div className="min-h-screen bg-white text-neutral-900">
+    <div className="brand-page min-h-screen">
       <SiteHeader />
 
       <PageHero
@@ -65,14 +65,14 @@ export default function PressPage() {
           </ul>
         </section>
 
-        <section className="border-t border-neutral-200 pt-8">
+        <section className="border-t border-brand-line pt-8">
           <h2 className="brand-heading text-2xl mb-3">Contact</h2>
           <p>
             <a href="mailto:press@tinerary.com" className="text-brand font-medium underline">press@tinerary.com</a>
             <br />
             Early access: <Link href="/" className="text-brand font-medium underline">tinerary.com</Link>
           </p>
-          <p className="mt-6 text-sm text-neutral-600">
+          <p className="mt-6 text-sm text-brand-muted">
             Brand assets, founder photography, and the press one-pager PDF are available on request.
             Full kit coming with the Phase 2 site update.
           </p>

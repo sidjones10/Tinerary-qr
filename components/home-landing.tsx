@@ -36,7 +36,7 @@ export function HomeLanding() {
     : null
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-neutral-900">
+    <div className="brand-page flex min-h-screen flex-col">
       <SiteHeader />
 
       <main className="flex-1">
@@ -96,14 +96,14 @@ export function HomeLanding() {
                 </h2>
                 <Link
                   href="/browse"
-                  className="inline-flex min-h-[44px] items-center font-semibold text-brand underline underline-offset-4"
+                  className="inline-flex min-h-[44px] items-center font-semibold lowercase text-brand-ink underline underline-offset-4"
                 >
                   Browse all trips
                 </Link>
               </div>
               <ul className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {trips.map((trip) => (
-                  <li key={trip.id}>
+                {trips.map((trip, i) => (
+                  <li key={trip.id} className={i % 2 ? "brand-tilt-r" : "brand-tilt-l"}>
                     <TripCard trip={trip} />
                   </li>
                 ))}
@@ -140,17 +140,17 @@ export function HomeLanding() {
 function HeroTrip({ trip, loading }: { trip: FeaturedTrip | null; loading: boolean }) {
   if (loading) {
     return (
-      <div aria-hidden="true" className="h-[420px] w-full animate-pulse rounded-xl bg-white/25" />
+      <div aria-hidden="true" className="h-[420px] w-full animate-pulse rounded-3xl border-2 border-white/60 bg-white/25" />
     )
   }
 
   if (!trip) {
     // Nothing featured yet: keep the hero honest rather than faking a trip.
     return (
-      <div className="brand-card p-6 text-neutral-900">
-        <p className="brand-eyebrow text-brand">Featured trips</p>
-        <p className="mt-2 text-lg font-semibold">We&apos;re picking the first trips to feature.</p>
-        <p className="mt-2 text-neutral-700">
+      <div className="brand-card p-6">
+        <p className="brand-eyebrow text-brand-muted">Featured trips</p>
+        <p className="brand-heading mt-2 text-2xl">We&apos;re picking the first trips to feature.</p>
+        <p className="mt-2 text-brand-muted">
           Get early access below and we&apos;ll email you when they&apos;re up.
         </p>
       </div>
@@ -164,13 +164,13 @@ function HeroTrip({ trip, loading }: { trip: FeaturedTrip | null; loading: boole
     <div className="mx-auto w-full min-w-0 max-w-md lg:max-w-none">
       <TripCard trip={trip} headingLevel="h2" />
       {preview.length > 0 && (
-        <div className="mt-3 rounded-xl bg-white p-3 text-neutral-900">
-          <p className="brand-eyebrow px-1 pb-2 text-neutral-600">On the itinerary</p>
+        <div className="brand-card mt-5 p-3">
+          <p className="brand-eyebrow px-1 pb-2 text-brand-muted">On the itinerary</p>
           <TripActivityList activities={preview} compact />
           {remaining > 0 && (
             <Link
               href={`/event/${trip.id}`}
-              className="mt-1 inline-flex min-h-[44px] items-center px-1 text-sm font-semibold text-brand underline underline-offset-4"
+              className="mt-1 inline-flex min-h-[44px] items-center px-1 text-sm font-semibold lowercase text-brand-ink underline underline-offset-4"
             >
               See {remaining} more {remaining === 1 ? "plan" : "plans"}
             </Link>
@@ -197,14 +197,14 @@ function Step({
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className="bg-brand flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-ink text-sm font-bold text-white"
         >
           {number}
         </span>
-        <h3 className="text-xl font-bold">{title}</h3>
+        <h3 className="brand-heading text-2xl">{title}</h3>
       </div>
-      <p className="mt-3 text-neutral-700">{text}</p>
-      <div className="mt-5 min-w-0 flex-1 rounded-xl bg-neutral-100 p-4">{children}</div>
+      <p className="mt-3 text-brand-muted">{text}</p>
+      <div className="mt-5 min-w-0 flex-1 rounded-3xl bg-brand-tint p-4 pb-5 pr-5">{children}</div>
     </li>
   )
 }
@@ -216,8 +216,8 @@ function Step({
 function Field({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
     <div className="min-w-0">
-      <p className="mb-1 text-xs font-medium text-neutral-600">{label}</p>
-      <div className="flex min-h-[40px] items-center gap-2 rounded-md border border-neutral-300 bg-white px-3 text-sm text-neutral-900">
+      <p className="mb-1 text-xs font-semibold lowercase text-brand-muted">{label}</p>
+      <div className="flex min-h-[40px] items-center gap-2 rounded-full border-2 border-brand-line bg-white px-4 text-sm text-brand-ink">
         {icon}
         <span className="truncate">{value}</span>
       </div>
@@ -228,9 +228,9 @@ function Field({ icon, label, value }: { icon: React.ReactNode; label: string; v
 function StartTripCrop({ trip }: { trip: FeaturedTrip | null }) {
   return (
     <div aria-hidden="true" className="brand-card space-y-3 p-4">
-      <Field icon={<Type className="h-4 w-4 text-neutral-500" />} label="Trip name" value={trip?.title || "Name your trip"} />
-      <Field icon={<MapPin className="h-4 w-4 text-neutral-500" />} label="Where" value={trip?.location || "Add a place"} />
-      <Field icon={<CalendarDays className="h-4 w-4 text-neutral-500" />} label="When" value={trip?.dates || "Pick dates"} />
+      <Field icon={<Type className="h-4 w-4 text-brand-muted" />} label="Trip name" value={trip?.title || "Name your trip"} />
+      <Field icon={<MapPin className="h-4 w-4 text-brand-muted" />} label="Where" value={trip?.location || "Add a place"} />
+      <Field icon={<CalendarDays className="h-4 w-4 text-brand-muted" />} label="When" value={trip?.dates || "Pick dates"} />
     </div>
   )
 }
@@ -239,7 +239,7 @@ function SendLinkCrop({ trip }: { trip: FeaturedTrip | null }) {
   if (!trip) {
     return (
       <div aria-hidden="true" className="brand-card p-4">
-        <p className="truncate rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-600">
+        <p className="truncate rounded-full border-2 border-brand-line bg-white px-4 py-2 text-sm text-brand-muted">
           tinerary.com/event/your-trip
         </p>
       </div>
@@ -249,7 +249,7 @@ function SendLinkCrop({ trip }: { trip: FeaturedTrip | null }) {
   // This one works: it copies the featured trip's real link.
   return (
     <div className="brand-card min-w-0 space-y-3 p-4">
-      <p className="truncate rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-700">
+      <p className="truncate rounded-full border-2 border-brand-line bg-white px-4 py-2 text-sm text-brand-muted">
         {getCanonicalTripUrl(trip.id).replace(/^https?:\/\//, "")}
       </p>
       <CopyTripLinkButton tripId={trip.id} label="Copy this trip's link" />
@@ -263,11 +263,11 @@ function RsvpCrop({ trip }: { trip: FeaturedTrip | null }) {
     <div aria-hidden="true" className="space-y-3">
       {first.length > 0 && <TripActivityList activities={first} compact />}
       <div className="brand-card p-4">
-        <p className="text-sm font-semibold">Are you in?</p>
-        <div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm font-semibold">
+        <p className="brand-heading text-lg">Are you in?</p>
+        <div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm font-semibold lowercase">
           <span className="bg-brand rounded-full px-2 py-2">Going</span>
-          <span className="rounded-full border border-neutral-300 px-2 py-2">Maybe</span>
-          <span className="rounded-full border border-neutral-300 px-2 py-2">Can&apos;t go</span>
+          <span className="rounded-full border-2 border-brand-ink px-2 py-1.5">Maybe</span>
+          <span className="rounded-full border-2 border-brand-ink px-2 py-1.5">Can&apos;t go</span>
         </div>
       </div>
     </div>

@@ -26,12 +26,12 @@ const tiers: { label: AuteurTier; heading: string; description: string }[] = [
 function AuteurCard({ auteur }: { auteur: Auteur }) {
   return (
     <li>
-      <div className="aspect-[3/4] bg-brand mb-4 overflow-hidden flex items-center justify-center rounded-xl">
+      <div className="aspect-[3/4] bg-brand mb-4 overflow-hidden flex items-center justify-center rounded-3xl border-2 border-brand-ink shadow-[5px_5px_0_var(--brand-ink)]">
         {auteur.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={auteur.imageUrl} alt={auteur.name} className="h-full w-full object-cover" />
         ) : (
-          <span aria-hidden="true" className="text-6xl font-bold text-white">
+          <span aria-hidden="true" className="brand-heading normal-case text-6xl">
             {auteur.name
               .split(/\s+/)
               .map((part) => part[0])
@@ -41,15 +41,15 @@ function AuteurCard({ auteur }: { auteur: Auteur }) {
           </span>
         )}
       </div>
-      <h3 className="text-xl font-bold mb-2">{auteur.name}</h3>
-      <p className="text-sm text-neutral-700 leading-relaxed">{auteur.bio}</p>
+      <h3 className="brand-heading normal-case text-2xl mb-2">{auteur.name}</h3>
+      <p className="text-sm text-brand-muted leading-relaxed">{auteur.bio}</p>
     </li>
   )
 }
 
 export default function AuteursPage() {
   return (
-    <div className="min-h-screen bg-white text-neutral-900">
+    <div className="brand-page min-h-screen">
       <SiteHeader />
 
       <PageHero
@@ -65,9 +65,9 @@ export default function AuteursPage() {
           if (list.length === 0) return null
           return (
             <section key={tier.label}>
-              <div className="border-b border-neutral-200 pb-3 mb-8 flex flex-wrap items-baseline gap-4">
+              <div className="border-b border-brand-line pb-3 mb-8 flex flex-wrap items-baseline gap-4">
                 <h2 className="brand-heading text-2xl">{tier.heading}</h2>
-                {tier.description && <p className="text-sm text-neutral-600">{tier.description}</p>}
+                {tier.description && <p className="text-sm text-brand-muted">{tier.description}</p>}
               </div>
               <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-10">
                 {list.map((a) => (
@@ -80,7 +80,7 @@ export default function AuteursPage() {
 
         <section className="brand-card px-6 py-12 sm:p-12 text-center">
           <h2 className="brand-heading text-2xl sm:text-3xl mb-3">Season One — announcing soon</h2>
-          <p className="text-neutral-700 mb-8 max-w-md mx-auto">
+          <p className="text-brand-muted mb-8 max-w-md mx-auto">
             {auteurs.length > 0
               ? "More auteurs are on the way. Leave your email and we'll tell you when they're announced."
               : "Leave your email and we'll tell you when the first auteurs are announced."}

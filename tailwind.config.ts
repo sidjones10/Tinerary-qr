@@ -56,8 +56,10 @@ const config = {
         brand: {
           orange: "var(--brand-orange)",
           pink: "var(--brand-pink)",
-          "orange-vivid": "var(--brand-orange-vivid)",
-          "pink-vivid": "var(--brand-pink-vivid)",
+          ink: "var(--brand-ink)",
+          muted: "var(--brand-muted)",
+          tint: "var(--brand-tint)",
+          line: "var(--brand-line)",
         },
         tinerary: {
           dark: "#1f150c",
@@ -65,6 +67,9 @@ const config = {
           peach: "#ffecd2",
           gold: "#f59e0b",
         },
+      },
+      fontFamily: {
+        display: ["var(--brand-font-display)"],
       },
       borderRadius: {
         lg: "var(--radius)",

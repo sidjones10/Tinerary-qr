@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/site/site-header"
 
 export default function ComingSoonPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-white">
+    <div className="brand-page min-h-screen flex flex-col">
       <SiteHeader />
 
       <main className="bg-brand flex-1 flex items-center justify-center px-6 sm:px-10 py-16">

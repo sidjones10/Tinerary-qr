@@ -71,7 +71,22 @@ const config = {
       fontFamily: {
         display: ["var(--brand-font-display)"],
       },
+      fontSize: {
+        "brand-display": ["var(--brand-text-display)", { lineHeight: "var(--brand-leading-display)" }],
+        "brand-title": ["var(--brand-text-title)", { lineHeight: "var(--brand-leading-title)" }],
+        "brand-heading": ["var(--brand-text-heading)", { lineHeight: "var(--brand-leading-heading)" }],
+        "brand-subheading": ["var(--brand-text-subheading)", { lineHeight: "var(--brand-leading-subheading)" }],
+        "brand-body": ["var(--brand-text-body)", { lineHeight: "var(--brand-leading-body)" }],
+        "brand-small": ["var(--brand-text-small)", { lineHeight: "var(--brand-leading-small)" }],
+        "brand-label": ["var(--brand-text-label)", { lineHeight: "var(--brand-leading-label)" }],
+      },
+      boxShadow: {
+        "brand-card": "var(--brand-shadow-card)",
+        "brand-card-active": "var(--brand-shadow-card-active)",
+      },
       borderRadius: {
+        "brand-card": "var(--brand-radius-card)",
+        "brand-inner": "var(--brand-radius-inner)",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",

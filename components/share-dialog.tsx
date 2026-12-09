@@ -19,7 +19,7 @@ import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useToast } from "@/components/ui/use-toast"
 import { recordInteraction } from "@/lib/feed-service"
-import { logGrowthEvent } from "@/lib/growth"
+import { countShare, logGrowthEvent } from "@/lib/growth"
 import { getCanonicalTripUrl } from "@/components/copy-trip-link-button"
 
 interface ShareDialogProps {
@@ -53,10 +53,14 @@ export function ShareDialog({ itineraryId, title, description, trigger, userId, 
 
       // Track share interaction
       logGrowthEvent("share_tapped", itineraryId)
+      // Signed in, recordInteraction counts the share. Signed out it does
+      // nothing, so the share is counted directly.
       if (userId) {
         recordInteraction(userId, itineraryId, "share").catch((error) => {
           console.error("Error recording share interaction:", error)
         })
+      } else {
+        countShare(itineraryId)
       }
     }
   }, [open, itineraryId, userId])

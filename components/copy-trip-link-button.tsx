@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Check, Link2 } from "lucide-react"
 import { Button, type ButtonProps } from "@/components/ui/button"
-import { logGrowthEvent } from "@/lib/growth"
+import { countShare, logGrowthEvent } from "@/lib/growth"
 
 /**
  * The canonical URL for a trip: `/event/<id>` on the public origin, with no
@@ -56,6 +56,7 @@ export function CopyTripLinkButton({ tripId, label = "Copy link", className, ...
 
   const handleClick = async () => {
     logGrowthEvent("share_tapped", tripId)
+    countShare(tripId)
     const ok = await copyText(getCanonicalTripUrl(tripId))
     setState(ok ? "copied" : "failed")
     if (timer.current) clearTimeout(timer.current)

@@ -80,7 +80,7 @@ describe("loading the trip behind /event/[id]", () => {
 })
 
 describe("the event page", () => {
-  const source = fs.readFileSync(path.resolve(__dirname, "../app/event/[id]/page.tsx"), "utf8")
+  const source = fs.readFileSync(path.resolve(__dirname, "../components/trip-page-client.tsx"), "utf8")
 
   it("loads the trip through loadTripRow and shows not-found for a missing row", () => {
     expect(source).toContain("await loadTripRow(supabase, id)")

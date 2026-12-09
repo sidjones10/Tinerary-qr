@@ -70,7 +70,7 @@ async function fetchItinerary(id: string): Promise<Itinerary> {
     await Promise.all([
       supabase
         .from("itineraries")
-        .select("id, title, description, start_date, end_date, date_tbd, kind, location")
+        .select("id, slug, title, description, start_date, end_date, date_tbd, kind, location")
         .eq("id", id)
         .single(),
       supabase
@@ -89,6 +89,7 @@ async function fetchItinerary(id: string): Promise<Itinerary> {
 
 interface RawItin {
   id: string
+  slug?: string | null
   title: string
   description: string | null
   start_date: string | null
@@ -140,8 +141,8 @@ function shapeItinerary(itin: RawItin, activities: RawActivity[]): Itinerary {
     title: (itin.title || "Untitled").toUpperCase(),
     dateRange,
     description: itin.description || "",
-    shortUrl: printShortUrl(itin.id),
-    shareUrl: printQrUrl(itin.id),
+    shortUrl: printShortUrl(itin),
+    shareUrl: printQrUrl(itin),
     noun: tripNoun(isTripKind(itin.kind, itin.start_date, itin.end_date)),
     days,
   }

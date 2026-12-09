@@ -10,6 +10,7 @@ import { TripActivityList } from "@/components/trip-activity-list"
 import { CopyTripLinkButton, getCanonicalTripUrl } from "@/components/copy-trip-link-button"
 import { FoundersListSignup } from "@/components/founders-list-signup"
 import { getFeaturedTrips, type FeaturedTrip } from "@/lib/featured-trips"
+import { tripPath } from "@/lib/trip-link"
 import { WhyTinerary } from "@/components/why-tinerary"
 
 /**
@@ -173,7 +174,7 @@ function HeroTrip({ trip, loading }: { trip: FeaturedTrip | null; loading: boole
           <TripActivityList activities={preview} compact />
           {remaining > 0 && (
             <Link
-              href={`/event/${trip.id}`}
+              href={tripPath(trip)}
               className="mt-1 inline-flex min-h-[44px] items-center px-1 text-sm font-semibold lowercase text-brand-ink underline underline-offset-4"
             >
               See {remaining} more {remaining === 1 ? "plan" : "plans"}
@@ -254,9 +255,9 @@ function SendLinkCrop({ trip }: { trip: FeaturedTrip | null }) {
   return (
     <div className="brand-card min-w-0 space-y-3 p-4">
       <p className="truncate rounded-full border-2 border-brand-line bg-white px-4 py-2 text-sm text-brand-muted">
-        {getCanonicalTripUrl(trip.id).replace(/^https?:\/\//, "")}
+        {getCanonicalTripUrl(trip.id, trip.slug).replace(/^https?:\/\//, "")}
       </p>
-      <CopyTripLinkButton tripId={trip.id} label="Copy this trip's link" />
+      <CopyTripLinkButton tripId={trip.id} slug={trip.slug} label="Copy this trip's link" />
     </div>
   )
 }

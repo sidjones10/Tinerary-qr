@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next"
 import { createClient } from "@supabase/supabase-js"
 import { getSiteUrl } from "@/lib/site-url"
+import { tripUrl } from "@/lib/trip-link"
 import { PHASE_2_ENABLED, isPhase2Route } from "@/lib/phase2"
 
 /** Re-generate at most hourly; the itinerary list changes slowly. */
@@ -45,14 +46,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // the intent and keeps the query cheap.
     const { data: itineraries } = await supabase
       .from("itineraries")
-      .select("id, updated_at")
+      .select("id, slug, updated_at")
       .eq("is_public", true)
       .order("updated_at", { ascending: false })
       .limit(5000)
 
     for (const itinerary of itineraries ?? []) {
       entries.push({
-        url: `${siteUrl}/event/${itinerary.id}`,
+        url: tripUrl(itinerary, siteUrl),
         lastModified: itinerary.updated_at ? new Date(itinerary.updated_at) : now,
         changeFrequency: "weekly",
         priority: 0.7,

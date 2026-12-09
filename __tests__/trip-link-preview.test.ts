@@ -2,13 +2,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { SharedTrip } from "@/lib/trip-share"
 
 const getPublicTripForSharing = vi.fn<(id: string) => Promise<SharedTrip | null>>()
+const resolveTripSlug = vi.fn<(slug: string) => Promise<string | null>>()
 
 vi.mock("@/lib/trip-share", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/trip-share")>()),
   getPublicTripForSharing: (id: string) => getPublicTripForSharing(id),
+  resolveTripSlug: (slug: string) => resolveTripSlug(slug),
 }))
+// The page component pulls in the whole client trip page; only its metadata is under test.
+vi.mock("@/components/trip-page-client", () => ({ TripPageClient: () => null }))
 
 import { generateMetadata } from "@/app/event/[id]/layout"
+import { generateMetadata as shortLinkMetadata } from "@/app/p/[slug]/page"
 
 const ID = "3a365c3d-0824-4b88-9b1b-04b5043a848e"
 const preview = (id = ID) => generateMetadata({ params: Promise.resolve({ id }) })
@@ -20,6 +25,7 @@ const imageUrl = (image: unknown): string =>
 
 beforeEach(() => {
   getPublicTripForSharing.mockReset()
+  resolveTripSlug.mockReset()
   vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://tinerary.com")
 })
 
@@ -28,6 +34,7 @@ describe("trip link preview", () => {
   it("has a title, og:title, og:description and og:image for a brand-new trip", async () => {
     getPublicTripForSharing.mockResolvedValue({
       id: ID,
+      slug: "girls-night",
       title: "girls’ night",
       description: null,
       location: null,
@@ -42,12 +49,14 @@ describe("trip link preview", () => {
     expect(meta.description).toBe(meta.openGraph?.description)
     const image = imageUrl(first(meta.openGraph?.images))
     expect(image).toBe(`https://tinerary.com/api/og/trip/${ID}`)
-    expect(meta.openGraph?.url).toBe(`https://tinerary.com/event/${ID}`)
+    expect(meta.openGraph?.url).toBe("https://tinerary.com/p/girls-night")
+    expect(meta.alternates?.canonical).toBe("https://tinerary.com/p/girls-night")
   })
 
   it("leads the description with place and dates and uses the cover photo", async () => {
     getPublicTripForSharing.mockResolvedValue({
       id: ID,
+      slug: "austin-in-a-weekend",
       title: "Austin in a weekend",
       description: "Two days, no car needed.",
       location: "Austin, TX",
@@ -64,6 +73,7 @@ describe("trip link preview", () => {
   it("keeps the description to a preview-sized length", async () => {
     getPublicTripForSharing.mockResolvedValue({
       id: ID,
+      slug: "long-one",
       title: "long one",
       description: "x".repeat(2000),
       location: null,
@@ -81,5 +91,40 @@ describe("trip link preview", () => {
     expect(meta.title).toBeUndefined()
     expect(meta.openGraph).toBeUndefined()
     expect(meta.alternates?.canonical).toBe(`https://tinerary.com/event/${ID}`)
+  })
+
+  it("gives the short address the same preview, pointing at itself", async () => {
+    resolveTripSlug.mockResolvedValue(ID)
+    getPublicTripForSharing.mockResolvedValue({
+      id: ID,
+      slug: "austin-in-a-weekend",
+      title: "Austin in a weekend",
+      description: null,
+      location: "Austin, TX",
+      imageUrl: null,
+      dateRange: null,
+    })
+    const meta = await shortLinkMetadata({ params: Promise.resolve({ slug: "austin-in-a-weekend" }) })
+
+    expect(resolveTripSlug).toHaveBeenCalledWith("austin-in-a-weekend")
+    expect(meta.title).toBe("Austin in a weekend")
+    expect(meta.openGraph?.url).toBe("https://tinerary.com/p/austin-in-a-weekend")
+    expect(imageUrl(first(meta.openGraph?.images))).toBe(`https://tinerary.com/api/og/trip/${ID}`)
+  })
+
+  it("keeps a private trip's short address out of previews and search", async () => {
+    resolveTripSlug.mockResolvedValue(ID)
+    getPublicTripForSharing.mockResolvedValue(null)
+    const meta = await shortLinkMetadata({ params: Promise.resolve({ slug: "secret-party" }) })
+
+    expect(meta.title).toBeUndefined()
+    expect(meta.openGraph).toBeUndefined()
+    expect(meta.alternates?.canonical).toBe("https://tinerary.com/p/secret-party")
+  })
+
+  it("does not index an address that leads nowhere", async () => {
+    resolveTripSlug.mockResolvedValue(null)
+    const meta = await shortLinkMetadata({ params: Promise.resolve({ slug: "nope" }) })
+    expect(meta.robots).toEqual({ index: false, follow: false })
   })
 })

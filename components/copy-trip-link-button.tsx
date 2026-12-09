@@ -4,17 +4,15 @@ import { useEffect, useRef, useState } from "react"
 import { Check, Link2 } from "lucide-react"
 import { Button, type ButtonProps } from "@/components/ui/button"
 import { countShare, logGrowthEvent } from "@/lib/growth"
+import { publicOrigin, tripUrl } from "@/lib/trip-link"
 
 /**
- * The canonical URL for a trip: `/event/<id>` on the public origin, with no
- * query string, so every share of the same trip is the same link.
+ * The canonical URL for a trip: `/p/<slug>` on the public origin, with no
+ * query string, so every share of the same trip is the same link. Without a
+ * slug it is `/event/<id>`, which redirects to the short address.
  */
-export function getCanonicalTripUrl(id: string): string {
-  const origin =
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    (typeof window !== "undefined" ? window.location.origin : "")
-  return `${origin.replace(/\/$/, "")}/event/${id}`
+export function getCanonicalTripUrl(id: string, slug?: string | null): string {
+  return tripUrl({ id, slug }, publicOrigin())
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -44,11 +42,13 @@ async function copyText(text: string): Promise<boolean> {
 
 interface Props extends Omit<ButtonProps, "onClick" | "children"> {
   tripId: string
+  /** The trip's slug, so the copied link is the short one. */
+  slug?: string | null
   label?: string
 }
 
 /** Copies the trip's canonical link and says so, visibly and to screen readers. */
-export function CopyTripLinkButton({ tripId, label = "Copy link", className, ...buttonProps }: Props) {
+export function CopyTripLinkButton({ tripId, slug, label = "Copy link", className, ...buttonProps }: Props) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle")
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -57,7 +57,7 @@ export function CopyTripLinkButton({ tripId, label = "Copy link", className, ...
   const handleClick = async () => {
     logGrowthEvent("share_tapped", tripId)
     countShare(tripId)
-    const ok = await copyText(getCanonicalTripUrl(tripId))
+    const ok = await copyText(getCanonicalTripUrl(tripId, slug))
     setState(ok ? "copied" : "failed")
     if (timer.current) clearTimeout(timer.current)
     timer.current = setTimeout(() => setState("idle"), 4000)
@@ -71,7 +71,7 @@ export function CopyTripLinkButton({ tripId, label = "Copy link", className, ...
       </Button>
       <span role="status" className={state === "failed" ? "text-sm text-red-700" : "sr-only"}>
         {state === "copied" && "Link copied to your clipboard."}
-        {state === "failed" && `Couldn't copy. The link is ${getCanonicalTripUrl(tripId)}`}
+        {state === "failed" && `Couldn't copy. The link is ${getCanonicalTripUrl(tripId, slug)}`}
       </span>
     </div>
   )

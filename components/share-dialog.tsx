@@ -26,6 +26,8 @@ interface ShareDialogProps {
   /** "trip" or "event": the word used for this one. */
   noun?: "trip" | "event"
   itineraryId: string
+  /** The trip's slug, so every link here is the short one. */
+  slug?: string | null
   title: string
   description?: string
   trigger?: React.ReactNode
@@ -35,7 +37,7 @@ interface ShareDialogProps {
   onInvitationsEnabledChange?: (enabled: boolean) => void
 }
 
-export function ShareDialog({ noun = "trip", itineraryId, title, description, trigger, userId, isOwner = false, invitationsEnabled = true, onInvitationsEnabledChange }: ShareDialogProps) {
+export function ShareDialog({ noun = "trip", itineraryId, slug, title, description, trigger, userId, isOwner = false, invitationsEnabled = true, onInvitationsEnabledChange }: ShareDialogProps) {
   const [copied, setCopied] = useState(false)
   const [qrCodeUrl, setQrCodeUrl] = useState<string>("")
   const [open, setOpen] = useState(false)
@@ -43,7 +45,7 @@ export function ShareDialog({ noun = "trip", itineraryId, title, description, tr
   const [togglingInvites, setTogglingInvites] = useState(false)
   const { toast } = useToast()
 
-  const shareUrl = getCanonicalTripUrl(itineraryId)
+  const shareUrl = getCanonicalTripUrl(itineraryId, slug)
   const inviteUrl = `${shareUrl}?invite=true`
   const inviteMessage = `You're invited to ${title}! 🎉\n${inviteUrl}`
   const [inviteCopied, setInviteCopied] = useState(false)

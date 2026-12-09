@@ -43,6 +43,7 @@ const navItems = [
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/admin/growth", label: "Growth", icon: BarChart3 },
   { href: "/admin/polls", label: "Polls", icon: BarChart3 },
+  { href: "/admin/content", label: "Site copy", icon: Flag },
   { href: "/admin/moderation", label: "Moderation", icon: Shield },
   { href: "/admin/businesses", label: "Businesses", icon: Store },
   { href: "/admin/referrals", label: "Referrals", icon: Link2 },

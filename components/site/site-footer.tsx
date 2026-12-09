@@ -5,6 +5,7 @@ const links = [
   { href: "/auteurs", label: "Auteurs" },
   { href: "/journal", label: "Journal" },
   { href: "/press", label: "Press" },
+  { href: "/about", label: "About" },
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },
 ]

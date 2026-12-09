@@ -10,6 +10,7 @@ import { TripActivityList } from "@/components/trip-activity-list"
 import { CopyTripLinkButton, getCanonicalTripUrl } from "@/components/copy-trip-link-button"
 import { FoundersListSignup } from "@/components/founders-list-signup"
 import { getFeaturedTrips, type FeaturedTrip } from "@/lib/featured-trips"
+import { WhyTinerary } from "@/components/why-tinerary"
 
 /**
  * Homepage for logged-out visitors. The product is on the first screen (a
@@ -111,6 +112,9 @@ export function HomeLanding() {
             </div>
           </section>
         )}
+
+        {/* ── Why Tinerary: below the product sections; copy comes from site_content ── */}
+        <WhyTinerary />
 
         {/* ── Early access ─────────────────────────────────────────────── */}
         <section id="early-access" aria-labelledby="early-heading" className="scroll-mt-20 bg-brand">

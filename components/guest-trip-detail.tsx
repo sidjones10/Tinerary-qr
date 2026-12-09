@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { ArrowLeft, Calendar, Clock, MapPin } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { CopyTripLinkButton } from "@/components/copy-trip-link-button"
 import { FEED_RETURN_KEY } from "@/lib/feed-position"
 
 interface GuestActivity {
@@ -125,6 +126,10 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
             </div>
           </div>
         )}
+
+        <div className="mt-6">
+          <CopyTripLinkButton tripId={trip.id} variant="outline" label="Share this trip" />
+        </div>
 
         {trip.description && (
           <p className="mt-6 whitespace-pre-line text-lg leading-relaxed text-neutral-800">{trip.description}</p>

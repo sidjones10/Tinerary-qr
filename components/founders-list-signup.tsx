@@ -21,7 +21,7 @@ export function FoundersListSignup({
   className = "",
   placeholder = "Leave your email if you travel like this.",
   tone = "light",
-  buttonLabel = "Join the Founders' List",
+  buttonLabel = "Get early access",
 }: Props) {
   const [email, setEmail] = useState("")
   const [status, setStatus] = useState<Status>("idle")

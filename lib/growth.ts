@@ -1,0 +1,57 @@
+import { createClient } from "@/lib/supabase/client"
+import { getGuestToken } from "@/lib/guest-identity"
+
+/**
+ * First-party growth logging. Only the two events the browser alone knows
+ * about are sent from here; guest RSVPs, saves, steals and referred sign-ups
+ * are recorded by database triggers. Failures are swallowed: measuring must
+ * never break the page.
+ */
+export type ClientGrowthEvent = "share_tapped" | "link_opened_logged_out"
+
+export function logGrowthEvent(eventType: ClientGrowthEvent, tripId: string) {
+  try {
+    void createClient()
+      .rpc("log_growth_event", {
+        p_event_type: eventType,
+        p_itinerary_id: tripId,
+        p_visitor_id: getGuestToken(),
+      })
+      .then(
+        () => undefined,
+        () => undefined,
+      )
+  } catch {
+    // ignore
+  }
+}
+
+export const GROWTH_EVENT_LABELS: Record<string, string> = {
+  share_tapped: "Share taps",
+  link_opened_logged_out: "Logged-out opens",
+  guest_rsvp: "Guest RSVPs",
+  trip_saved: "Saves",
+  trip_stolen: "Steals",
+  signup_referred: "Referred sign-ups",
+}
+
+export const GROWTH_EVENT_ORDER = Object.keys(GROWTH_EVENT_LABELS)
+
+export interface WeeklyRow {
+  week_start: string
+  event_type: string
+  total: number
+}
+
+/** Pivot (week, type, total) rows into one row per week, newest first. */
+export function pivotWeekly(rows: WeeklyRow[]): { week: string; counts: Record<string, number> }[] {
+  const byWeek = new Map<string, Record<string, number>>()
+  for (const row of rows) {
+    const counts = byWeek.get(row.week_start) ?? {}
+    counts[row.event_type] = (counts[row.event_type] ?? 0) + Number(row.total)
+    byWeek.set(row.week_start, counts)
+  }
+  return [...byWeek.entries()]
+    .sort(([a], [b]) => (a < b ? 1 : -1))
+    .map(([week, counts]) => ({ week, counts }))
+}

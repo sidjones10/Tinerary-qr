@@ -18,37 +18,15 @@ export interface MutualConnection {
 /**
  * Get mutual connections for a user
  * A mutual is someone who shares one or more events with you (either as creator or attendee)
+ *
+ * This reads the tables directly, under the signed-in user's own row
+ * permissions. It used to try a get_mutual_connections database function
+ * first, but that function was never in the database, so every call 404'd
+ * before landing here. The function could not have replaced this anyway: it
+ * returned a different shape, and "next shared event" depends on the
+ * viewer's local calendar day, which the database does not know.
  */
 export async function getMutualConnections(
-  userId: string,
-  limit = 20
-): Promise<{ success: boolean; mutuals?: MutualConnection[]; error?: string }> {
-  try {
-    const supabase = createClient()
-
-    // Try the RPC function first
-    const { data: sharedUsers, error: sharedError } = await supabase
-      .rpc('get_mutual_connections', {
-        p_user_id: userId,
-        p_limit: limit
-      })
-
-    if (sharedError) {
-      // If the RPC doesn't exist, fall back to a simpler query
-      return await getMutualsConnectionsFallback(userId, limit)
-    }
-
-    return { success: true, mutuals: sharedUsers || [] }
-  } catch (error: any) {
-    console.error("Error fetching mutual connections:", error)
-    return { success: false, error: error.message || "Failed to fetch mutuals" }
-  }
-}
-
-/**
- * Fallback method to get mutuals without using RPC
- */
-async function getMutualsConnectionsFallback(
   userId: string,
   limit = 20
 ): Promise<{ success: boolean; mutuals?: MutualConnection[]; error?: string }> {
@@ -190,7 +168,7 @@ async function getMutualsConnectionsFallback(
 
     return { success: true, mutuals }
   } catch (error: any) {
-    console.error("Error in fallback mutuals query:", error)
+    console.error("Error fetching mutual connections:", error)
     return { success: false, error: error.message }
   }
 }

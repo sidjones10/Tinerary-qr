@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { updateTrendingScores } from "@/lib/discovery-algorithm"
 import { requireCron } from "@/lib/auth/require-cron"
+import { createServiceRoleClient } from "@/lib/supabase/server"
 
 // This endpoint can be called by a cron job to update trending scores
 export async function GET(request: Request) {
@@ -8,7 +9,7 @@ export async function GET(request: Request) {
   if (unauthorized) return unauthorized
 
   try {
-    await updateTrendingScores()
+    await updateTrendingScores(createServiceRoleClient())
     return NextResponse.json({ success: true, message: "Trending scores updated successfully" })
   } catch (error) {
     console.error("Error updating trending scores:", error)

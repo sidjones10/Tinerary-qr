@@ -480,10 +480,10 @@ export function ConsentDialog({ userId, onConsentComplete }: ConsentDialogProps)
                   <strong>As a minor account holder, you can:</strong>
                 </p>
                 <ul className="text-sm text-amber-800 dark:text-amber-300 list-disc pl-4 space-y-1">
-                  <li>Join and collaborate on shared itineraries</li>
+                  <li>Join and collaborate on shared trips</li>
                   <li>Create and plan your own trips</li>
                   <li>Use all planning and organization features</li>
-                  <li>Save and like public itineraries</li>
+                  <li>Save and like public trips</li>
                 </ul>
                 <p className="text-sm text-amber-900 dark:text-amber-200 mt-3">
                   <strong>With parental consent, you can also:</strong>

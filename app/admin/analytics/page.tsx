@@ -480,7 +480,7 @@ export default function AdminAnalyticsPage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <Card>
-              <CardHeader title="Category Breakdown" subtitle="Itineraries by category" />
+              <CardHeader title="Category Breakdown" subtitle="Trips by category" />
               {baseData?.categoryBreakdown.length === 0 ? (
                 <p className="text-center text-[#2c2420]/40 py-10">No category data yet</p>
               ) : (
@@ -594,14 +594,14 @@ export default function AdminAnalyticsPage() {
         {/* ═══════════════ CONTENT TAB ═══════════════ */}
         <TabsContent value="content" className="space-y-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <MiniStat title="Total Itineraries" value={baseData?.contentMetrics.totalItineraries.toLocaleString() || "0"} icon={Map} color="peach" />
+            <MiniStat title="Total Trips" value={baseData?.contentMetrics.totalItineraries.toLocaleString() || "0"} icon={Map} color="peach" />
             <MiniStat title="Public" value={baseData?.contentMetrics.publicItineraries.toLocaleString() || "0"} icon={Globe} color="green" />
             <MiniStat title="Private" value={baseData?.contentMetrics.privateItineraries.toLocaleString() || "0"} icon={Eye} color="amber" />
             <MiniStat title="Content Growth" value={`${baseData?.growthMetrics.contentGrowth || 0}%`} icon={TrendingUp} color="blue" />
           </div>
 
           <Card>
-            <CardHeader title="Top Content Creators" subtitle="Users with most itineraries" />
+            <CardHeader title="Top Content Creators" subtitle="Users with most trips" />
             <div className="space-y-3">
               {baseData?.contentMetrics.topCreators.map((creator, idx) => (
                 <div key={creator.name} className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#ffb88c]/5 transition-colors">
@@ -613,7 +613,7 @@ export default function AdminAnalyticsPage() {
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-sm font-semibold text-[#2c2420]">{creator.count}</p>
-                    <p className="text-xs text-[#2c2420]/40">itineraries</p>
+                    <p className="text-xs text-[#2c2420]/40">trips</p>
                   </div>
                 </div>
               ))}
@@ -699,7 +699,7 @@ export default function AdminAnalyticsPage() {
                 <Card>
                   <div className="flex items-center gap-2 mb-1">
                     <Sparkles className="h-4 w-4 text-[#ffb88c]" />
-                    <CardHeader title="Content Creation Forecast" subtitle="Monthly itinerary creation projections" />
+                    <CardHeader title="Content Creation Forecast" subtitle="Monthly trip creation projections" />
                   </div>
                   <div className="h-[220px]">
                     <ResponsiveContainer width="100%" height="100%">

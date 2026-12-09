@@ -50,7 +50,7 @@ export default function PrivacyPolicyPage() {
                     <td className="border border-gray-200 dark:border-border px-4 py-2">Bio, location, travel style preferences, budget preferences, preferred destinations and activities</td>
                   </tr>
                   <tr>
-                    <td className="border border-gray-200 dark:border-border px-4 py-2">Trip & Itinerary Data</td>
+                    <td className="border border-gray-200 dark:border-border px-4 py-2">Trip & Event Data</td>
                     <td className="border border-gray-200 dark:border-border px-4 py-2">Trip names, destinations, dates, activities, notes, packing lists, collaborator invitations</td>
                   </tr>
                   <tr>
@@ -86,7 +86,7 @@ export default function PrivacyPolicyPage() {
                   </tr>
                   <tr>
                     <td className="border border-gray-200 dark:border-border px-4 py-2">Usage Data</td>
-                    <td className="border border-gray-200 dark:border-border px-4 py-2">Pages visited, features used, itineraries viewed, search queries, interaction patterns</td>
+                    <td className="border border-gray-200 dark:border-border px-4 py-2">Pages visited, features used, trips viewed, search queries, interaction patterns</td>
                   </tr>
                   <tr>
                     <td className="border border-gray-200 dark:border-border px-4 py-2">Location Data</td>
@@ -136,8 +136,8 @@ export default function PrivacyPolicyPage() {
             <h4 className="text-lg font-medium mb-3">5.1 With Other Users</h4>
             <ul className="list-disc pl-6 space-y-1 mb-4">
               <li>Your public profile information is visible to other users</li>
-              <li>Itineraries you mark as public are visible in the discovery feed</li>
-              <li>Collaborators on shared itineraries can view and edit shared trip content</li>
+              <li>Trips you mark as public are visible in the discovery feed</li>
+              <li>Collaborators on shared trips can view and edit shared trip content</li>
             </ul>
 
             <h4 className="text-lg font-medium mb-3">5.2 With Service Providers</h4>
@@ -235,7 +235,7 @@ export default function PrivacyPolicyPage() {
             <ul className="list-disc pl-6 space-y-1 mb-4">
               <li>Cannot make purchases or process payments without parental consent</li>
               <li>Cannot enable location tracking without parental consent</li>
-              <li>Can join shared itineraries and use planning features</li>
+              <li>Can join shared trips and use planning features</li>
             </ul>
             <p className="mb-4">
               We comply with COPPA (United States), GDPR requirements for children&apos;s data (EU/UK), and applicable local child protection laws.

@@ -15,7 +15,7 @@ export async function POST(
     // Get current user
     const { data: { user }, error: authError } = await supabase.auth.getUser()
     if (authError || !user) {
-      return NextResponse.json({ error: "You must be signed in to report an itinerary" }, { status: 401 })
+      return NextResponse.json({ error: "You must be signed in to report a trip" }, { status: 401 })
     }
 
     const body = await request.json()
@@ -37,17 +37,17 @@ export async function POST(
       .single()
 
     if (itineraryError || !itinerary) {
-      return NextResponse.json({ error: "Itinerary not found" }, { status: 404 })
+      return NextResponse.json({ error: "Trip not found" }, { status: 404 })
     }
 
     // Can't report your own itinerary
     if (itinerary.user_id === user.id) {
-      return NextResponse.json({ error: "You cannot report your own itinerary" }, { status: 400 })
+      return NextResponse.json({ error: "You cannot report your own trip" }, { status: 400 })
     }
 
     // Can only report public itineraries
     if (!itinerary.is_public) {
-      return NextResponse.json({ error: "Only public itineraries can be reported" }, { status: 400 })
+      return NextResponse.json({ error: "Only public trips can be reported" }, { status: 400 })
     }
 
     // Submit report
@@ -66,7 +66,7 @@ export async function POST(
       // Handle duplicate report
       if (insertError.code === "23505") {
         return NextResponse.json(
-          { error: "You have already reported this itinerary" },
+          { error: "You have already reported this trip" },
           { status: 409 }
         )
       }

@@ -190,7 +190,7 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
 
     if (itineraryError || !itinerary) {
       console.error("Itinerary creation error:", itineraryError)
-      return { success: false, error: itineraryError?.message || "Failed to create itinerary" }
+      return { success: false, error: itineraryError?.message || "Failed to create trip" }
     }
 
     const itineraryId = itinerary.id
@@ -332,8 +332,8 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
         const notificationResult = await createNotification({
           userId: userId,
           type: "system_message",
-          title: "Itinerary Published!",
-          message: `Your ${data.type || "itinerary"} "${data.title}" has been successfully published.`,
+          title: `${(data.kind ?? String(data.type).toLowerCase()) === "event" ? "Event" : "Trip"} Published!`,
+          message: `Your ${(data.kind ?? String(data.type).toLowerCase()) === "event" ? "event" : "trip"} "${data.title}" has been successfully published.`,
           linkUrl: `/event/${itineraryId}`,
         })
 
@@ -452,7 +452,7 @@ export async function updateItinerary(
       .single()
 
     if (checkError || !existing) {
-      return { success: false, error: "Itinerary not found" }
+      return { success: false, error: "Trip not found" }
     }
 
     if (existing.user_id !== userId) {
@@ -718,7 +718,7 @@ export async function deleteItinerary(itineraryId: string, userId: string): Prom
       .single()
 
     if (checkError || !existing) {
-      return { success: false, error: "Itinerary not found" }
+      return { success: false, error: "Trip not found" }
     }
 
     if (existing.user_id !== userId) {

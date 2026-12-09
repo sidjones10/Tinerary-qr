@@ -59,7 +59,7 @@ export function SavedItemsHeader() {
       </div>
 
       <p className="text-muted-foreground">
-        Access your saved itineraries, promotions, and other items you've bookmarked for later.
+        Access your saved trips, promotions, and other items you've bookmarked for later.
       </p>
     </div>
   )

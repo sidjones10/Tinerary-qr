@@ -453,7 +453,7 @@ export default function CreatorTemplatesPage() {
               <div>
                 <h1 className="text-2xl font-bold">Sell Templates</h1>
                 <p className="text-sm text-muted-foreground">
-                  Create and sell premium itinerary templates
+                  Create and sell premium trip templates
                 </p>
               </div>
             </div>
@@ -475,21 +475,21 @@ export default function CreatorTemplatesPage() {
                 <DialogHeader>
                   <DialogTitle>Create Template</DialogTitle>
                   <DialogDescription>
-                    Package your travel expertise into a sellable itinerary template.
-                    You can start from scratch or pre-fill from one of your itineraries.
+                    Package your travel expertise into a sellable trip template.
+                    You can start from scratch or pre-fill from one of your trips or events.
                   </DialogDescription>
                 </DialogHeader>
 
                 {/* Pre-fill from itinerary */}
                 {itineraries.length > 0 && (
                   <div className="mb-2">
-                    <Label htmlFor="from-itinerary">Pre-fill from itinerary</Label>
+                    <Label htmlFor="from-itinerary">Pre-fill from trip</Label>
                     <Select
                       value={selectedItineraryId}
                       onValueChange={handleSelectItinerary}
                     >
                       <SelectTrigger id="from-itinerary">
-                        <SelectValue placeholder="(Optional) Choose an itinerary..." />
+                        <SelectValue placeholder="(Optional) Choose a trip or event..." />
                       </SelectTrigger>
                       <SelectContent>
                         {itineraries.map((it) => (
@@ -508,7 +508,7 @@ export default function CreatorTemplatesPage() {
                 {loadingItineraries && (
                   <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
                     <Loader2 className="size-4 animate-spin" />
-                    Loading your itineraries...
+                    Loading your trips and events...
                   </div>
                 )}
 
@@ -574,7 +574,7 @@ export default function CreatorTemplatesPage() {
             <CardHeader>
               <CardTitle>Your Templates</CardTitle>
               <CardDescription>
-                Manage your itinerary templates on the marketplace
+                Manage your trip templates on the marketplace
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -598,7 +598,7 @@ export default function CreatorTemplatesPage() {
                   </div>
                   <h3 className="text-lg font-semibold mb-2">No Templates Yet</h3>
                   <p className="text-sm text-muted-foreground mb-4 max-w-sm mx-auto">
-                    Turn your best itineraries into sellable templates. Share your travel expertise and earn.
+                    Turn your best trips into sellable templates. Share your travel expertise and earn.
                   </p>
                   <Button onClick={() => setCreateOpen(true)} className="btn-sunset">
                     <Sparkles className="size-4 mr-2" /> Create Your First Template

@@ -19,7 +19,7 @@ export default function MentionsPage() {
           </Link>
           <PageHeader
             title="Organic Mention Highlights"
-            description="When users mention your business in itineraries, highlight those mentions to add branding and booking links."
+            description="When users mention your business in trips, highlight those mentions to add branding and booking links."
           />
           <PaywallGate gate="mentions">
             <MentionsContent />

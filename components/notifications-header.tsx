@@ -51,7 +51,7 @@ export function NotificationsHeader() {
         </div>
       </div>
 
-      <p className="text-muted-foreground">Stay updated with your itinerary RSVPs, bookings, and special deals.</p>
+      <p className="text-muted-foreground">Stay updated with your trip RSVPs, bookings, and special deals.</p>
     </div>
   )
 }

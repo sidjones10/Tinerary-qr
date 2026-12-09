@@ -37,7 +37,7 @@ import { useRouter } from "next/navigation"
 const navItems = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/users", label: "Users", icon: Users },
-  { href: "/admin/itineraries", label: "Itineraries", icon: Map },
+  { href: "/admin/itineraries", label: "Trips", icon: Map },
   { href: "/admin/reports", label: "Reports", icon: Flag },
   { href: "/admin/user-reports", label: "User Reports", icon: UserX },
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },

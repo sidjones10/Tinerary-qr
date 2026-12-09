@@ -98,7 +98,7 @@ export function ActivityBrowserDialog({
       console.error("Error loading itineraries:", error)
       toast({
         title: "Error",
-        description: "Failed to load itineraries",
+        description: "Failed to load trips",
         variant: "destructive",
       })
     } finally {
@@ -141,7 +141,7 @@ export function ActivityBrowserDialog({
       onActivitiesSelected(selectedActivities)
       toast({
         title: "Activities added",
-        description: `Added ${selectedActivities.length} ${selectedActivities.length === 1 ? "activity" : "activities"} to your itinerary`,
+        description: `Added ${selectedActivities.length} ${selectedActivities.length === 1 ? "activity" : "activities"} to your trip`,
       })
       setOpen(false)
       return
@@ -195,15 +195,15 @@ export function ActivityBrowserDialog({
         {children || (
           <Button variant="outline" size="sm">
             <Plus className="mr-2 h-4 w-4" />
-            Add from Other Itineraries
+            Add from Other Trips
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className="max-w-4xl max-h-[80vh]">
         <DialogHeader>
-          <DialogTitle>Add Activities from Other Itineraries</DialogTitle>
+          <DialogTitle>Add Activities from Other Trips</DialogTitle>
           <DialogDescription>
-            Get suggestions from similar itineraries or browse your own to copy activities
+            Get suggestions from similar trips or browse your own to copy activities
           </DialogDescription>
         </DialogHeader>
 
@@ -216,7 +216,7 @@ export function ActivityBrowserDialog({
                   <Sparkles className="h-3 w-3 mr-1" />
                   Suggestions
                 </TabsTrigger>
-                <TabsTrigger value="mine" className="text-xs">My Itineraries</TabsTrigger>
+                <TabsTrigger value="mine" className="text-xs">My Trips</TabsTrigger>
                 <TabsTrigger value="saved" className="text-xs">Saved</TabsTrigger>
               </TabsList>
 
@@ -230,7 +230,7 @@ export function ActivityBrowserDialog({
                     <Sparkles className="h-8 w-8 mb-2 opacity-50" />
                     <p>No suggestions available yet</p>
                     <p className="text-xs mt-1">
-                      Try adding a location to your itinerary for personalized suggestions
+                      Try adding a location to your trip for personalized suggestions
                     </p>
                   </div>
                 ) : (
@@ -287,7 +287,7 @@ export function ActivityBrowserDialog({
                   </div>
                 ) : myItineraries.length === 0 ? (
                   <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
-                    No itineraries found
+                    No trips found
                   </div>
                 ) : (
                   <ScrollArea className="h-full">
@@ -328,7 +328,7 @@ export function ActivityBrowserDialog({
                   </div>
                 ) : savedItineraries.length === 0 ? (
                   <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
-                    No saved itineraries
+                    No saved trips
                   </div>
                 ) : (
                   <ScrollArea className="h-full">
@@ -371,7 +371,7 @@ export function ActivityBrowserDialog({
                 <div className="mb-4">
                   <h3 className="font-semibold">{selectedItinerary.title}</h3>
                   <p className="text-sm text-muted-foreground">
-                    Select activities to add to your itinerary
+                    Select activities to add to your trip
                   </p>
                   <div className="flex gap-2 mt-2">
                     <Button variant="outline" size="sm" onClick={selectAllActivities}>
@@ -386,7 +386,7 @@ export function ActivityBrowserDialog({
                 <ScrollArea className="flex-1">
                   {selectedItinerary.activities?.length === 0 ? (
                     <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
-                      No activities in this itinerary
+                      No activities in this trip
                     </div>
                   ) : (
                     <div className="space-y-2">
@@ -458,7 +458,7 @@ export function ActivityBrowserDialog({
               </>
             ) : (
               <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
-                Select an itinerary to view its activities
+                Select a trip to view its activities
               </div>
             )}
           </div>

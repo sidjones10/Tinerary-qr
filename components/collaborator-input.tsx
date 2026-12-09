@@ -49,7 +49,7 @@ export function CollaboratorInput() {
       <TabsContent value="collaborators" className="space-y-4 mt-4">
         <div className="p-3 bg-amber-50 rounded-lg border border-amber-100">
           <p className="text-sm text-amber-800">
-            <strong>Collaborators</strong> can edit the itinerary, add activities, and invite others.
+            <strong>Collaborators</strong> can edit the trip, add activities, and invite others.
           </p>
         </div>
 
@@ -129,7 +129,7 @@ export function CollaboratorInput() {
       <TabsContent value="guests" className="space-y-4 mt-4">
         <div className="p-3 bg-blue-50 rounded-lg border border-blue-100">
           <p className="text-sm text-blue-800">
-            <strong>Guests</strong> can view the itinerary and RSVP to activities, but cannot edit.
+            <strong>Guests</strong> can view the trip and RSVP to activities, but cannot edit.
           </p>
         </div>
 

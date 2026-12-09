@@ -123,7 +123,7 @@ export function DeleteAccountDialog({ userId, userEmail }: DeleteAccountDialogPr
           <div className="space-y-2 text-sm">
             <p className="font-medium">The following will be deleted:</p>
             <ul className="list-disc list-inside space-y-1 text-muted-foreground ml-2">
-              <li>All your itineraries (public and private)</li>
+              <li>All your trips (public and private)</li>
               <li>All activities and plans</li>
               <li>Packing lists and expenses</li>
               <li>Comments and interactions</li>

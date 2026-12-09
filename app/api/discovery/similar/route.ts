@@ -40,7 +40,7 @@ export async function GET(request: Request) {
       return NextResponse.json(
         {
           success: false,
-          error: "Itinerary not found",
+          error: "Trip not found",
           message: itineraryError?.message,
         },
         { status: 404 },
@@ -117,7 +117,7 @@ export async function GET(request: Request) {
     return NextResponse.json(
       {
         success: false,
-        error: "Failed to find similar itineraries",
+        error: "Failed to find similar trips",
         message: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 },

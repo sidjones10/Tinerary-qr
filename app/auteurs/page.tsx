@@ -11,10 +11,10 @@ import { arrangeSeasons, seasonArrivalLine, seasonDateText } from "@/lib/seasons
 export async function generateMetadata(): Promise<Metadata> {
   const { current, upcoming } = arrangeSeasons(await getSeasons())
   const description = current
-    ? `The auteurs and itineraries of Tinerary ${current.title}.`
+    ? `The auteurs and trips of Tinerary ${current.title}.`
     : upcoming
-      ? `${seasonArrivalLine(upcoming)}. Hand-picked travellers, each with an itinerary in their own voice.`
-      : "Hand-picked travellers, each with an itinerary in their own voice."
+      ? `${seasonArrivalLine(upcoming)}. Hand-picked travellers, each with a trip in their own voice.`
+      : "Hand-picked travellers, each with a trip in their own voice."
   return { title: "Auteurs — Tinerary", description }
 }
 
@@ -45,7 +45,7 @@ export default async function AuteursPage() {
             The <Term term="auteur">Auteurs</Term>.
           </>
         }
-        lead="Hand-picked travellers, each with a featured itinerary in their own voice."
+        lead="Hand-picked travellers, each with a featured trip in their own voice."
       />
 
       <main className="max-w-6xl mx-auto px-6 pt-12 pb-24 space-y-16">

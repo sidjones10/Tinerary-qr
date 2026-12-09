@@ -145,7 +145,7 @@ export async function POST(
       .single()
 
     const inviteeName = inviteeProfile?.name || "Someone"
-    const itineraryTitle = itinerary?.title || "an itinerary"
+    const itineraryTitle = itinerary?.title || "a trip"
     const emoji = STATUS_EMOJI[newStatus] || ""
 
     await createNotification(

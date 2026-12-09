@@ -730,7 +730,7 @@ export function DiscoveryFeed() {
       comments: 128,
       saves: 342,
       description:
-        "The perfect 3-day NYC itinerary! Includes all the must-see spots, best restaurants, and hidden gems.",
+        "The perfect 3-day NYC trip! Includes all the must-see spots, best restaurants, and hidden gems.",
       user: {
         name: "Alex Rodriguez",
         username: "@alexr",
@@ -769,7 +769,7 @@ export function DiscoveryFeed() {
       likes: 8932,
       comments: 456,
       saves: 1203,
-      description: "10 days in Tokyo! From traditional temples to futuristic neighborhoods, this itinerary has it all.",
+      description: "10 days in Tokyo! From traditional temples to futuristic neighborhoods, this trip has it all.",
       user: {
         name: "Jordan Davis",
         username: "@jordand",

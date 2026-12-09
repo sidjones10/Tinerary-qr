@@ -323,7 +323,7 @@ export default function LikedPage() {
                         {itinerary.image_url ? (
                           <img
                             src={itinerary.image_url}
-                            alt={itinerary.title ?? "Itinerary"}
+                            alt={itinerary.title ?? "Trip"}
                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                           />
                         ) : (
@@ -344,7 +344,7 @@ export default function LikedPage() {
                         <button
                           className="cute-action-btn liked absolute top-3 right-3"
                           onClick={(e) => handleUnlike(e, item.id, itinerary.id)}
-                          aria-label="Unlike itinerary"
+                          aria-label="Unlike trip"
                         >
                           <Heart className="h-4 w-4 text-pink-500 fill-pink-500 heart-icon-cute" />
                         </button>

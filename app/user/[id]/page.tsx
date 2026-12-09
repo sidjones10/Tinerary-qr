@@ -471,7 +471,7 @@ function MemberProfile() {
             <div className="flex items-center justify-center gap-2 mt-6 w-full max-w-sm">
               <div className="flex-1 text-center bg-white/70 dark:bg-card/70 backdrop-blur-sm rounded-2xl py-4 px-3 shadow-sm">
                 <p className="text-2xl font-bold bg-gradient-to-r from-orange-500 to-pink-500 bg-clip-text text-transparent">{itineraries.length}</p>
-                <p className="text-xs text-gray-500 mt-1">Itineraries</p>
+                <p className="text-xs text-gray-500 mt-1">Trips</p>
               </div>
               <Link href={`/followers/${userId}`} className="flex-1">
                 <div className="text-center bg-white/70 dark:bg-card/70 backdrop-blur-sm rounded-2xl py-4 px-3 shadow-sm hover:shadow-md transition-shadow cursor-pointer">
@@ -610,7 +610,7 @@ function MemberProfile() {
           <p className="text-gray-500 max-w-xs">
             {profilePrivacy === "private"
               ? "This user has set their profile to private."
-              : "Follow this account to see their itineraries and profile details."}
+              : "Follow this account to see their trips and profile details."}
           </p>
         </div>
       )}
@@ -623,7 +623,7 @@ function MemberProfile() {
             className="flex-1 data-[state=active]:border-b-2 data-[state=active]:border-orange-500 data-[state=active]:text-orange-600 data-[state=active]:shadow-none rounded-none text-gray-500 font-medium"
           >
             <Grid3X3 className="h-4 w-4 mr-2" />
-            Itineraries
+            Trips
           </TabsTrigger>
           {isOwnProfile && (
             <TabsTrigger
@@ -650,7 +650,7 @@ function MemberProfile() {
                 <Grid3X3 className="h-7 w-7 text-orange-400" />
               </div>
               <p className="text-gray-500 mb-4">
-                {isOwnProfile ? "You haven't created any itineraries yet" : "No public itineraries yet"}
+                {isOwnProfile ? "You haven't created any trips yet" : "No public trips yet"}
               </p>
               {isOwnProfile && (
                 <Button
@@ -771,7 +771,7 @@ function MemberProfile() {
               <Bookmark className="h-7 w-7 text-orange-400" />
             </div>
             <p className="text-gray-500">
-              {isOwnProfile ? "Your saved itineraries will appear here" : "Saved itineraries are private"}
+              {isOwnProfile ? "Your saved trips will appear here" : "Saved trips are private"}
             </p>
           </div>
         </TabsContent>

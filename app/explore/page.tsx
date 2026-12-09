@@ -220,7 +220,7 @@ export default function ExplorePage() {
                 Discover Amazing Deals & Experiences
               </h1>
               <p className="text-white/80 text-lg mb-6 max-w-2xl">
-                Find the best travel deals, trending itineraries, and local experiences curated just for you.
+                Find the best travel deals, trending trips, and local experiences curated just for you.
               </p>
 
               {/* Search Bar */}

@@ -22,28 +22,28 @@ interface SignupPromptDialogProps {
 const reasonContent: Record<PromptReason, { icon: React.ReactNode; title: string; description: string }> = {
   like: {
     icon: <Heart className="h-8 w-8 text-red-500" />,
-    title: "Like this itinerary?",
-    description: "Sign up to like itineraries and show your appreciation for great travel plans!",
+    title: "Like what you see?",
+    description: "Sign up to like trips and show your appreciation for great travel plans!",
   },
   comment: {
     icon: <MessageCircle className="h-8 w-8 text-blue-500" />,
     title: "Want to join the conversation?",
-    description: "Sign up to comment on itineraries and connect with other travelers!",
+    description: "Sign up to comment on trips and connect with other travelers!",
   },
   save: {
     icon: <Bookmark className="h-8 w-8 text-purple-500" />,
     title: "Save for later?",
-    description: "Sign up to save itineraries and build your collection of travel inspiration!",
+    description: "Sign up to save trips and build your collection of travel inspiration!",
   },
   limit_reached: {
     icon: <Sparkles className="h-8 w-8 text-orange-500" />,
-    title: "You've seen some great itineraries!",
-    description: "Sign up to continue exploring unlimited itineraries, create your own, and connect with travelers worldwide!",
+    title: "You've seen some great trips!",
+    description: "Sign up to continue exploring unlimited trips, create your own, and connect with travelers worldwide!",
   },
   general: {
     icon: <Users className="h-8 w-8 text-green-500" />,
     title: "Join Tinerary",
-    description: "Sign up to unlock the full experience - create itineraries, connect with travelers, and plan amazing trips!",
+    description: "Sign up to unlock the full experience - create trips and events, connect with travelers, and plan together!",
   },
 }
 
@@ -81,7 +81,7 @@ export function SignupPromptDialog({ isOpen, onClose, reason = "general" }: Sign
             <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
               <li className="flex items-center gap-2">
                 <span className="text-green-500">✓</span>
-                Create and share your own itineraries
+                Create and share your own trips
               </li>
               <li className="flex items-center gap-2">
                 <span className="text-green-500">✓</span>

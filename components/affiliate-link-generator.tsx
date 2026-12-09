@@ -117,7 +117,7 @@ export function AffiliateLinkGenerator({ userId, promotions = [], itineraries = 
               </div>
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="itinerary" id="itinerary" />
-                <Label htmlFor="itinerary">Itinerary</Label>
+                <Label htmlFor="itinerary">Trip</Label>
               </div>
               <div className="flex items-center space-x-2">
                 <RadioGroupItem value="external" id="external" />
@@ -154,7 +154,7 @@ export function AffiliateLinkGenerator({ userId, promotions = [], itineraries = 
                 disabled={type !== "itinerary"}
                 onClick={() => type !== "itinerary" && setType("itinerary")}
               >
-                Itineraries
+                Trips
               </TabsTrigger>
             </TabsList>
 
@@ -186,14 +186,14 @@ export function AffiliateLinkGenerator({ userId, promotions = [], itineraries = 
             <TabsContent value="itineraries" className="space-y-4">
               {itineraries.length > 0 ? (
                 <div className="space-y-2">
-                  <Label htmlFor="itinerarySelect">Select Itinerary</Label>
+                  <Label htmlFor="itinerarySelect">Select Trip</Label>
                   <select
                     id="itinerarySelect"
                     className="w-full p-2 border rounded-md"
                     value={selectedId}
                     onChange={(e) => setSelectedId(e.target.value)}
                   >
-                    <option value="">Select an itinerary</option>
+                    <option value="">Select a trip</option>
                     {itineraries.map((itinerary) => (
                       <option key={itinerary.id} value={itinerary.id}>
                         {itinerary.title}
@@ -203,7 +203,7 @@ export function AffiliateLinkGenerator({ userId, promotions = [], itineraries = 
                 </div>
               ) : (
                 <div className="text-center py-4 text-muted-foreground">
-                  No itineraries available. Create or join itineraries first.
+                  No trips available. Create or join trips first.
                 </div>
               )}
             </TabsContent>

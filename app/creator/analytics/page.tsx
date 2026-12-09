@@ -155,7 +155,7 @@ export default function CreatorAnalyticsPage() {
               <CardTitle className="flex items-center gap-2">
                 <TrendingUp className="size-5 text-primary" /> Top Performing Content
               </CardTitle>
-              <CardDescription>Your itineraries ranked by total views</CardDescription>
+              <CardDescription>Your trips ranked by total views</CardDescription>
             </CardHeader>
             <CardContent>
               {analytics?.topItineraries && analytics.topItineraries.length > 0 ? (
@@ -205,7 +205,7 @@ export default function CreatorAnalyticsPage() {
                     <BarChart3 className="size-8 text-muted-foreground" />
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    No public itineraries yet. Create and publish content to see analytics here.
+                    No public trips yet. Create and publish content to see analytics here.
                   </p>
                 </div>
               )}

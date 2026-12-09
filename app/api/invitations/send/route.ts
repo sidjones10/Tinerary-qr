@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
 
     if (!itineraryRow || itineraryRow.user_id !== user.id) {
       return NextResponse.json(
-        { error: "Only the itinerary owner can send invitations" },
+        { error: "Only the trip owner can send invitations" },
         { status: 403 }
       )
     }

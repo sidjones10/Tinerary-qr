@@ -26,9 +26,9 @@ export function ItinerarySharingOptions() {
       <CardHeader>
         <CardTitle className="flex items-center">
           <Users className="mr-2 h-5 w-5 text-orange-500" />
-          Share & Save Itinerary
+          Share & Save Trip
         </CardTitle>
-        <CardDescription>Share your itinerary with friends or save parts from others</CardDescription>
+        <CardDescription>Share your trip with friends or save parts from others</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         <Tabs defaultValue="share">
@@ -100,7 +100,7 @@ export function ItinerarySharingOptions() {
             <div className="space-y-2">
               <Label>Save From Link</Label>
               <div className="flex gap-2">
-                <Input placeholder="Paste itinerary link here..." />
+                <Input placeholder="Paste trip link here..." />
                 <Button variant="outline">
                   <Link className="h-4 w-4" />
                 </Button>
@@ -108,7 +108,7 @@ export function ItinerarySharingOptions() {
             </div>
 
             <div className="space-y-2">
-              <Label>Recently Viewed Itineraries</Label>
+              <Label>Recently Viewed Trips</Label>
               <div className="space-y-2">
                 <div className="flex items-center justify-between p-3 border rounded-md">
                   <div className="flex items-center gap-3">
@@ -151,7 +151,7 @@ export function ItinerarySharingOptions() {
               <RadioGroup defaultValue="full">
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="full" id="full" />
-                  <Label htmlFor="full">Save entire itinerary</Label>
+                  <Label htmlFor="full">Save entire trip</Label>
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="activities" id="activities" />
@@ -159,7 +159,7 @@ export function ItinerarySharingOptions() {
                 </div>
                 <div className="flex items-center space-x-2">
                   <RadioGroupItem value="template" id="template" />
-                  <Label htmlFor="template">Use as template for new itinerary</Label>
+                  <Label htmlFor="template">Use as template for new trip</Label>
                 </div>
               </RadioGroup>
             </div>

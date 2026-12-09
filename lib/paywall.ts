@@ -112,14 +112,14 @@ export const PAYWALL_GATES: Record<PaywallGateId, PaywallGateConfig> = {
     requiredTier: null,
     requiredAccountType: "creator",
     upgradeRoute: "/creators",
-    upgradeMessage: "Upgrade to Creator to boost your itineraries with targeted impressions.",
+    upgradeMessage: "Upgrade to Creator to boost your trips with targeted impressions.",
   },
   creator_templates: {
     label: "Template Marketplace",
     requiredTier: null,
     requiredAccountType: "creator",
     upgradeRoute: "/creators",
-    upgradeMessage: "Upgrade to Creator to create and sell premium itinerary templates.",
+    upgradeMessage: "Upgrade to Creator to create and sell premium trip templates.",
   },
   creator_sponsorships: {
     label: "Sponsorship Inbox",

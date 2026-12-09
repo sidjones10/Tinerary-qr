@@ -57,7 +57,7 @@ export async function createItinerary(formData: FormData) {
 
   // If not authenticated, redirect to login page
   if (!session) {
-    return redirect("/login?message=You must be logged in to create an itinerary&redirect=/app/create")
+    return redirect("/login?message=You must be logged in to create a trip&redirect=/app/create")
   }
 
   try {
@@ -102,7 +102,7 @@ export async function updateItinerary(id: string, formData: FormData) {
 
   // If not authenticated, redirect to login page
   if (!session) {
-    return redirect("/login?message=You must be logged in to update an itinerary&redirect=/app/itineraries")
+    return redirect("/login?message=You must be logged in to update a trip&redirect=/app/itineraries")
   }
 
   try {
@@ -121,7 +121,7 @@ export async function updateItinerary(id: string, formData: FormData) {
     // Owner or co-host can update
     const { allowed } = await canEditItinerary(supabase, id, session.user.id)
     if (!allowed) {
-      return { success: false, error: "You don't have permission to update this itinerary" }
+      return { success: false, error: "You don't have permission to update this trip" }
     }
 
     // An edit may change only one date, so compare against the saved row.
@@ -164,7 +164,7 @@ export async function deleteItinerary(id: string) {
 
   // If not authenticated, redirect to login page
   if (!session) {
-    return redirect("/login?message=You must be logged in to delete an itinerary&redirect=/app/itineraries")
+    return redirect("/login?message=You must be logged in to delete a trip&redirect=/app/itineraries")
   }
 
   try {
@@ -179,7 +179,7 @@ export async function deleteItinerary(id: string) {
 
     // If the user doesn't own this itinerary, return an error
     if (itinerary.user_id !== session.user.id) {
-      return { success: false, error: "You don't have permission to delete this itinerary" }
+      return { success: false, error: "You don't have permission to delete this trip" }
     }
 
     const { error } = await supabase.from("itineraries").delete().eq("id", id)
@@ -249,7 +249,7 @@ export async function createActivity(formData: FormData) {
     // Owner or co-host can add activities
     const { allowed } = await canEditItinerary(supabase, itineraryId, session.user.id)
     if (!allowed) {
-      return { success: false, error: "You don't have permission to add activities to this itinerary" }
+      return { success: false, error: "You don't have permission to add activities to this trip" }
     }
 
     const data: NewActivity = {
@@ -468,7 +468,7 @@ export async function addCohost(itineraryId: string, cohostUserId: string) {
     if (fetchError) throw fetchError
 
     if (itinerary.user_id !== session.user.id) {
-      return { success: false, error: "Only the itinerary creator can add co-hosts" }
+      return { success: false, error: "Only the trip creator can add co-hosts" }
     }
 
     if (cohostUserId === itinerary.user_id) {
@@ -514,7 +514,7 @@ export async function removeCohost(itineraryId: string, cohostUserId: string) {
     if (fetchError) throw fetchError
 
     if (itinerary.user_id !== session.user.id) {
-      return { success: false, error: "Only the itinerary creator can remove co-hosts" }
+      return { success: false, error: "Only the trip creator can remove co-hosts" }
     }
 
     if (cohostUserId === itinerary.user_id) {

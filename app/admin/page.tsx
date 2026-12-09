@@ -127,7 +127,7 @@ export default function AdminDashboard() {
           variant="peach"
         />
         <StatCard
-          title="Itineraries"
+          title="Trips"
           value={formatNumber(stats?.totalItineraries || 0)}
           icon={Map}
           trend={{ value: stats?.itineraryTrend || 0, label: "vs last period" }}
@@ -251,7 +251,7 @@ export default function AdminDashboard() {
                     <Clock className="h-3 w-3" />
                     {user.joined}
                   </div>
-                  <p className="text-xs text-[#2c2420]/50 mt-0.5">{user.itineraryCount} itineraries</p>
+                  <p className="text-xs text-[#2c2420]/50 mt-0.5">{user.itineraryCount} trips</p>
                 </div>
               </div>
             ))}
@@ -262,7 +262,7 @@ export default function AdminDashboard() {
         <div className="bg-white/70 dark:bg-card/70 backdrop-blur rounded-2xl border border-[#2c2420]/5 p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="font-semibold text-[#2c2420]">Top Itineraries</h3>
+              <h3 className="font-semibold text-[#2c2420]">Top Trips</h3>
               <p className="text-xs text-[#2c2420]/40 mt-0.5">Most viewed travel plans</p>
             </div>
             <Button variant="ghost" size="sm" className="text-xs text-[#ffb88c] hover:text-[#d97a4a] hover:bg-[#ffb88c]/10 bg-transparent" asChild>
@@ -274,7 +274,7 @@ export default function AdminDashboard() {
           </div>
           <div className="space-y-3">
             {stats?.topItineraries?.length === 0 && (
-              <p className="text-sm text-[#2c2420]/40 text-center py-4">No itineraries yet</p>
+              <p className="text-sm text-[#2c2420]/40 text-center py-4">No trips yet</p>
             )}
             {stats?.topItineraries?.map((item, idx) => (
               <Link

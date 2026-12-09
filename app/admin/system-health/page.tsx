@@ -161,7 +161,7 @@ export default function AdminSystemHealthPage() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
             {[
               { label: "Users", value: data?.stats?.totalUsers || 0, icon: Users, color: "text-blue-600 bg-blue-50" },
-              { label: "Itineraries", value: data?.stats?.totalItineraries || 0, icon: Map, color: "text-green-600 bg-green-50" },
+              { label: "Trips", value: data?.stats?.totalItineraries || 0, icon: Map, color: "text-green-600 bg-green-50" },
               { label: "Errors (24h)", value: data?.stats?.errorsLast24h || 0, icon: AlertCircle, color: data?.stats?.errorsLast24h ? "text-red-600 bg-red-50" : "text-green-600 bg-green-50" },
               { label: "Logins (24h)", value: data?.stats?.loginsLast24h || 0, icon: Clock, color: "text-purple-600 bg-purple-50" },
             ].map((s) => (

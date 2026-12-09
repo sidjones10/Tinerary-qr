@@ -26,6 +26,23 @@ export function logGrowthEvent(eventType: ClientGrowthEvent, tripId: string) {
   }
 }
 
+/**
+ * Adds one to the trip's share count. Works signed in or out. Like the event
+ * log above, a failure is swallowed.
+ */
+export function countShare(tripId: string) {
+  try {
+    void createClient()
+      .rpc("increment_share_count", { itinerary_id: tripId })
+      .then(
+        () => undefined,
+        () => undefined,
+      )
+  } catch {
+    // ignore
+  }
+}
+
 export const GROWTH_EVENT_LABELS: Record<string, string> = {
   share_tapped: "Share taps",
   link_opened_logged_out: "Logged-out opens",

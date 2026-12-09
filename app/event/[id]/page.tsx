@@ -2,16 +2,14 @@
 
 import { useState, useEffect } from "react"
 import { useParams, useRouter } from "next/navigation"
-import Link from "next/link"
 import { createClient } from "@/lib/supabase/client"
 import { useAuth } from "@/providers/auth-provider"
-import { Loader2, ArrowLeft } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { generalizeLocation } from "@/lib/location-utils"
 import { EventDetail } from "@/components/event-detail"
 import { EventNotFound } from "@/components/event-not-found"
 import { EventPrivate } from "@/components/event-private"
-import { Button } from "@/components/ui/button"
-import { DiscoveryFeed } from "@/components/discovery-feed"
+import { GuestTripDetail, type GuestTrip } from "@/components/guest-trip-detail"
 import { censorText } from "@/lib/content-moderation"
 import { parseLocalDate } from "@/lib/utils"
 
@@ -768,37 +766,10 @@ export default function EventPage() {
     )
   }
 
-  // Guest view: show the TikTok-style discovery feed
+  // Logged-out visitors get the read-only trip page (public trips only:
+  // private ones were turned away above).
   if (!user) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-background">
-        {/* Header -- same as discover page */}
-        <header className="bg-white dark:bg-card shadow-sm py-4 sticky top-0 z-40">
-          <div className="container mx-auto px-4 flex justify-between items-center">
-            <div className="flex items-center gap-4">
-              <Button variant="ghost" size="icon" asChild aria-label="Go back">
-                <Link href="/discover?guest=true">
-                  <ArrowLeft className="h-5 w-5" />
-                </Link>
-              </Button>
-              <h1 className="text-xl font-bold">Discover Itineraries</h1>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" asChild>
-                <Link href="/auth">Sign In</Link>
-              </Button>
-              <Button asChild>
-                <Link href="/auth?tab=signup">Sign Up</Link>
-              </Button>
-            </div>
-          </div>
-        </header>
-
-        <main className="container mx-auto px-4 py-4">
-          <DiscoveryFeed />
-        </main>
-      </div>
-    )
+    return <GuestTripDetail trip={event as unknown as GuestTrip} />
   }
 
   return <EventDetail event={event} />

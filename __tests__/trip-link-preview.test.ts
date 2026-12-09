@@ -1,0 +1,85 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import type { SharedTrip } from "@/lib/trip-share"
+
+const getPublicTripForSharing = vi.fn<(id: string) => Promise<SharedTrip | null>>()
+
+vi.mock("@/lib/trip-share", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/trip-share")>()),
+  getPublicTripForSharing: (id: string) => getPublicTripForSharing(id),
+}))
+
+import { generateMetadata } from "@/app/event/[id]/layout"
+
+const ID = "3a365c3d-0824-4b88-9b1b-04b5043a848e"
+const preview = (id = ID) => generateMetadata({ params: Promise.resolve({ id }) })
+
+const first = <T,>(value: T | T[] | undefined | null): T | undefined =>
+  Array.isArray(value) ? value[0] : value ?? undefined
+const imageUrl = (image: unknown): string =>
+  typeof image === "string" ? image : image instanceof URL ? image.href : String((image as { url: unknown })?.url ?? "")
+
+beforeEach(() => {
+  getPublicTripForSharing.mockReset()
+  vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://tinerary.com")
+})
+
+describe("trip link preview", () => {
+  // What the start flow makes: a title and stops, nothing else.
+  it("has a title, og:title, og:description and og:image for a brand-new trip", async () => {
+    getPublicTripForSharing.mockResolvedValue({
+      id: ID,
+      title: "girls’ night",
+      description: null,
+      location: null,
+      imageUrl: null,
+      dateRange: null,
+    })
+    const meta = await preview()
+
+    expect(meta.title).toBe("girls’ night")
+    expect(meta.openGraph?.title).toBe("girls’ night")
+    expect(meta.openGraph?.description).toBeTruthy()
+    expect(meta.description).toBe(meta.openGraph?.description)
+    const image = imageUrl(first(meta.openGraph?.images))
+    expect(image).toBe(`https://tinerary.com/api/og/trip/${ID}`)
+    expect(meta.openGraph?.url).toBe(`https://tinerary.com/event/${ID}`)
+  })
+
+  it("leads the description with place and dates and uses the cover photo", async () => {
+    getPublicTripForSharing.mockResolvedValue({
+      id: ID,
+      title: "Austin in a weekend",
+      description: "Two days, no car needed.",
+      location: "Austin, TX",
+      imageUrl: "https://cdn.example.com/cover.jpg",
+      dateRange: "Apr 10 – 11, 2027",
+    })
+    const meta = await preview()
+
+    expect(meta.openGraph?.description).toBe("Austin, TX · Apr 10 – 11, 2027 — Two days, no car needed.")
+    expect(imageUrl(first(meta.openGraph?.images))).toBe("https://cdn.example.com/cover.jpg")
+    expect((meta.twitter as { card?: string })?.card).toBe("summary_large_image")
+  })
+
+  it("keeps the description to a preview-sized length", async () => {
+    getPublicTripForSharing.mockResolvedValue({
+      id: ID,
+      title: "long one",
+      description: "x".repeat(2000),
+      location: null,
+      imageUrl: null,
+      dateRange: null,
+    })
+    const meta = await preview()
+    expect(String(meta.openGraph?.description).length).toBeLessThanOrEqual(300)
+  })
+
+  it("says nothing about a private or missing trip", async () => {
+    getPublicTripForSharing.mockResolvedValue(null)
+    const meta = await preview()
+
+    expect(meta.title).toBeUndefined()
+    expect(meta.openGraph).toBeUndefined()
+    expect(meta.alternates?.canonical).toBe(`https://tinerary.com/event/${ID}`)
+  })
+})

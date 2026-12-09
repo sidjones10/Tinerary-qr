@@ -555,28 +555,19 @@ export async function trackUserInteraction(
   try {
     const supabase = createClient()
 
-    // Update itinerary metrics
-    let rpcMethod = ""
-    switch (interactionType) {
-      case "view":
-        rpcMethod = "increment_view_count"
-        break
-      case "save":
-        rpcMethod = "increment_save_count"
-        break
-      case "like":
-        rpcMethod = "increment_like_count"
-        break
-      case "share":
-        rpcMethod = "increment_share_count"
-        break
-      case "comment":
-        rpcMethod = "increment_comment_count"
-        break
-    }
+    // Update itinerary metrics. Views and shares are counted here. Saves,
+    // likes and comments are counted by triggers on their own tables, so
+    // counting them here as well would count each one twice.
+    const rpcMethod =
+      interactionType === "view"
+        ? "increment_view_count"
+        : interactionType === "share"
+          ? "increment_share_count"
+          : null
 
     if (rpcMethod) {
-      await supabase.rpc(rpcMethod, { itinerary_id: itineraryId })
+      const { error } = await supabase.rpc(rpcMethod, { itinerary_id: itineraryId })
+      if (error) console.error(`Error counting ${interactionType}:`, error)
     }
 
     // Update user behavior

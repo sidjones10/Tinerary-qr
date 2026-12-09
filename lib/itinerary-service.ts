@@ -853,8 +853,7 @@ export async function saveItinerary(userId: string, itineraryId: string): Promis
       return { success: false, error: error.message }
     }
 
-    // Increment save count
-    await supabase.rpc("increment_save_count", { itinerary_id: itineraryId })
+    // save_count is kept by a trigger on saved_itineraries; nothing to do here.
 
     return { success: true }
   } catch (error) {

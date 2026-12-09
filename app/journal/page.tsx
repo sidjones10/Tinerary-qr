@@ -5,6 +5,8 @@ import { PageHero } from "@/components/site/page-hero"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { FoundersListSignup } from "@/components/founders-list-signup"
+import { Term } from "@/components/glossary-link"
+import { issueLabel } from "@/lib/site-content"
 
 export const metadata: Metadata = {
   title: "Journal — Tinerary",
@@ -21,13 +23,14 @@ interface JournalPost {
   author_name: string | null
   category: string | null
   published_at: string | null
+  issue_number: number | null
 }
 
 async function fetchPosts(): Promise<JournalPost[]> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("journal_posts")
-    .select("slug, title, dek, cover_image_url, author_name, category, published_at")
+    .select("slug, title, dek, cover_image_url, author_name, category, published_at, issue_number")
     .eq("is_published", true)
     .order("published_at", { ascending: false })
     .limit(50)
@@ -45,7 +48,12 @@ export default async function JournalPage() {
       <PageHero
         eyebrow="The Journal"
         title="Dispatches."
-        lead="Essays, auteur notes, and reading-room readouts."
+        lead={
+          <>
+            Essays, <Term term="auteur">auteur</Term> notes, and reading-room readouts. Every entry is a numbered{" "}
+            <Term term="issue">issue</Term>.
+          </>
+        }
       />
 
       <main className="max-w-3xl mx-auto px-6 pt-12 pb-24">
@@ -78,8 +86,10 @@ export default async function JournalPage() {
                     </div>
                   )}
                   <div className="flex-1">
-                    {post.category && (
-                      <p className="brand-eyebrow text-brand-muted mb-2">{post.category}</p>
+                    {(issueLabel(post.issue_number) || post.category) && (
+                      <p className="brand-eyebrow text-brand-muted mb-2">
+                        {[issueLabel(post.issue_number), post.category].filter(Boolean).join(" · ")}
+                      </p>
                     )}
                     <h2 className="brand-heading normal-case text-2xl mb-2 group-hover:underline">{post.title}</h2>
                     {post.dek && <p className="text-base text-brand-muted mb-3">{post.dek}</p>}

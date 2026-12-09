@@ -4,6 +4,7 @@ import { PageHero } from "@/components/site/page-hero"
 import { SiteHeader } from "@/components/site/site-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { ReleasedSeason, SeasonArchive, UpcomingSeason } from "@/components/season-view"
+import { Term } from "@/components/glossary-link"
 import { getSeasons } from "@/lib/season-data"
 import { arrangeSeasons, seasonArrivalLine, seasonDateText } from "@/lib/seasons"
 
@@ -24,14 +25,26 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function AuteursPage() {
   const { current, upcoming, archive } = arrangeSeasons(await getSeasons())
+  const lead = current ?? upcoming
 
   return (
     <div className="brand-page min-h-screen">
       <SiteHeader />
 
       <PageHero
-        eyebrow={current ? `${current.title} · ${seasonDateText(current)}` : upcoming ? upcoming.title : undefined}
-        title="The Auteurs."
+        eyebrow={
+          lead ? (
+            <>
+              <Term term="season">{lead.title}</Term>
+              {current ? ` · ${seasonDateText(current)}` : ""}
+            </>
+          ) : undefined
+        }
+        title={
+          <>
+            The <Term term="auteur">Auteurs</Term>.
+          </>
+        }
         lead="Hand-picked travellers, each with a featured itinerary in their own voice."
       />
 

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react"
 
 interface Props {
-  eyebrow?: string
-  title: string
+  eyebrow?: ReactNode
+  title: ReactNode
   /** One or two short lines. Long-form copy belongs below the hero, on a plain surface. */
   lead?: ReactNode
   children?: ReactNode

@@ -1,4 +1,6 @@
 import Link from "next/link"
+import { Term } from "@/components/glossary-link"
+import { issueLabel } from "@/lib/site-content"
 import { SiteFooter } from "@/components/site/site-footer"
 import { SiteHeader } from "@/components/site/site-header"
 import { notFound } from "next/navigation"
@@ -15,7 +17,7 @@ async function fetchPost(slug: string) {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from("journal_posts")
-    .select("slug, title, dek, body_markdown, cover_image_url, author_name, category, published_at")
+    .select("slug, title, dek, body_markdown, cover_image_url, author_name, category, published_at, issue_number")
     .eq("slug", slug)
     .eq("is_published", true)
     .maybeSingle()
@@ -29,6 +31,7 @@ async function fetchPost(slug: string) {
     author_name: string | null
     category: string | null
     published_at: string | null
+    issue_number: number | null
   }
 }
 
@@ -52,8 +55,12 @@ export default async function JournalPostPage({ params }: PageProps) {
       <SiteHeader />
 
       <article className="max-w-2xl mx-auto px-6 pt-16 pb-24">
-        {post.category && (
-          <p className="brand-eyebrow text-brand-muted mb-3">{post.category}</p>
+        {(issueLabel(post.issue_number) || post.category) && (
+          <p className="brand-eyebrow text-brand-muted mb-3">
+            {issueLabel(post.issue_number) && <Term term="issue">{issueLabel(post.issue_number)}</Term>}
+            {issueLabel(post.issue_number) && post.category ? " · " : ""}
+            {post.category}
+          </p>
         )}
         <h1 className="brand-heading normal-case text-4xl sm:text-5xl mb-4">{post.title}</h1>
         {post.dek && <p className="text-xl text-brand-muted mb-6">{post.dek}</p>}

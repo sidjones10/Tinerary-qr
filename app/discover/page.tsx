@@ -34,7 +34,7 @@ export default function DiscoverPage() {
   const isGuest = !user
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-background">
+    <div className="brand-page min-h-screen">
       <SiteHeader />
 
       {/* Soft guest notice — no counter, no hard wall */}

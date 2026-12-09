@@ -66,7 +66,7 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
   }
 
   return (
-    <div className="min-h-screen bg-white text-neutral-900">
+    <div className="brand-page min-h-screen">
       <SiteHeader />
 
       <main className="mx-auto max-w-3xl px-4 pb-20">
@@ -77,19 +77,19 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
           </Link>
         </Button>
 
-        <div className="relative mt-2 aspect-[16/9] w-full overflow-hidden rounded-xl bg-brand-vivid">
+        <div className="relative mt-2 aspect-[16/9] w-full overflow-hidden rounded-3xl border-2 border-brand-ink bg-brand shadow-[5px_5px_0_var(--brand-ink)]">
           {trip.image_url && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={trip.image_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
           )}
         </div>
 
-        <p className="mt-6 text-sm font-semibold uppercase tracking-wide text-neutral-600">
+        <p className="mt-6 brand-eyebrow text-brand-muted">
           {isTrip ? "Trip" : "Event"}
         </p>
-        <h1 className="mt-1 text-3xl font-bold leading-tight sm:text-4xl">{trip.title}</h1>
+        <h1 className="brand-heading normal-case mt-1 text-4xl sm:text-5xl">{trip.title}</h1>
 
-        <dl className="mt-4 flex flex-col gap-2 text-base text-neutral-700 sm:flex-row sm:flex-wrap sm:gap-x-6">
+        <dl className="mt-4 flex flex-col gap-2 text-base text-brand-muted sm:flex-row sm:flex-wrap sm:gap-x-6">
           {trip.location && (
             <div className="flex items-center gap-2">
               <dt className="sr-only">Place</dt>
@@ -113,11 +113,11 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
               <AvatarFallback>{trip.host_name[0]?.toUpperCase()}</AvatarFallback>
             </Avatar>
             <div>
-              <p className="text-sm text-neutral-600">Planned by</p>
+              <p className="text-sm text-brand-muted">Planned by</p>
               <p className="font-medium">
                 {trip.host_name}
                 {trip.host_username && (
-                  <span className="ml-2 font-normal text-neutral-600">{trip.host_username}</span>
+                  <span className="ml-2 font-normal text-brand-muted">{trip.host_username}</span>
                 )}
               </p>
             </div>
@@ -129,22 +129,22 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
         </div>
 
         {trip.description && (
-          <p className="mt-6 whitespace-pre-line text-lg leading-relaxed text-neutral-800">{trip.description}</p>
+          <p className="mt-6 whitespace-pre-line text-lg leading-relaxed text-brand-ink">{trip.description}</p>
         )}
 
         <section aria-labelledby="itinerary-heading" className="mt-10">
-          <h2 id="itinerary-heading" className="text-xl font-bold">
+          <h2 id="itinerary-heading" className="brand-heading text-2xl">
             Itinerary
           </h2>
 
           {days.length === 0 ? (
-            <p className="mt-3 text-neutral-600">No plans have been added to this {isTrip ? "trip" : "event"} yet.</p>
+            <p className="mt-3 text-brand-muted">No plans have been added to this {isTrip ? "trip" : "event"} yet.</p>
           ) : (
             <div className="mt-4 space-y-8">
               {days.map((day) => (
                 <div key={`${day.day}-${day.date}`}>
                   {(isTrip || days.length > 1) && (
-                    <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-600">
+                    <h3 className="mb-3 brand-eyebrow text-brand-muted">
                       Day {day.day}
                       {formatDayLabel(day.date) && <span className="font-normal"> · {formatDayLabel(day.date)}</span>}
                     </h3>
@@ -156,9 +156,9 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
           )}
         </section>
 
-        <section className="mt-12 rounded-xl border border-neutral-200 p-6 text-center">
-          <h2 className="text-xl font-bold">Planning something like this?</h2>
-          <p className="mt-2 text-neutral-700">
+        <section className="brand-card mt-12 p-6 text-center">
+          <h2 className="brand-heading text-2xl">Planning something like this?</h2>
+          <p className="mt-2 text-brand-muted">
             Start a trip, send one link, and see who's actually in.
           </p>
           <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">

@@ -79,7 +79,7 @@ export default function GlobalError({
               fontSize: 14,
               fontWeight: 600,
               color: "#ffffff",
-              background: "linear-gradient(135deg, #c8450d 0%, #d42372 100%)",
+              background: "linear-gradient(135deg, #db1f6b 0%, #c84a0a 100%)",
               border: "none",
               borderRadius: 9999,
               cursor: "pointer",

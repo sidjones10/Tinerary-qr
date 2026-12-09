@@ -45,19 +45,19 @@ export function SiteHeader() {
   }, [open])
 
   const linkClass = (current: boolean) =>
-    `inline-flex min-h-[44px] min-w-[44px] items-center rounded-full px-4 text-sm font-semibold transition-colors ${
-      current ? "bg-brand text-white" : "text-neutral-800 hover:bg-neutral-100"
+    `inline-flex min-h-[44px] min-w-[44px] items-center rounded-full px-4 text-sm font-semibold lowercase transition-colors ${
+      current ? "bg-brand text-white" : "text-brand-ink hover:bg-brand-tint"
     }`
 
   return (
-    <header className="sticky top-0 z-40 border-b border-neutral-200 bg-white text-neutral-900">
+    <header className="brand-page sticky top-0 z-40 border-b-2 border-brand-ink">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2">
         <Link
           href="/"
           aria-current={pathname === "/" ? "page" : undefined}
-          className="inline-flex min-h-[44px] items-center rounded-full px-2 text-lg font-bold tracking-tight"
+          className="inline-flex min-h-[44px] items-center rounded-full px-2"
         >
-          Tinerary
+          <span className="brand-wordmark text-2xl">Tinerary</span>
         </Link>
 
         {/* Desktop: every destination as a labelled link. */}
@@ -83,7 +83,7 @@ export function SiteHeader() {
           aria-expanded={open}
           aria-controls={menuId}
           onClick={() => setOpen((value) => !value)}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-neutral-300 px-4 text-sm font-semibold md:hidden"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-brand-ink px-4 text-sm font-semibold lowercase md:hidden"
         >
           {open ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
           {open ? "Close" : "Menu"}
@@ -94,7 +94,7 @@ export function SiteHeader() {
         id={menuId}
         aria-label="Main"
         hidden={!open}
-        className="border-t border-neutral-200 bg-white px-4 py-3 md:hidden"
+        className="border-t-2 border-brand-ink bg-white px-4 py-3 md:hidden"
       >
         <ul className="flex flex-col gap-1">
           {navLinks.map((link) => {

@@ -112,9 +112,9 @@ export function FoundersListSignup({
           aria-invalid={hasError}
           aria-describedby={hasError ? errorId : undefined}
           disabled={submitting}
-          className={`flex-1 min-h-[44px] rounded-full border bg-white px-5 py-3 text-base text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus-visible:ring-2 disabled:opacity-60 ${
-            onBrand ? "focus-visible:ring-white" : "focus-visible:ring-brand-pink"
-          } ${hasError ? "border-red-600" : onBrand ? "border-white" : "border-neutral-400"}`}
+          className={`flex-1 min-h-[44px] rounded-full border-2 bg-white px-5 py-3 text-base text-brand-ink placeholder:text-brand-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-60 ${
+            onBrand ? "focus-visible:ring-white focus-visible:ring-offset-brand-pink" : "focus-visible:ring-brand-ink"
+          } ${hasError ? "border-red-600" : "border-brand-ink"}`}
         />
         <button
           type="submit"
@@ -130,7 +130,7 @@ export function FoundersListSignup({
         id={errorId}
         role="alert"
         className={`mt-3 text-sm text-left ${hasError ? "" : "sr-only"} ${
-          onBrand ? "inline-block rounded-md bg-white px-3 py-1 text-red-700" : "text-red-700"
+          onBrand ? "inline-block rounded-full bg-white px-3 py-1 text-red-700" : "text-red-700"
         }`}
       >
         {hasError ? error : ""}

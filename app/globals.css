@@ -12,7 +12,7 @@
     --popover-foreground: 240 10% 3.9%;
     /* Solid brand colour (the pink end of the gradient) for links, focus
        rings and anything else that needs one flat colour. */
-    --primary: 333 72% 48%;
+    --primary: 336 75% 49%;
     --primary-foreground: 0 0% 100%;
     --secondary: 240 4.8% 95.9%;
     --secondary-foreground: 240 5.9% 10%;
@@ -24,31 +24,36 @@
     --destructive-foreground: 0 0% 98%;
     --border: 240 5.9% 90%;
     --input: 240 5.9% 90%;
-    --ring: 333 72% 48%;
+    --ring: 336 75% 49%;
     --radius: 0.75rem;
 
     /* ── Brand tokens ───────────────────────────────────────────────────
-       The orange -> pink gradient from the discovery feed is the brand's
-       primary visual. Mirrored in lib/brand.ts for non-CSS uses.
+       Source of truth: the approved "playful" mockups for the
+       start-something flow. Mirrored in lib/brand.ts for non-CSS uses.
 
-       "vivid" is the feed's original pair: decoration only, because white
-       text on it fails WCAG AA (2.8:1 orange end, 3.5:1 pink end).
-       The default pair is darkened so white text and icons clear AA along
-       the whole ramp (minimum 4.87:1). Anything carrying text uses it. */
-    --brand-orange-vivid: #f97316;
-    --brand-pink-vivid: #ec4899;
-    --brand-orange: #c8450d;
-    --brand-pink: #d42372;
-    --brand-gradient: linear-gradient(135deg, var(--brand-orange) 0%, var(--brand-pink) 100%);
-    --brand-gradient-vivid: linear-gradient(135deg, var(--brand-orange-vivid) 0%, var(--brand-pink-vivid) 100%);
+       One gradient, pink -> orange. White text and icons on it measure
+       4.75:1 at the pink end and 4.73:1 at the orange end (WCAG AA). */
+    --brand-pink: #db1f6b;
+    --brand-orange: #c84a0a;
+    --brand-gradient: linear-gradient(135deg, var(--brand-pink) 0%, var(--brand-orange) 100%);
     --brand-on-gradient: #ffffff;
-    /* Pale wash of the same hues for large quiet areas behind cards. */
-    --brand-tint: linear-gradient(180deg, #fff7ed 0%, #fdf2f8 100%);
-    /* Shape and type, taken from the feed: rounded-xl cards, pill buttons,
-       bold sans headings. */
-    --brand-radius-card: 0.75rem;
+    /* Ink: text, card outlines and the offset shadow. */
+    --brand-ink: #1f1420;
+    --brand-muted: #5f4f5a;
+    --brand-surface: #ffffff;
+    --brand-line: #e8dde3;
+    /* Pale pink for chips and quiet bands. Use ink text on it, not pink. */
+    --brand-tint: #fbf0f3;
+    --brand-disabled: #efe7eb;
+    /* Shape: 2px ink outline, big radius, hard offset shadow, pill buttons. */
+    --brand-border-width: 2px;
+    --brand-radius-card: 1.5rem;
     --brand-radius-button: 9999px;
-    --brand-heading-weight: 700;
+    --brand-shadow-card: 5px 5px 0 var(--brand-ink);
+    --brand-shadow-card-active: 0 0 0 3px var(--brand-ink), 8px 8px 0 3px var(--brand-pink);
+    /* Type: Space Grotesk bold lowercase headings, Inter for reading. */
+    --brand-font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+    --brand-font-body: Inter, ui-sans-serif, system-ui, sans-serif;
   }
 
   .dark {
@@ -86,32 +91,64 @@
 }
 
 /* ── Brand component classes (built on the tokens above) ─────────────────
-   In the components layer so one-off utility classes can still override. */
+   In the components layer so one-off utility classes can still override
+   (e.g. `normal-case` on a heading that shows a trip's own title). */
 @layer components {
-  /* Text-safe gradient surface: heroes, primary buttons. */
+  /* Page wrapper for the public site: plain surface, ink text, Inter. */
+  .brand-page {
+    background-color: var(--brand-surface);
+    color: var(--brand-ink);
+    font-family: var(--brand-font-body);
+  }
+  .brand-page a:focus-visible,
+  .brand-page button:focus-visible {
+    outline: 3px solid var(--brand-ink);
+    outline-offset: 3px;
+  }
+
+  /* The gradient: heroes, primary buttons, trip-cover fallbacks. */
   .bg-brand {
     background-color: var(--brand-pink);
     background-image: var(--brand-gradient);
     color: var(--brand-on-gradient);
   }
-
-  /* Decorative gradient (no text directly on it): cover fallbacks, accents. */
-  .bg-brand-vivid {
-    background-color: var(--brand-pink-vivid);
-    background-image: var(--brand-gradient-vivid);
+  .bg-brand a:focus-visible,
+  .bg-brand button:focus-visible {
+    outline-color: #ffffff;
   }
 
   .bg-brand-tint {
-    background-image: var(--brand-tint);
+    background-color: var(--brand-tint);
   }
 
   .text-brand {
     color: var(--brand-pink);
   }
+  .text-brand-ink {
+    color: var(--brand-ink);
+  }
+  .text-brand-muted {
+    color: var(--brand-muted);
+  }
 
-  /* Primary button: the gradient, white label, pill shape, 44px target. */
+  /* The lowercase gradient wordmark. */
+  .brand-wordmark {
+    font-family: var(--brand-font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-transform: lowercase;
+    background-image: var(--brand-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Primary button: gradient pill, white lowercase display label. */
   .btn-brand {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold transition;
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 px-7 py-2.5 text-base transition;
+    font-family: var(--brand-font-display);
+    font-weight: 700;
+    text-transform: lowercase;
     background-color: var(--brand-pink);
     background-image: var(--brand-gradient);
     color: var(--brand-on-gradient);
@@ -121,37 +158,51 @@
     filter: brightness(0.93);
   }
   .btn-brand:focus-visible {
-    outline: 2px solid var(--brand-pink);
-    outline-offset: 2px;
+    outline: 3px solid var(--brand-ink);
+    outline-offset: 3px;
   }
   .btn-brand:disabled {
-    opacity: 0.7;
-    cursor: not-allowed;
+    background-image: none;
+    background-color: var(--brand-disabled);
+    color: var(--brand-muted);
+    cursor: default;
+    filter: none;
   }
 
   /* Primary button for use on top of the gradient itself. */
   .btn-on-brand {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold transition;
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 px-7 py-2.5 text-base transition;
+    font-family: var(--brand-font-display);
+    font-weight: 700;
+    text-transform: lowercase;
     background: #ffffff;
-    color: #9d174d;
+    color: var(--brand-ink);
+    border: var(--brand-border-width) solid var(--brand-ink);
     border-radius: var(--brand-radius-button);
+    box-shadow: 4px 4px 0 var(--brand-ink);
   }
   .btn-on-brand:hover {
-    background: #fff1f2;
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--brand-ink);
   }
   .btn-on-brand:focus-visible {
-    outline: 2px solid #ffffff;
-    outline-offset: 2px;
+    outline: 3px solid #ffffff;
+    outline-offset: 3px;
   }
   .btn-on-brand:disabled {
-    opacity: 0.7;
-    cursor: not-allowed;
+    background: var(--brand-disabled);
+    color: var(--brand-muted);
+    cursor: default;
+    transform: none;
   }
 
   /* Secondary button on the gradient: outlined, white label. */
   .btn-on-brand-outline {
-    @apply inline-flex min-h-[44px] items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold transition;
-    border: 1.5px solid #ffffff;
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 px-7 py-2.5 text-base transition;
+    font-family: var(--brand-font-display);
+    font-weight: 700;
+    text-transform: lowercase;
+    border: var(--brand-border-width) solid #ffffff;
     color: #ffffff;
     border-radius: var(--brand-radius-button);
   }
@@ -159,20 +210,102 @@
     background: rgba(255, 255, 255, 0.14);
   }
 
+  /* Secondary button on a plain surface: ink outline pill. */
+  .btn-brand-outline {
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 px-7 py-2.5 text-base transition;
+    font-family: var(--brand-font-display);
+    font-weight: 700;
+    text-transform: lowercase;
+    background: var(--brand-surface);
+    color: var(--brand-ink);
+    border: var(--brand-border-width) solid var(--brand-ink);
+    border-radius: var(--brand-radius-button);
+  }
+  .btn-brand-outline:hover {
+    background: var(--brand-tint);
+  }
+
+  /* Card: white, 2px ink outline, big radius, hard offset shadow. */
   .brand-card {
-    @apply border border-neutral-200 bg-white;
+    background-color: var(--brand-surface);
+    color: var(--brand-ink);
+    border: var(--brand-border-width) solid var(--brand-ink);
     border-radius: var(--brand-radius-card);
+    box-shadow: var(--brand-shadow-card);
+  }
+  /* Same outline without the shadow, for cards nested inside a card. */
+  .brand-card-flat {
+    background-color: var(--brand-surface);
+    color: var(--brand-ink);
+    border: var(--brand-border-width) solid var(--brand-ink);
+    border-radius: var(--brand-radius-card);
+  }
+  /* A card that is a link: lifts on hover and focus, like a picked starter. */
+  .brand-card-link {
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .brand-card-link:hover,
+  .brand-card-link:focus-within {
+    transform: rotate(0deg);
+    box-shadow: var(--brand-shadow-card-active);
+  }
+  /* The slight tilt from the mockups. Off on small screens and for people
+     who ask for less motion. */
+  @media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
+    .brand-tilt-l {
+      transform: rotate(-1deg);
+    }
+    .brand-tilt-r {
+      transform: rotate(0.8deg);
+    }
+  }
+
+  /* Pill chip, with an optional numbered ink dot (.brand-chip-dot). */
+  .brand-chip {
+    @apply inline-flex min-h-[28px] items-center gap-1.5 px-3 text-xs font-semibold;
+    background-color: var(--brand-tint);
+    color: var(--brand-ink);
+    border-radius: 9999px;
+  }
+  .brand-chip-dot {
+    @apply inline-flex h-5 w-5 shrink-0 items-center justify-center text-[11px] font-bold;
+    margin-left: -0.375rem;
+    background-color: var(--brand-ink);
+    color: #ffffff;
+    border-radius: 9999px;
   }
 
   .brand-heading {
-    font-weight: var(--brand-heading-weight);
-    letter-spacing: -0.01em;
+    font-family: var(--brand-font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
     line-height: 1.1;
+    text-transform: lowercase;
   }
 
+  /* Small label above a heading ("step 2 of 3" in the mockups). */
   .brand-eyebrow {
-    @apply text-sm font-semibold uppercase tracking-wide;
+    @apply text-sm font-semibold;
+    text-transform: lowercase;
   }
+}
+
+/* The shared <Button> on public pages takes the mockups' pill shape and
+   lowercase display label. Unlayered so it wins over the component's own
+   utility classes; the logged-in app (no .brand-page) is unaffected. */
+.brand-page .ui-button {
+  min-height: 44px;
+  border-radius: var(--brand-radius-button);
+  font-family: var(--brand-font-display);
+  font-weight: 700;
+  text-transform: lowercase;
+}
+.brand-page .ui-button.border-input {
+  border: var(--brand-border-width) solid var(--brand-ink);
+  color: var(--brand-ink);
+}
+.brand-page .ui-button.border-input:hover {
+  background-color: var(--brand-tint);
 }
 
 /* Gradient text utility */

@@ -12,13 +12,13 @@ const links = [
 /** Footer for the public pages. Only links that open without an account. */
 export function SiteFooter() {
   return (
-    <footer className="border-t border-neutral-200 bg-white text-neutral-700">
+    <footer className="brand-page border-t-2 border-brand-ink">
       <nav aria-label="Footer" className="mx-auto flex max-w-6xl flex-wrap justify-center gap-x-2 gap-y-1 px-4 py-6 text-sm">
         {links.map((link) => (
           <Link
             key={link.href}
             href={link.href}
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-3 hover:text-neutral-950 hover:underline"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full px-3 font-semibold lowercase text-brand-muted hover:text-brand-ink hover:underline"
           >
             {link.label}
           </Link>

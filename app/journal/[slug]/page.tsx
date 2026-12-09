@@ -48,23 +48,23 @@ export default async function JournalPostPage({ params }: PageProps) {
   if (!post) notFound()
 
   return (
-    <div className="min-h-screen bg-white text-neutral-900">
+    <div className="brand-page min-h-screen">
       <SiteHeader />
 
       <article className="max-w-2xl mx-auto px-6 pt-16 pb-24">
         {post.category && (
-          <p className="brand-eyebrow text-brand mb-3">{post.category}</p>
+          <p className="brand-eyebrow text-brand-muted mb-3">{post.category}</p>
         )}
-        <h1 className="brand-heading text-4xl sm:text-5xl mb-4">{post.title}</h1>
-        {post.dek && <p className="text-xl text-neutral-700 mb-6">{post.dek}</p>}
-        <p className="text-sm text-neutral-600 mb-10">
+        <h1 className="brand-heading normal-case text-4xl sm:text-5xl mb-4">{post.title}</h1>
+        {post.dek && <p className="text-xl text-brand-muted mb-6">{post.dek}</p>}
+        <p className="text-sm text-brand-muted mb-10">
           {post.author_name ?? "Tinerary"}
           {post.published_at && ` · ${new Date(post.published_at).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}`}
         </p>
         {post.cover_image_url && (
           <div className="mb-10 -mx-6 sm:mx-0">
             { }
-            <img src={post.cover_image_url} alt={post.title} className="w-full h-auto sm:rounded-xl" />
+            <img src={post.cover_image_url} alt={post.title} className="w-full h-auto sm:rounded-3xl sm:border-2 sm:border-brand-ink" />
           </div>
         )}
         <div className="prose prose-neutral max-w-none prose-p:leading-relaxed whitespace-pre-wrap text-[17px] leading-relaxed">

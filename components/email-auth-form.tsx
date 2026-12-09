@@ -408,7 +408,7 @@ export default function EmailAuthForm() {
         <div className="flex items-center justify-center mb-4">
           <Mail className="h-8 w-8 text-primary" />
         </div>
-        <h1 className="text-3xl font-bold">Welcome</h1>
+        <h1 className="brand-heading text-3xl">Welcome</h1>
         <p className="text-gray-500 dark:text-gray-400">Sign in to your account or create a new one</p>
       </div>
 
@@ -428,16 +428,16 @@ export default function EmailAuthForm() {
         )
       )}
 
-      <Card>
+      <Card className="rounded-2xl border-2 border-brand-line shadow-none">
         <Tabs defaultValue={initialTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="signin">Sign In</TabsTrigger>
-            <TabsTrigger value="signup">Sign Up</TabsTrigger>
+          <TabsList className="grid h-auto w-full grid-cols-2 rounded-full bg-brand-tint p-1">
+            <TabsTrigger value="signin" className="min-h-[44px] rounded-full font-display font-bold lowercase">Sign In</TabsTrigger>
+            <TabsTrigger value="signup" className="min-h-[44px] rounded-full font-display font-bold lowercase">Sign Up</TabsTrigger>
           </TabsList>
 
           <TabsContent value="signin">
             <CardHeader>
-              <CardTitle>Sign In</CardTitle>
+              <CardTitle className="brand-heading">Sign In</CardTitle>
               <CardDescription>Enter your email and password to sign in</CardDescription>
             </CardHeader>
             <CardContent>
@@ -502,7 +502,7 @@ export default function EmailAuthForm() {
 
           <TabsContent value="signup">
             <CardHeader>
-              <CardTitle>Create Account</CardTitle>
+              <CardTitle className="brand-heading">Create Account</CardTitle>
               <CardDescription>Enter your information to create a new account</CardDescription>
             </CardHeader>
             <CardContent>

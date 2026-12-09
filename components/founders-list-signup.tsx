@@ -2,14 +2,13 @@
 
 import { useId, useState } from "react"
 import { CheckCircle2, Loader2 } from "lucide-react"
-import { TINERARY_YELLOW } from "@/lib/brand"
 
 interface Props {
   source?: string
   className?: string
   placeholder?: string
-  /** "dark" sits on a dark surface (light text); "light" sits on a plain light surface. */
-  tone?: "dark" | "light"
+  /** "brand" sits on the gradient (white text, white button); "light" sits on a plain surface. */
+  tone?: "brand" | "light"
   buttonLabel?: string
 }
 
@@ -21,14 +20,14 @@ export function FoundersListSignup({
   source = "homepage",
   className = "",
   placeholder = "Leave your email if you travel like this.",
-  tone = "dark",
+  tone = "light",
   buttonLabel = "Join the Founders' List",
 }: Props) {
   const [email, setEmail] = useState("")
   const [status, setStatus] = useState<Status>("idle")
   const [error, setError] = useState("")
   const errorId = useId()
-  const dark = tone === "dark"
+  const onBrand = tone === "brand"
 
   function fail(message: string) {
     setStatus("error")
@@ -113,21 +112,15 @@ export function FoundersListSignup({
           aria-invalid={hasError}
           aria-describedby={hasError ? errorId : undefined}
           disabled={submitting}
-          className={`flex-1 min-h-[44px] px-4 py-3 bg-transparent border text-base focus:outline-none focus-visible:ring-2 disabled:opacity-60 ${
-            dark
-              ? "text-[#f5f5f0] placeholder:text-[#f5f5f0]/50 focus-visible:ring-[#f5f5f0]"
-              : "text-neutral-900 placeholder:text-neutral-500 focus-visible:ring-neutral-900"
-          }`}
-          style={{
-            borderColor: hasError ? "#f87171" : dark ? "rgba(245,245,240,0.4)" : "rgba(23,23,23,0.35)",
-          }}
+          className={`flex-1 min-h-[44px] rounded-full border bg-white px-5 py-3 text-base text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus-visible:ring-2 disabled:opacity-60 ${
+            onBrand ? "focus-visible:ring-white" : "focus-visible:ring-brand-pink"
+          } ${hasError ? "border-red-600" : onBrand ? "border-white" : "border-neutral-400"}`}
         />
         <button
           type="submit"
           disabled={submitting}
           aria-busy={submitting}
-          className="min-h-[44px] px-6 py-3 inline-flex items-center justify-center gap-2 font-semibold tracking-wide uppercase text-sm hover:opacity-90 disabled:opacity-70"
-          style={{ backgroundColor: TINERARY_YELLOW, color: "#0a0a0a" }}
+          className={onBrand ? "btn-on-brand" : "btn-brand"}
         >
           {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {submitting ? "Joining…" : buttonLabel}
@@ -136,7 +129,9 @@ export function FoundersListSignup({
       <p
         id={errorId}
         role="alert"
-        className={`mt-3 text-sm text-left ${hasError ? "" : "sr-only"} ${dark ? "text-red-300" : "text-red-700"}`}
+        className={`mt-3 text-sm text-left ${hasError ? "" : "sr-only"} ${
+          onBrand ? "inline-block rounded-md bg-white px-3 py-1 text-red-700" : "text-red-700"
+        }`}
       >
         {hasError ? error : ""}
       </p>

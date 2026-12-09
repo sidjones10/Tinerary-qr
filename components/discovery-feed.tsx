@@ -19,6 +19,8 @@ import { parseLocalDate } from "@/lib/utils"
 import { ThemeIcon, getThemeColor } from "@/components/theme-selector"
 import { getFontFamily } from "@/components/font-selector"
 import { useTranslation } from "react-i18next"
+import { rememberFeedPosition, takeFeedPosition } from "@/lib/feed-position"
+import { FoundersListSignup } from "@/components/founders-list-signup"
 
 interface MetricsData {
   view_count: number
@@ -80,6 +82,32 @@ interface FeedCard {
   _isDeal?: boolean
   _outboundUrl?: string | null
   [key: string]: unknown
+}
+
+/**
+ * Shown to logged-out visitors when no trips have been featured yet, so the
+ * guest feed is never a blank box.
+ */
+function GuestFeedEmptyState() {
+  return (
+    <div className="min-h-[500px] flex items-center justify-center rounded-xl bg-brand-tint px-6 py-16 text-neutral-900">
+      <div className="w-full max-w-md text-center">
+        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-brand">
+          <MapPin className="h-8 w-8 text-white" aria-hidden="true" />
+        </div>
+        <h2 className="brand-heading text-2xl mb-3">We're picking the first trips</h2>
+        <p className="text-neutral-700 mb-8">
+          Featured trips will show up here. Leave your email and we'll tell you when the first ones are up.
+        </p>
+        <FoundersListSignup
+          source="guest-feed-empty"
+          tone="light"
+          placeholder="you@example.com"
+          buttonLabel="Tell me"
+        />
+      </div>
+    </div>
+  )
 }
 
 export function DiscoveryFeed() {
@@ -172,7 +200,8 @@ export function DiscoveryFeed() {
     try {
       const [result, dealItems] = await Promise.all([
         getTrendingItineraries(user?.id || null, 30),
-        fetchDeals(),
+        // The guest feed is curated trips only: no promoted deals.
+        user?.id ? fetchDeals() : Promise.resolve([]),
       ])
 
       if (result.success && result.items) {
@@ -230,6 +259,27 @@ export function DiscoveryFeed() {
   useEffect(() => {
     fetchDiscovery()
   }, [user?.id])
+
+  // Coming back from a trip page: return to the trip that was opened.
+  useEffect(() => {
+    if (loading || discoveryItems.length === 0) return
+    const returnTo = takeFeedPosition()
+    if (!returnTo) return
+    const index = discoveryItems.findIndex((item) => item.id === returnTo)
+    if (index <= 0) return
+
+    // Wait a frame so the cards exist, then jump (no smooth scroll: the
+    // visitor should land where they were, not watch the feed replay).
+    const frame = requestAnimationFrame(() => {
+      const container = scrollRef.current
+      const card = container?.children[index] as HTMLElement | undefined
+      if (!container || !card) return
+      container.scrollTo({ top: card.offsetTop, behavior: "instant" as ScrollBehavior })
+      setCurrentIndex(index)
+      setHasScrolled(true)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [loading, discoveryItems])
 
   // Record view when scrolling to a new item
   useEffect(() => {
@@ -535,7 +585,7 @@ export function DiscoveryFeed() {
           ? `$${deal.price}${deal.original_price ? ` (was $${deal.original_price})` : ""}`
           : "Special Offer",
         image: deal.image || null,
-        defaultBackground: !deal.image ? "linear-gradient(135deg, #f97316 0%, #ec4899 100%)" : null,
+        defaultBackground: !deal.image ? "var(--brand-gradient-vivid)" : null,
         location: deal.location || "Available now",
         likes: 0,
         comments: 0,
@@ -596,23 +646,6 @@ export function DiscoveryFeed() {
         ? item.metrics
         : null
 
-    // Generate a gradient background if no image is provided
-    const getDefaultBackground = (id: string, title: string) => {
-      const gradients = [
-        "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-        "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)",
-        "linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)",
-        "linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)",
-        "linear-gradient(135deg, #fa709a 0%, #fee140 100%)",
-        "linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)",
-        "linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)",
-        "linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)",
-      ]
-      // Use hash of id to pick a consistent gradient
-      const hash = id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0)
-      return gradients[hash % gradients.length]
-    }
-
     // Items from premium/enterprise business accounts get a featured badge
     const isFeatured = !!(item as any).finalScore && (item as any).finalScore > 0.8
 
@@ -622,7 +655,8 @@ export function DiscoveryFeed() {
       type: isTrip ? "trip" : "event",
       date: dateStr,
       image: item.image_url || null,
-      defaultBackground: !item.image_url ? getDefaultBackground(item.id, item.title) : null,
+      // No cover photo: the brand gradient (decorative; text sits on the scrim above it).
+      defaultBackground: !item.image_url ? "var(--brand-gradient-vivid)" : null,
       location: item.location || t("discover.somewhereAmazing"),
       likes: metrics?.like_count || 0,
       comments: metrics?.comment_count || 0,
@@ -644,6 +678,10 @@ export function DiscoveryFeed() {
   // Prevent hydration errors by not rendering until mounted
   if (!mounted || loading) {
     return <FeedItemSkeleton />
+  }
+
+  if (discoveryItems.length === 0 && !user) {
+    return <GuestFeedEmptyState />
   }
 
   if (discoveryItems.length === 0) {
@@ -817,7 +855,7 @@ export function DiscoveryFeed() {
               ) : (
                 <div
                   className="h-full w-full flex items-center justify-center"
-                  style={{ background: item.defaultBackground || 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}
+                  style={{ background: item.defaultBackground || 'var(--brand-gradient-vivid)' }}
                 >
                   <div className="text-white/30 text-9xl font-bold">
                     {item.title.charAt(0).toUpperCase()}
@@ -853,10 +891,10 @@ export function DiscoveryFeed() {
                         item.type === "deal"
                           ? "bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 border-0 text-sm px-3 py-1"
                           : item.type === "trip"
-                            ? "bg-gradient-to-r from-blue-400 to-cyan-300 hover:from-blue-500 hover:to-cyan-400 border-0 text-sm px-3 py-1"
+                            ? "bg-brand border-0 text-sm px-3 py-1"
                             : item.type === "business"
                               ? "bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 border-0 text-sm px-3 py-1"
-                              : "bg-gradient-to-r from-purple-400 to-pink-300 hover:from-purple-500 hover:to-pink-400 border-0 text-sm px-3 py-1"
+                              : "bg-brand border-0 text-sm px-3 py-1"
                       }
                     >
                       {item.type === "deal" ? (
@@ -929,11 +967,11 @@ export function DiscoveryFeed() {
                       </Button>
                     </Link>
                   ) : (
-                    <Link href={`/event/${item.id}`}>
+                    <Link href={`/event/${item.id}`} onClick={() => rememberFeedPosition(item.id)}>
                       <Button
                         variant="outline"
                         size="sm"
-                        className="bg-gradient-to-r from-orange-500 to-pink-500 backdrop-blur-sm border-white/20 text-white hover:from-orange-600 hover:to-pink-600 font-semibold shadow-lg transition-all hover:scale-105"
+                        className="bg-brand min-h-[44px] rounded-full px-5 border-white/20 text-white hover:text-white hover:brightness-95 font-semibold shadow-lg transition-all hover:scale-105"
                       >
                         {item.type === "business" ? t("discover.learnMore") : t("discover.viewTrip")}
                       </Button>
@@ -1025,7 +1063,7 @@ export function DiscoveryFeed() {
             key={index}
             className={`h-1 rounded-full transition-all ${
               index === currentIndex
-                ? "bg-gradient-to-r from-orange-400 to-pink-400 w-3 shadow-lg"
+                ? "bg-brand-vivid w-3 shadow-lg"
                 : "bg-white/50 w-1.5 hover:bg-white/70"
             }`}
           />
@@ -1034,7 +1072,7 @@ export function DiscoveryFeed() {
 
       {/* Fun floating "Discover" badge */}
       <div className="absolute top-4 left-4 z-10">
-        <Badge className="bg-gradient-to-r from-orange-500 to-pink-500 border-0 text-white font-bold px-4 py-2 text-sm shadow-xl animate-pulse">
+        <Badge className="bg-brand border-0 text-white font-bold px-4 py-2 text-sm shadow-xl">
           <Sparkles className="h-4 w-4 mr-1" />
           {t("feed.discover")}
         </Badge>

@@ -1,0 +1,75 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import { Check, Link2 } from "lucide-react"
+import { Button, type ButtonProps } from "@/components/ui/button"
+
+/**
+ * The canonical URL for a trip: `/event/<id>` on the public origin, with no
+ * query string, so every share of the same trip is the same link.
+ */
+export function getCanonicalTripUrl(id: string): string {
+  const origin =
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (typeof window !== "undefined" ? window.location.origin : "")
+  return `${origin.replace(/\/$/, "")}/event/${id}`
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // Fall through to the legacy path (insecure context, permission denied).
+  }
+  try {
+    const field = document.createElement("textarea")
+    field.value = text
+    field.setAttribute("readonly", "")
+    field.style.position = "fixed"
+    field.style.opacity = "0"
+    document.body.appendChild(field)
+    field.select()
+    const ok = document.execCommand("copy")
+    field.remove()
+    return ok
+  } catch {
+    return false
+  }
+}
+
+interface Props extends Omit<ButtonProps, "onClick" | "children"> {
+  tripId: string
+  label?: string
+}
+
+/** Copies the trip's canonical link and says so, visibly and to screen readers. */
+export function CopyTripLinkButton({ tripId, label = "Copy link", className, ...buttonProps }: Props) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle")
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
+
+  const handleClick = async () => {
+    const ok = await copyText(getCanonicalTripUrl(tripId))
+    setState(ok ? "copied" : "failed")
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => setState("idle"), 4000)
+  }
+
+  return (
+    <div className="inline-flex flex-col items-start gap-1">
+      <Button type="button" onClick={handleClick} className={`min-h-[44px] ${className ?? ""}`} {...buttonProps}>
+        {state === "copied" ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}
+        {state === "copied" ? "Link copied" : label}
+      </Button>
+      <span role="status" className={state === "failed" ? "text-sm text-red-700" : "sr-only"}>
+        {state === "copied" && "Link copied to your clipboard."}
+        {state === "failed" && `Couldn't copy. The link is ${getCanonicalTripUrl(tripId)}`}
+      </span>
+    </div>
+  )
+}

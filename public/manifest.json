@@ -7,7 +7,7 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "background_color": "#ffffff",
-  "theme_color": "#E8B43A",
+  "theme_color": "#d42372",
   "orientation": "portrait-primary",
   "scope": "/",
   "lang": "en",

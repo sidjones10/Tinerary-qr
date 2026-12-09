@@ -10,13 +10,13 @@ import { GlobalErrorHandler } from "@/components/global-error-handler"
 import { I18nProvider } from "@/providers/i18n-provider"
 import { PWARegister } from "@/components/pwa-register"
 import { getSiteUrlObject } from "@/lib/site-url"
+import { BRAND_THEME_COLOR } from "@/lib/brand"
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
-  themeColor: '#E8B43A',
+  // No maximumScale / userScalable: visitors must be able to pinch-zoom.
+  themeColor: BRAND_THEME_COLOR,
 }
 
 export const metadata: Metadata = {

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import Link from "next/link"
-import { ArrowLeft, Search, Loader2, MoreVertical, Eye, Heart, Bookmark, Share2, Globe, Lock, Trash2, ExternalLink } from "lucide-react"
+import { ArrowLeft, Search, Loader2, MoreVertical, Eye, Heart, Bookmark, Share2, Globe, Lock, Trash2, ExternalLink, Star } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -55,6 +55,32 @@ export default function AdminItinerariesPage() {
       toast({ title: "Error", description: "Failed to update visibility", variant: "destructive" })
     } else {
       toast({ title: "Success", description: `Itinerary is now ${!currentIsPublic ? "public" : "private"}` })
+      refetch()
+    }
+  }
+
+  const handleToggleFeatured = async (itineraryId: string, currentIsFeatured: boolean) => {
+    const supabase = createClient()
+    const { data, error } = await supabase
+      .from("itineraries")
+      .update({ is_featured: !currentIsFeatured })
+      .eq("id", itineraryId)
+      .select("is_featured")
+      .maybeSingle()
+
+    // The database ignores the change unless the caller is an admin and the
+    // itinerary is public, so confirm it actually took.
+    if (error || !data || data.is_featured === currentIsFeatured) {
+      toast({
+        title: "Error",
+        description: "Couldn't update the guest feed. Only public itineraries can be featured.",
+        variant: "destructive",
+      })
+    } else {
+      toast({
+        title: "Success",
+        description: data.is_featured ? "Featured in the guest feed" : "Removed from the guest feed",
+      })
       refetch()
     }
   }
@@ -186,6 +212,12 @@ export default function AdminItinerariesPage() {
                             Private
                           </Badge>
                         )}
+                        {itinerary.is_featured && (
+                          <Badge variant="secondary" className="ml-1 bg-orange-100 text-orange-800 hover:bg-orange-100">
+                            <Star className="h-3 w-3 mr-1" />
+                            Featured
+                          </Badge>
+                        )}
                       </TableCell>
                       <TableCell className="text-[#2c2420]/60 text-sm">
                         {new Date(itinerary.created_at).toLocaleDateString()}
@@ -217,6 +249,12 @@ export default function AdminItinerariesPage() {
                                 </>
                               )}
                             </DropdownMenuItem>
+                            {itinerary.is_public && (
+                              <DropdownMenuItem onClick={() => handleToggleFeatured(itinerary.id, !!itinerary.is_featured)}>
+                                <Star className="h-4 w-4 mr-2" />
+                                {itinerary.is_featured ? "Remove from guest feed" : "Feature in guest feed"}
+                              </DropdownMenuItem>
+                            )}
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
                               onClick={() => handleDelete(itinerary.id)}

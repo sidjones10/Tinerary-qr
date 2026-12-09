@@ -6,7 +6,8 @@ import { useParams, useRouter } from "next/navigation"
 import { ArrowLeft, Check, LayoutGrid, Loader2, Printer, Square } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
 import { createClient } from "@/lib/supabase/client"
-import { parseLocalDate } from "@/lib/utils"
+import { formatTripDates, hasTripDate, PRINT_NO_DATE_LABEL } from "@/lib/trip-dates"
+import { formatStopTime, groupStopsByDay } from "@/lib/stop-times"
 import { printQrUrl, printShortUrl } from "@/lib/print-link"
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -66,12 +67,12 @@ async function fetchItinerary(id: string): Promise<Itinerary> {
     await Promise.all([
       supabase
         .from("itineraries")
-        .select("id, title, description, start_date, end_date, location")
+        .select("id, title, description, start_date, end_date, date_tbd, location")
         .eq("id", id)
         .single(),
       supabase
         .from("activities")
-        .select("id, title, start_time, location, description")
+        .select("id, title, start_time, order_index, day, location, description")
         .eq("itinerary_id", id)
         .order("start_time", { ascending: true }),
     ])
@@ -89,6 +90,7 @@ interface RawItin {
   description: string | null
   start_date: string | null
   end_date: string | null
+  date_tbd?: boolean | null
   location: string | null
 }
 
@@ -96,43 +98,31 @@ interface RawActivity {
   id: string
   title: string | null
   start_time: string | null
+  order_index?: number | null
+  day?: string | null
   location: string | null
   description: string | null
 }
 
 function shapeItinerary(itin: RawItin, activities: RawActivity[]): Itinerary {
-  // Date range — "MAR 27 – 31, 2026" style.
-  const dateRange = formatDateRange(itin.start_date, itin.end_date)
+  // The same dates as every other screen, in the card's capitals; a trip with
+  // no date prints "date tbd", never today's date.
+  const dateRange = hasTripDate(itin.start_date, itin.date_tbd)
+    ? formatTripDates(itin.start_date, itin.end_date).toUpperCase()
+    : PRINT_NO_DATE_LABEL
 
-  // Group activities by calendar day, sorted chronologically.
-  const buckets = new Map<string, RawActivity[]>()
-  for (const a of activities) {
-    if (!a.start_time) continue
-    const d = new Date(a.start_time)
-    if (isNaN(d.getTime())) continue
-    const key = d.toDateString()
-    if (!buckets.has(key)) buckets.set(key, [])
-    buckets.get(key)!.push(a)
-  }
-
-  const sortedKeys = Array.from(buckets.keys()).sort(
-    (a, b) => new Date(a).getTime() - new Date(b).getTime(),
-  )
-
-  const days: Day[] = sortedKeys.map((key, idx) => {
-    const dayActs = buckets.get(key)!
+  // Group stops by calendar day. Stops without a time keep their place and
+  // print with no time.
+  const days: Day[] = groupStopsByDay(activities).map((group, idx) => {
+    const dayActs = group.stops
     return {
       label: `DAY ${idx + 1}`,
-      date: new Date(key)
-        .toLocaleDateString("en-US", { month: "short", day: "numeric" })
-        .toUpperCase(),
+      date: group.date
+        ? group.date.toLocaleDateString("en-US", { month: "short", day: "numeric" }).toUpperCase()
+        : "",
       addr: dominantLocation(dayActs) || (itin.location || "").toUpperCase(),
       stops: dayActs.map((a) => ({
-        time: a.start_time
-          ? new Date(a.start_time)
-              .toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-              .toUpperCase()
-          : "",
+        time: formatStopTime(a.start_time).toUpperCase(),
         name: a.title || "Untitled",
         sub: a.location && !sameHeadLocation(a.location, dominantLocation(dayActs))
           ? a.location
@@ -174,29 +164,6 @@ function dominantLocation(activities: RawActivity[]): string {
 function sameHeadLocation(loc: string, head: string): boolean {
   if (!loc || !head) return false
   return loc.split(",")[0].trim().toUpperCase() === head
-}
-
-function formatDateRange(start?: string | null, end?: string | null): string {
-  if (!start) return ""
-  const s = parseLocalDate(start)
-  if (!end || end === start) {
-    return s
-      .toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-      .toUpperCase()
-  }
-  const e = parseLocalDate(end)
-  const sameYear = s.getFullYear() === e.getFullYear()
-  const sameMonth = sameYear && s.getMonth() === e.getMonth()
-  if (sameMonth) {
-    return `${s
-      .toLocaleDateString("en-US", { month: "short" })
-      .toUpperCase()} ${s.getDate()}–${e.getDate()}, ${e.getFullYear()}`
-  }
-  return `${s
-    .toLocaleDateString("en-US", { month: "short", day: "numeric" })
-    .toUpperCase()} – ${e
-    .toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-    .toUpperCase()}`
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -21,7 +21,6 @@ import {
   saveDraft,
   stopCountText,
   storedKind,
-  todayIso,
   type PlanDraft,
 } from "@/lib/start-flow"
 import { formatTripDates } from "@/lib/trip-dates"
@@ -147,7 +146,8 @@ export function PlanEditor() {
     setPhase("sending")
     setError("")
     const hasDate = /^\d{4}-\d{2}-\d{2}$/.test(draft.date)
-    const startDate = hasDate ? draft.date : todayIso()
+    // No date picked means none is stored: the trip page says "no date yet".
+    const startDate = hasDate ? draft.date : undefined
     const result = await createItinerary(user.id, {
       title: draft.title.trim(),
       location: draft.place.trim(),
@@ -155,7 +155,6 @@ export function PlanEditor() {
       endDate: startDate,
       kind: storedKind(draft.kind),
       type: storedKind(draft.kind),
-      dateTbd: !hasDate,
       isPublic: true,
       activities: namedStops(draft.stops).map((title) => ({ title }) as any),
     })

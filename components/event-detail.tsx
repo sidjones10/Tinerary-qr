@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { format } from "date-fns"
 import { ArrowLeft, Calendar, MapPin, Clock, Share2, Heart, Users, Edit, Trash2, Loader2, Flag, Mail, Phone, CheckCircle2, XCircle, UserMinus, X } from "lucide-react"
 import { MentionHighlightBadge } from "@/components/mention-highlight-badge"
 import { Button } from "@/components/ui/button"
@@ -37,6 +36,8 @@ import { RsvpBanner, submitRsvp, type RsvpStatus } from "@/components/rsvp-banne
 import { PartifulRsvpModal } from "@/components/partiful-rsvp-modal"
 import { CohostManager } from "@/components/cohost-manager"
 import { cn, parseLocalDate } from "@/lib/utils"
+import { tripDateLine } from "@/lib/trip-type"
+import { formatStopTime } from "@/lib/stop-times"
 
 interface Activity {
   id: string
@@ -553,14 +554,8 @@ export function EventDetail({ event }: EventDetailProps) {
     return acc
   }, {})
 
-  const formatDate = (dateString: string | null | undefined) => {
-    if (!dateString) return "Date TBD"
-    try {
-      return format(parseLocalDate(dateString), "MMMM d, yyyy")
-    } catch (e) {
-      return dateString
-    }
-  }
+  // The same date line as the feed card and the logged-out page.
+  const dateLine = (event.date as string) || tripDateLine(event.start_date, event.end_date)
 
   const handleDelete = async () => {
     if (!confirm(`Are you sure you want to delete "${event.title}"? This action cannot be undone.`)) {
@@ -819,8 +814,7 @@ export function EventDetail({ event }: EventDetailProps) {
                   <ThemeIcon theme={(event.theme as string) || "default"} className="h-4 w-4" />
                   <Calendar className="h-4 w-4" />
                   <span>
-                    {formatDate(event.start_date)}
-                    {event.end_date && event.end_date !== event.start_date && <> - {formatDate(event.end_date)}</>}
+                    {dateLine}
                   </span>
                 </div>
               </div>
@@ -860,19 +854,22 @@ export function EventDetail({ event }: EventDetailProps) {
                   }
                 />
 
-                <CalendarExportButton
-                  event={{
-                    title: event.title,
-                    description: event.description || undefined,
-                    location: event.location || undefined,
-                    startDate: event.start_date ?? "",
-                    endDate: event.end_date ?? "",
-                    url: typeof window !== "undefined" ? window.location.href : undefined,
-                  }}
-                  size="sm"
-                  showLabel={false}
-                  variant="outline"
-                />
+                {/* Nothing to put on a calendar until there is a date. */}
+                {event.start_date && (
+                  <CalendarExportButton
+                    event={{
+                      title: event.title,
+                      description: event.description || undefined,
+                      location: event.location || undefined,
+                      startDate: event.start_date ?? "",
+                      endDate: event.end_date ?? "",
+                      url: typeof window !== "undefined" ? window.location.href : undefined,
+                    }}
+                    size="sm"
+                    showLabel={false}
+                    variant="outline"
+                  />
+                )}
 
                 {!isOwner && event.is_public && user && (
                   <ReportDialog
@@ -1133,10 +1130,7 @@ export function EventDetail({ event }: EventDetailProps) {
                                   <div className="flex items-center text-sm text-muted-foreground mt-1">
                                     <Clock className="h-3 w-3 mr-1" />
                                     <span>
-                                      {new Date(activity.start_time).toLocaleTimeString([], {
-                                        hour: "2-digit",
-                                        minute: "2-digit",
-                                      })}
+                                      {formatStopTime(activity.start_time)}
                                     </span>
                                   </div>
                                 )}
@@ -1169,10 +1163,7 @@ export function EventDetail({ event }: EventDetailProps) {
                               <div className="flex items-center text-sm text-muted-foreground mt-1">
                                 <Clock className="h-3 w-3 mr-1" />
                                 <span>
-                                  {new Date(activity.start_time).toLocaleTimeString([], {
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                  })}
+                                  {formatStopTime(activity.start_time)}
                                 </span>
                               </div>
                             )}
@@ -1201,8 +1192,7 @@ export function EventDetail({ event }: EventDetailProps) {
                   <div>
                     <h3 className="font-medium mb-1">Date & Time</h3>
                     <p className="text-sm text-muted-foreground">
-                      {formatDate(event.start_date)}
-                      {event.end_date && event.end_date !== event.start_date && <> - {formatDate(event.end_date)}</>}
+                      {dateLine}
                     </p>
                   </div>
 

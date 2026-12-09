@@ -15,7 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { searchContent, getPopularSearches, saveSearchHistory, type SearchResults } from "@/lib/search-service"
 import { createClient } from "@/lib/supabase/client"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { isTripKind, tripTypeLabel } from "@/lib/trip-type"
+import { isTripKind, tripDateLine, tripTypeLabel } from "@/lib/trip-type"
 
 function SearchContent() {
   const searchParams = useSearchParams()
@@ -93,22 +93,7 @@ function SearchContent() {
     setSearchQuery(search)
   }
 
-  const formatDate = (dateString: string) => {
-    try {
-      const date = new Date(dateString)
-      return date.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      })
-    } catch {
-      return dateString
-    }
-  }
-
   const renderItineraryCard = (item: any) => {
-    const startDate = new Date(item.start_date)
-    const endDate = new Date(item.end_date)
     const isTrip = isTripKind(item.kind, item.start_date, item.end_date)
 
     return (
@@ -131,15 +116,10 @@ function SearchContent() {
                 <span className="line-clamp-1">{item.location}</span>
               </div>
             )}
-            {item.start_date && (
-              <div className="flex items-center text-sm text-muted-foreground mb-2">
-                <Calendar className="h-3.5 w-3.5 mr-1" />
-                <span>
-                  {formatDate(item.start_date)}
-                  {item.end_date && item.start_date !== item.end_date && ` - ${formatDate(item.end_date)}`}
-                </span>
-              </div>
-            )}
+            <div className="flex items-center text-sm text-muted-foreground mb-2">
+              <Calendar className="h-3.5 w-3.5 mr-1" />
+              <span>{tripDateLine(item.start_date, item.end_date, item.date_tbd)}</span>
+            </div>
             {item.description && (
               <p className="text-sm text-muted-foreground line-clamp-2 mb-3">{item.description}</p>
             )}

@@ -92,7 +92,7 @@ describe("trip type label", () => {
   })
 
   it("does not show a placeholder date as if it were chosen", () => {
-    expect(tripDateLine("2026-02-07", "2026-02-07", true)).toBe("Date to be decided")
+    expect(tripDateLine("2026-02-07", "2026-02-07", true)).toBe("no date yet")
     expect(tripDateLine("2026-02-07", "2026-02-07", false)).toBe("Feb 7, 2026")
   })
 })

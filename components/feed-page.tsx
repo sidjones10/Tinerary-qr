@@ -1,7 +1,7 @@
 "use client"
 
 import { StartLink } from "@/components/start/start-link"
-import { isTripKind } from "@/lib/trip-type"
+import { isTripKind, tripDateLine } from "@/lib/trip-type"
 import { FollowingFeed } from "@/components/following-feed"
 
 import { useState, useEffect } from "react"
@@ -311,26 +311,11 @@ export function FeedPage() {
 
   // Convert FeedItem to EventCard format
   const convertToEventCard = (item: FeedItem) => {
-    const startDate = new Date(item.start_date)
-    const endDate = new Date(item.end_date)
-
-    // Determine if it's an Event or Trip
-    // Same day = Event, multi-day = Trip
     const isTrip = isTripKind((item as any).kind, item.start_date, item.end_date)
 
-    // Format date string
-    let dateStr = ""
-    if (!isTrip) {
-      // Event (single day)
-      dateStr = startDate.toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric"
-      })
-    } else {
-      // Trip (multi-day)
-      dateStr = `${startDate.toLocaleDateString("en-US", { month: "short", day: "numeric" })} - ${endDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
-    }
+    // The same date line as the trip page: calendar days, never shifted by
+    // the viewer's timezone, and "no date yet" when none was chosen.
+    const dateStr = tripDateLine(item.start_date, item.end_date, item.date_tbd)
 
     const metrics = Array.isArray(item.metrics) ? item.metrics[0] : item.metrics
 

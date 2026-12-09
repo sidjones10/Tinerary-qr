@@ -1,12 +1,15 @@
 import { createClient } from "@/lib/supabase/client"
+import { localToday, tripStartSortValue, tripStatus } from "@/lib/trip-dates"
 
 export interface FeedItem {
   id: string
   title: string
   description: string
   location: string
-  start_date: string
-  end_date: string
+  /** Null when no date has been chosen yet. */
+  start_date: string | null
+  end_date: string | null
+  date_tbd?: boolean | null
   image_url: string | null
   is_public: boolean
   user_id: string
@@ -42,7 +45,6 @@ export interface FeedFilters {
 export async function getUserFeed(userId: string, filters: FeedFilters = {}) {
   try {
     const supabase = createClient()
-    const today = new Date().toISOString().split("T")[0]
 
     // Fetch user's own itineraries
     let ownQuery = supabase
@@ -114,18 +116,9 @@ export async function getUserFeed(userId: string, filters: FeedFilters = {}) {
 
     // Categorize by date status
     allItems = allItems.map((item) => {
-      const startDate = new Date(item.start_date)
-      const endDate = new Date(item.end_date)
-      const todayDate = new Date(today)
-
-      let status: "upcoming" | "ongoing" | "past"
-      if (endDate < todayDate) {
-        status = "past"
-      } else if (startDate <= todayDate && endDate >= todayDate) {
-        status = "ongoing"
-      } else {
-        status = "upcoming"
-      }
+      // Calendar days, compared as days: no UTC shift, and a trip with no
+      // date yet counts as upcoming.
+      const status = tripStatus(item.start_date, item.end_date, localToday(), item.date_tbd)
 
       return { ...item, status }
     })
@@ -141,8 +134,10 @@ export async function getUserFeed(userId: string, filters: FeedFilters = {}) {
 
     // Sort by start date (upcoming first, then past)
     allItems.sort((a, b) => {
-      const dateA = new Date(a.start_date).getTime()
-      const dateB = new Date(b.start_date).getTime()
+      // Trips with no date yet lead the list: they still need deciding.
+      const dateA = tripStartSortValue(a.start_date, a.date_tbd)
+      const dateB = tripStartSortValue(b.start_date, b.date_tbd)
+      if (dateA === dateB) return 0
 
       if (a.status === "past" && b.status !== "past") return 1
       if (a.status !== "past" && b.status === "past") return -1

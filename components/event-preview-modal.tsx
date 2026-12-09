@@ -1,5 +1,6 @@
 "use client"
 
+import { tripDateLine } from "@/lib/trip-type"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogClose } from "@/components/ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { X, Calendar, MapPin, Clock, Image } from "lucide-react"
@@ -67,8 +68,7 @@ export function EventPreviewModal({ isOpen, onClose, draft }: EventPreviewModalP
               <div className="flex items-center text-sm text-white/90">
                 <Calendar className="h-4 w-4 mr-1" />
                 <span>
-                  {formatDate(draft.start_date)}
-                  {draft.end_date && draft.end_date !== draft.start_date && <> - {formatDate(draft.end_date)}</>}
+                  {tripDateLine(draft.start_date, draft.end_date)}
                 </span>
               </div>
             </div>
@@ -96,7 +96,7 @@ export function EventPreviewModal({ isOpen, onClose, draft }: EventPreviewModalP
                       <span className="text-sm font-medium text-orange-600 dark:text-orange-400">{day}</span>
                     </div>
                     <h3 className="text-md font-medium">
-                      Day {day} - {formatDate(draft.start_date)}
+                      Day {day}{draft.start_date ? ` - ${formatDate(draft.start_date)}` : ""}
                     </h3>
                   </div>
 

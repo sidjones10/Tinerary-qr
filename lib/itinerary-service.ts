@@ -1,9 +1,9 @@
 import { createClient } from "@/lib/supabase/client"
 import { createNotification, notifyFirstPost } from "@/lib/notification-service"
 import { moderateItineraryContent, censorText } from "@/lib/content-moderation"
-import { parseLocalDate } from "@/lib/utils"
 import { getLocalTimeZone } from "@/lib/timezone"
-import { isValidTripDateRange, TRIP_DATE_ORDER_ERROR } from "@/lib/trip-dates"
+import { isValidTripDateRange, localToday, TRIP_DATE_ORDER_ERROR } from "@/lib/trip-dates"
+import { stopStartTime } from "@/lib/stop-times"
 
 /**
  * Ensure user profile exists in the profiles table
@@ -69,7 +69,8 @@ export interface CreateItineraryData {
   title: string
   description?: string
   location?: string
-  startDate: string
+  /** yyyy-mm-dd. Leave out when no date has been chosen: none is stored. */
+  startDate?: string
   endDate?: string
   time?: string
   /** IANA timezone the date and time are in. Defaults to the browser's. */
@@ -77,8 +78,6 @@ export interface CreateItineraryData {
   type?: "event" | "trip"
   /** Set by the start flow: keeps "trip" or "plan" as chosen, whatever the dates. */
   kind?: "event" | "trip"
-  /** True when no date was chosen and startDate is only a placeholder. */
-  dateTbd?: boolean
   isPublic?: boolean
   packingListPublic?: boolean
   expensesPublic?: boolean
@@ -164,8 +163,9 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
         title: data.title,
         description: data.description || "",
         location: data.location || "",
-        start_date: data.startDate,
-        end_date: data.endDate || data.startDate,
+        // No date chosen means no date stored, never today's.
+        start_date: data.startDate || null,
+        end_date: data.startDate ? data.endDate || data.startDate : null,
         is_public: data.isPublic !== undefined ? data.isPublic : true,
         packing_list_public: data.packingListPublic !== undefined ? data.packingListPublic : false,
         expenses_public: data.expensesPublic !== undefined ? data.expensesPublic : false,
@@ -179,7 +179,7 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
         timezone: data.timezone || getLocalTimeZone(),
         is_template: false,
         ...(data.kind ? { kind: data.kind } : {}),
-        ...(data.dateTbd ? { date_tbd: true } : {}),
+        date_tbd: !data.startDate,
         user_id: userId,
         image_url: data.imageUrl || null,
         created_at: new Date().toISOString(),
@@ -200,40 +200,8 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
       const activitiesToInsert = data.activities
         .filter((a) => a.title)
         .map((activity, index) => {
-          // Convert time string to proper timestamp
-          let startTime = new Date().toISOString()
-          if (activity.time) {
-            try {
-              // Try to parse the time and combine with start date
-              // Use parseLocalDate to avoid UTC midnight interpretation
-              // which shifts the date backwards in western timezones
-              const baseDate = parseLocalDate(data.startDate)
-
-              // Check if it's in HTML5 time format (HH:MM in 24-hour)
-              if (/^\d{2}:\d{2}$/.test(activity.time)) {
-                const [hours, minutes] = activity.time.split(':').map(Number)
-                baseDate.setHours(hours, minutes, 0, 0)
-                startTime = baseDate.toISOString()
-              } else {
-                // Try to parse text format like "7:00 PM"
-                const timeMatch = activity.time.match(/(\d+):(\d+)\s*(AM|PM)?/i)
-                if (timeMatch) {
-                  let hours = parseInt(timeMatch[1])
-                  const minutes = parseInt(timeMatch[2])
-                  const meridiem = timeMatch[3]?.toUpperCase()
-
-                  // Convert to 24-hour format
-                  if (meridiem === 'PM' && hours !== 12) hours += 12
-                  if (meridiem === 'AM' && hours === 12) hours = 0
-
-                  baseDate.setHours(hours, minutes, 0, 0)
-                  startTime = baseDate.toISOString()
-                }
-              }
-            } catch (e) {
-              console.error("Error parsing activity time:", e)
-            }
-          }
+          // A stop has a time only when one was typed; never "now".
+          const startTime = stopStartTime(data.startDate, activity.time)
 
           return {
             itinerary_id: itineraryId,
@@ -294,7 +262,7 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
           description: `Expense for ${expense.category}`,
           paid_by_user_id: userId,
           split_type: 'equal',
-          date: data.startDate || new Date().toISOString().split('T')[0],
+          date: data.startDate || localToday(),
           currency: (data.currency || 'USD').toUpperCase(),
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
@@ -508,7 +476,12 @@ export async function updateItinerary(
     if (data.title) updateData.title = data.title
     if (data.description !== undefined) updateData.description = data.description
     if (data.location !== undefined) updateData.location = data.location
-    if (data.startDate) updateData.start_date = data.startDate
+    if (data.startDate) {
+      updateData.start_date = data.startDate
+      // Choosing a date ends "no date yet".
+      updateData.date_tbd = false
+      if (!data.endDate && !existing.end_date) updateData.end_date = data.startDate
+    }
     if (data.endDate) updateData.end_date = data.endDate
     if (data.isPublic !== undefined) updateData.is_public = data.isPublic
     if (data.packingListPublic !== undefined) updateData.packing_list_public = data.packingListPublic
@@ -546,39 +519,8 @@ export async function updateItinerary(
         const activitiesToInsert = data.activities
           .filter((a) => a.title)
           .map((activity, index) => {
-            // Convert time string to proper timestamp
-            let startTime = new Date().toISOString()
-            if (activity.time) {
-              try {
-                // Try to parse the time and combine with start date
-                // Use parseLocalDate to avoid UTC midnight interpretation
-                const baseDate = parseLocalDate(data.startDate || updateData.start_date)
-
-                // Check if it's in HTML5 time format (HH:MM in 24-hour)
-                if (/^\d{2}:\d{2}$/.test(activity.time)) {
-                  const [hours, minutes] = activity.time.split(':').map(Number)
-                  baseDate.setHours(hours, minutes, 0, 0)
-                  startTime = baseDate.toISOString()
-                } else {
-                  // Try to parse text format like "7:00 PM"
-                  const timeMatch = activity.time.match(/(\d+):(\d+)\s*(AM|PM)?/i)
-                  if (timeMatch) {
-                    let hours = parseInt(timeMatch[1])
-                    const minutes = parseInt(timeMatch[2])
-                    const meridiem = timeMatch[3]?.toUpperCase()
-
-                    // Convert to 24-hour format
-                    if (meridiem === 'PM' && hours !== 12) hours += 12
-                    if (meridiem === 'AM' && hours === 12) hours = 0
-
-                    baseDate.setHours(hours, minutes, 0, 0)
-                    startTime = baseDate.toISOString()
-                  }
-                }
-              } catch (e) {
-                console.error("Error parsing activity time:", e)
-              }
-            }
+            // A stop has a time only when one was typed; never "now".
+            const startTime = stopStartTime(data.startDate || updateData.start_date || existing.start_date, activity.time)
 
             return {
               itinerary_id: itineraryId,
@@ -660,7 +602,7 @@ export async function updateItinerary(
             description: `Expense for ${expense.category}`,
             paid_by_user_id: userId,
             split_type: 'equal',
-            date: data.startDate || updateData.start_date || new Date().toISOString().split('T')[0],
+            date: data.startDate || updateData.start_date || existing.start_date || localToday(),
             currency: (data.currency || updateData.currency || 'USD').toUpperCase(),
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
@@ -911,8 +853,7 @@ export async function saveItinerary(userId: string, itineraryId: string): Promis
       return { success: false, error: error.message }
     }
 
-    // Increment save count
-    await supabase.rpc("increment_save_count", { itinerary_id: itineraryId })
+    // save_count is kept by a trigger on saved_itineraries; nothing to do here.
 
     return { success: true }
   } catch (error) {

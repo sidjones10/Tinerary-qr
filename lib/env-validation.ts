@@ -11,83 +11,52 @@ export interface EnvConfig {
 }
 
 /**
- * Validates and returns environment variables
- * Throws an error if required variables are missing
+ * Read every public variable by its full, literal name.
+ *
+ * Next.js replaces `process.env.NEXT_PUBLIC_X` with its value when it builds
+ * the browser bundle, but only when the name is written out. A lookup by a
+ * computed name (`process.env[name]`) is left alone and is always undefined
+ * in the browser, which made this file report the Supabase variables as
+ * missing on every page load even though they were set.
+ */
+function readPublicEnv(): Record<keyof EnvConfig, string | undefined> {
+  return {
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+  }
+}
+
+const REQUIRED_VARS = ["NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_ANON_KEY"] as const
+
+/**
+ * Validates and returns environment variables.
+ * On the server a missing required variable throws. In the browser it is
+ * logged once and empty values are returned, so the page can still render.
  */
 export function validateEnv(): EnvConfig {
-  const requiredVars = [
-    "NEXT_PUBLIC_SUPABASE_URL",
-    "NEXT_PUBLIC_SUPABASE_ANON_KEY",
-  ] as const
-
-  const missingVars: string[] = []
-
-  for (const varName of requiredVars) {
-    if (!process.env[varName]) {
-      missingVars.push(varName)
-    }
-  }
+  const env = readPublicEnv()
+  const missingVars = REQUIRED_VARS.filter((name) => !env[name])
 
   if (missingVars.length > 0) {
-    const isClient = typeof window !== "undefined"
-
-    // Only throw error on server side - on client, just warn
-    if (!isClient) {
+    if (typeof window === "undefined") {
       throw new Error(
         `Missing required environment variables: ${missingVars.join(", ")}\n` +
-        "Please check your .env.local file and ensure all required variables are set."
+          "Set them in .env.local (development) or the hosting project's settings (production)."
       )
     }
-
-    // On client side, just log warning and return empty config
     console.error(
-      `⚠️  NEXT.JS ENVIRONMENT VARIABLE ISSUE ⚠️\n\n` +
-      `Missing: ${missingVars.join(", ")}\n\n` +
-      "Steps to fix:\n" +
-      "1. Stop your dev server (Ctrl+C)\n" +
-      "2. Delete cache: rm -rf .next\n" +
-      "3. Run: npm run dev\n" +
-      "4. Hard refresh browser (Ctrl+Shift+R)\n\n" +
-      "Your .env.local should contain:\n" +
-      "NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co\n" +
-      "NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGci..."
-    )
-
-    // Return with placeholder values to prevent crash
-    return {
-      NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL || "",
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "",
-      NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
-      NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
-    }
-  }
-
-  // Warn about optional but recommended variables
-  const optionalVars = [
-    "NEXT_PUBLIC_SITE_URL",
-    "NEXT_PUBLIC_APP_URL",
-  ] as const
-
-  const missingOptional: string[] = []
-
-  for (const varName of optionalVars) {
-    if (!process.env[varName]) {
-      missingOptional.push(varName)
-    }
-  }
-
-  if (missingOptional.length > 0 && typeof console !== "undefined") {
-    console.warn(
-      `Warning: Optional environment variables not set: ${missingOptional.join(", ")}\n` +
-        "Some features may use fallback values. Set these in production for proper functionality."
+      `Missing environment variables: ${missingVars.join(", ")}. ` +
+        "They are read when the site is built, so set them and rebuild."
     )
   }
 
   return {
-    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
-    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+    NEXT_PUBLIC_SUPABASE_URL: env.NEXT_PUBLIC_SUPABASE_URL || "",
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "",
+    NEXT_PUBLIC_SITE_URL: env.NEXT_PUBLIC_SITE_URL,
+    NEXT_PUBLIC_APP_URL: env.NEXT_PUBLIC_APP_URL,
   }
 }
 

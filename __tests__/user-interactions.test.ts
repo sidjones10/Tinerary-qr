@@ -123,12 +123,15 @@ describe("User Interactions – trackUserInteraction Function", () => {
     expect(algoSrc).toContain("export async function trackUserInteraction")
   })
 
-  it("handles all five interaction types via RPC", () => {
+  it("counts views and shares via RPC", () => {
     expect(algoSrc).toContain("increment_view_count")
-    expect(algoSrc).toContain("increment_save_count")
-    expect(algoSrc).toContain("increment_like_count")
     expect(algoSrc).toContain("increment_share_count")
-    expect(algoSrc).toContain("increment_comment_count")
+  })
+
+  it("leaves saves, likes and comments to their database triggers", () => {
+    expect(algoSrc).not.toContain("increment_save_count")
+    expect(algoSrc).not.toContain("increment_like_count")
+    expect(algoSrc).not.toContain("increment_comment_count")
   })
 
   it("updates user_behavior table for view/save/like", () => {

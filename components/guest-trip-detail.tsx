@@ -1,6 +1,8 @@
 "use client"
 
+import { useEffect } from "react"
 import Link from "next/link"
+import { logGrowthEvent } from "@/lib/growth"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, Calendar, MapPin } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -55,6 +57,11 @@ function formatDayLabel(date?: string | null) {
  */
 export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
   const router = useRouter()
+
+  // This page only renders for logged-out visitors: count the open.
+  useEffect(() => {
+    logGrowthEvent("link_opened_logged_out", trip.id)
+  }, [trip.id])
   const days = (trip.days ?? []).filter((day) => day.activities?.length > 0)
   const isTrip = trip.type === "Trip"
 

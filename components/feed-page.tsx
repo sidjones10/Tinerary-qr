@@ -1,5 +1,7 @@
 "use client"
 
+import { isTripKind } from "@/lib/trip-type"
+
 import { useState, useEffect } from "react"
 import { Plus, Loader2, Calendar, MapPin, FileText, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -313,7 +315,7 @@ export function FeedPage() {
 
     // Determine if it's an Event or Trip
     // Same day = Event, multi-day = Trip
-    const isTrip = startDate.toDateString() !== endDate.toDateString()
+    const isTrip = isTripKind((item as any).kind, item.start_date, item.end_date)
 
     // Format date string
     let dateStr = ""

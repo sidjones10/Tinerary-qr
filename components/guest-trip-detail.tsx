@@ -14,6 +14,7 @@ import { StolenFromCredit } from "@/components/stolen-from-credit"
 import { GuestRsvp } from "@/components/guest-rsvp"
 import { CopyTripLinkButton } from "@/components/copy-trip-link-button"
 import { FEED_RETURN_KEY } from "@/lib/feed-position"
+import { tripTypeLabel } from "@/lib/trip-type"
 
 interface GuestActivity {
   id: string
@@ -95,7 +96,7 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
         </div>
 
         <p className="mt-6 brand-eyebrow text-brand-muted">
-          {isTrip ? "Trip" : "Event"}
+          {tripTypeLabel(isTrip)}
         </p>
         <h1 className="brand-heading normal-case mt-1 text-4xl sm:text-5xl">{trip.title}</h1>
 

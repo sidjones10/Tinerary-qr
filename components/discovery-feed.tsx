@@ -15,7 +15,7 @@ import { InlineComments } from "@/components/inline-comments"
 import { FeedItemSkeleton } from "@/components/skeleton-screens"
 import Link from "next/link"
 import confetti from "canvas-confetti"
-import { formatTripDates, isMultiDayTrip } from "@/lib/trip-dates"
+import { isTripKind, tripDateLine } from "@/lib/trip-type"
 import { ThemeIcon, getThemeColor } from "@/components/theme-selector"
 import { getFontFamily } from "@/components/font-selector"
 import { useTranslation } from "react-i18next"
@@ -653,8 +653,8 @@ export function DiscoveryFeed() {
     }
 
     // Same day (or a legacy reversed range) = Event, multi-day = Trip
-    const isTrip = isMultiDayTrip(item.start_date, item.end_date)
-    const dateStr = formatTripDates(item.start_date, item.end_date)
+    const isTrip = isTripKind(item.kind, item.start_date, item.end_date)
+    const dateStr = tripDateLine(item.start_date, item.end_date, item.date_tbd)
 
     // Metrics can come as an array from Supabase join, or as object after local state updates
     const metrics = Array.isArray(item.metrics) && item.metrics.length > 0

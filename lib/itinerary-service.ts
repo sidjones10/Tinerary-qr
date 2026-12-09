@@ -75,6 +75,10 @@ export interface CreateItineraryData {
   /** IANA timezone the date and time are in. Defaults to the browser's. */
   timezone?: string
   type?: "event" | "trip"
+  /** Set by the start flow: keeps "trip" or "plan" as chosen, whatever the dates. */
+  kind?: "event" | "trip"
+  /** True when no date was chosen and startDate is only a placeholder. */
+  dateTbd?: boolean
   isPublic?: boolean
   packingListPublic?: boolean
   expensesPublic?: boolean
@@ -174,6 +178,8 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
         // zone they were entered in to know the real start instant.
         timezone: data.timezone || getLocalTimeZone(),
         is_template: false,
+        ...(data.kind ? { kind: data.kind } : {}),
+        ...(data.dateTbd ? { date_tbd: true } : {}),
         user_id: userId,
         image_url: data.imageUrl || null,
         created_at: new Date().toISOString(),

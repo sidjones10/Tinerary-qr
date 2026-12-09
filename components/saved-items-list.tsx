@@ -1,5 +1,6 @@
 "use client"
 
+import { isTripKind, tripTypeLabel } from "@/lib/trip-type"
 import type React from "react"
 
 import { useEffect, useState } from "react"
@@ -29,6 +30,7 @@ interface SavedItem {
     location: string | null
     start_date: string | null
     end_date: string | null
+    kind?: string | null
     image_url: string | null
     duration: string | null
     user_id: string
@@ -73,6 +75,7 @@ export function SavedItemsList({ limit = 20 }: SavedItemsListProps) {
               location,
               start_date,
               end_date,
+              kind,
               image_url,
               duration,
               user_id,
@@ -158,10 +161,10 @@ export function SavedItemsList({ limit = 20 }: SavedItemsListProps) {
     return (
       <div className="text-center py-10">
         <Bookmark className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-        <h3 className="text-lg font-medium">No saved itineraries yet</h3>
-        <p className="text-muted-foreground">Itineraries you save will appear here for easy access.</p>
+        <h3 className="text-lg font-medium">No saved trips yet</h3>
+        <p className="text-muted-foreground">Trips you save will appear here for easy access.</p>
         <Button variant="default" className="mt-4" onClick={() => router.push("/")}>
-          Discover Itineraries
+          Discover Trips
         </Button>
       </div>
     )
@@ -191,13 +194,13 @@ export function SavedItemsList({ limit = 20 }: SavedItemsListProps) {
             <div className={viewMode === "list" ? "w-1/3 relative" : "relative"}>
               <Image
                 src={itinerary.image_url || "/placeholder.svg?height=200&width=400"}
-                alt={itinerary.title || "Saved itinerary"}
+                alt={itinerary.title || "Saved trip"}
                 width={400}
                 height={200}
                 className={`object-cover ${viewMode === "list" ? "h-full" : "h-48 w-full"}`}
               />
               <Badge variant="secondary" className="absolute top-2 right-2">
-                Itinerary
+                {tripTypeLabel(isTripKind(itinerary.kind, itinerary.start_date, itinerary.end_date))}
               </Badge>
             </div>
 

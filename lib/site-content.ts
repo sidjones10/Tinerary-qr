@@ -34,12 +34,12 @@ export const DEFAULT_CONTENT: Record<string, SiteContent> = {
   "about.auteur": {
     key: "about.auteur",
     title: "Auteur",
-    body: "An auteur is a traveller we invite to publish an itinerary in their own voice: where they went, in what order, and why. Auteurs are hand-picked, and theirs are the trips you can steal.",
+    body: "An auteur is a traveller we invite to publish a trip in their own voice: where they went, in what order, and why. Auteurs are hand-picked, and theirs are the trips you can steal.",
   },
   "about.season": {
     key: "about.season",
     title: "Season",
-    body: "A season is a dated release: a set of auteurs and their itineraries that come out together. Each season has a number and a release date, and past seasons stay in the archive.",
+    body: "A season is a dated release: a set of auteurs and their trips that come out together. Each season has a number and a release date, and past seasons stay in the archive.",
   },
   "about.issue": {
     key: "about.issue",

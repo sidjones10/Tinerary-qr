@@ -1,5 +1,6 @@
 "use client"
 
+import { isTripKind, tripNoun } from "@/lib/trip-type"
 import React, { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
@@ -54,6 +55,8 @@ interface Itinerary {
   description: string
   shortUrl: string
   shareUrl: string
+  /** "trip" or "event", for labels about this one. */
+  noun: "trip" | "event"
   days: Day[]
 }
 
@@ -67,7 +70,7 @@ async function fetchItinerary(id: string): Promise<Itinerary> {
     await Promise.all([
       supabase
         .from("itineraries")
-        .select("id, title, description, start_date, end_date, date_tbd, location")
+        .select("id, title, description, start_date, end_date, date_tbd, kind, location")
         .eq("id", id)
         .single(),
       supabase
@@ -79,7 +82,7 @@ async function fetchItinerary(id: string): Promise<Itinerary> {
 
   if (itinErr) throw new Error(itinErr.message)
   if (actErr) throw new Error(actErr.message)
-  if (!itin) throw new Error("Itinerary not found")
+  if (!itin) throw new Error("Trip not found")
 
   return shapeItinerary(itin, activities || [])
 }
@@ -91,6 +94,7 @@ interface RawItin {
   start_date: string | null
   end_date: string | null
   date_tbd?: boolean | null
+  kind?: string | null
   location: string | null
 }
 
@@ -138,6 +142,7 @@ function shapeItinerary(itin: RawItin, activities: RawActivity[]): Itinerary {
     description: itin.description || "",
     shortUrl: printShortUrl(itin.id),
     shareUrl: printQrUrl(itin.id),
+    noun: tripNoun(isTripKind(itin.kind, itin.start_date, itin.end_date)),
     days,
   }
 }
@@ -811,7 +816,7 @@ export default function ItineraryPrintPage() {
       })
       .catch((err) => {
         if (cancelled) return
-        setError(err.message || "Failed to load itinerary")
+        setError(err.message || "Failed to load trip")
         setLoading(false)
       })
     return () => {
@@ -850,13 +855,13 @@ export default function ItineraryPrintPage() {
   if (error || !itinerary) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#1a1a18] text-white gap-4 p-6 text-center">
-        <h1 className="text-xl font-semibold">Couldn&apos;t load this itinerary</h1>
+        <h1 className="text-xl font-semibold">Couldn&apos;t load this trip</h1>
         <p className="text-sm text-white/60">{error}</p>
         <Link
           href={`/event/${id}`}
           className="rounded-full px-4 py-2 bg-[#F4C84A] text-[#1a1a18] text-sm font-medium"
         >
-          Back to itinerary
+          Back to trip
         </Link>
       </div>
     )
@@ -905,7 +910,7 @@ export default function ItineraryPrintPage() {
               type="button"
               onClick={() => router.push(`/event/${id}`)}
               className="p-2 rounded-full hover:bg-[#2a2a26]"
-              aria-label="Back to itinerary"
+              aria-label={`Back to ${itinerary.noun}`}
             >
               <ArrowLeft className="h-4 w-4 text-white/70" />
             </button>

@@ -539,6 +539,9 @@ export function EventDetail({ event }: EventDetailProps) {
     return () => { cancelled = true }
   }, [user?.id, event.id])
 
+  // "trip" or "event", for sentences about this one.
+  const noun = String(event.type).toLowerCase() === "event" ? "event" : "trip"
+
   // Check if it's a multi-day trip
   const startDate = parseLocalDate(event.start_date)
   const endDate = parseLocalDate(event.end_date)
@@ -592,7 +595,7 @@ export function EventDetail({ event }: EventDetailProps) {
     if (!user?.id) {
       toast({
         title: "Please sign in",
-        description: "You need to be signed in to like itineraries",
+        description: `You need to be signed in to like this ${noun}`,
         variant: "destructive",
       })
       return
@@ -620,8 +623,8 @@ export function EventDetail({ event }: EventDetailProps) {
         toast({
           title: result.is_liked ? "Added to favorites" : "Removed from favorites",
           description: result.is_liked
-            ? "This itinerary has been added to your favorites"
-            : "This itinerary has been removed from your favorites",
+            ? `This ${noun} has been added to your favorites`
+            : `This ${noun} has been removed from your favorites`,
         })
       } else {
         // Fallback: toggle based on previous state
@@ -632,8 +635,8 @@ export function EventDetail({ event }: EventDetailProps) {
         toast({
           title: newLikedState ? "Added to favorites" : "Removed from favorites",
           description: newLikedState
-            ? "This itinerary has been added to your favorites"
-            : "This itinerary has been removed from your favorites",
+            ? `This ${noun} has been added to your favorites`
+            : `This ${noun} has been removed from your favorites`,
         })
       }
     } catch (error: any) {
@@ -820,7 +823,7 @@ export function EventDetail({ event }: EventDetailProps) {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                <PassportPrintButton event={{ id: event.id }} />
+                <PassportPrintButton event={{ id: event.id }} noun={noun} />
 
                 <Button
                   variant="outline"
@@ -835,6 +838,7 @@ export function EventDetail({ event }: EventDetailProps) {
                 </Button>
 
                 <ShareDialog
+                  noun={noun}
                   itineraryId={event.id}
                   title={event.title}
                   description={event.description ?? undefined}
@@ -873,6 +877,7 @@ export function EventDetail({ event }: EventDetailProps) {
 
                 {!isOwner && event.is_public && user && (
                   <ReportDialog
+                    noun={noun}
                     itineraryId={event.id}
                     itineraryTitle={event.title}
                     trigger={
@@ -1003,7 +1008,7 @@ export function EventDetail({ event }: EventDetailProps) {
         {user && !isOwner && event.is_public && (
           <div className="mt-4">
             <Button asChild>
-              <Link href={stealHref(event.id)}>Steal this trip</Link>
+              <Link href={stealHref(event.id)}>Steal this {noun}</Link>
             </Button>
           </div>
         )}

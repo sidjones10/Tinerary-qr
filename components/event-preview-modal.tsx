@@ -76,7 +76,7 @@ export function EventPreviewModal({ isOpen, onClose, draft }: EventPreviewModalP
 
           <Tabs defaultValue="itinerary">
             <TabsList className="grid w-full grid-cols-5">
-              <TabsTrigger value="itinerary">Itinerary</TabsTrigger>
+              <TabsTrigger value="itinerary">{draft.type === "event" ? "Event" : "Trip"}</TabsTrigger>
               <TabsTrigger value="people">People</TabsTrigger>
               <TabsTrigger value="expenses">Expenses</TabsTrigger>
               <TabsTrigger value="packing">Packing</TabsTrigger>
@@ -85,7 +85,7 @@ export function EventPreviewModal({ isOpen, onClose, draft }: EventPreviewModalP
 
             <TabsContent value="itinerary" className="space-y-4 mt-4">
               <div className="p-4 bg-white dark:bg-card rounded-lg border">
-                <h3 className="font-medium mb-2">About This Trip</h3>
+                <h3 className="font-medium mb-2">About This {draft.type === "event" ? "Event" : "Trip"}</h3>
                 <p className="text-sm text-gray-700 dark:text-gray-300">{draft.description}</p>
               </div>
 

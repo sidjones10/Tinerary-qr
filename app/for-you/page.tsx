@@ -348,7 +348,7 @@ export default function ForYouPage() {
                 </div>
               ) : (
                 <Card className="p-6 text-center">
-                  <p className="text-muted-foreground mb-4">No recommendations yet. Create your first itinerary!</p>
+                  <p className="text-muted-foreground mb-4">No recommendations yet. Create your first trip!</p>
                   <Button
                     onClick={() => {
                       rememberStartReturn()

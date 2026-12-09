@@ -73,7 +73,7 @@ function TrendBadge({ value, positive }: { value: string; positive?: boolean }) 
 const creatorFeatures = [
   {
     title: "Boost Posts",
-    description: "Amplify your itineraries with targeted impressions",
+    description: "Amplify your trips with targeted impressions",
     icon: Rocket,
     href: "/creator/boost",
     color: "text-primary",
@@ -89,7 +89,7 @@ const creatorFeatures = [
   },
   {
     title: "Sell Templates",
-    description: "Create and sell premium itinerary templates",
+    description: "Create and sell premium trip templates",
     icon: ShoppingBag,
     href: "/creator/templates",
     color: "text-tinerary-salmon",
@@ -345,7 +345,7 @@ export default function CreatorHubPage() {
                         <TrendingUp className="size-4 text-tinerary-gold" />
                         Top Performing Content
                       </CardTitle>
-                      <CardDescription>Your itineraries ranked by views</CardDescription>
+                      <CardDescription>Your trips ranked by views</CardDescription>
                     </div>
                     <Button asChild variant="ghost" size="sm" className="text-xs">
                       <Link href="/creator/analytics">View All</Link>
@@ -360,7 +360,7 @@ export default function CreatorHubPage() {
                       <TableHeader>
                         <TableRow className="bg-tinerary-dark hover:bg-tinerary-dark">
                           <TableHead className="text-primary-foreground">#</TableHead>
-                          <TableHead className="text-primary-foreground">Itinerary</TableHead>
+                          <TableHead className="text-primary-foreground">Trip</TableHead>
                           <TableHead className="text-primary-foreground text-right">Views</TableHead>
                           <TableHead className="text-primary-foreground text-right">Likes</TableHead>
                           <TableHead className="text-primary-foreground text-right">Saves</TableHead>
@@ -405,7 +405,7 @@ export default function CreatorHubPage() {
                         <BarChart3 className="size-7 text-muted-foreground" />
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        No public itineraries yet. Create content to see analytics.
+                        No public trips yet. Create content to see analytics.
                       </p>
                     </div>
                   )}

@@ -14,7 +14,7 @@ import { StolenFromCredit } from "@/components/stolen-from-credit"
 import { GuestRsvp } from "@/components/guest-rsvp"
 import { CopyTripLinkButton } from "@/components/copy-trip-link-button"
 import { FEED_RETURN_KEY } from "@/lib/feed-position"
-import { tripTypeLabel } from "@/lib/trip-type"
+import { tripNoun, tripTypeLabel } from "@/lib/trip-type"
 
 interface GuestActivity {
   id: string
@@ -145,11 +145,11 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
         <StolenFromCredit tripId={trip.id} className="mt-4 text-brand-muted" />
 
         <div className="mt-6">
-          <CopyTripLinkButton tripId={trip.id} variant="outline" label="Share this trip" />
+          <CopyTripLinkButton tripId={trip.id} variant="outline" label={`Share this ${tripNoun(isTrip)}`} />
         </div>
 
         <div className="mt-8">
-          <GuestRsvp tripId={trip.id} />
+          <GuestRsvp tripId={trip.id} noun={tripNoun(isTrip)} />
         </div>
 
         {trip.description && (
@@ -158,11 +158,11 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
 
         <section aria-labelledby="itinerary-heading" className="mt-10">
           <h2 id="itinerary-heading" className="brand-heading text-2xl">
-            Itinerary
+            The {tripNoun(isTrip)}
           </h2>
 
           {days.length === 0 ? (
-            <p className="mt-3 text-brand-muted">No plans have been added to this {isTrip ? "trip" : "event"} yet.</p>
+            <p className="mt-3 text-brand-muted">No plans have been added to this {tripNoun(isTrip)} yet.</p>
           ) : (
             <div className="mt-4 space-y-8">
               {days.map((day) => (
@@ -182,7 +182,7 @@ export function GuestTripDetail({ trip }: { trip: GuestTrip }) {
 
       </main>
 
-      <StealTripBar tripId={trip.id} />
+      <StealTripBar tripId={trip.id} noun={tripNoun(isTrip)} />
     </div>
   )
 }

@@ -23,6 +23,8 @@ import { countShare, logGrowthEvent } from "@/lib/growth"
 import { getCanonicalTripUrl } from "@/components/copy-trip-link-button"
 
 interface ShareDialogProps {
+  /** "trip" or "event": the word used for this one. */
+  noun?: "trip" | "event"
   itineraryId: string
   title: string
   description?: string
@@ -33,7 +35,7 @@ interface ShareDialogProps {
   onInvitationsEnabledChange?: (enabled: boolean) => void
 }
 
-export function ShareDialog({ itineraryId, title, description, trigger, userId, isOwner = false, invitationsEnabled = true, onInvitationsEnabledChange }: ShareDialogProps) {
+export function ShareDialog({ noun = "trip", itineraryId, title, description, trigger, userId, isOwner = false, invitationsEnabled = true, onInvitationsEnabledChange }: ShareDialogProps) {
   const [copied, setCopied] = useState(false)
   const [qrCodeUrl, setQrCodeUrl] = useState<string>("")
   const [open, setOpen] = useState(false)
@@ -174,7 +176,7 @@ export function ShareDialog({ itineraryId, title, description, trigger, userId, 
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Share "{title}"</DialogTitle>
-          <DialogDescription>Share this itinerary with friends and family</DialogDescription>
+          <DialogDescription>Share this {noun} with friends and family</DialogDescription>
         </DialogHeader>
 
         <Tabs defaultValue="link" className="w-full">
@@ -339,7 +341,7 @@ export function ShareDialog({ itineraryId, title, description, trigger, userId, 
                       Download QR Code
                     </Button>
                     <p className="text-sm text-muted-foreground text-center">
-                      Scan this QR code to quickly access this itinerary
+                      Scan this QR code to quickly access this {noun}
                     </p>
                   </>
                 ) : (

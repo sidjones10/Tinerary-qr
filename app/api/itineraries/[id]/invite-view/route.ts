@@ -45,7 +45,7 @@ export async function GET(
       .single()
 
     if (itineraryError || !itineraryData) {
-      return NextResponse.json({ error: "Itinerary not found" }, { status: 404 })
+      return NextResponse.json({ error: "Trip not found" }, { status: 404 })
     }
 
     // Security check: only allow if the itinerary is public, the user is the owner,

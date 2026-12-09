@@ -34,7 +34,7 @@ export default function PressPage() {
           <p>
             Booking agents get you to your location — Tinerary guides you while you're there. And more
             importantly, it answers:<em> who travels like me, and where are they going?</em> Tinerary is
-            a platform where itineraries are authored, attributed, and shareable.
+            a platform where trips are authored, attributed, and shareable.
           </p>
         </section>
 

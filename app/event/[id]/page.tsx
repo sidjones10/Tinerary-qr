@@ -95,7 +95,7 @@ const getEventById = async (id: string) => {
 
     if (!itineraryData) {
       console.error("No itinerary found with ID:", id)
-      throw new Error("Itinerary not found")
+      throw new Error("Trip not found")
     }
 
     // Fetch activities, packing items, expenses, and attendees in parallel for better performance
@@ -624,7 +624,7 @@ export default function EventPage() {
         if (isAbortError(err) || cancelled) return
 
         console.error("Error fetching event:", err)
-        if (err.message === "Itinerary not found") {
+        if (err.message === "Trip not found") {
           setNotFound(true)
         } else {
           setError(err.message || "An error occurred while fetching the event")
@@ -677,7 +677,7 @@ export default function EventPage() {
       <div className="container px-4 py-8">
         <div className="max-w-3xl mx-auto text-center">
           <h1 className="text-2xl font-bold mb-4">Error</h1>
-          <p className="text-muted-foreground mb-6">{error || "Failed to load this itinerary"}</p>
+          <p className="text-muted-foreground mb-6">{error || "Failed to load this trip"}</p>
         </div>
       </div>
     )

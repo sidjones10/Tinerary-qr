@@ -106,7 +106,7 @@ export default function BusinessPage() {
                   bgColor: "bg-tinerary-salmon/10",
                   accentColor: "border-t-tinerary-salmon",
                   title: "Organic mentions",
-                  description: "When users mention your business in itineraries, highlight it with your branding.",
+                  description: "When users mention your business in trips, highlight it with your branding.",
                 },
                 {
                   icon: <BarChart3 className="size-6 text-tinerary-gold" />,
@@ -140,7 +140,7 @@ export default function BusinessPage() {
           <div className="max-w-4xl mx-auto mb-16">
             <h2 className="text-2xl font-bold text-center mb-2">Organic Mention Highlights</h2>
             <p className="text-center text-muted-foreground mb-8 max-w-xl mx-auto">
-              When a user mentions your business in a public itinerary, pay to highlight it with your logo, a booking link, and a special offer.
+              When a user mentions your business in a public trip, pay to highlight it with your logo, a booking link, and a special offer.
             </p>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {MENTION_HIGHLIGHTS.map((h, i) => {

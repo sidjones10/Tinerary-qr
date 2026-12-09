@@ -24,7 +24,7 @@ export function OnboardingFlow({ userId, userName, onComplete }: OnboardingFlowP
   const steps = [
     {
       title: `Welcome to Tinerary, ${userName || "traveler"}! 🎉`,
-      description: "Plan trips, share itineraries, and discover amazing destinations with friends.",
+      description: "Plan trips and events, share them, and discover amazing destinations with friends.",
       content: (
         <div className="space-y-6 py-6">
           <div className="grid gap-4">
@@ -33,7 +33,7 @@ export function OnboardingFlow({ userId, userName, onComplete }: OnboardingFlowP
                 <Calendar className="h-6 w-6 text-blue-600" />
               </div>
               <div>
-                <h3 className="font-semibold">Create Itineraries</h3>
+                <h3 className="font-semibold">Plan Trips and Events</h3>
                 <p className="text-sm text-muted-foreground">
                   Build detailed day-by-day plans with activities, locations, and times
                 </p>
@@ -59,7 +59,7 @@ export function OnboardingFlow({ userId, userName, onComplete }: OnboardingFlowP
               <div>
                 <h3 className="font-semibold">Discover & Get Inspired</h3>
                 <p className="text-sm text-muted-foreground">
-                  Explore public itineraries and save your favorites
+                  Explore public trips and save your favorites
                 </p>
               </div>
             </div>
@@ -113,7 +113,7 @@ export function OnboardingFlow({ userId, userName, onComplete }: OnboardingFlowP
     },
     {
       title: "Ready to plan your first trip?",
-      description: "Start creating your first itinerary or explore what others have planned",
+      description: "Start creating your first trip or explore what others have planned",
       content: (
         <div className="space-y-4 py-6">
           <Card
@@ -153,7 +153,7 @@ export function OnboardingFlow({ userId, userName, onComplete }: OnboardingFlowP
                   <Heart className="h-8 w-8 text-white" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-semibold text-lg">Explore Public Itineraries</h3>
+                  <h3 className="font-semibold text-lg">Explore Public Trips</h3>
                   <p className="text-sm text-muted-foreground">
                     Get inspired by trips from the community
                   </p>

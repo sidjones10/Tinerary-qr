@@ -169,7 +169,7 @@ export async function GET(request: NextRequest) {
   } catch (error: any) {
     console.error("Error in featured itineraries API:", error)
     return NextResponse.json(
-      { error: error.message || "Failed to fetch featured itineraries" },
+      { error: error.message || "Failed to fetch featured trips" },
       { status: 500 }
     )
   }

@@ -253,7 +253,7 @@ export default function SavedItemsPage() {
               {!searchQuery && (
                 <Link href="/" className="cute-cta-btn inline-flex items-center gap-2">
                   <Sparkles className="h-4 w-4" />
-                  Discover Itineraries
+                  Discover Trips
                 </Link>
               )}
             </div>
@@ -274,7 +274,7 @@ export default function SavedItemsPage() {
                       <div className="relative h-52 overflow-hidden">
                         <Image
                           src={itinerary.image_url || "/placeholder.svg?height=400&width=600"}
-                          alt={itinerary.title ?? "Itinerary"}
+                          alt={itinerary.title ?? "Trip"}
                           fill
                           className="object-cover transition-transform duration-500 group-hover:scale-110"
                         />
@@ -291,7 +291,7 @@ export default function SavedItemsPage() {
                         <button
                           className="cute-action-btn saved absolute top-3 right-3"
                           onClick={(e) => handleUnsave(e, item.id)}
-                          aria-label="Unsave itinerary"
+                          aria-label="Unsave trip"
                         >
                           <Bookmark className="h-4 w-4 text-violet-500 fill-violet-500 bookmark-icon-cute" />
                         </button>
@@ -364,7 +364,7 @@ export default function SavedItemsPage() {
                         <div className="relative h-48 sm:h-auto sm:w-48 flex-shrink-0 overflow-hidden">
                           <Image
                             src={itinerary.image_url || "/placeholder.svg?height=400&width=600"}
-                            alt={itinerary.title ?? "Itinerary"}
+                            alt={itinerary.title ?? "Trip"}
                             fill
                             className="object-cover transition-transform duration-500 group-hover:scale-110"
                           />
@@ -379,7 +379,7 @@ export default function SavedItemsPage() {
                             <button
                               className="cute-action-btn saved"
                               onClick={(e) => handleUnsave(e, item.id)}
-                              aria-label="Unsave itinerary"
+                              aria-label="Unsave trip"
                             >
                               <Bookmark className="h-4 w-4 text-violet-500 fill-violet-500 bookmark-icon-cute" />
                             </button>

@@ -45,7 +45,7 @@ export default function DiscoverPage() {
             <Link href="/auth?tab=signup" className="inline-block py-2 font-medium underline underline-offset-2">
               Create an account
             </Link>{" "}
-            to save itineraries and follow{" "}
+            to save trips and follow{" "}
             <Link href="/about#auteur" className="inline-block py-2 underline decoration-dotted underline-offset-2">
               auteurs
             </Link>

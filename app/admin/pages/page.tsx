@@ -62,7 +62,7 @@ const pages = [
   {
     category: "Content",
     items: [
-      { href: "/create", label: "Create Itinerary", icon: PlusCircle },
+      { href: "/create", label: "Create Trip", icon: PlusCircle },
       { href: "/create-wizard", label: "Create Wizard", icon: Map },
     ],
   },

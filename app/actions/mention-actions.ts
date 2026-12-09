@@ -502,7 +502,7 @@ export async function detectMentionsForItinerary(itineraryId: string) {
                 user_id: business.user_id,
                 type: "mention",
                 title: "Your business was mentioned!",
-                message: `"${business.name}" was mentioned in the itinerary "${activity.title}" by @${creatorUsername || "someone"}`,
+                message: `"${business.name}" was mentioned in the trip "${activity.title}" by @${creatorUsername || "someone"}`,
                 link_url: "/mentions",
               })
             }

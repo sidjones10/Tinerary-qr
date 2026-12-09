@@ -25,12 +25,12 @@ export async function POST(request: NextRequest) {
       .single()
 
     if (itinError || !itinerary) {
-      return NextResponse.json({ error: "Itinerary not found" }, { status: 404 })
+      return NextResponse.json({ error: "Trip not found" }, { status: 404 })
     }
 
     // Only scan public itineraries
     if (!itinerary.is_public) {
-      return NextResponse.json({ detected: 0, message: "Skipped: private itinerary" })
+      return NextResponse.json({ detected: 0, message: "Skipped: private trip" })
     }
 
     // Fetch activities

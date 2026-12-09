@@ -60,7 +60,7 @@ export default function CreatorsPage() {
                   "Analytics dashboard",
                   "Enhanced affiliate commissions (70/30)",
                   "Priority in discovery feed",
-                  "Sell itinerary templates",
+                  "Sell trip templates",
                   "Sponsorship inbox",
                   "Business-lite listing tools",
                 ].map((feature, i) => (
@@ -86,14 +86,14 @@ export default function CreatorsPage() {
                   bgColor: "bg-tinerary-gold/10",
                   accentColor: "border-t-tinerary-gold",
                   title: "Grow your audience",
-                  description: "Priority placement in the discovery feed puts your itineraries in front of more travelers.",
+                  description: "Priority placement in the discovery feed puts your trips in front of more travelers.",
                 },
                 {
                   icon: <Rocket className="size-6 text-primary" />,
                   bgColor: "bg-primary/10",
                   accentColor: "border-t-primary",
                   title: "Boost your posts",
-                  description: "Pay to amplify individual itineraries with targeted impressions from $5.",
+                  description: "Pay to amplify individual trips with targeted impressions from $5.",
                 },
                 {
                   icon: <Percent className="size-6 text-tinerary-gold" />,
@@ -107,7 +107,7 @@ export default function CreatorsPage() {
                   bgColor: "bg-tinerary-salmon/10",
                   accentColor: "border-t-tinerary-salmon",
                   title: "Sell templates",
-                  description: "Create and sell premium itinerary templates to other travelers.",
+                  description: "Create and sell premium trip templates to other travelers.",
                 },
               ].map((item, i) => (
                 <Card key={i} className={`text-center border-border border-t-2 ${item.accentColor} hover-lift transition-all duration-300`}>
@@ -127,7 +127,7 @@ export default function CreatorsPage() {
           <div className="max-w-4xl mx-auto mb-16">
             <h2 className="text-2xl font-bold text-center mb-2">Post Boost Pricing</h2>
             <p className="text-center text-muted-foreground mb-8 max-w-xl mx-auto">
-              Amplify any itinerary post to reach more travelers. Pick the package that fits your goals.
+              Amplify any trip post to reach more travelers. Pick the package that fits your goals.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {BOOST_PACKAGES.map((pkg, i) => {

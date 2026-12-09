@@ -227,7 +227,7 @@ export function MentionsContent() {
 
           return {
             id: m.id,
-            itinerary: itinerary?.title || "Unknown Itinerary",
+            itinerary: itinerary?.title || "Unknown Trip",
             itineraryId: itinerary?.id,
             creator: m.creator_username || ownerUsername || "unknown",
             date: new Date(m.created_at).toLocaleDateString("en-US", {
@@ -405,7 +405,7 @@ export function MentionsContent() {
             <div>
               <h3 className="text-sm font-bold text-foreground">How Mention Highlights Work</h3>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                When a free user creates a public itinerary and mentions your business, you are notified and can pay
+                When a free user creates a public trip and mentions your business, you are notified and can pay
                 to &ldquo;highlight&rdquo; the mention — adding a visual badge, your logo, a booking link, and a special offer.
                 The original itinerary is never altered; highlights appear as value-adding overlays.
                 {isEnt && (
@@ -583,7 +583,7 @@ export function MentionsContent() {
                 <TableHeader>
                   <TableRow className="bg-tinerary-dark hover:bg-tinerary-dark">
                     <TableHead className="text-primary-foreground">Quarter</TableHead>
-                    <TableHead className="text-primary-foreground text-right">Public Itineraries</TableHead>
+                    <TableHead className="text-primary-foreground text-right">Public Trips</TableHead>
                     <TableHead className="text-primary-foreground text-right">Biz Mentions</TableHead>
                     <TableHead className="text-primary-foreground text-right">Highlights Bought</TableHead>
                     <TableHead className="text-primary-foreground text-right">Revenue</TableHead>

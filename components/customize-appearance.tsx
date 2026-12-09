@@ -49,7 +49,7 @@ export function CustomizeAppearance() {
           <Paintbrush className="mr-2 h-5 w-5 text-orange-500" />
           Customize Appearance
         </CardTitle>
-        <p className="text-sm text-muted-foreground">Personalize the look and feel of your itinerary</p>
+        <p className="text-sm text-muted-foreground">Personalize the look and feel of your trip</p>
       </CardHeader>
       <CardContent className="px-0 space-y-4">
         <div className="space-y-2">

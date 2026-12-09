@@ -488,7 +488,7 @@ export default function AdminSettingsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <Label>Guest Browsing</Label>
-                <p className="text-xs text-muted-foreground">Allow non-users to browse public itineraries</p>
+                <p className="text-xs text-muted-foreground">Allow non-users to browse public trips</p>
               </div>
               <Switch
                 checked={settings.enableGuestBrowsing}
@@ -508,7 +508,7 @@ export default function AdminSettingsPage() {
                     onChange={(e) => setSettings({ ...settings, guestViewLimit: parseInt(e.target.value) || 5 })}
                     className="w-24"
                   />
-                  <p className="text-xs text-muted-foreground">Number of itineraries guests can view before signup prompt</p>
+                  <p className="text-xs text-muted-foreground">Number of trips guests can view before signup prompt</p>
                 </div>
               </div>
             )}
@@ -525,7 +525,7 @@ export default function AdminSettingsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <Label>Comments</Label>
-                <p className="text-xs text-muted-foreground">Allow users to comment on itineraries</p>
+                <p className="text-xs text-muted-foreground">Allow users to comment on trips</p>
               </div>
               <Switch
                 checked={settings.enableComments}
@@ -535,7 +535,7 @@ export default function AdminSettingsPage() {
             <div className="flex items-center justify-between">
               <div>
                 <Label>Likes</Label>
-                <p className="text-xs text-muted-foreground">Allow users to like itineraries</p>
+                <p className="text-xs text-muted-foreground">Allow users to like trips</p>
               </div>
               <Switch
                 checked={settings.enableLikes}

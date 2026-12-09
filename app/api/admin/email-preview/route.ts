@@ -12,7 +12,7 @@ const SAMPLE = {
   eventDate: "Saturday, March 14, 2026",
   eventLocation: "Barcelona, Spain",
   eventId: "abc-123",
-  commentText: "This itinerary looks amazing! I'd love to join for the Sagrada Familia visit.",
+  commentText: "This trip looks amazing! I'd love to join for the Sagrada Familia visit.",
   resetToken: "sample-token",
   timeRemaining: "2 days",
   daysRemaining: 7,
@@ -50,7 +50,7 @@ const templates: Record<string, { subject: string; html: string }> = {
           <tr>
             <td style="padding:12px 0;vertical-align:top;">
               <h3 style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:16px;color:#D4792C;margin:0 0 4px;">Plan &amp; Share</h3>
-              <p style="margin:0;font-size:14px;line-height:1.6;color:#2B2B2B;">Create stunning itineraries with maps, photos, and schedules &mdash; then share with a single link.</p>
+              <p style="margin:0;font-size:14px;line-height:1.6;color:#2B2B2B;">Create stunning trips with maps, photos, and schedules &mdash; then share with a single link.</p>
             </td>
           </tr>
           <tr>
@@ -123,7 +123,7 @@ const templates: Record<string, { subject: string; html: string }> = {
 
       <!-- CTA block -->
       <div style="background:#D4792C;padding:40px 36px;text-align:center;">
-        <p style="margin:0 0 24px;font-family:'Nunito Sans',sans-serif;font-size:17px;font-weight:600;color:#FCFAF8;line-height:1.5;">Click the link to be part of the itinerary</p>
+        <p style="margin:0 0 24px;font-family:'Nunito Sans',sans-serif;font-size:17px;font-weight:600;color:#FCFAF8;line-height:1.5;">Click the link to be part of the trip</p>
         <a href="${APP_URL}/event/${SAMPLE.eventId}" style="display:inline-block;background:#FCFAF8;color:#D4792C;padding:16px 48px;text-decoration:none;border-radius:28px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:16px;letter-spacing:0.5px;">View Event &amp; RSVP</a>
       </div>
 
@@ -368,7 +368,7 @@ const templates: Record<string, { subject: string; html: string }> = {
         <div style="margin:28px 0;">
           <div style="border:2px solid #1A1A1A;border-radius:16px;overflow:hidden;margin-bottom:16px;">
             <div style="background:#D4792C;padding:12px 20px;"><span style="color:#FCFAF8;font-weight:700;font-size:14px;letter-spacing:0.5px;">Enhanced Event Planning</span></div>
-            <div style="padding:16px 20px;"><p style="margin:0;color:#1A1A1A;font-size:15px;line-height:1.6;">Create beautiful itineraries with interactive maps, photo galleries, and detailed day-by-day schedules.</p></div>
+            <div style="padding:16px 20px;"><p style="margin:0;color:#1A1A1A;font-size:15px;line-height:1.6;">Create beautiful trips with interactive maps, photo galleries, and detailed day-by-day schedules.</p></div>
           </div>
           <div style="border:2px solid #1A1A1A;border-radius:16px;overflow:hidden;margin-bottom:16px;">
             <div style="background:#D4792C;padding:12px 20px;"><span style="color:#FCFAF8;font-weight:700;font-size:14px;letter-spacing:0.5px;">Smart Reminders</span></div>
@@ -390,7 +390,7 @@ const templates: Record<string, { subject: string; html: string }> = {
             </div>
           </div>
           <div style="padding:12px 20px 20px;">
-            <p style="margin:0;font-size:15px;line-height:1.6;">Share your itinerary link with friends before a trip &mdash; they can RSVP, add suggestions, and follow along without needing an account.</p>
+            <p style="margin:0;font-size:15px;line-height:1.6;">Share your trip link with friends before a trip &mdash; they can RSVP, add suggestions, and follow along without needing an account.</p>
           </div>
         </div>
         <div style="background:#F8F3EF;border:2px solid #1A1A1A;border-radius:16px;padding:24px;text-align:center;margin:28px 0;">
@@ -439,7 +439,7 @@ const templates: Record<string, { subject: string; html: string }> = {
               <div style="border:2px solid #1A1A1A;border-radius:16px;padding:20px 16px;text-align:center;height:100%;">
                 <div style="font-size:28px;margin-bottom:8px;">&#9992;&#65039;</div>
                 <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:14px;font-weight:700;color:#1A1A1A;margin-bottom:4px;">Plan</div>
-                <div style="font-size:13px;color:#5C4F42;line-height:1.4;">Create detailed day-by-day itineraries</div>
+                <div style="font-size:13px;color:#5C4F42;line-height:1.4;">Plan trips day by day</div>
               </div>
             </td>
             <td style="padding:0 3px;vertical-align:top;width:33%;">
@@ -478,7 +478,7 @@ const templates: Record<string, { subject: string; html: string }> = {
             <span style="color:#FCFAF8;font-weight:700;font-size:14px;letter-spacing:0.5px;">Festival Season</span>
           </div>
           <div style="padding:14px 20px;">
-            <p style="margin:0;font-size:14px;color:#1A1A1A;line-height:1.6;">Music, food, culture &mdash; create a shared itinerary so everyone knows where to be and when.</p>
+            <p style="margin:0;font-size:14px;color:#1A1A1A;line-height:1.6;">Music, food, culture &mdash; create a shared trip so everyone knows where to be and when.</p>
           </div>
         </div>
 
@@ -496,7 +496,7 @@ const templates: Record<string, { subject: string; html: string }> = {
         <!-- CTA block -->
         <div style="background:#F8F3EF;border:2px solid #1A1A1A;border-radius:16px;padding:28px;text-align:center;margin:28px 0;">
           <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:22px;font-weight:700;color:#1A1A1A;margin-bottom:8px;">Start planning your summer</div>
-          <p style="margin:0 0 20px;font-size:15px;color:#5C4F42;">Create your first summer itinerary in minutes. It's free.</p>
+          <p style="margin:0 0 20px;font-size:15px;color:#5C4F42;">Create your first summer trip in minutes. It's free.</p>
           <a href="${APP_URL}/create" class="cta-btn">Plan Your Trip</a>
         </div>
       </div>
@@ -655,7 +655,7 @@ const templates: Record<string, { subject: string; html: string }> = {
         <div class="info-card info-card-alert" style="border-radius:0 8px 8px 0;">
           <p style="margin:0 0 10px;"><strong>What will be removed:</strong></p>
           <ul style="margin:0;padding-left:20px;line-height:1.8;">
-            <li>All itineraries and trip plans</li>
+            <li>All trips and events</li>
             <li>Photos and media uploads</li>
             <li>Comments and interactions</li>
             <li>Follower connections</li>

@@ -10,7 +10,7 @@ const CRON_JOBS = [
     endpoint: "/api/cron/update-trending",
     method: "GET" as const,
     schedule: "Every hour",
-    description: "Recalculates trending scores for itineraries",
+    description: "Recalculates trending scores for trips",
   },
   {
     id: "send-deletion-warnings",

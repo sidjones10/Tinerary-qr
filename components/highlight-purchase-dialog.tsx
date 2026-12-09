@@ -108,7 +108,7 @@ export function HighlightPurchaseDialog({
             <DialogHeader>
               <DialogTitle>Choose a Highlight Plan</DialogTitle>
               <DialogDescription>
-                Purchase a plan to add your badge and booking link to itineraries that mention your business.
+                Purchase a plan to add your badge and booking link to trips that mention your business.
               </DialogDescription>
             </DialogHeader>
             <div className="grid grid-cols-2 gap-3 mt-2">

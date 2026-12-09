@@ -137,7 +137,7 @@ export default function CreatorBoostPage() {
               <div>
                 <h1 className="text-2xl font-bold">Boost Posts</h1>
                 <p className="text-sm text-muted-foreground">
-                  Amplify your itineraries with targeted impressions
+                  Amplify your trips with targeted impressions
                 </p>
               </div>
             </div>
@@ -149,15 +149,15 @@ export default function CreatorBoostPage() {
                 <DialogHeader>
                   <DialogTitle>Create Post Boost</DialogTitle>
                   <DialogDescription>
-                    Select an itinerary and boost package to amplify your content
+                    Select a trip and boost package to amplify your content
                   </DialogDescription>
                 </DialogHeader>
                 <div className="flex flex-col gap-4 mt-4">
                   <div>
-                    <label className="text-sm font-medium mb-2 block">Select Itinerary</label>
+                    <label className="text-sm font-medium mb-2 block">Select Trip</label>
                     <Select value={selectedItinerary} onValueChange={setSelectedItinerary}>
                       <SelectTrigger>
-                        <SelectValue placeholder="Choose an itinerary..." />
+                        <SelectValue placeholder="Choose a trip or event..." />
                       </SelectTrigger>
                       <SelectContent>
                         {itineraries.map((it) => (

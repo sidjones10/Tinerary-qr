@@ -290,7 +290,7 @@ export async function sendWelcomeEmail(email: string, name: string) {
             <tr>
               <td style="padding:12px 0;vertical-align:top;">
                 <h3 style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:16px;color:#D4792C;margin:0 0 4px;">Plan &amp; Share</h3>
-                <p style="margin:0;font-size:14px;line-height:1.6;color:#2B2B2B;">Create stunning itineraries with maps, photos, and schedules &mdash; then share with a single link.</p>
+                <p style="margin:0;font-size:14px;line-height:1.6;color:#2B2B2B;">Create stunning trips with maps, photos, and schedules &mdash; then share with a single link.</p>
               </td>
             </tr>
             <tr>
@@ -413,7 +413,7 @@ export async function sendEventInviteEmail(
 
         <!-- CTA block -->
         <div style="background:#D4792C;padding:32px 36px;text-align:center;">
-          <p style="margin:0 0 20px;font-family:'Nunito Sans',sans-serif;font-size:15px;font-weight:600;color:#FCFAF8;line-height:1.5;">View the full itinerary and details</p>
+          <p style="margin:0 0 20px;font-family:'Nunito Sans',sans-serif;font-size:15px;font-weight:600;color:#FCFAF8;line-height:1.5;">View the full trip and details</p>
           <a href="${eventUrl}" style="display:inline-block;background:#FCFAF8;color:#D4792C;padding:14px 40px;text-decoration:none;border-radius:28px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:15px;letter-spacing:0.5px;">View Event</a>
         </div>
 
@@ -594,7 +594,7 @@ export async function sendNewLikeEmail(
     const safeLikerName = escapeHtml(likerName)
     const safeEventTitle = escapeHtml(eventTitle)
 
-    const subject = `${likerName} liked your itinerary "${eventTitle}"`
+    const subject = `${likerName} liked "${eventTitle}"`
     const resend = getResendClient()
     const { data: resendData } = await resend.emails.send({
       from: FROM_EMAIL,
@@ -620,7 +620,7 @@ export async function sendNewLikeEmail(
           <div style="font-size:48px;line-height:1;margin-bottom:16px;">&#10084;</div>
           <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:22px;color:#FCFAF8;margin-bottom:8px;">${safeLikerName}</div>
           <div style="display:inline-block;background:#D4792C;border-radius:20px;padding:8px 28px;">
-            <span style="font-family:'Nunito Sans',sans-serif;color:#FCFAF8;font-weight:600;font-size:14px;">liked your itinerary</span>
+            <span style="font-family:'Nunito Sans',sans-serif;color:#FCFAF8;font-weight:600;font-size:14px;">liked this</span>
           </div>
         </div>
 
@@ -630,7 +630,7 @@ export async function sendNewLikeEmail(
         <!-- CTA block -->
         <div style="background:#D4792C;padding:40px 36px;text-align:center;">
           <p style="margin:0 0 24px;font-family:'Nunito Sans',sans-serif;font-size:17px;font-weight:600;color:#FCFAF8;line-height:1.5;">Your travels are inspiring others</p>
-          <a href="${eventUrl}" style="display:inline-block;background:#FCFAF8;color:#D4792C;padding:16px 48px;text-decoration:none;border-radius:28px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:16px;letter-spacing:0.5px;">View Itinerary</a>
+          <a href="${eventUrl}" style="display:inline-block;background:#FCFAF8;color:#D4792C;padding:16px 48px;text-decoration:none;border-radius:28px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:16px;letter-spacing:0.5px;">View Trip</a>
         </div>
 
         <!-- Divider -->
@@ -641,7 +641,7 @@ export async function sendNewLikeEmail(
     return { success: true }
   } catch (error: any) {
     console.error("Error sending like notification email:", error)
-    await logEmail({ recipientEmail, emailType: "new_like", subject: `${likerName} liked your itinerary`, status: "failed", errorMessage: error.message })
+    await logEmail({ recipientEmail, emailType: "new_like", subject: `${likerName} liked "${eventTitle}"`, status: "failed", errorMessage: error.message })
     return { success: false, error: error.message }
   }
 }
@@ -951,7 +951,7 @@ export async function sendWhatsNewEmail(params: {
                 <span style="color:#FCFAF8;font-weight:700;font-size:14px;letter-spacing:0.5px;">Enhanced Event Planning</span>
               </div>
               <div style="padding:16px 20px;">
-                <p style="margin:0;color:#1A1A1A;font-size:15px;line-height:1.6;">Create beautiful itineraries with interactive maps, photo galleries, and detailed day-by-day schedules.</p>
+                <p style="margin:0;color:#1A1A1A;font-size:15px;line-height:1.6;">Create beautiful trips with interactive maps, photo galleries, and detailed day-by-day schedules.</p>
               </div>
             </div>
 
@@ -991,7 +991,7 @@ export async function sendWhatsNewEmail(params: {
               </div>
             </div>
             <div style="padding:12px 20px 20px;">
-              <p style="margin:0;font-size:15px;line-height:1.6;">Share your itinerary link with friends before a trip &mdash; they can RSVP, add suggestions, and follow along without needing an account.</p>
+              <p style="margin:0;font-size:15px;line-height:1.6;">Share your trip link with friends before a trip &mdash; they can RSVP, add suggestions, and follow along without needing an account.</p>
             </div>
           </div>
 
@@ -1082,7 +1082,7 @@ export async function sendInvitationEmail(params: {
 
         <!-- CTA block -->
         <div style="background:#D4792C;padding:40px 36px;text-align:center;">
-          <p style="margin:0 0 24px;font-family:'Nunito Sans',sans-serif;font-size:17px;font-weight:600;color:#FCFAF8;line-height:1.5;">Sign up for Tinerary to view the full itinerary and RSVP</p>
+          <p style="margin:0 0 24px;font-family:'Nunito Sans',sans-serif;font-size:17px;font-weight:600;color:#FCFAF8;line-height:1.5;">Sign up for Tinerary to view the full trip and RSVP</p>
           <a href="${inviteUrl}" style="display:inline-block;background:#FCFAF8;color:#D4792C;padding:16px 48px;text-decoration:none;border-radius:28px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:16px;letter-spacing:0.5px;">Join &amp; RSVP</a>
         </div>
 
@@ -1226,7 +1226,7 @@ export async function sendAccountDeletionWarningEmail(params: {
           <div class="info-card info-card-alert" style="border-radius:0 8px 8px 0;">
             <p style="margin:0 0 10px;"><strong>What will be removed:</strong></p>
             <ul style="margin:0;padding-left:20px;line-height:1.8;">
-              <li>All itineraries and trip plans</li>
+              <li>All trips and events</li>
               <li>Photos and media uploads</li>
               <li>Comments and interactions</li>
               <li>Follower connections</li>
@@ -1498,7 +1498,7 @@ export async function sendSummerPlanningEmail(params: {
                 <div style="border:2px solid #1A1A1A;border-radius:16px;padding:20px 16px;text-align:center;height:100%;">
                   <div style="font-size:28px;margin-bottom:8px;">&#9992;&#65039;</div>
                   <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:14px;font-weight:700;color:#1A1A1A;margin-bottom:4px;">Plan</div>
-                  <div style="font-size:13px;color:#5C4F42;line-height:1.4;">Create detailed day-by-day itineraries</div>
+                  <div style="font-size:13px;color:#5C4F42;line-height:1.4;">Plan trips day by day</div>
                 </div>
               </td>
               <td style="padding:0 3px;vertical-align:top;width:33%;">
@@ -1537,7 +1537,7 @@ export async function sendSummerPlanningEmail(params: {
               <span style="color:#FCFAF8;font-weight:700;font-size:14px;letter-spacing:0.5px;">Festival Season</span>
             </div>
             <div style="padding:14px 20px;">
-              <p style="margin:0;font-size:14px;color:#1A1A1A;line-height:1.6;">Music, food, culture &mdash; create a shared itinerary so everyone knows where to be and when.</p>
+              <p style="margin:0;font-size:14px;color:#1A1A1A;line-height:1.6;">Music, food, culture &mdash; create a shared trip so everyone knows where to be and when.</p>
             </div>
           </div>
 
@@ -1555,7 +1555,7 @@ export async function sendSummerPlanningEmail(params: {
           <!-- CTA block -->
           <div style="background:#F8F3EF;border:2px solid #1A1A1A;border-radius:16px;padding:28px;text-align:center;margin:28px 0;">
             <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:22px;font-weight:700;color:#1A1A1A;margin-bottom:8px;">Start planning your summer</div>
-            <p style="margin:0 0 20px;font-size:15px;color:#5C4F42;">Create your first summer itinerary in minutes. It's free.</p>
+            <p style="margin:0 0 20px;font-size:15px;color:#5C4F42;">Create your first summer trip in minutes. It's free.</p>
             <a href="${APP_URL}/create" class="cta-btn">Plan Your Trip</a>
           </div>
         </div>

@@ -73,7 +73,7 @@ export function AiRecommendations({ open, onOpenChange, type }: AiRecommendation
               <Label htmlFor="query">What are you looking for?</Label>
               <Input
                 id="query"
-                placeholder={type === "event" ? "Rooftop bars in Los Angeles" : "3-day itinerary in New York City"}
+                placeholder={type === "event" ? "Rooftop bars in Los Angeles" : "3-day trip in New York City"}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />

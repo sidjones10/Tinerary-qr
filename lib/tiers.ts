@@ -24,7 +24,7 @@ export const USER_TIERS: UserTier[] = [
     priceSuffix: "forever",
     description: "Everything you need to plan, share, and discover travel.",
     features: [
-      "Unlimited itineraries (public or private)",
+      "Unlimited trips (public or private)",
       "Unlimited collaborators",
       "Full discovery feed access",
       "Expense tracking & splitting",
@@ -48,7 +48,7 @@ export const USER_TIERS: UserTier[] = [
       "Analytics dashboard",
       "Enhanced affiliate commissions (70/30)",
       "Priority in discovery feed",
-      "Sell itinerary templates",
+      "Sell trip templates",
       "Sponsorship inbox",
       "Business-lite listing tools",
     ],
@@ -220,13 +220,13 @@ export const MENTION_HIGHLIGHTS: MentionHighlight[] = [
     name: "Single Mention",
     price: 10,
     duration: "30 days",
-    includes: "Badge + booking link on 1 itinerary",
+    includes: "Badge + booking link on 1 trip",
   },
   {
     name: "Bundle (5 mentions)",
     price: 40,
     duration: "30 days",
-    includes: "Badge + booking link on 5 itineraries",
+    includes: "Badge + booking link on 5 trips",
   },
   {
     name: "Monthly Unlimited",

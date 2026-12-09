@@ -662,7 +662,7 @@ export async function generateAffiliateLink(formData: FormData) {
       targetUrl = `${appUrl}/promotion/${promotionId}`
     } else if (type === "itinerary") {
       if (!promotionId) {
-        return { success: false, error: "Itinerary ID is required." }
+        return { success: false, error: "Trip ID is required." }
       }
       const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://tinerary.app"
       targetUrl = `${appUrl}/trip/${promotionId}`

@@ -54,7 +54,7 @@ export default function AdminItinerariesPage() {
     if (error) {
       toast({ title: "Error", description: "Failed to update visibility", variant: "destructive" })
     } else {
-      toast({ title: "Success", description: `Itinerary is now ${!currentIsPublic ? "public" : "private"}` })
+      toast({ title: "Success", description: `Trip is now ${!currentIsPublic ? "public" : "private"}` })
       refetch()
     }
   }
@@ -73,7 +73,7 @@ export default function AdminItinerariesPage() {
     if (error || !data || data.is_featured === currentIsFeatured) {
       toast({
         title: "Error",
-        description: "Couldn't update the guest feed. Only public itineraries can be featured.",
+        description: "Couldn't update the guest feed. Only public trips can be featured.",
         variant: "destructive",
       })
     } else {
@@ -86,7 +86,7 @@ export default function AdminItinerariesPage() {
   }
 
   const handleDelete = async (itineraryId: string) => {
-    if (!confirm("Are you sure you want to delete this itinerary? This action cannot be undone.")) {
+    if (!confirm("Are you sure you want to delete this trip or event? This action cannot be undone.")) {
       return
     }
 
@@ -97,9 +97,9 @@ export default function AdminItinerariesPage() {
       .eq("id", itineraryId)
 
     if (error) {
-      toast({ title: "Error", description: "Failed to delete itinerary", variant: "destructive" })
+      toast({ title: "Error", description: "Failed to delete trip", variant: "destructive" })
     } else {
-      toast({ title: "Success", description: "Itinerary deleted" })
+      toast({ title: "Success", description: "Trip deleted" })
     }
   }
 
@@ -113,8 +113,8 @@ export default function AdminItinerariesPage() {
           </Link>
         </Button>
         <div>
-          <h1 className="text-2xl font-bold text-[#2c2420]">Itineraries</h1>
-          <p className="text-sm text-[#2c2420]/50">{total} total itineraries</p>
+          <h1 className="text-2xl font-bold text-[#2c2420]">Trips</h1>
+          <p className="text-sm text-[#2c2420]/50">{total} total trips</p>
         </div>
       </div>
 
@@ -141,7 +141,7 @@ export default function AdminItinerariesPage() {
           <Table>
             <TableHeader>
               <TableRow className="bg-[#2c2420]/[0.02] hover:bg-[#2c2420]/[0.02]">
-                <TableHead className="text-[#2c2420]/60">Itinerary</TableHead>
+                <TableHead className="text-[#2c2420]/60">Trip</TableHead>
                 <TableHead className="text-[#2c2420]/60">Creator</TableHead>
                 <TableHead className="text-[#2c2420]/60">Stats</TableHead>
                 <TableHead className="text-[#2c2420]/60">Visibility</TableHead>
@@ -153,7 +153,7 @@ export default function AdminItinerariesPage() {
               {itineraries.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center py-10 text-[#2c2420]/40">
-                    No itineraries found
+                    No trips found
                   </TableCell>
                 </TableRow>
               ) : (
@@ -233,7 +233,7 @@ export default function AdminItinerariesPage() {
                             <DropdownMenuItem asChild>
                               <Link href={`/event/${itinerary.id}`}>
                                 <ExternalLink className="h-4 w-4 mr-2" />
-                                View Itinerary
+                                View Trip
                               </Link>
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => handleToggleVisibility(itinerary.id, itinerary.is_public)}>

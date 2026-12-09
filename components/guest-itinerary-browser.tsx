@@ -54,13 +54,13 @@ export function GuestItineraryBrowser() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || "Failed to fetch itineraries")
+        throw new Error(data.error || "Failed to fetch trips")
       }
 
       setItineraries(data.itineraries || [])
     } catch (err: any) {
       console.error("Error fetching featured itineraries:", err)
-      setError(err.message || "Failed to load itineraries")
+      setError(err.message || "Failed to load trips")
     } finally {
       setIsLoading(false)
     }
@@ -112,7 +112,7 @@ export function GuestItineraryBrowser() {
     return (
       <div className="flex flex-col items-center justify-center py-12">
         <Loader2 className="h-8 w-8 animate-spin text-orange-500 mb-4" />
-        <p className="text-muted-foreground">Loading amazing itineraries...</p>
+        <p className="text-muted-foreground">Loading amazing trips...</p>
       </div>
     )
   }
@@ -121,7 +121,7 @@ export function GuestItineraryBrowser() {
     return (
       <div className="text-center py-12">
         <p className="text-muted-foreground mb-4">
-          {error || "No itineraries available at the moment"}
+          {error || "No trips available at the moment"}
         </p>
         <Button asChild>
           <Link href="/auth?tab=signup">Sign up to create your own</Link>
@@ -300,7 +300,7 @@ export function GuestItineraryBrowser() {
               href={`/event/${currentItinerary.id}`}
               className="text-sm text-orange-600 hover:text-orange-700 font-medium"
             >
-              View full itinerary →
+              View full trip →
             </Link>
           </div>
         </div>

@@ -313,8 +313,8 @@ function CreatePageContent() {
             }
 
             toast({
-              title: "Itinerary loaded",
-              description: "You can now edit your itinerary.",
+              title: "Trip loaded",
+              description: "You can now edit your plan.",
             })
           }
         } catch (error: any) {
@@ -579,7 +579,7 @@ function CreatePageContent() {
 
       if (!result.success || !result.itinerary) {
         console.error("❌ Service returned error:", result.error)
-        throw new Error(result.error || `Failed to ${editingItineraryId ? 'update' : 'create'} itinerary`)
+        throw new Error(result.error || `Failed to ${editingItineraryId ? 'update' : 'create'} trip`)
       }
 
       const itineraryId = result.itinerary.id
@@ -1082,7 +1082,7 @@ function CreatePageContent() {
                   <div className="flex items-center p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg mb-4">
                     <Lightbulb className="h-5 w-5 text-blue-500 mr-2" />
                     <p className="text-sm text-blue-700">
-                      Pro tip: Organize your activities by day to create a clear itinerary
+                      Pro tip: Organize your activities by day so the plan is easy to follow
                     </p>
                   </div>
                 )}
@@ -1476,7 +1476,7 @@ function CreatePageContent() {
                   <div className="border-t pt-6">
                     <h3 className="font-medium mb-4">Public Access to Private Details</h3>
                     <p className="text-sm text-muted-foreground mb-4">
-                      Control whether the public can view packing lists and expenses for posted itineraries.
+                      Control whether the public can view packing lists and expenses once this is posted.
                       By default, only you and invited guests can see these details.
                     </p>
 

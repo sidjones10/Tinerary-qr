@@ -132,7 +132,7 @@ export async function POST(request: NextRequest) {
       await adminClient.from("notifications").insert({
         user_id: recipientUserId,
         type: "new_comment",
-        title: `💬 ${senderName} commented on your itinerary`,
+        title: `💬 ${senderName} commented on ${eventTitle ? `"${eventTitle}"` : "your trip"}`,
         message: commentPreview,
         link_url: `/event/${eventId}`,
         image_url: senderAvatarUrl || null,
@@ -156,7 +156,7 @@ export async function POST(request: NextRequest) {
             recipientProfile.email,
             recipientProfile.name || "there",
             senderName,
-            eventTitle || "your itinerary",
+            eventTitle || "your trip",
             eventId
           )
         } else if (type === "comment") {
@@ -165,7 +165,7 @@ export async function POST(request: NextRequest) {
             recipientProfile.name || "there",
             senderName,
             content || "",
-            eventTitle || "your itinerary",
+            eventTitle || "your trip",
             eventId
           )
         }

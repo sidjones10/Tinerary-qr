@@ -26,7 +26,7 @@ export function useItinerary(initialItinerary?: Itinerary) {
         return response.data
       }
 
-      setError("Failed to fetch itinerary")
+      setError("Failed to fetch trip")
       return null
     } catch (err) {
       setError("An unexpected error occurred")
@@ -54,7 +54,7 @@ export function useItinerary(initialItinerary?: Itinerary) {
         return response.data
       }
 
-      setError("Failed to create itinerary")
+      setError("Failed to create trip")
       return null
     } catch (err) {
       setError("An unexpected error occurred")
@@ -82,7 +82,7 @@ export function useItinerary(initialItinerary?: Itinerary) {
         return response.data
       }
 
-      setError("Failed to update itinerary")
+      setError("Failed to update trip")
       return null
     } catch (err) {
       setError("An unexpected error occurred")

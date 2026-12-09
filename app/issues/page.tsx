@@ -52,7 +52,7 @@ export default async function IssuesPage() {
         <h1 className="font-serif text-4xl sm:text-6xl leading-tight mb-6">Issues.</h1>
         <p className="text-base sm:text-lg opacity-80 max-w-2xl">
           Tinerary runs in seasons. Each one is a drop — a zine, a soundtrack, a reading-room event, a
-          set of itineraries you can't get anywhere else. Welcome inside.
+          set of trips you can't get anywhere else. Welcome inside.
         </p>
       </section>
 

@@ -85,7 +85,7 @@ async function sendEmailByType(
       return sendCountdownReminderEmail({
         email: recipientEmail,
         name: recipientName,
-        itineraryTitle: "Sample Itinerary",
+        itineraryTitle: "Sample Trip",
         itineraryId: "sample-id",
         timeRemaining: "2 days",
         eventDate: new Date(Date.now() + 2 * 86400000).toLocaleDateString(
@@ -118,7 +118,7 @@ async function sendEmailByType(
         recipientEmail,
         recipientName,
         "A Tinerary User",
-        "Sample Itinerary",
+        "Sample Trip",
         "sample-id"
       )
 
@@ -127,8 +127,8 @@ async function sendEmailByType(
         recipientEmail,
         recipientName,
         "A Tinerary User",
-        "This is a sample comment on your itinerary!",
-        "Sample Itinerary",
+        "This is a sample comment on your trip!",
+        "Sample Trip",
         "sample-id"
       )
 

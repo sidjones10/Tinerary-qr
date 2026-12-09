@@ -165,7 +165,7 @@ export async function createBoostCampaign(
       .eq("user_id", userId)
       .single()
 
-    if (!itinerary) return { success: false, error: "Itinerary not found or not owned by you" }
+    if (!itinerary) return { success: false, error: "Trip not found or not owned by you" }
 
     const durationDays = parseInt(pkg.duration) || 1
     const startDate = new Date()

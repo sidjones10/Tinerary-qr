@@ -25,12 +25,14 @@ const REPORT_REASONS = [
 ] as const
 
 interface ReportDialogProps {
+  /** "trip" or "event": the word used for this one. */
+  noun?: "trip" | "event"
   itineraryId: string
   itineraryTitle: string
   trigger?: React.ReactNode
 }
 
-export function ReportDialog({ itineraryId, itineraryTitle, trigger }: ReportDialogProps) {
+export function ReportDialog({ noun = "trip", itineraryId, itineraryTitle, trigger }: ReportDialogProps) {
   const [open, setOpen] = useState(false)
   const [selectedReason, setSelectedReason] = useState<string>("")
   const [description, setDescription] = useState("")
@@ -69,7 +71,7 @@ export function ReportDialog({ itineraryId, itineraryTitle, trigger }: ReportDia
       setHasReported(true)
       toast({
         title: "Report submitted",
-        description: "Thank you. Our team will review this itinerary.",
+        description: `Thank you. Our team will review this ${noun}.`,
       })
       setOpen(false)
       setSelectedReason("")
@@ -104,7 +106,7 @@ export function ReportDialog({ itineraryId, itineraryTitle, trigger }: ReportDia
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-amber-500" />
-            Report Itinerary
+            Report {noun}
           </DialogTitle>
           <DialogDescription>
             Report &quot;{itineraryTitle}&quot; for violating our community guidelines.

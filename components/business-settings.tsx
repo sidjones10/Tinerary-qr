@@ -76,7 +76,7 @@ const accountTypes = [
   {
     id: "standard",
     label: "Personal",
-    description: "Free forever — plan trips, discover, and share itineraries.",
+    description: "Free forever — plan trips, discover, and share them.",
     icon: <Users className="size-5" />,
     color: "bg-tinerary-dark",
   },

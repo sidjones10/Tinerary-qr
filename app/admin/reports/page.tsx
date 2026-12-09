@@ -205,7 +205,7 @@ export default function AdminReportsPage() {
             Content Reports
           </h1>
           <p className="text-[#2c2420]/50 text-sm mt-1">
-            Review and manage reported itineraries
+            Review and manage reported trips
           </p>
         </div>
       </div>
@@ -293,7 +293,7 @@ export default function AdminReportsPage() {
                       <div className="flex items-start justify-between gap-2 mb-1">
                         <div>
                           <h3 className="text-sm font-semibold text-[#2c2420] truncate">
-                            {itinerary?.title || "Deleted Itinerary"}
+                            {itinerary?.title || "Deleted Trip"}
                           </h3>
                           <p className="text-xs text-[#2c2420]/40">
                             by {owner?.name || owner?.username || owner?.email?.split("@")[0] || "Unknown"}
@@ -379,7 +379,7 @@ export default function AdminReportsPage() {
               Review Report
             </DialogTitle>
             <DialogDescription>
-              Take action on this reported itinerary
+              Take action on this reported trip
             </DialogDescription>
           </DialogHeader>
 
@@ -388,7 +388,7 @@ export default function AdminReportsPage() {
               {/* Report Info */}
               <div className="bg-gray-50 dark:bg-gray-900/30 rounded-lg p-4 space-y-3">
                 <div>
-                  <p className="text-xs font-medium text-[#2c2420]/40 uppercase">Itinerary</p>
+                  <p className="text-xs font-medium text-[#2c2420]/40 uppercase">Trip</p>
                   <div className="flex items-center gap-2 mt-1">
                     <p className="text-sm font-semibold text-[#2c2420]">
                       {selectedReport.itinerary?.title || "Deleted"}
@@ -497,14 +497,14 @@ export default function AdminReportsPage() {
                     variant="destructive"
                     size="sm"
                     onClick={() => {
-                      if (confirm("Are you sure you want to delete this itinerary? This cannot be undone.")) {
+                      if (confirm("Are you sure you want to delete this trip or event? This cannot be undone.")) {
                         handleReview("resolved", "delete_itinerary")
                       }
                     }}
                     disabled={isUpdating}
                   >
                     <Trash2 className="h-4 w-4 mr-1.5" />
-                    Delete Itinerary
+                    Delete Trip
                   </Button>
                 </div>
               </div>

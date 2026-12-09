@@ -233,7 +233,7 @@ export async function notifyFirstPost(userId: string, itineraryId: string, itine
     userId,
     type: "first_post",
     title: "🎉 Congratulations on your first post!",
-    message: `Your itinerary "${itineraryTitle}" is now live! Share it with friends and start building your travel community.`,
+    message: `"${itineraryTitle}" is now live! Share it with friends and start building your travel community.`,
     linkUrl: `/event/${itineraryId}`,
   })
 }
@@ -257,7 +257,7 @@ export async function notifyNewComment(
   return createNotification({
     userId: itineraryOwnerId,
     type: "new_comment",
-    title: `💬 ${commenterName} commented on your itinerary`,
+    title: `💬 ${commenterName} commented on "${itineraryTitle}"`,
     message: commentPreview.length > 100 ? commentPreview.substring(0, 100) + "..." : commentPreview,
     linkUrl: `/event/${itineraryId}`,
     imageUrl: commenterAvatar || undefined,
@@ -314,8 +314,8 @@ export async function notifyNewLike(
   return createNotification({
     userId: itineraryOwnerId,
     type: "like",
-    title: `❤️ ${likerName} liked your itinerary`,
-    message: `"${itineraryTitle}" is getting love!`,
+    title: `❤️ ${likerName} liked "${itineraryTitle}"`,
+    message: "It's getting love!",
     linkUrl: `/event/${itineraryId}`,
     imageUrl: likerAvatar || undefined,
     metadata: { itineraryId, itineraryTitle, likerId },
@@ -348,7 +348,7 @@ export async function notifyViewMilestone(
     userId,
     type: "view_milestone",
     title: `${emoji} ${viewCount.toLocaleString()} views!`,
-    message: `Your itinerary "${itineraryTitle}" has reached ${viewCount.toLocaleString()} views! That's ${celebration}!`,
+    message: `"${itineraryTitle}" has reached ${viewCount.toLocaleString()} views! That's ${celebration}!`,
     linkUrl: `/event/${itineraryId}`,
     metadata: { viewCount, itineraryTitle },
   })

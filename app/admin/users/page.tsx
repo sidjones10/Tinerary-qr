@@ -535,7 +535,7 @@ export default function AdminUsersPage() {
                   <br /><br />
                   This will delete:
                   <ul className="list-disc list-inside mt-2 text-red-600">
-                    <li>All itineraries created by this user</li>
+                    <li>All trips created by this user</li>
                     <li>All comments and interactions</li>
                     <li>All saved items and preferences</li>
                     <li>The user profile itself</li>
@@ -548,7 +548,7 @@ export default function AdminUsersPage() {
                   <br /><br />
                   This will delete:
                   <ul className="list-disc list-inside mt-2 text-amber-600">
-                    <li>All itineraries created by this user</li>
+                    <li>All trips created by this user</li>
                     <li>All comments and interactions</li>
                     <li>Profile bio, avatar, and cover image</li>
                   </ul>

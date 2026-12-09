@@ -46,7 +46,7 @@ export function DownloadItineraryButton({ eventId, eventTitle }: DownloadItinera
         <DropdownMenuTrigger asChild>
           <Button className="bg-gradient-to-r from-[#FF9B7D] to-[#FF5F6D] hover:opacity-90 text-white">
             <Download className="h-4 w-4 mr-2" />
-            Export Itinerary
+            Export Trip
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-56">
@@ -79,7 +79,7 @@ export function DownloadItineraryButton({ eventId, eventTitle }: DownloadItinera
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Your itinerary is ready!</DialogTitle>
+            <DialogTitle>Your trip is ready!</DialogTitle>
           </DialogHeader>
           <div className="p-6 flex flex-col items-center">
             <div className="w-32 h-32 mb-4 relative">
@@ -89,7 +89,7 @@ export function DownloadItineraryButton({ eventId, eventTitle }: DownloadItinera
               </div>
             </div>
             <h3 className="text-lg font-bold mb-1">{eventTitle}</h3>
-            <p className="text-sm text-gray-500 mb-6">Your itinerary has been generated successfully!</p>
+            <p className="text-sm text-gray-500 mb-6">Your trip has been generated successfully!</p>
             <div className="grid grid-cols-2 gap-3 w-full">
               <Button className="bg-gradient-to-r from-[#FF9B7D] to-[#FF5F6D] hover:opacity-90 text-white">
                 Download Now

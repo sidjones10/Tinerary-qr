@@ -16,6 +16,11 @@ export function isTripKind(kind: string | null | undefined, start?: string | nul
   return isMultiDayTrip(start, end)
 }
 
+/** The word for one of these in a sentence: "trip" or "event". Never "itinerary". */
+export function tripNoun(isTrip: boolean): "trip" | "event" {
+  return isTrip ? "trip" : "event"
+}
+
 /** The label shown to people. Lowercased by the brand styles where needed. */
 export function tripTypeLabel(isTrip: boolean): "Trip" | "Event" {
   return isTrip ? "Trip" : "Event"

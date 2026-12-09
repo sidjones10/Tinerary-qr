@@ -64,7 +64,7 @@ export default function TermsOfServicePage() {
               <h4 className="font-semibold text-amber-800 dark:text-amber-300 mb-2">Age-Tiered Account System</h4>
               <p className="text-amber-700 mb-2">Tinerary uses a tiered account system based on age:</p>
               <ul className="list-disc pl-6 space-y-1 text-amber-700">
-                <li><strong>Users aged 13-17 (Minor Accounts):</strong> Can join shared itineraries and use planning features. Cannot make purchases, process payments, or enable location tracking without parental consent.</li>
+                <li><strong>Users aged 13-17 (Minor Accounts):</strong> Can join shared trips and use planning features. Cannot make purchases, process payments, or enable location tracking without parental consent.</li>
                 <li><strong>Users aged 18+ (Standard Accounts):</strong> Full access to all features including bookings, payments, and expense management.</li>
               </ul>
             </div>
@@ -78,9 +78,9 @@ export default function TermsOfServicePage() {
             <h3 className="text-xl font-semibold mb-4">3. Description of Service</h3>
             <p className="mb-4">Tinerary is a collaborative travel planning and local discovery platform that provides users with the following features:</p>
             <ul className="list-disc pl-6 space-y-1 mb-4">
-              <li>AI-powered travel recommendations and itinerary suggestions</li>
+              <li>AI-powered travel recommendations and trip suggestions</li>
               <li>Collaborative trip planning tools for groups</li>
-              <li>Discovery feed showcasing local experiences and itineraries</li>
+              <li>Discovery feed showcasing local experiences and trips</li>
               <li>Booking facilitation for activities, accommodations, and experiences</li>
               <li>Expense tracking and budget management for trips</li>
               <li>Photo sharing and trip documentation</li>
@@ -116,7 +116,7 @@ export default function TermsOfServicePage() {
 
             <h4 className="text-lg font-medium mb-3">5.1 Your Content</h4>
             <p className="mb-4">
-              You retain ownership of all content you create, upload, or share through the Service, including itineraries, photos, reviews, comments, and profile information (&ldquo;User Content&rdquo;). By posting User Content, you grant Tinerary a non-exclusive, worldwide, royalty-free, transferable, sublicensable license to use, reproduce, modify, distribute, display, and create derivative works of your User Content solely in connection with operating, improving, and promoting the Service.
+              You retain ownership of all content you create, upload, or share through the Service, including trips, events, photos, reviews, comments, and profile information (&ldquo;User Content&rdquo;). By posting User Content, you grant Tinerary a non-exclusive, worldwide, royalty-free, transferable, sublicensable license to use, reproduce, modify, distribute, display, and create derivative works of your User Content solely in connection with operating, improving, and promoting the Service.
             </p>
 
             <h4 className="text-lg font-medium mb-3">5.2 Content Standards</h4>
@@ -140,8 +140,8 @@ export default function TermsOfServicePage() {
             <h3 className="text-xl font-semibold mb-4">6. Collaborative Features</h3>
             <p className="mb-4">Tinerary allows users to collaborate on trip planning. When you invite collaborators or accept invitations, you acknowledge that:</p>
             <ul className="list-disc pl-6 space-y-1">
-              <li>Collaborators with editing permissions may modify shared itinerary content</li>
-              <li>You are responsible for managing access permissions for your itineraries</li>
+              <li>Collaborators with editing permissions may modify shared trip content</li>
+              <li>You are responsible for managing access permissions for your trips</li>
               <li>Tinerary is not responsible for actions taken by collaborators on shared content</li>
               <li>Removing a collaborator does not automatically delete their prior contributions</li>
             </ul>

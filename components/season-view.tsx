@@ -66,7 +66,7 @@ export async function ReleasedSeason({ season }: { season: Season }) {
       {itineraries.length > 0 && (
         <section>
           <div className="border-b border-brand-line pb-3 mb-8">
-            <h2 className="brand-heading text-2xl">The itineraries</h2>
+            <h2 className="brand-heading text-2xl">The trips</h2>
           </div>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {itineraries.map((trip) => (

@@ -22,7 +22,15 @@ interface Counts {
  * "Are you in?" for someone with no account. A first name and one tap; the
  * answer is saved against this device and can be changed any time.
  */
-export function GuestRsvp({ tripId, onResponded }: { tripId: string; onResponded?: (r: GuestResponse) => void }) {
+export function GuestRsvp({
+  tripId,
+  onResponded,
+  noun = "trip",
+}: {
+  tripId: string
+  onResponded?: (r: GuestResponse) => void
+  noun?: "trip" | "event"
+}) {
   const nameId = useId()
   const errorId = useId()
   const [firstName, setFirstName] = useState("")
@@ -92,7 +100,7 @@ export function GuestRsvp({ tripId, onResponded }: { tripId: string; onResponded
     if (rpcError) {
       setError(
         rpcError.code === "42501"
-          ? "This trip isn't taking responses right now."
+          ? `This ${noun} isn't taking responses right now.`
           : "That didn't save. Check your connection and try again.",
       )
       return

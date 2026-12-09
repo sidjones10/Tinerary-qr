@@ -66,7 +66,7 @@ export async function getUserItinerariesWithActivities(
     return { success: true, itineraries: data as ItineraryWithActivities[] }
   } catch (error: any) {
     console.error("Error fetching itineraries:", error)
-    return { success: false, error: error.message || "Failed to fetch itineraries" }
+    return { success: false, error: error.message || "Failed to fetch trips" }
   }
 }
 
@@ -119,7 +119,7 @@ export async function getSavedItinerariesWithActivities(
     return { success: true, itineraries }
   } catch (error: any) {
     console.error("Error fetching saved itineraries:", error)
-    return { success: false, error: error.message || "Failed to fetch saved itineraries" }
+    return { success: false, error: error.message || "Failed to fetch saved trips" }
   }
 }
 
@@ -143,7 +143,7 @@ export async function copyActivitiesToItinerary(
       .single()
 
     if (verifyError || !itinerary) {
-      return { success: false, error: "Itinerary not found" }
+      return { success: false, error: "Trip not found" }
     }
 
     if (itinerary.user_id !== userId) {

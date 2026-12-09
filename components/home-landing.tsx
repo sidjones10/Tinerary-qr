@@ -80,7 +80,7 @@ export function HomeLanding() {
             <Step
               number={3}
               title="Everyone adds and RSVPs"
-              text="Plans go on the itinerary, and each person says whether they're in."
+              text="Plans go on the trip, and each person says whether they're in."
             >
               <RsvpCrop trip={lead} />
             </Step>
@@ -169,7 +169,7 @@ function HeroTrip({ trip, loading }: { trip: FeaturedTrip | null; loading: boole
       <TripCard trip={trip} headingLevel="h2" />
       {preview.length > 0 && (
         <div className="brand-card mt-5 p-3">
-          <p className="brand-eyebrow px-1 pb-2 text-brand-muted">On the itinerary</p>
+          <p className="brand-eyebrow px-1 pb-2 text-brand-muted">On the trip</p>
           <TripActivityList activities={preview} compact />
           {remaining > 0 && (
             <Link

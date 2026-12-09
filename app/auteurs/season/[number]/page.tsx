@@ -40,7 +40,7 @@ export default async function SeasonPage({ params }: Params) {
         title={season.title}
         lead={
           <>
-            The <Term term="auteur">auteurs</Term> and itineraries released together.
+            The <Term term="auteur">auteurs</Term> and trips released together.
           </>
         }
       />

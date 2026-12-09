@@ -14,7 +14,7 @@ export function HeroSection() {
               Plan Together, Travel Together with Tinerary
             </h1>
             <p className="mx-auto max-w-[700px] text-gray-500 md:text-xl dark:text-gray-400">
-              Create collaborative itineraries, invite friends, and make unforgettable memories. The easiest way to plan
+              Create collaborative trips, invite friends, and make unforgettable memories. The easiest way to plan
               trips with your squad.
             </p>
           </div>

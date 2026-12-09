@@ -59,7 +59,7 @@ export async function DELETE(
 
       if (!itinerary || itinerary.user_id !== user.id) {
         return NextResponse.json(
-          { error: "Only the itinerary owner can remove invitations" },
+          { error: "Only the trip owner can remove invitations" },
           { status: 403 }
         )
       }
@@ -98,7 +98,7 @@ export async function DELETE(
 
     if (!itinerary || itinerary.user_id !== user.id) {
       return NextResponse.json(
-        { error: "Only the itinerary owner can remove invitations" },
+        { error: "Only the trip owner can remove invitations" },
         { status: 403 }
       )
     }

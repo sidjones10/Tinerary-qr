@@ -117,7 +117,7 @@ export function AdminAuthGuard({ children }: AdminAuthGuardProps) {
               <Link href="/">Go Home</Link>
             </Button>
             <Button asChild className="bg-orange-500 hover:bg-orange-600">
-              <Link href="/discover">Browse Itineraries</Link>
+              <Link href="/discover">Browse Trips</Link>
             </Button>
           </div>
           <p className="text-xs text-muted-foreground mt-6">

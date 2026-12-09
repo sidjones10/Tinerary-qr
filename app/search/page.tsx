@@ -246,14 +246,14 @@ function SearchContent() {
                       <TabsTrigger value="all">
                         All ({results.itineraries.length + results.users.length})
                       </TabsTrigger>
-                      <TabsTrigger value="itinerary">Itineraries ({results.itineraries.length})</TabsTrigger>
+                      <TabsTrigger value="itinerary">Trips ({results.itineraries.length})</TabsTrigger>
                       <TabsTrigger value="user">Users ({results.users.length})</TabsTrigger>
                     </TabsList>
 
                     <TabsContent value="all" className="space-y-6 mt-6">
                       {results.itineraries.length > 0 && (
                         <div>
-                          <h3 className="text-lg font-semibold mb-4">Itineraries</h3>
+                          <h3 className="text-lg font-semibold mb-4">Trips</h3>
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             {results.itineraries.map(renderItineraryCard)}
                           </div>
@@ -277,7 +277,7 @@ function SearchContent() {
                         </div>
                       ) : (
                         <div className="text-center py-12">
-                          <p className="text-muted-foreground">No itineraries found</p>
+                          <p className="text-muted-foreground">No trips found</p>
                         </div>
                       )}
                     </TabsContent>

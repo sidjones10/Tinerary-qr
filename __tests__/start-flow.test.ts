@@ -86,9 +86,9 @@ describe("trip type label", () => {
     expect(isTripKind(undefined, "2026-02-07", "2026-02-07")).toBe(false)
   })
 
-  it("says Trip or Plan, never Event", () => {
+  it("says Trip or Event on cards and pages", () => {
     expect(tripTypeLabel(true)).toBe("Trip")
-    expect(tripTypeLabel(false)).toBe("Plan")
+    expect(tripTypeLabel(false)).toBe("Event")
   })
 
   it("does not show a placeholder date as if it were chosen", () => {

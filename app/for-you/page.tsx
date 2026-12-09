@@ -1,4 +1,5 @@
 "use client"
+import { rememberStartReturn, START_HREF } from "@/lib/start-flow"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
@@ -203,7 +204,7 @@ export default function ForYouPage() {
 
   const handleCardClick = (id: string, isDraft: boolean = false) => {
     if (isDraft) {
-      router.push(`/create?draft=${id}`)
+      router.push(`/create?draftId=${id}`)
     } else {
       router.push(`/event/${id}`)
     }
@@ -364,10 +365,13 @@ export default function ForYouPage() {
                 <Card className="p-6 text-center">
                   <p className="text-muted-foreground mb-4">No recommendations yet. Create your first itinerary!</p>
                   <Button
-                    onClick={() => router.push("/create")}
+                    onClick={() => {
+                      rememberStartReturn()
+                      router.push(START_HREF)
+                    }}
                     className="bg-gradient-to-r from-orange-500 to-pink-500 text-white"
                   >
-                    Create Itinerary
+                    start something
                   </Button>
                 </Card>
               )}

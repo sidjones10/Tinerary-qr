@@ -22,7 +22,7 @@
   },
   "nav": {
     "home": "Startseite",
-    "create": "Erstellen",
+    "create": "etwas starten",
     "profile": "Profil",
     "settings": "Einstellungen",
     "signIn": "Anmelden",
@@ -309,7 +309,7 @@
   },
   "feed": {
     "yourFeed": "Dein Feed",
-    "createNew": "Neu erstellen",
+    "createNew": "etwas starten",
     "forYou": "Für Dich",
     "discover": "Entdecken",
     "drafts": "Entwürfe",
@@ -323,7 +323,7 @@
     "noPastTrips": "Noch keine vergangenen Reisen",
     "createFirstTrip": "Erstelle deine erste Reise oder lass dich zu einer einladen!",
     "pastAdventures": "Deine vergangenen Abenteuer erscheinen hier",
-    "createTrip": "Reise erstellen",
+    "createTrip": "etwas starten",
     "deleteDraftConfirm": "Möchtest du diesen Entwurf wirklich löschen?",
     "draftDeleted": "Entwurf gelöscht",
     "draftDeletedDesc": "Dein Entwurf wurde erfolgreich gelöscht.",

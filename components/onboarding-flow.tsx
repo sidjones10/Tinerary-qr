@@ -1,5 +1,6 @@
 "use client"
 
+import { rememberStartReturn, START_HREF } from "@/lib/start-flow"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowRight, Calendar, Users, Heart, Check, X } from "lucide-react"
@@ -119,7 +120,8 @@ export function OnboardingFlow({ userId, userName, onComplete }: OnboardingFlowP
             className="cursor-pointer transition-all hover:shadow-lg border-2 border-primary/20 hover:border-primary"
             onClick={() => {
               saveOnboardingProgress()
-              router.push("/create")
+              rememberStartReturn()
+              router.push(START_HREF)
             }}
           >
             <CardContent className="p-6">
@@ -128,7 +130,7 @@ export function OnboardingFlow({ userId, userName, onComplete }: OnboardingFlowP
                   <Calendar className="h-8 w-8 text-white" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-semibold text-lg">Create Your First Itinerary</h3>
+                  <h3 className="font-semibold text-lg">start something</h3>
                   <p className="text-sm text-muted-foreground">
                     Start planning your next adventure from scratch
                   </p>

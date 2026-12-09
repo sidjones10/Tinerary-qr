@@ -22,7 +22,7 @@
   },
   "nav": {
     "home": "首页",
-    "create": "创建",
+    "create": "开始计划",
     "profile": "个人资料",
     "settings": "设置",
     "signIn": "登录",
@@ -309,7 +309,7 @@
   },
   "feed": {
     "yourFeed": "您的动态",
-    "createNew": "新建",
+    "createNew": "开始计划",
     "forYou": "为您推荐",
     "discover": "发现",
     "drafts": "草稿",
@@ -323,7 +323,7 @@
     "noPastTrips": "还没有过去的旅行",
     "createFirstTrip": "创建您的第一次旅行或接受邀请！",
     "pastAdventures": "您过去的冒险将显示在这里",
-    "createTrip": "创建旅行",
+    "createTrip": "开始计划",
     "deleteDraftConfirm": "确定要删除此草稿吗？",
     "draftDeleted": "草稿已删除",
     "draftDeletedDesc": "您的草稿已成功删除。",

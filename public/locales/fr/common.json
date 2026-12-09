@@ -22,7 +22,7 @@
   },
   "nav": {
     "home": "Accueil",
-    "create": "Créer",
+    "create": "lance quelque chose",
     "profile": "Profil",
     "settings": "Paramètres",
     "signIn": "Se connecter",
@@ -309,7 +309,7 @@
   },
   "feed": {
     "yourFeed": "Votre fil",
-    "createNew": "Créer",
+    "createNew": "lance quelque chose",
     "forYou": "Pour vous",
     "discover": "Découvrir",
     "drafts": "Brouillons",
@@ -323,7 +323,7 @@
     "noPastTrips": "Pas encore de voyages passés",
     "createFirstTrip": "Créez votre premier voyage ou faites-vous inviter !",
     "pastAdventures": "Vos aventures passées apparaîtront ici",
-    "createTrip": "Créer un voyage",
+    "createTrip": "lance quelque chose",
     "deleteDraftConfirm": "Êtes-vous sûr de vouloir supprimer ce brouillon ?",
     "draftDeleted": "Brouillon supprimé",
     "draftDeletedDesc": "Votre brouillon a été supprimé avec succès.",

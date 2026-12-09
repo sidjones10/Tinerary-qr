@@ -1,5 +1,6 @@
 "use client"
 
+import { StartLink } from "@/components/start/start-link"
 import { useState, useEffect } from "react"
 import type { User as SupabaseUser } from "@supabase/supabase-js"
 import Link from "next/link"
@@ -186,11 +187,18 @@ export function AppHeader() {
                 <span className="sr-only">Search</span>
               </Button>
               <NotificationBell />
-              <Button variant="ghost" size="icon" className="mr-2" asChild>
-                <Link href="/create">
-                  <PlusCircle className="h-5 w-5" />
-                  <span className="sr-only">Create New</span>
-                </Link>
+              {/* Icon over label on phones, where a side-by-side label does not fit. */}
+              <Button
+                variant="ghost"
+                className="mr-1 h-auto min-h-[44px] flex-col gap-0 px-1.5 py-1 sm:mr-2 sm:flex-row sm:gap-1.5 sm:px-2"
+                asChild
+              >
+                <StartLink>
+                  <PlusCircle className="h-5 w-5" aria-hidden="true" />
+                  <span className="max-w-[54px] whitespace-normal text-center text-[10px] font-medium leading-[11px] sm:max-w-none sm:whitespace-nowrap sm:text-sm sm:leading-5">
+                    {t("nav.create")}
+                  </span>
+                </StartLink>
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

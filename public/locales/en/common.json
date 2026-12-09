@@ -22,7 +22,7 @@
   },
   "nav": {
     "home": "Home",
-    "create": "Create",
+    "create": "start something",
     "profile": "Profile",
     "settings": "Settings",
     "signIn": "Sign in",
@@ -309,7 +309,7 @@
   },
   "feed": {
     "yourFeed": "Your Feed",
-    "createNew": "Create New",
+    "createNew": "start something",
     "forYou": "For You",
     "following": "Following",
     "discover": "Discover",
@@ -324,7 +324,7 @@
     "noPastTrips": "No past trips yet",
     "createFirstTrip": "Create your first trip or get invited to one!",
     "pastAdventures": "Your past adventures will appear here",
-    "createTrip": "Create Trip",
+    "createTrip": "start something",
     "deleteDraftConfirm": "Are you sure you want to delete this draft?",
     "draftDeleted": "Draft deleted",
     "draftDeletedDesc": "Your draft has been deleted successfully.",

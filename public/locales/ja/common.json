@@ -22,7 +22,7 @@
   },
   "nav": {
     "home": "ホーム",
-    "create": "作成",
+    "create": "はじめる",
     "profile": "プロフィール",
     "settings": "設定",
     "signIn": "ログイン",
@@ -309,7 +309,7 @@
   },
   "feed": {
     "yourFeed": "あなたのフィード",
-    "createNew": "新規作成",
+    "createNew": "はじめる",
     "forYou": "あなたへ",
     "discover": "発見",
     "drafts": "下書き",
@@ -323,7 +323,7 @@
     "noPastTrips": "過去の旅行はまだありません",
     "createFirstTrip": "最初の旅行を作成するか、招待を受けましょう！",
     "pastAdventures": "過去の冒険がここに表示されます",
-    "createTrip": "旅行を作成",
+    "createTrip": "はじめる",
     "deleteDraftConfirm": "この下書きを削除してもよろしいですか？",
     "draftDeleted": "下書きを削除しました",
     "draftDeletedDesc": "下書きが正常に削除されました。",

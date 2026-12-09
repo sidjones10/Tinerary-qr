@@ -1,5 +1,6 @@
 "use client"
 
+import { StartLink } from "@/components/start/start-link"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { Home, Calendar, Bell, Settings, PlusCircle, LogOut } from "lucide-react"
@@ -68,10 +69,10 @@ export function Sidebar() {
       <div className="mt-auto p-4 border-t">
         <div className="grid gap-2">
           <Button asChild variant="outline" className="justify-start">
-            <Link href="/create">
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Create Itinerary
-            </Link>
+            <StartLink>
+              <PlusCircle className="mr-2 h-4 w-4" aria-hidden="true" />
+              start something
+            </StartLink>
           </Button>
           <Button asChild variant="ghost" className="justify-start">
             <Link href="/settings">

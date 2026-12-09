@@ -1,5 +1,6 @@
 "use client"
 
+import { StartLink } from "@/components/start/start-link"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
 import { useAuth } from "@/providers/auth-provider"
@@ -46,10 +47,10 @@ export function Navbar() {
           ) : user ? (
             <>
               <Button asChild variant="outline" size="sm" className="hidden md:flex">
-                <Link href="/create">
-                  <Plus className="h-4 w-4 mr-2" />
+                <StartLink>
+                  <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
                   {t("nav.create")}
-                </Link>
+                </StartLink>
               </Button>
 
               <NotificationBell />

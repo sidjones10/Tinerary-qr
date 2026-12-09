@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js"
 import { createClient } from "@/lib/supabase/client"
 import { notifyViewMilestone, checkViewMilestone } from "@/lib/notification-service"
 import { generalizeLocation } from "@/lib/location-utils"
@@ -625,9 +626,13 @@ export async function updateUserPreferences(userId: string, preferences: Partial
 }
 
 // Function to calculate trending score (Wilson score confidence interval for ratings)
-export async function updateTrendingScores(): Promise<void> {
+//
+// Writing itinerary_metrics needs the service role: no browser role may update
+// that table. Server callers pass a service-role client; this module cannot
+// create one itself because it is also bundled for the browser.
+export async function updateTrendingScores(supabaseClient?: SupabaseClient): Promise<void> {
   try {
-    const supabase = createClient()
+    const supabase = supabaseClient || createClient()
 
     // Get all itineraries with metrics
     const { data: itineraries, error } = await supabase.from("itinerary_metrics").select("*")

@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { pickHref, planHref } from "@/lib/start-flow"
+import { StartClose } from "@/components/start/start-close"
 
 export const metadata: Metadata = {
   title: "Start something | Tinerary",
@@ -46,7 +47,10 @@ export default function StartPage() {
             <Link href="/" className="brand-wordmark text-xl no-underline md:text-2xl" aria-label="Tinerary home">
               tinerary
             </Link>
-            <span className="text-[13px] font-semibold md:text-sm">step 1 of 3</span>
+            <span className="flex items-center gap-2">
+              <span className="text-[13px] font-semibold md:text-sm">step 1 of 3</span>
+              <StartClose />
+            </span>
           </div>
           <h1 className="brand-heading text-[34px] leading-[1.08] md:text-[3.5rem]">what are we starting?</h1>
         </div>

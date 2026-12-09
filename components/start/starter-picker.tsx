@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { parseKind, planHref, stopCountText, type Starter } from "@/lib/start-flow"
 import { BackLink, Spinner, Wordmark } from "@/components/start/start-chrome"
+import { StartClose } from "@/components/start/start-close"
 
 type Phase = "loading" | "ready" | "error"
 
@@ -52,13 +53,19 @@ export function StarterPicker() {
       <div className="mx-auto flex max-w-[1120px] flex-col">
         <div className="hidden min-h-[44px] flex-wrap items-center justify-between gap-2 md:flex">
           <Wordmark />
-          <span className="text-sm font-semibold text-brand-muted">step 2 of 3</span>
+          <span className="flex items-center gap-2">
+            <span className="text-sm font-semibold text-brand-muted">step 2 of 3</span>
+            <StartClose />
+          </span>
         </div>
 
         <header className="flex flex-col gap-2 px-5 pb-[18px] pt-5 md:items-start md:gap-1.5 md:px-0 md:pb-7 md:pt-6">
           <div className="flex items-center justify-between md:block">
             <BackLink href="/start">back</BackLink>
-            <span className="text-[13px] font-semibold text-brand-muted md:hidden">step 2 of 3</span>
+            <span className="flex items-center gap-1 md:hidden">
+              <span className="text-[13px] font-semibold text-brand-muted">step 2 of 3</span>
+              <StartClose />
+            </span>
           </div>
           <h1 className="brand-heading text-[32px] leading-[37px] md:text-[2.75rem] md:leading-[1.15]">pick a starter</h1>
           <p className="text-[15px] leading-[22px] text-brand-muted md:text-[17px] md:leading-[26px]">

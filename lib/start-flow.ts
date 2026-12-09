@@ -136,3 +136,50 @@ export function pickHref(kind: StartKind): string {
 export function planHref(kind: StartKind, starter?: string | null): string {
   return starter ? `/start/plan?type=${kind}&starter=${encodeURIComponent(starter)}` : `/start/plan?type=${kind}`
 }
+
+// ── Getting in and out of the flow ──────────────────────────────────────────
+
+/** The one way in to creating anything. */
+export const START_HREF = "/start"
+
+const RETURN_STORAGE_KEY = "tinerary:start-return"
+
+/**
+ * A place "close" may send someone back to: a path on this site that is not
+ * part of the flow itself, the sign-in pages, or the old create page.
+ */
+export function safeReturnPath(value: string | null | undefined): string | null {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return null
+  const path = value.split(/[?#]/)[0]
+  for (const blocked of ["/start", "/auth", "/create"]) {
+    if (path === blocked || path.startsWith(`${blocked}/`)) return null
+  }
+  return value
+}
+
+/** Remember the page someone was on when they chose to start something. */
+export function rememberStartReturn(): void {
+  if (typeof window === "undefined") return
+  try {
+    const here = safeReturnPath(window.location.pathname + window.location.search)
+    if (here) window.sessionStorage.setItem(RETURN_STORAGE_KEY, here)
+  } catch {
+    // Storage unavailable: close falls back to the home page.
+  }
+}
+
+/** Where "close" goes: back to the remembered page, or home. */
+export function startReturnPath(): string {
+  if (typeof window === "undefined") return "/"
+  try {
+    return safeReturnPath(window.sessionStorage.getItem(RETURN_STORAGE_KEY)) ?? "/"
+  } catch {
+    return "/"
+  }
+}
+
+/** Whether /create should hand over to /start: only an existing draft stays. */
+export function createRedirectsToStart(pathname: string, draftId: string | null | undefined): boolean {
+  const path = pathname.replace(/\/+$/, "")
+  return path === "/create" && !draftId
+}

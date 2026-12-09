@@ -1,5 +1,6 @@
 "use client"
 
+import { StartLink } from "@/components/start/start-link"
 import { isTripKind, tripDateLine } from "@/lib/trip-type"
 import { FollowingFeed } from "@/components/following-feed"
 
@@ -13,7 +14,6 @@ import { getUserFeed, getPersonalizedRecommendations, type FeedItem } from "@/li
 import { createClient } from "@/lib/supabase/client"
 import { Badge } from "@/components/ui/badge"
 import { useToast } from "@/components/ui/use-toast"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTranslation } from "react-i18next"
 
@@ -346,10 +346,10 @@ export function FeedPage() {
         <div className="flex justify-between items-center mb-4">
           <h1 className="text-2xl font-bold">{t("feed.yourFeed")}</h1>
           <Button asChild className="btn-sunset">
-            <Link href="/create">
-              <Plus className="h-4 w-4 mr-2" />
+            <StartLink>
+              <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
               {t("feed.createNew")}
-            </Link>
+            </StartLink>
           </Button>
         </div>
 
@@ -483,10 +483,10 @@ export function FeedPage() {
                 </p>
                 {timeTab === "upcoming" && (
                   <Button asChild className="btn-sunset">
-                    <Link href="/create">
-                      <Plus className="h-4 w-4 mr-2" />
+                    <StartLink>
+                      <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
                       {t("feed.createTrip")}
-                    </Link>
+                    </StartLink>
                   </Button>
                 )}
               </div>

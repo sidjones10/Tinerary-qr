@@ -22,7 +22,7 @@
   },
   "nav": {
     "home": "Inicio",
-    "create": "Crear",
+    "create": "empieza algo",
     "profile": "Perfil",
     "settings": "Configuración",
     "signIn": "Iniciar sesión",
@@ -309,7 +309,7 @@
   },
   "feed": {
     "yourFeed": "Tu feed",
-    "createNew": "Crear nuevo",
+    "createNew": "empieza algo",
     "forYou": "Para ti",
     "discover": "Descubrir",
     "drafts": "Borradores",
@@ -323,7 +323,7 @@
     "noPastTrips": "Aún no hay viajes pasados",
     "createFirstTrip": "¡Crea tu primer viaje o recibe una invitación!",
     "pastAdventures": "Tus aventuras pasadas aparecerán aquí",
-    "createTrip": "Crear viaje",
+    "createTrip": "empieza algo",
     "deleteDraftConfirm": "¿Estás seguro de que quieres eliminar este borrador?",
     "draftDeleted": "Borrador eliminado",
     "draftDeletedDesc": "Tu borrador se ha eliminado correctamente.",

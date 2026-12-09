@@ -24,6 +24,7 @@ import {
   type PlanDraft,
 } from "@/lib/start-flow"
 import { formatTripDates } from "@/lib/trip-dates"
+import { StartClose } from "@/components/start/start-close"
 import { BackLink, Spinner, Wordmark } from "@/components/start/start-chrome"
 
 type Phase = "idle" | "sending" | "sent"
@@ -66,6 +67,9 @@ export function PlanEditor() {
   const [error, setError] = useState("")
   const [dateFocused, setDateFocused] = useState(false)
   const autoSent = useRef(false)
+  // True once the plan holds work that has not been sent: edits made here, or
+  // an earlier unsent plan picked back up.
+  const [edited, setEdited] = useState(false)
 
   // Build the draft once: resume the saved one when it matches, otherwise
   // start from the chosen starter (or from scratch).
@@ -74,6 +78,7 @@ export function PlanEditor() {
     const saved = loadDraft()
     if (saved && (sendOnArrival || (saved.starter === starterSlug && saved.kind === kindParam))) {
       setDraft(saved)
+      setEdited(true)
       return
     }
     if (!starterSlug) {
@@ -110,6 +115,7 @@ export function PlanEditor() {
     })
     setPhase((p) => (p === "sent" ? "idle" : p))
     setError("")
+    setEdited(true)
   }, [])
 
   const copy = useCallback(async (url: string) => {
@@ -160,6 +166,7 @@ export function PlanEditor() {
     const url = canonicalTripUrl(result.itinerary.id, window.location.origin)
     setLink(url)
     clearDraft()
+    setEdited(false)
     logGrowthEvent("share_tapped", result.itinerary.id)
     await copy(url)
     setPhase("sent")
@@ -181,6 +188,7 @@ export function PlanEditor() {
     )
   }
 
+  const unsaved = edited && phase !== "sent"
   const stops = draft.stops
   const noStops = stops.length === 0
   const sendable = canSend(draft)
@@ -254,11 +262,17 @@ export function PlanEditor() {
       <div className="mx-auto flex max-w-[1120px] flex-col md:gap-4">
         <div className="hidden min-h-[44px] flex-wrap items-center justify-between gap-2 md:flex">
           <Wordmark />
-          <span className="text-sm font-semibold text-brand-muted">step 3 of 3</span>
+          <span className="flex items-center gap-2">
+            <span className="text-sm font-semibold text-brand-muted">step 3 of 3</span>
+            <StartClose hasUnsavedChanges={unsaved} />
+          </span>
         </div>
         <div className="flex items-center justify-between px-5 pt-3 md:px-0 md:pt-0">
           <BackLink href={pickHref(draft.kind)}>starters</BackLink>
-          <span className="text-[13px] font-semibold text-brand-muted md:hidden">step 3 of 3</span>
+          <span className="flex items-center gap-1 md:hidden">
+            <span className="text-[13px] font-semibold text-brand-muted">step 3 of 3</span>
+            <StartClose hasUnsavedChanges={unsaved} />
+          </span>
         </div>
 
         <div className="flex flex-col md:flex-row md:flex-wrap md:items-start md:gap-8">

@@ -1,3 +1,4 @@
+import { StartLink } from "@/components/start/start-link"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 
@@ -18,15 +19,15 @@ export function HeroSection() {
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-4">
-            <Link href="/create">
+            <StartLink>
               <Button
                 size="lg"
                 className="bg-gradient-to-r from-violet-500 to-fuchsia-500 hover:from-violet-600 hover:to-fuchsia-600"
               >
-                Create Itinerary
-                <ArrowRight className="ml-2 h-4 w-4" />
+                start something
+                <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
               </Button>
-            </Link>
+            </StartLink>
             <Link href="/explore">
               <Button size="lg" variant="outline">
                 Explore Templates

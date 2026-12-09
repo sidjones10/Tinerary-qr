@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { createClient } from "@/utils/supabase/middleware"
 import { PHASE_2_ENABLED, PHASE_2_ROUTES } from "@/lib/phase2"
+import { createRedirectsToStart, START_HREF } from "@/lib/start-flow"
 
 // Routes that require authentication
 const protectedRoutes = ["/dashboard", "/profile", "/create", "/settings", "/my-events", "/saved"]
@@ -16,6 +17,12 @@ export async function proxy(req: NextRequest) {
   const { supabase, response, user } = await createClient(req)
 
   const path = req.nextUrl.pathname
+
+  // One way in to create: the old form only stays for opening an existing
+  // draft. Everything else starts at /start, signed in or not.
+  if (createRedirectsToStart(path, req.nextUrl.searchParams.get("draftId"))) {
+    return NextResponse.redirect(new URL(START_HREF, req.url))
+  }
 
   // Check if the path is a protected route
   const isProtectedRoute = protectedRoutes.some((route) => path.startsWith(route))

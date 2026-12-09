@@ -1,5 +1,6 @@
 "use client"
 
+import { StartLink } from "@/components/start/start-link"
 import { tripDateLine } from "@/lib/trip-type"
 import { useEffect, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
@@ -656,7 +657,7 @@ function MemberProfile() {
                   className="bg-gradient-to-r from-orange-400 to-pink-500 hover:from-orange-500 hover:to-pink-600 text-white rounded-full px-6"
                   asChild
                 >
-                  <Link href="/create">Create Your First Itinerary</Link>
+                  <StartLink>start something</StartLink>
                 </Button>
               )}
             </div>
@@ -706,7 +707,7 @@ function MemberProfile() {
                   className="bg-gradient-to-r from-orange-400 to-pink-500 hover:from-orange-500 hover:to-pink-600 text-white rounded-full px-6"
                   asChild
                 >
-                  <Link href="/create">Start Creating</Link>
+                  <StartLink>start something</StartLink>
                 </Button>
               </div>
             ) : (
@@ -738,7 +739,7 @@ function MemberProfile() {
                         variant="outline"
                         size="sm"
                         className="flex-1 rounded-full border-orange-200 hover:bg-orange-50"
-                        onClick={() => router.push(`/create?draft=${draft.id}`)}
+                        onClick={() => router.push(`/create?draftId=${draft.id}`)}
                       >
                         <Edit className="h-4 w-4 mr-1" />
                         Edit

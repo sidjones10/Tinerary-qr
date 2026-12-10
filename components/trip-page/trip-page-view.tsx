@@ -1,0 +1,663 @@
+"use client"
+
+import { useEffect, useId, useRef, useState, type ReactNode } from "react"
+import Link from "next/link"
+import { Calendar, Check, CircleHelp, Copy, Link2, Loader2, MapPin, Pencil, Printer, X } from "lucide-react"
+import { DayCard, TypeLabel } from "@/components/brand"
+import { countShare, logGrowthEvent } from "@/lib/growth"
+import { publicOrigin, tripUrl } from "@/lib/trip-link"
+import { stealHref } from "@/lib/steal"
+import {
+  answeredText,
+  dayLabel,
+  firstName,
+  lengthLine,
+  possessive,
+  stopCountText,
+  summaryLine,
+  tripDayCount,
+  tripPageDates,
+  whosInGroups,
+  type TripAnswer,
+  type VisitorKind,
+  type WhosInRow,
+} from "@/lib/trip-page"
+import type { TripRsvp } from "./use-trip-rsvp"
+
+export interface TripPageStop {
+  id: string
+  title: string
+  time?: string | null
+  location?: string | null
+  description?: string | null
+}
+
+export interface TripPageDay {
+  day: number
+  date?: string | null
+  activities: TripPageStop[]
+}
+
+export interface TripPageTrip {
+  id: string
+  slug?: string | null
+  title: string
+  isTrip: boolean
+  location?: string | null
+  start_date?: string | null
+  end_date?: string | null
+  date_tbd?: boolean | null
+  user_id?: string | null
+  host_name?: string | null
+  host_avatar?: string | null
+  days: TripPageDay[]
+}
+
+export interface TripCredit {
+  name: string
+  href: string
+}
+
+const WORDMARK = "font-display font-bold text-brand-ink no-underline"
+const PILL_OUTLINE =
+  "inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border-2 border-brand-ink bg-white px-3.5 text-sm font-semibold text-brand-ink transition hover:bg-brand-tint"
+const BIG_PRIMARY =
+  "bg-brand inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full px-6 font-display text-lg font-bold text-brand-ink transition hover:brightness-95"
+const BIG_OUTLINE =
+  "inline-flex min-h-[56px] items-center justify-center gap-1.5 rounded-full border-2 border-brand-ink bg-white px-5 text-[15px] font-semibold text-brand-ink transition hover:bg-brand-tint"
+const DASHED = "rounded-[18px] border-[1.5px] border-dashed border-[color:var(--brand-field)] text-center"
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // Fall through to the legacy path (insecure context, permission denied).
+  }
+  try {
+    const field = document.createElement("textarea")
+    field.value = text
+    field.setAttribute("readonly", "")
+    field.style.position = "fixed"
+    field.style.opacity = "0"
+    document.body.appendChild(field)
+    field.select()
+    const ok = document.execCommand("copy")
+    field.remove()
+    return ok
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The bar pinned to the bottom of a phone screen. It is fixed, so the page
+ * keeps a gap of the bar's own height underneath: nothing is ever hidden
+ * behind it, however tall the bar gets (the first-name step adds a row).
+ */
+function PinnedBar({ children }: { children: ReactNode }) {
+  const bar = useRef<HTMLDivElement>(null)
+  const [height, setHeight] = useState(112)
+  useEffect(() => {
+    const el = bar.current
+    if (!el) return
+    const measure = () => setHeight(el.offsetHeight)
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  return (
+    <div className="lg:hidden">
+      <div aria-hidden="true" style={{ height }} />
+      <div
+        ref={bar}
+        className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-brand-ink bg-white px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3"
+      >
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/** Copies the trip's short link and says so. */
+function CopyLink({ trip, className }: { trip: { id: string; slug?: string | null }; className: string }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle")
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
+  const url = () => tripUrl(trip, publicOrigin())
+
+  const onClick = async () => {
+    logGrowthEvent("share_tapped", trip.id)
+    countShare(trip.id)
+    setState((await copyText(url())) ? "copied" : "failed")
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => setState("idle"), 4000)
+  }
+
+  return (
+    <>
+      <button type="button" onClick={onClick} className={className}>
+        {state === "copied" ? (
+          <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
+        ) : (
+          <Link2 className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+        )}
+        {state === "copied" ? "link copied" : "copy link"}
+      </button>
+      <span role="status" className={state === "failed" ? "basis-full text-sm normal-case text-red-700" : "sr-only"}>
+        {state === "copied" && "link copied to your clipboard."}
+        {state === "failed" && `couldn’t copy. the link is ${url()}`}
+      </span>
+    </>
+  )
+}
+
+function StealButton({ tripId, noun }: { tripId: string; noun: string }) {
+  return (
+    <Link href={stealHref(tripId)} className={BIG_PRIMARY}>
+      <Copy className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
+      steal this {noun}
+    </Link>
+  )
+}
+
+const ANSWERS: { value: TripAnswer; label: string; icon: ReactNode }[] = [
+  { value: "going", label: "i’m in", icon: <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" /> },
+  { value: "maybe", label: "maybe", icon: <CircleHelp className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> },
+  { value: "no", label: "can’t", icon: <X className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> },
+]
+
+/** "are you in?" and its three answers, then a first name for a guest. */
+function Ask({ rsvp, signedIn, hint }: { rsvp: TripRsvp; signedIn: boolean; hint: string }) {
+  const nameId = useId()
+  const errorId = useId()
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-sm font-semibold leading-5">are you in?</span>
+        {!signedIn && <span className="text-[13px] leading-5 text-brand-muted">{hint}</span>}
+      </div>
+      <div className="grid grid-cols-3 gap-2" role="group" aria-label="your answer">
+        {ANSWERS.map((option) => {
+          const on = rsvp.choice === option.value
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={on}
+              disabled={rsvp.sending}
+              onClick={() => rsvp.pick(option.value)}
+              className={`inline-flex h-[52px] items-center justify-center gap-1.5 rounded-full border-2 border-brand-ink text-[15px] font-semibold text-brand-ink transition disabled:opacity-60 ${
+                on ? "bg-brand" : "bg-white hover:bg-brand-tint"
+              }`}
+            >
+              {rsvp.sending && on ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : option.icon}
+              {option.label}
+            </button>
+          )
+        })}
+      </div>
+      {rsvp.asksName && (
+        <form
+          className="flex flex-col gap-1.5 pt-1"
+          onSubmit={(e) => {
+            e.preventDefault()
+            rsvp.send()
+          }}
+        >
+          <label htmlFor={nameId} className="text-sm font-semibold leading-5">
+            your first name
+          </label>
+          <div className="flex gap-2">
+            <input
+              id={nameId}
+              type="text"
+              autoComplete="given-name"
+              maxLength={40}
+              placeholder="first name"
+              value={rsvp.name}
+              onChange={(e) => rsvp.setName(e.target.value)}
+              aria-invalid={!!rsvp.error}
+              aria-describedby={rsvp.error ? errorId : undefined}
+              className="h-[52px] min-w-0 flex-1 rounded-full border-2 border-brand-ink bg-white px-4 text-base normal-case text-brand-ink placeholder:text-brand-muted focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-ink"
+            />
+            <button
+              type="submit"
+              disabled={!rsvp.name.trim() || rsvp.sending}
+              className="bg-brand h-[52px] shrink-0 rounded-full px-[22px] font-display text-base font-bold text-brand-ink disabled:opacity-40"
+            >
+              send
+            </button>
+          </div>
+        </form>
+      )}
+      <p id={errorId} role="alert" className={rsvp.error ? "text-sm font-medium text-red-700" : "sr-only"}>
+        {rsvp.error}
+      </p>
+    </div>
+  )
+}
+
+function Answered({ rsvp }: { rsvp: TripRsvp }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <span role="status" className="flex items-center gap-1.5 text-sm font-semibold leading-5">
+        <Check className="h-4 w-4 shrink-0" strokeWidth={3} aria-hidden="true" />
+        {answeredText(rsvp.choice ?? "going", rsvp.name)}
+      </span>
+      <button
+        type="button"
+        onClick={rsvp.change}
+        className="h-11 pl-3 pr-1 text-sm font-semibold text-brand-ink underline underline-offset-[3px]"
+      >
+        change
+      </button>
+    </div>
+  )
+}
+
+function OwnerActions({ trip, noun, isOwner }: { trip: TripPageTrip; noun: string; isOwner: boolean }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <span className="text-[13px] leading-[18px] text-brand-muted">
+        {isOwner ? "you made this. this is what your friends see." : "this is what your friends see."}
+      </span>
+      <Link href={`/create?draftId=${trip.id}`} className={BIG_PRIMARY}>
+        <Pencil className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
+        edit {noun}
+      </Link>
+      <div className="flex flex-wrap gap-2">
+        <CopyLink trip={trip} className={`${PILL_OUTLINE} min-h-[48px] flex-1`} />
+        <Link href={`/itinerary/${trip.id}/print`} className={`${PILL_OUTLINE} min-h-[48px] flex-1`}>
+          <Printer className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+          print cards
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+function WhosIn({ rows, invited }: { rows: WhosInRow[]; invited: boolean }) {
+  const groups = whosInGroups(rows)
+  if (rows.length === 0) {
+    return (
+      <div className={`${DASHED} flex flex-col gap-1 px-5 py-[18px]`}>
+        <p className="font-display text-lg font-bold leading-6">no answers yet</p>
+        {invited && <p className="text-sm leading-5 text-brand-muted">be the first. it takes one tap and a first name.</p>}
+      </div>
+    )
+  }
+  return (
+    <ul className="flex flex-col gap-1.5">
+      {groups.map((group) => (
+        <li
+          key={group.answer}
+          className={`flex items-baseline gap-2.5 rounded-[14px] px-3 py-2.5 ${group.yours ? "bg-brand" : "bg-brand-tint"}`}
+        >
+          <span className="flex w-[76px] shrink-0 items-baseline gap-1.5">
+            <span className="font-display text-xl font-bold leading-6">{group.count}</span>
+            <span className="text-[13px] font-bold">{group.label}</span>
+          </span>
+          <span className="min-w-0 flex-1 break-words text-sm leading-5">{group.names}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function TopBar({ trip, desktop }: { trip?: TripPageTrip | null; desktop?: boolean }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+      <Link href="/" className={`${WORDMARK} inline-flex min-h-[44px] items-center ${desktop ? "text-2xl" : "text-xl"}`}>
+        tinerary
+      </Link>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        {desktop && (
+          <Link
+            href="/about"
+            className="inline-flex min-h-[44px] items-center text-[15px] font-semibold text-brand-ink underline underline-offset-[3px]"
+          >
+            what is tinerary?
+          </Link>
+        )}
+        {trip && <CopyLink trip={trip} className={desktop ? `${PILL_OUTLINE} min-w-[132px] px-4 text-[15px]` : PILL_OUTLINE} />}
+      </div>
+    </div>
+  )
+}
+
+function MadeBy({ trip, credit, className = "" }: { trip: TripPageTrip; credit: TripCredit | null; className?: string }) {
+  const name = trip.host_name || "someone"
+  const person = (
+    <>
+      <span
+        aria-hidden="true"
+        className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-ink font-display text-base font-bold text-white"
+      >
+        {trip.host_avatar ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={trip.host_avatar} alt="" className="h-full w-full object-cover" />
+        ) : (
+          name.trim().charAt(0)
+        )}
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className="text-xs font-semibold leading-4 text-brand-muted">made by</span>
+        <span className="break-words text-base font-semibold leading-[22px] underline underline-offset-[3px]">{name}</span>
+      </span>
+    </>
+  )
+  return (
+    <div
+      className={`flex items-stretch rounded-[18px] border-2 border-brand-ink bg-white px-3 py-2 text-brand-ink shadow-[4px_4px_0_var(--brand-ink)] ${className}`}
+    >
+      {trip.user_id ? (
+        <Link href={`/user/${trip.user_id}`} className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 pr-3 no-underline">
+          {person}
+        </Link>
+      ) : (
+        <span className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 pr-3">{person}</span>
+      )}
+      {credit && (
+        <Link
+          href={credit.href}
+          className="flex min-h-[48px] shrink-0 flex-col justify-center border-l-[1.5px] border-brand-line pl-3 no-underline"
+        >
+          <span className="text-xs font-semibold leading-4 text-brand-muted">stolen from</span>
+          <span className="max-w-[40vw] truncate text-base font-semibold leading-[22px] underline underline-offset-[3px] lg:max-w-[200px]">
+            {credit.name}
+          </span>
+        </Link>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The trip page: what a friend sees when the link lands in the group chat,
+ * and what the person who made it sees too. Direction A of the approved
+ * file, with B's grouped day cards and the one-line summary under the title.
+ */
+export function TripPageView({
+  trip,
+  kind,
+  isOwner,
+  signedIn,
+  credit,
+  rsvp,
+}: {
+  trip: TripPageTrip
+  kind: VisitorKind
+  /** False for a co-host, who gets the owner's bar without "you made this". */
+  isOwner: boolean
+  signedIn: boolean
+  credit: TripCredit | null
+  rsvp: TripRsvp
+}) {
+  const noun = trip.isTrip ? "trip" : "event"
+  const owner = firstName(trip.host_name) || "the organiser"
+  const days = trip.days.filter((d) => d.activities.length > 0)
+  const stops = days.flatMap((d) => d.activities)
+  const hasDate = !trip.date_tbd && !!tripPageDates(trip.start_date, trip.end_date)
+  const showDayHeads = trip.isTrip && (days.length > 1 || !!days[0]?.date)
+  const invited = kind === "invited"
+  const asking = invited && !rsvp.done
+  const answered = invited && rsvp.done
+  const rows = rsvp.rows
+
+  // Stops are numbered straight through the trip, not per day.
+  const firstNumber = days.map((_, i) => days.slice(0, i).reduce((n, d) => n + d.activities.length, 0) + 1)
+  const plan = (
+    <section aria-labelledby="plan-heading" className="flex flex-col gap-3.5 lg:gap-4">
+      <div className="flex items-baseline justify-between">
+        <h2 id="plan-heading" className="font-display text-[22px] font-bold leading-7 lg:text-[26px] lg:leading-8">
+          the plan
+        </h2>
+        <span className="text-[13px] font-semibold text-brand-muted lg:text-sm">{stopCountText(stops.length)}</span>
+      </div>
+      {days.map((day, i) => {
+        return (
+          <DayCard
+            key={`${day.day}-${day.date ?? ""}`}
+            className="mr-1"
+            heading={showDayHeads ? `day ${day.day}` : undefined}
+            detail={showDayHeads ? dayLabel(day.date) : undefined}
+            startAt={firstNumber[i]}
+            stops={day.activities.map((s) => ({
+              id: s.id,
+              title: s.title,
+              time: s.time || null,
+              place: s.location || null,
+              note: s.description || null,
+            }))}
+          />
+        )
+      })}
+      {stops.length === 0 && (
+        <div className={`${DASHED} flex flex-col items-center gap-1.5 px-5 py-6 lg:py-7`}>
+          <p className="font-display text-lg font-bold leading-6">no stops yet</p>
+          <p className="text-sm leading-5 text-brand-muted">
+            {kind === "owner"
+              ? `add them with “edit ${noun}”.`
+              : invited
+                ? `${possessive(owner)} still adding them. you can answer now and check back.`
+                : `${possessive(owner)} still adding them. check back.`}
+          </p>
+        </div>
+      )}
+    </section>
+  )
+
+  const wantYourOwn = (
+    <>
+      <h2 className="font-display text-lg font-bold leading-6">want your own version?</h2>
+      <p className="mb-2.5 text-sm leading-5 text-brand-muted">
+        steal it and change anything. {possessive(owner)} stays the same.
+      </p>
+      <StealButton tripId={trip.id} noun={noun} />
+    </>
+  )
+
+  const header = (
+    <div className="flex min-w-0 flex-col gap-2.5 lg:flex-1 lg:basis-[420px] lg:gap-3">
+      <div className="flex items-center gap-2 lg:gap-2.5">
+        <TypeLabel type={noun} ink className="lg:min-h-[28px] lg:px-3.5 lg:text-sm" />
+        <span className="text-[13px] font-semibold lg:text-sm">
+          {lengthLine({
+            isTrip: trip.isTrip,
+            days: hasDate ? tripDayCount(trip.start_date, trip.end_date) : days.length > 1 ? days.length : null,
+            stops: stops.length,
+          })}
+        </span>
+      </div>
+      <h1 className="break-words font-display text-4xl font-bold leading-[38px] tracking-[-0.02em] lg:text-[56px] lg:leading-[58px]">
+        {trip.title}
+      </h1>
+      <div className="flex flex-col gap-1 text-[15px] font-semibold leading-[22px] lg:flex-row lg:flex-wrap lg:gap-x-6 lg:gap-y-1.5 lg:text-[17px] lg:leading-6">
+        {trip.location && (
+          <span className="flex items-center gap-2">
+            <MapPin className="h-4 w-4 shrink-0" role="img" aria-label="place" />
+            <span className="min-w-0 break-words">{trip.location}</span>
+          </span>
+        )}
+        <span className="flex items-center gap-2">
+          <Calendar className="h-4 w-4 shrink-0" role="img" aria-label="dates" />
+          {hasDate ? (
+            <span>{tripPageDates(trip.start_date, trip.end_date)}</span>
+          ) : (
+            <span className="inline-flex flex-wrap items-center gap-2">
+              <span className="rounded-[11px] border-[1.5px] border-dashed border-brand-ink px-2.5 text-[13px] lg:text-sm">
+                no date yet
+              </span>
+              <span className="text-[13px] lg:text-sm">
+                {kind === "owner" ? "you’re still picking" : `${possessive(owner)} still picking`}
+              </span>
+            </span>
+          )}
+        </span>
+      </div>
+      <p className="mt-0.5 border-t-[1.5px] border-brand-ink pt-2.5 text-sm font-medium leading-5 lg:border-0 lg:pt-0 lg:text-base">
+        {summaryLine(
+          stops.map((s) => s.title),
+          owner,
+        )}
+      </p>
+    </div>
+  )
+
+  return (
+    <div className="brand-page flex min-h-screen flex-col lowercase">
+      <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col lg:gap-6 lg:px-[5%] lg:pb-12 lg:pt-5 xl:px-0">
+        <div className="hidden lg:block">
+          <TopBar trip={trip} desktop />
+        </div>
+
+        <header className="bg-brand flex flex-col gap-[18px] rounded-b-[28px] px-5 pb-6 pt-3 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-x-8 lg:gap-y-6 lg:rounded-[28px] lg:px-9 lg:pb-9 lg:pt-8">
+          <div className="lg:hidden">
+            <TopBar trip={trip} />
+          </div>
+          {header}
+          <MadeBy trip={trip} credit={credit} className="mt-1.5 lg:mt-0 lg:shrink-0" />
+        </header>
+
+        <main className="flex flex-1 flex-col gap-7 px-5 pb-6 pt-[22px] lg:flex-row lg:items-start lg:gap-x-12 lg:px-0 lg:pb-0 lg:pt-0">
+          <div className="flex min-w-0 flex-col gap-7 lg:flex-[999_1_520px]">
+            {plan}
+            <p className="hidden text-[13px] leading-[18px] text-brand-muted lg:block">
+              tinerary is a free way to plan trips and nights out with friends.
+            </p>
+          </div>
+
+          {asking && stops.length > 0 && (
+            <section className="flex flex-col gap-1 rounded-3xl border-2 border-brand-ink p-4 shadow-[4px_4px_0_var(--brand-ink)] lg:hidden">
+              {wantYourOwn}
+            </section>
+          )}
+
+          <aside className="flex min-w-0 flex-col gap-5 lg:flex-[1_1_320px]">
+            <section
+              aria-labelledby="whos-in-heading"
+              className="flex flex-col gap-2.5 lg:mr-1 lg:gap-3 lg:rounded-3xl lg:border-2 lg:border-brand-ink lg:p-[18px] lg:shadow-[4px_4px_0_var(--brand-ink)]"
+            >
+              <h2 id="whos-in-heading" className="font-display text-[22px] font-bold leading-7">
+                who’s in
+              </h2>
+              {rows === null ? (
+                <div role="status" aria-busy="true" className="flex flex-col gap-1.5">
+                  <span className="sr-only">loading answers</span>
+                  {[0, 1, 2].map((i) => (
+                    <span key={i} aria-hidden="true" className="brand-skeleton block h-11 rounded-[14px]" />
+                  ))}
+                </div>
+              ) : (
+                <WhosIn rows={rows} invited={invited} />
+              )}
+              {asking && (
+                <div className="hidden lg:block">
+                  <Ask rsvp={rsvp} signedIn={signedIn} hint="no sign-up needed." />
+                </div>
+              )}
+              {answered && (
+                <div className="hidden lg:block">
+                  <Answered rsvp={rsvp} />
+                </div>
+              )}
+            </section>
+
+            {kind === "owner" ? (
+              <div className="hidden lg:block">
+                <OwnerActions trip={trip} noun={noun} isOwner={isOwner} />
+              </div>
+            ) : (
+              (stops.length > 0 || answered) && <div className="hidden flex-col gap-1 lg:flex">{wantYourOwn}</div>
+            )}
+          </aside>
+
+          <footer className="flex flex-col text-[13px] leading-[18px] text-brand-muted lg:hidden">
+            <p>tinerary is a free way to plan trips and nights out with friends.</p>
+            <Link
+              href="/about"
+              className="inline-flex min-h-[44px] items-center self-start text-sm font-semibold text-brand-ink underline underline-offset-[3px]"
+            >
+              what is tinerary?
+            </Link>
+          </footer>
+        </main>
+      </div>
+
+      <PinnedBar>
+        {kind === "owner" && <OwnerActions trip={trip} noun={noun} isOwner={isOwner} />}
+        {asking && <Ask rsvp={rsvp} signedIn={signedIn} hint="no sign-up. just a first name." />}
+        {answered && (
+          <div className="flex flex-col gap-1">
+            <Answered rsvp={rsvp} />
+            <StealButton tripId={trip.id} noun={noun} />
+          </div>
+        )}
+        {kind === "visitor" && (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <StealButton tripId={trip.id} noun={noun} />
+            </div>
+            <CopyLink trip={trip} className={BIG_OUTLINE} />
+          </div>
+        )}
+      </PinnedBar>
+    </div>
+  )
+}
+
+/** The page's shape while the trip loads. */
+export function TripPageSkeleton() {
+  const glass = "bg-white/60"
+  return (
+    <div className="brand-page flex min-h-screen flex-col lowercase">
+      <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col lg:gap-6 lg:px-[5%] lg:pb-12 lg:pt-5 xl:px-0">
+        <div className="hidden lg:block">
+          <TopBar desktop />
+        </div>
+        <header className="bg-brand flex flex-col gap-[18px] rounded-b-[28px] px-5 pb-6 pt-3 lg:rounded-[28px] lg:px-9 lg:pb-9 lg:pt-8">
+          <div className="lg:hidden">
+            <TopBar />
+          </div>
+          <div aria-hidden="true" className="flex flex-col gap-3 motion-safe:animate-pulse">
+            <div className={`h-[26px] w-16 rounded-full ${glass}`} />
+            <div className={`h-9 w-60 max-w-full rounded-[10px] ${glass}`} />
+            <div className={`h-4 w-[170px] rounded-lg ${glass}`} />
+            <div className={`h-4 w-[210px] rounded-lg ${glass}`} />
+            <div className={`h-[68px] rounded-[18px] lg:max-w-sm ${glass}`} />
+          </div>
+        </header>
+        <main className="flex flex-1 flex-col gap-3.5 px-5 pb-6 pt-[22px] lg:px-0">
+          <div role="status" className="flex items-center gap-2.5 text-[15px] font-semibold">
+            <span
+              aria-hidden="true"
+              className="h-[18px] w-[18px] rounded-full border-[3px] border-brand-ink border-r-transparent motion-safe:animate-spin"
+            />
+            loading the plan…
+          </div>
+          <div aria-hidden="true" className="flex flex-col gap-2 motion-safe:animate-pulse lg:max-w-2xl">
+            <div className="mb-1 h-4 w-[90px] rounded-lg bg-[color:var(--brand-disabled)]" />
+            <div className="h-[46px] rounded-[18px] bg-[#F6EFF2]" />
+            <div className="h-[66px] rounded-[18px] bg-[#F6EFF2]" />
+            <div className="h-[46px] rounded-[18px] bg-[#F6EFF2]" />
+            <div className="mb-1 mt-2.5 h-4 w-[90px] rounded-lg bg-[color:var(--brand-disabled)]" />
+            <div className="h-[46px] rounded-[18px] bg-[#F6EFF2]" />
+            <div className="h-[46px] rounded-[18px] bg-[#F6EFF2]" />
+          </div>
+        </main>
+      </div>
+      <PinnedBar>
+        <div aria-hidden="true" className="grid grid-cols-3 gap-2 pt-7 motion-safe:animate-pulse">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-[52px] rounded-full bg-[color:var(--brand-disabled)]" />
+          ))}
+        </div>
+      </PinnedBar>
+    </div>
+  )
+}

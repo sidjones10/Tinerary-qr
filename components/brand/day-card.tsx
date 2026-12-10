@@ -1,6 +1,5 @@
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
-import { BrandCard } from "./brand-card"
 import { StopNumber } from "./stop-pill"
 
 export interface DayCardStop {
@@ -8,12 +7,15 @@ export interface DayCardStop {
   title: string
   /** Shown only when one was set. Never invented. */
   time?: string | null
+  /** A line under the name, as the organiser typed it. */
+  note?: string | null
   place?: string | null
 }
 
 /**
- * One day of a trip, or the whole of a one-day event: a heading and its
- * stops, numbered in order. A white working surface.
+ * One day of a trip, or the whole of a one-day event: an outlined card with
+ * a tinted heading strip and its stops, numbered in order, ruled apart.
+ * From the approved trip page (direction B's grouped day cards).
  */
 export function DayCard({
   heading,
@@ -27,7 +29,7 @@ export function DayCard({
 }: {
   /** "day 1". Leave out for a one-day event. */
   heading?: ReactNode
-  /** The date beside the heading, e.g. "sat, feb 27". */
+  /** The date across from the heading, e.g. "fri mar 12". */
   detail?: ReactNode
   stops: DayCardStop[]
   /** Number of the first stop, when numbering runs on across days. */
@@ -38,33 +40,44 @@ export function DayCard({
   children?: ReactNode
 }) {
   return (
-    <BrandCard as="section" className={cn("p-4 sm:p-5", className)}>
+    <section
+      className={cn(
+        "flex flex-col overflow-hidden rounded-[22px] border-2 border-brand-ink bg-white text-brand-ink shadow-[4px_4px_0_var(--brand-ink)]",
+        className,
+      )}
+    >
       {(heading || detail) && (
-        <Heading className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          {heading && <span className="brand-heading brand-text-subheading">{heading}</span>}
-          {detail && <span className="brand-text-small text-brand-muted">{detail}</span>}
+        <Heading className="flex items-baseline justify-between gap-3 border-b-2 border-brand-ink bg-brand-tint px-3.5 py-2.5 font-display text-base font-bold leading-6">
+          <span>{heading}</span>
+          {detail && <span className="text-[13px] font-semibold text-brand-muted" style={{ fontFamily: "var(--brand-font-body)" }}>{detail}</span>}
         </Heading>
       )}
       {stops.length === 0 ? (
-        <p className={cn("brand-text-small text-brand-muted", (heading || detail) && "mt-2")}>{empty}</p>
+        <p className="px-3.5 py-3 text-sm text-brand-muted">{empty}</p>
       ) : (
-        <ol className={cn("flex flex-col", (heading || detail) && "mt-3")}>
-          {stops.map((stop, i) => (
-            <li key={stop.id} className="flex min-h-[44px] items-start gap-3 border-t border-brand-line py-2.5 first:border-t-0 first:pt-0 last:pb-0">
-              <StopNumber number={startAt + i} size="lg" />
-              <div className="min-w-0 flex-1 pt-0.5">
-                <p className="brand-text-body break-words font-semibold">{stop.title}</p>
-                {(stop.time || stop.place) && (
-                  <p className="brand-text-small break-words text-brand-muted">
-                    {[stop.time, stop.place].filter(Boolean).join(" · ")}
-                  </p>
-                )}
-              </div>
-            </li>
-          ))}
+        <ol className="flex flex-col px-3.5 py-1">
+          {stops.map((stop, i) => {
+            const note = [stop.place, stop.note].filter(Boolean).join(" · ")
+            return (
+              <li key={stop.id} className="flex items-start gap-2.5 border-t-[1.5px] border-brand-line py-2.5 first:border-t-0">
+                <StopNumber number={startAt + i} size="lg" />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="min-w-0 break-words text-base font-semibold leading-6">{stop.title}</span>
+                    {stop.time && (
+                      <span className="shrink-0 whitespace-nowrap text-[13px] font-semibold leading-6 text-brand-muted">
+                        {stop.time}
+                      </span>
+                    )}
+                  </div>
+                  {note && <span className="break-words text-sm leading-5 normal-case text-brand-muted">{note}</span>}
+                </div>
+              </li>
+            )
+          })}
         </ol>
       )}
       {children}
-    </BrandCard>
+    </section>
   )
 }

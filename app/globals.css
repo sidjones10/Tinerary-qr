@@ -410,7 +410,7 @@
   }
   /* The same dot at row size, for a stop listed inside a day card. */
   .brand-stop-number-lg {
-    @apply h-7 min-w-[28px] text-[13px];
+    @apply h-6 min-w-[24px] text-[13px];
   }
 
   /* Type label: "trip" or "event". Tint on a white surface, white on a cover. */
@@ -425,6 +425,12 @@
   }
   .brand-type-label-on-cover {
     background-color: #ffffff;
+  }
+  /* On the gradient header of a trip page: ink with white text. */
+  .brand-type-label-ink {
+    @apply min-h-[26px];
+    background-color: var(--brand-ink);
+    color: #ffffff;
   }
 
   /* Avatar: round, ink outline, white behind a display-face initial. */

@@ -4,17 +4,13 @@ import { createClient, createServiceRoleClient } from "@/lib/supabase/server"
 import { createNotification } from "@/lib/notification-service"
 import { sendRsvpNotificationEmail } from "@/lib/email-notifications"
 
+import { answerAlert } from "@/lib/alerts"
 const STATUS_MAP: Record<string, string> = {
   accept: "accepted",
   decline: "declined",
   tentative: "tentative",
 }
 
-const STATUS_EMOJI: Record<string, string> = {
-  accepted: "🎉",
-  declined: "😔",
-  tentative: "🤔",
-}
 
 /**
  * RSVP to an event — Partiful-style.
@@ -75,7 +71,6 @@ export async function rsvpToEvent(
           .single()
 
         const rsvpName = rsvpProfile?.name || "Someone"
-        const emoji = STATUS_EMOJI[newStatus] || ""
 
         // Try admin client for notifications, fall back to regular client
         let notifClient: any
@@ -89,8 +84,7 @@ export async function rsvpToEvent(
           {
             userId: itinerary.user_id,
             type: "itinerary_rsvp",
-            title: `${emoji} RSVP: ${rsvpName} ${newStatus}`,
-            message: `${rsvpName} has ${newStatus === "tentative" ? "marked tentative for" : newStatus} "${itinerary.title}"`,
+            ...answerAlert({ name: rsvpName, status: newStatus, title: itinerary.title }),
             linkUrl: `/event/${itineraryId}`,
             imageUrl: rsvpProfile?.avatar_url || undefined,
           },

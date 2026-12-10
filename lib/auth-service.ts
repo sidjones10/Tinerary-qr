@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/client"
 import { PUBLIC_PROFILE_COLUMNS } from "@/lib/profile-columns"
 import type { User } from "@supabase/supabase-js"
 
+import { WELCOME_ALERT } from "@/lib/alerts"
 export interface SignUpData {
   email: string
   password: string
@@ -108,8 +109,8 @@ export async function signUpWithProfile(data: SignUpData): Promise<SignUpResult>
     const { error: notificationError } = await supabase.from("notifications").insert({
       user_id: userId,
       type: "system_message",
-      title: "Welcome to Tinerary!",
-      message: "Start exploring amazing trips and create your own.",
+      title: WELCOME_ALERT.title,
+      message: WELCOME_ALERT.message,
       link_url: "/",
       is_read: false,
       created_at: new Date().toISOString(),

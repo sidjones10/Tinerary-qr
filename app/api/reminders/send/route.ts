@@ -2,10 +2,8 @@ import { NextRequest, NextResponse } from "next/server"
 import {
   getItinerariesNeedingReminders,
   getItinerariesNeedingCoverPrompt,
-  getActivitiesNeedingReminders,
   markCoverUpdatePrompted,
   sendCountdownReminder,
-  sendActivityReminder,
 } from "@/lib/reminder-service"
 import { requireCron } from "@/lib/auth/require-cron"
 
@@ -32,7 +30,7 @@ export async function POST(request: NextRequest) {
           reminder.itineraryId,
           reminder.title,
           reminder.reminderType,
-          "event",
+          reminder.kind,
           {
             eventDate: reminder.startDate.toISOString(),
             timeZone: reminder.timeZone,
@@ -53,33 +51,10 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Send activity/stop reminders
-    const activityRemindersNeeded = await getActivitiesNeedingReminders()
-    for (const reminder of activityRemindersNeeded) {
-      try {
-        const result = await sendActivityReminder(
-          reminder.userId,
-          reminder.itineraryId,
-          reminder.activityId,
-          reminder.activityTitle,
-          reminder.itineraryTitle,
-          reminder.reminderType,
-        )
-        if (result.success) {
-          results.activityReminders.sent++
-        } else {
-          results.activityReminders.failed++
-          if (result.error) {
-            results.activityReminders.errors.push(result.error)
-          }
-        }
-      } catch (error: any) {
-        results.activityReminders.failed++
-        results.activityReminders.errors.push(error.message || "Unknown error")
-      }
-    }
+    // Stops get no reminders of their own: one reminder per trip or event,
+    // the day before, is sent above. activityReminders stays in the result
+    // so the cron's log keeps its shape.
 
-    // Send post-event cover update prompts
     const coverPromptsNeeded = await getItinerariesNeedingCoverPrompt()
     for (const prompt of coverPromptsNeeded) {
       try {

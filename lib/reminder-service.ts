@@ -24,6 +24,8 @@ import {
 } from "@/lib/reminder-utils"
 import { resolveTimeZone } from "@/lib/timezone"
 
+import { coverPromptAlert, dayBeforeAlert } from "@/lib/alerts"
+import { isTripKind } from "@/lib/trip-type"
 const DAY_MS = 24 * 60 * 60 * 1000
 
 // Postgres "undefined column": a column this code selects has not been migrated in yet.
@@ -124,21 +126,17 @@ export async function sendCountdownReminder(
     return { success: true } // User has disabled trip reminders
   }
 
-  let title: string
-  let message: string
-  const emoji = eventType === "trip" ? "✈️" : "🎉"
+  // No emoji, no exclamation marks. Only "1_day" and the cover prompt are
+  // generated now; the fallback covers a type sent by hand.
   const timeLabel = REMINDER_LABELS[reminderType]
-
-  if (reminderType === "started") {
-    title = `${emoji} Your ${eventType} has started!`
-    message = `"${itineraryTitle}" is happening now. Have an amazing time!`
-  } else if (reminderType === "post_event_cover") {
-    title = `📸 Update your ${eventType} cover?`
-    message = `Your ${eventType} "${itineraryTitle}" has ended. Would you like to update the cover with photos from the ${eventType}?`
-  } else {
-    title = `${emoji} ${timeLabel} until your ${eventType}!`
-    message = `"${itineraryTitle}" starts in ${timeLabel}. Get ready!`
-  }
+  const { title, message } =
+    reminderType === "post_event_cover"
+      ? coverPromptAlert({ title: itineraryTitle, kind: eventType })
+      : reminderType === "1_day"
+        ? dayBeforeAlert({ title: itineraryTitle, kind: eventType })
+        : reminderType === "started"
+          ? { title: `"${itineraryTitle}" has started`, message: `your ${eventType} is happening now.` }
+          : { title: `"${itineraryTitle}" starts in ${timeLabel}`, message: `your ${eventType} starts in ${timeLabel}.` }
 
   // Send in-app notification
   const result = await createNotification({
@@ -169,7 +167,7 @@ export async function sendCountdownReminder(
   }
 
   // Also send email if enabled (default: send for major milestones)
-  const emailEligibleTypes = ["5_days", "2_days", "1_day", "2_hours", "started"]
+  const emailEligibleTypes = ["1_day"]
   const shouldSendEmail = options?.sendEmail !== false &&
     prefs.email &&
     emailEligibleTypes.includes(reminderType)
@@ -268,8 +266,9 @@ export async function getItinerariesNeedingReminders(): Promise<{
   timeZone: string
   location: string | null
   reminderType: ReminderType
+  kind: "trip" | "event"
 }[]> {
-  const { getReminderTypeForTime } = await import("@/lib/reminder-utils")
+  const { reminderToSend } = await import("@/lib/reminder-utils")
   const supabase = createServiceRoleClient()
   const now = new Date()
 
@@ -285,7 +284,7 @@ export async function getItinerariesNeedingReminders(): Promise<{
 
   const { data, error } = await supabase
     .from("itineraries")
-    .select("id, user_id, title, start_date, end_date, time, timezone, location")
+    .select("id, user_id, title, kind, start_date, end_date, time, timezone, location")
     .eq("countdown_reminders_enabled", true)
     .gte("start_date", earliestStartDate)
     .order("start_date", { ascending: true })
@@ -329,6 +328,7 @@ export async function getItinerariesNeedingReminders(): Promise<{
     timeZone: string
     location: string | null
     reminderType: ReminderType
+    kind: "trip" | "event"
   }[] = []
 
   for (const itinerary of itineraries) {
@@ -340,7 +340,8 @@ export async function getItinerariesNeedingReminders(): Promise<{
     if (Number.isNaN(startDate.getTime())) continue
 
     const millisUntilStart = startDate.getTime() - now.getTime()
-    const reminderType = getReminderTypeForTime(millisUntilStart)
+    // One reminder per trip or event: the day before it starts.
+    const reminderType = reminderToSend(millisUntilStart)
 
     // If no time is set, only send day-based reminders (5d, 2d, 1d)
     // Skip hour/minute reminders since we don't know the actual time
@@ -360,6 +361,7 @@ export async function getItinerariesNeedingReminders(): Promise<{
           timeZone,
           location: itinerary.location ?? null,
           reminderType,
+          kind: isTripKind(itinerary.kind, itinerary.start_date, itinerary.end_date) ? "trip" : "event",
         })
       }
     }
@@ -502,11 +504,11 @@ export async function sendActivityReminder(
   let message: string
 
   if (reminderType === "started") {
-    title = `📍 "${activityTitle}" is starting now!`
-    message = `Your activity in "${itineraryTitle}" is happening now.`
+    title = `"${activityTitle}" is starting now`
+    message = `in "${itineraryTitle}".`
   } else {
-    title = `⏰ ${timeLabel} until "${activityTitle}"`
-    message = `Your activity in "${itineraryTitle}" starts in ${timeLabel}.`
+    title = `"${activityTitle}" starts in ${timeLabel}`
+    message = `in "${itineraryTitle}".`
   }
 
   const result = await createNotification({

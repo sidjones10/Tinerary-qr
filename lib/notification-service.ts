@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/client"
 
+import { BADGE_TYPES, commentAlert, followerAlert, likeAlert, sentAlert, viewsAlert } from "@/lib/alerts"
 export type NotificationType =
   | "booking_confirmation"
   | "ticket_issued"
@@ -208,6 +209,8 @@ export async function getUnreadNotificationCount(userId: string) {
       .select("*", { count: "exact", head: true })
       .eq("user_id", userId)
       .eq("is_read", false)
+      // The badge counts invites and answers only, never reminders.
+      .in("type", [...BADGE_TYPES])
 
     if (error) {
       console.error("Error counting unread notifications:", error)
@@ -228,12 +231,16 @@ export async function getUnreadNotificationCount(userId: string) {
 /**
  * Send notification for user's first post
  */
-export async function notifyFirstPost(userId: string, itineraryId: string, itineraryTitle: string) {
+export async function notifyFirstPost(
+  userId: string,
+  itineraryId: string,
+  itineraryTitle: string,
+  sent: { isPublic: boolean; showOnDiscover: boolean } = { isPublic: true, showOnDiscover: false },
+) {
   return createNotification({
     userId,
     type: "first_post",
-    title: "🎉 Congratulations on your first post!",
-    message: `"${itineraryTitle}" is now live! Share it with friends and start building your travel community.`,
+    ...sentAlert({ title: itineraryTitle, isPublic: sent.isPublic, showOnDiscover: sent.showOnDiscover }),
     linkUrl: `/event/${itineraryId}`,
   })
 }
@@ -257,8 +264,7 @@ export async function notifyNewComment(
   return createNotification({
     userId: itineraryOwnerId,
     type: "new_comment",
-    title: `💬 ${commenterName} commented on "${itineraryTitle}"`,
-    message: commentPreview.length > 100 ? commentPreview.substring(0, 100) + "..." : commentPreview,
+    ...commentAlert({ name: commenterName, title: itineraryTitle, preview: commentPreview }),
     linkUrl: `/event/${itineraryId}`,
     imageUrl: commenterAvatar || undefined,
     metadata: { itineraryTitle },
@@ -283,8 +289,7 @@ export async function notifyNewFollower(
   return createNotification({
     userId,
     type: "follower",
-    title: `🎊 ${followerName} started following you!`,
-    message: followerUsername ? `@${followerUsername} is now following your journey` : `${followerName} is now following your journey`,
+    ...followerAlert({ name: followerName, username: followerUsername }),
     linkUrl: `/user/${followerId}`,
     imageUrl: followerAvatar || undefined,
   })
@@ -314,8 +319,7 @@ export async function notifyNewLike(
   return createNotification({
     userId: itineraryOwnerId,
     type: "like",
-    title: `❤️ ${likerName} liked "${itineraryTitle}"`,
-    message: "It's getting love!",
+    ...likeAlert({ name: likerName, title: itineraryTitle }),
     linkUrl: `/event/${itineraryId}`,
     imageUrl: likerAvatar || undefined,
     metadata: { itineraryId, itineraryTitle, likerId },
@@ -341,14 +345,11 @@ export async function notifyViewMilestone(
     return { success: false, error: "Not a milestone view count" }
   }
 
-  const emoji = viewCount >= 5000 ? "🔥" : viewCount >= 1000 ? "🚀" : "⭐"
-  const celebration = viewCount >= 5000 ? "incredible" : viewCount >= 1000 ? "amazing" : "awesome"
 
   return createNotification({
     userId,
     type: "view_milestone",
-    title: `${emoji} ${viewCount.toLocaleString()} views!`,
-    message: `"${itineraryTitle}" has reached ${viewCount.toLocaleString()} views! That's ${celebration}!`,
+    ...viewsAlert({ views: viewCount, title: itineraryTitle }),
     linkUrl: `/event/${itineraryId}`,
     metadata: { viewCount, itineraryTitle },
   })

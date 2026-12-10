@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { ChevronUp } from "lucide-react"
+import { ChevronDown, ChevronUp } from "lucide-react"
 import { StartLink } from "@/components/start/start-link"
 import { DiscoverCard, DiscoverCardSkeleton } from "@/components/discover/discover-card"
 import { fetchDiscoverCards } from "@/lib/discover-data"
@@ -11,13 +11,10 @@ import { rememberFeedPosition, takeFeedPosition } from "@/lib/feed-position"
 import { tripPath } from "@/lib/trip-link"
 import { cn } from "@/lib/utils"
 
-/** From this width up the feed is a grid; below it, one card per swipe. */
-const GRID_QUERY = "(min-width: 768px)"
-
-/** Shared with the saved, liked and following lists so every grid matches. */
+/** The grid is for the saved, liked and profile lists only; discover itself is one card at a time. */
 export const CARD_GRID = "grid list-none grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-7 p-0"
 
-const COVER = "min-h-[88px] flex-1 md:h-[104px] md:flex-none"
+const COVER = "min-h-[88px] flex-1"
 const KBD =
   "mx-0.5 inline-flex h-[30px] min-w-[30px] items-center justify-center rounded-lg border-2 border-brand-ink bg-white px-1.5 text-[13px] font-bold shadow-[2px_2px_0_#1F1420]"
 
@@ -31,8 +28,9 @@ function typing(target: EventTarget | null): boolean {
  * The one discover feed: public trips and events marked "show on discover".
  * /discover and the signed-in home's "discover" tab both render this.
  *
- * On a phone it is a full-height feed, one card per swipe. From tablet width
- * it is a grid where the arrow keys move between cards and enter opens one.
+ * At every width it is a full-height feed, one card per screen, that snaps to
+ * each card: a swipe on a phone; scroll, the arrow keys and enter on a desktop,
+ * where it sits in a single centred column.
  */
 export function DiscoverFeed({ viewerId, className }: { viewerId: string | null; className?: string }) {
   const router = useRouter()
@@ -40,7 +38,7 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
   const [cards, setCards] = useState<DiscoverCardData[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [filter, setFilter] = useState<DiscoverFilter>("all")
-  const [selected, setSelected] = useState(-1)
+  const [selected, setSelected] = useState(0)
   const [height, setHeight] = useState<number | null>(null)
 
   const load = useCallback(() => {
@@ -78,6 +76,19 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
     return () => window.removeEventListener("resize", measure)
   }, [loading, shown.length])
 
+  const slides = useCallback(() => [...(list.current?.querySelectorAll<HTMLElement>("li[data-slide]") ?? [])], [])
+
+  const goTo = useCallback(
+    (index: number, focus: boolean) => {
+      const el = slides()[index]
+      if (!el || !list.current) return
+      const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      list.current.scrollTo({ top: el.offsetTop, behavior: smooth ? "smooth" : "auto" })
+      if (focus) el.querySelector<HTMLElement>("[data-card-id]")?.focus({ preventScroll: true })
+    },
+    [slides],
+  )
+
   // Back from a trip page: return to the card that was opened.
   useEffect(() => {
     if (loading) return
@@ -85,29 +96,34 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
     if (!id) return
     const index = shown.findIndex((card) => card.id === id)
     if (index < 0) return
-    const grid = window.matchMedia(GRID_QUERY).matches
-    if (grid) setSelected(index)
-    list.current?.querySelector<HTMLElement>(`[data-card-id="${id}"]`)?.scrollIntoView({ block: grid ? "center" : "start" })
+    setSelected(index)
+    const el = slides()[index]
+    if (el && list.current) list.current.scrollTop = el.offsetTop
     // Only on first load of the cards.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading])
 
-  const focusCard = useCallback((index: number) => {
-    const el = list.current?.querySelectorAll<HTMLElement>("[data-card-id]")[index]
-    if (!el) return
-    el.focus({ preventScroll: true })
-    el.scrollIntoView({ block: "nearest", behavior: "smooth" })
-  }, [])
+  // The card on screen is the current one, however it got there.
+  const onScroll = useCallback(() => {
+    const top = list.current?.scrollTop ?? 0
+    const all = slides()
+    let nearest = 0
+    all.forEach((el, i) => {
+      if (Math.abs(el.offsetTop - top) < Math.abs(all[nearest].offsetTop - top)) nearest = i
+    })
+    setSelected(nearest)
+  }, [slides])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
-      if (shown.length === 0 || typing(event.target) || !window.matchMedia(GRID_QUERY).matches) return
-      if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      if (shown.length === 0 || typing(event.target)) return
+      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key]
+      if (step) {
         event.preventDefault()
-        const next = moveSelection(selected, event.key === "ArrowRight" ? 1 : -1, shown.length)
+        const next = moveSelection(selected, step, shown.length)
         setSelected(next)
-        focusCard(next)
+        goTo(next, true)
         return
       }
       if (event.key === "Enter" && selected >= 0 && selected < shown.length) {
@@ -121,21 +137,21 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [shown, selected, focusCard, router])
+  }, [shown, selected, goTo, router])
 
   const pickFilter = (value: DiscoverFilter) => {
     setFilter(value)
-    setSelected(-1)
+    setSelected(0)
     list.current?.scrollTo({ top: 0 })
   }
 
   const feedStyle = { "--feed-h": height ? `${height}px` : "70vh" } as React.CSSProperties
   const feedClass =
-    "relative m-0 flex h-[var(--feed-h)] list-none snap-y snap-mandatory flex-col overflow-y-auto overscroll-contain p-0 pr-1.5 md:h-auto md:snap-none md:overflow-visible md:pr-0 md:grid md:grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] md:gap-7"
-  const slideClass = "flex min-h-[calc(100%-18px)] flex-none snap-start flex-col md:min-h-0"
+    "relative m-0 mx-auto flex h-[var(--feed-h)] w-full max-w-[480px] list-none snap-y snap-mandatory flex-col overflow-y-auto overscroll-contain p-0"
+  const slideClass = "flex h-full flex-none snap-start flex-col pl-1 pr-2.5 pt-1"
 
   return (
-    <div className={cn("flex flex-col gap-4 text-brand-ink md:gap-6", className)}>
+    <div className={cn("flex flex-col gap-4 text-brand-ink", className)}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div role="group" aria-label="show" className="flex flex-wrap gap-2">
           {DISCOVER_FILTERS.map((option) => (
@@ -154,24 +170,23 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
           ))}
         </div>
         <p className={cn("hidden text-sm font-semibold leading-5", (loading || shown.length > 0) && "md:block")}>
-          scroll for more, or use the <kbd className={KBD}>←</kbd> <kbd className={KBD}>→</kbd> arrow keys to move between
-          cards. <kbd className={KBD}>enter</kbd> opens one.
+          one at a time. scroll, or use the <kbd className={KBD}>↑</kbd> <kbd className={KBD}>↓</kbd> arrow keys.{" "}
+          <kbd className={KBD}>enter</kbd> opens one.
         </p>
       </div>
 
       {loading ? (
-        <div role="status" aria-label="loading plans">
-          <p className="mb-4 hidden text-base font-semibold md:block">loading plans…</p>
+        <div role="status" aria-label="loading trips and events">
           <ul ref={list} style={feedStyle} className={cn(feedClass, "overflow-hidden")}>
-            {Array.from({ length: 6 }, (_, i) => (
-              <li key={i} className={cn(slideClass, i > 0 && "hidden md:flex")}>
-                <DiscoverCardSkeleton coverClassName={COVER} className="flex-1" />
-                <p className="flex h-11 flex-none items-center justify-center gap-2 text-sm font-semibold md:hidden">
+            {[0].map((i) => (
+              <li key={i} className={slideClass}>
+                <DiscoverCardSkeleton coverClassName={COVER} className="min-h-0 flex-1" />
+                <p className="flex h-11 flex-none items-center justify-center gap-2 text-sm font-semibold">
                   <span
                     aria-hidden="true"
                     className="h-4 w-4 animate-spin rounded-full border-[3px] border-brand-ink border-r-transparent motion-reduce:animate-none"
                   />
-                  loading plans…
+                  loading trips and events…
                 </p>
               </li>
             ))}
@@ -205,24 +220,25 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
           </button>
         </div>
       ) : (
-        <ul ref={list} style={feedStyle} className={feedClass}>
+        <ul ref={list} style={feedStyle} className={feedClass} onScroll={onScroll}>
           {shown.map((card, index) => (
-            <li key={card.id} className={slideClass}>
+            <li key={card.id} data-slide className={slideClass}>
               <DiscoverCard
                 card={card}
                 viewerId={viewerId}
-                selected={selected === index}
-                onSelect={() => setSelected(index)}
                 onOpen={() => rememberFeedPosition(card.id)}
                 coverClassName={COVER}
                 compact
-                className="flex-1 md:flex-none"
+                immersive
+                className="min-h-0 flex-1"
               />
-              <p className="flex h-11 flex-none items-center justify-center gap-1.5 text-sm font-semibold md:hidden">
+              <p className="flex h-11 flex-none items-center justify-center gap-1.5 text-sm font-semibold">
                 {index < shown.length - 1 ? (
                   <>
-                    <ChevronUp className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-                    swipe up for the next one
+                    <ChevronUp className="h-4 w-4 md:hidden" strokeWidth={2.5} aria-hidden="true" />
+                    <span className="md:hidden">swipe up for the next one</span>
+                    <ChevronDown className="hidden h-4 w-4 md:block" strokeWidth={2.5} aria-hidden="true" />
+                    <span className="hidden md:inline">scroll or press ↓ for the next one</span>
                   </>
                 ) : (
                   "that’s everything for now"

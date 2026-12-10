@@ -20,6 +20,9 @@ import {
   filterCards,
   moreStopsText,
   moveSelection,
+  scrimContrast,
+  SCRIM_BOTTOM,
+  SCRIM_TOP,
   placeWord,
   toDiscoverCard,
   DISCOVER_FILTERS,
@@ -257,8 +260,12 @@ describe("one discover feed", () => {
   it("has the swipe hint, the keyboard hint and both states", () => {
     const feed = read("components/discover/discover-feed.tsx")
     expect(feed).toContain("swipe up for the next one")
-    expect(feed).toContain("arrow keys to move between")
-    expect(feed).toContain("loading plans…")
+    expect(feed).toContain("arrow keys.")
+    expect(feed).toContain("scroll or press ↓ for the next one")
+    expect(feed).toContain("snap-y snap-mandatory")
+    expect(feed).toContain("max-w-[480px]")
+    expect(feed).not.toContain("md:grid")
+    expect(feed).toContain("loading trips and events…")
     expect(feed).toContain("start something")
     expect(feed).toContain("check again")
   })
@@ -267,5 +274,15 @@ describe("one discover feed", () => {
     const sql = read("supabase/migrations/096_discover_cards.sql")
     expect(sql).toContain("show_on_discover boolean not null default true")
     expect(sql).toMatch(/i\.is_public\s+and i\.show_on_discover/)
+  })
+})
+
+describe("words over a cover photo", () => {
+  it("keeps white text at WCAG AA on both scrim bands, even over a white photo", () => {
+    expect(scrimContrast(SCRIM_TOP)).toBeGreaterThanOrEqual(4.5)
+    expect(scrimContrast(SCRIM_BOTTOM)).toBeGreaterThanOrEqual(4.5)
+    // No scrim at all would fail, so the check means something.
+    expect(scrimContrast(0)).toBeLessThan(1.1)
+    expect(scrimContrast(0.5)).toBeLessThan(4.5)
   })
 })

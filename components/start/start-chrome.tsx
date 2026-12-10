@@ -15,7 +15,7 @@ export function BackLink({ href, children }: { href: string; children: React.Rea
 /** Wordmark, shown beside the step count from tablet width up. */
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <Link href="/" className={`brand-wordmark text-2xl no-underline ${className}`} aria-label="Tinerary home">
+    <Link href="/" className={`brand-wordmark inline-flex min-h-[44px] items-center text-2xl no-underline ${className}`} aria-label="Tinerary home">
       tinerary
     </Link>
   )

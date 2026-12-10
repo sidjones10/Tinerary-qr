@@ -4,7 +4,7 @@ import { StarterPicker } from "@/components/start/starter-picker"
 
 export const metadata: Metadata = {
   title: "Pick a starter | Tinerary",
-  description: "Six ready-made plans. Rename, reorder or delete anything after.",
+  description: "Ready-made trips and events. Rename, reorder or delete anything after.",
 }
 
 /** Step 2 of 3. */

@@ -22,28 +22,37 @@ import {
   getEffectiveTier,
 } from "@/lib/business-tier-service"
 import { saveBrandingConfig } from "@/app/actions/business-actions"
+import {
+  EMPTY_PROFILE_FORM,
+  PROFILE_PLACEHOLDERS,
+  changedFields,
+  profileToForm,
+  profileUpdate,
+  saveButton,
+  type ProfileForm,
+  type SaveState,
+} from "@/lib/profile-form"
 
 export function ProfileSettings() {
   const { t } = useTranslation()
   const { user, refreshSession } = useAuth()
-  const [isLoading, setIsLoading] = useState(false)
+  // Loading the saved values and saving the form are separate things: the
+  // button only ever says "saving…" while a save is running.
+  const [loadState, setLoadState] = useState<"loading" | "loaded" | "failed">("loading")
+  const [saveState, setSaveState] = useState<SaveState>("idle")
+  const [saved, setSaved] = useState<ProfileForm | null>(null)
+  const [reload, setReload] = useState(0)
   const { toast } = useToast()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const [formData, setFormData] = useState({
-    fullName: user?.user_metadata?.name || "",
-    username: user?.user_metadata?.username || "",
-    email: user?.email || "",
-    phone: user?.phone || "",
-    bio: user?.user_metadata?.bio || "",
-    location: user?.user_metadata?.location || "",
-    website: user?.user_metadata?.website || "",
-  })
+  const [formData, setFormData] = useState<ProfileForm>(EMPTY_PROFILE_FORM)
   const [originalUsername, setOriginalUsername] = useState("")
   const [checkingUsername, setCheckingUsername] = useState(false)
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [avatarPath, setAvatarPath] = useState<string | null>(null)
   const [uploadingAvatar, setUploadingAvatar] = useState(false)
+  // A saved address that no longer loads is not a photo, so there is nothing to remove.
+  const [avatarBroken, setAvatarBroken] = useState(false)
   const [businessTier, setBusinessTier] = useState<BusinessTierSlug | null>(null)
   const [brandingConfig, setBrandingConfig] = useState<EnterpriseBrandingConfig | null>(null)
   const [businessId, setBusinessId] = useState<string | null>(null)
@@ -52,36 +61,41 @@ export function ProfileSettings() {
   useEffect(() => {
     const fetchProfile = async () => {
       if (user) {
-        setIsLoading(true)
+        setLoadState("loading")
         try {
           const supabase = createClient()
-          const { data, error } = await supabase
+          let { data, error } = await supabase
             .from("my_profile")
             .select("name, username, bio, location, website, phone, avatar_url, avatar_path")
             .eq("id", user.id)
-            .single()
+            .maybeSingle()
 
-          if (error) {
-            console.error("Error fetching profile:", error)
-            toast({
-              title: t("common.error"),
-              description: t("settings.profile.loadError", "Failed to load profile data."),
-              variant: "destructive",
-            })
-          } else if (data) {
-            setFormData({
-              fullName: data.name || "",
-              username: data.username || "",
-              email: user.email || "",
-              phone: data.phone || user.phone || "",
-              bio: data.bio || "",
-              location: data.location || "",
-              website: data.website || "",
-            })
-            setOriginalUsername(data.username || "")
-            setAvatarUrl(data.avatar_url || null)
-            setAvatarPath(data.avatar_path || null)
+          // The public profile reads the profiles table. If the private view
+          // gives nothing, read the same saved values from there.
+          if (error || !data) {
+            const fallback = await supabase
+              .from("profiles")
+              .select("name, username, bio, location, website, avatar_url, avatar_path")
+              .eq("id", user.id)
+              .maybeSingle()
+            data = (fallback.data as typeof data) ?? null
+            error = fallback.error
           }
+
+          if (error || !data) {
+            console.error("Error fetching profile:", error)
+            setLoadState("failed")
+            return
+          }
+
+          const loaded = profileToForm(data, user)
+          setFormData(loaded)
+          setSaved(loaded)
+          setSaveState("idle")
+          setOriginalUsername(loaded.username)
+          setAvatarUrl(data.avatar_url || null)
+          setAvatarPath(data.avatar_path || null)
+          setLoadState("loaded")
 
           // Check if user has business mode enabled before showing business features
           const { data: prefs } = await supabase
@@ -119,14 +133,17 @@ export function ProfileSettings() {
               setBusinessTier(prefTier)
             }
           }
-        } finally {
-          setIsLoading(false)
+        } catch (error) {
+          console.error("Error fetching profile:", error)
+          setLoadState((state) => (state === "loaded" ? state : "failed"))
         }
       }
     }
 
     fetchProfile()
-  }, [user, toast])
+    // Only when the signed-in person changes, or they ask to try again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, reload])
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
@@ -134,6 +151,7 @@ export function ProfileSettings() {
       ...prev,
       [name]: value,
     }))
+    setSaveState("idle")
   }
 
   const checkUsernameAvailability = async (username: string) => {
@@ -204,6 +222,7 @@ export function ProfileSettings() {
       }
 
       setAvatarUrl(result.url)
+      setAvatarBroken(false)
       setAvatarPath(result.path)
 
       toast({
@@ -302,107 +321,79 @@ export function ProfileSettings() {
     }
   }
 
+  const dirty = saved ? changedFields(saved, formData).length > 0 : false
+  const button = saveButton(saveState, loadState === "loaded", dirty)
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setIsLoading(true)
+    // Nothing is written until the saved values have loaded, and only what changed is written.
+    if (!user || !saved || !dirty || saveState === "saving") return
+    setSaveState("saving")
 
     try {
-      if (!user) {
-        throw new Error("User not authenticated")
-      }
-
       const supabase = createClient()
+      const changed = changedFields(saved, formData)
+      const update = profileUpdate(saved, formData)
 
-      // Check username availability if it changed
-      if (formData.username && formData.username !== originalUsername) {
-        const isAvailable = await checkUsernameAvailability(formData.username)
+      if (changed.includes("username") && formData.username.trim()) {
+        const isAvailable = await checkUsernameAvailability(formData.username.trim())
         if (!isAvailable) {
-          setIsLoading(false)
+          setSaveState("idle")
           return
         }
       }
 
-      // Validate email format
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-      if (formData.email && !emailRegex.test(formData.email)) {
-        throw new Error("Please enter a valid email address")
-      }
-
-      // Update email if changed
-      if (formData.email && formData.email !== user.email) {
-        const { error: emailError } = await supabase.auth.updateUser({
-          email: formData.email,
-        })
-
-        if (emailError) {
-          throw new Error(`Email update failed: ${emailError.message}`)
+      if (changed.includes("email")) {
+        const email = formData.email.trim()
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          throw new Error("please enter a valid email address")
         }
-
+        const { error: emailError } = await supabase.auth.updateUser({ email })
+        if (emailError) throw new Error(`email update failed: ${emailError.message}`)
         toast({
           title: t("settings.profile.emailUpdateInitiated"),
           description: t("settings.profile.emailUpdateInitiatedDesc"),
         })
       }
 
-      // Update phone if changed
-      if (formData.phone && formData.phone !== user.phone) {
-        const { error: phoneError } = await supabase.auth.updateUser({
-          phone: formData.phone,
-        })
-
-        if (phoneError) {
-          console.error("Phone update error:", phoneError)
-          // Don't fail the whole operation if phone update fails
-        }
+      if (changed.includes("phone") && formData.phone.trim()) {
+        const { error: phoneError } = await supabase.auth.updateUser({ phone: formData.phone.trim() })
+        // A phone the account cannot take does not stop the rest of the save.
+        if (phoneError) console.error("Phone update error:", phoneError)
       }
 
-      // Update user metadata in auth.users table
-      const { error: authError } = await supabase.auth.updateUser({
-        data: {
-          name: formData.fullName,
-          username: formData.username,
-          website: formData.website,
-        },
-      })
-
-      if (authError) {
-        throw authError
+      // The copy of name, username and website kept on the account: only what changed.
+      const account: Record<string, string> = {}
+      for (const key of ["name", "username", "website"]) if (key in update) account[key] = update[key]
+      if (Object.keys(account).length > 0) {
+        const { error: authError } = await supabase.auth.updateUser({ data: account })
+        if (authError) throw authError
       }
 
-      // Update user profile in the profiles table
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .update({
-          name: formData.fullName,
-          username: formData.username,
-          bio: formData.bio,
-          location: formData.location,
-          website: formData.website,
-          phone: formData.phone,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", user.id)
-
-      if (profileError) {
-        throw profileError
+      if (Object.keys(update).length > 0) {
+        const { error: profileError } = await supabase
+          .from("profiles")
+          .update({ ...update, updated_at: new Date().toISOString() })
+          .eq("id", user.id)
+        if (profileError) throw profileError
       }
 
-      toast({
-        title: t("settings.profile.profileUpdated"),
-        description: t("settings.profile.profileUpdatedDesc"),
-      })
-
-      setOriginalUsername(formData.username)
+      // The email only changes once the link in the confirmation email is opened.
+      const now: ProfileForm = { ...saved, ...formData, email: saved.email }
+      for (const key of Object.keys(now) as (keyof ProfileForm)[]) if (key !== "email") now[key] = now[key].trim()
+      setSaved(now)
+      setFormData({ ...now, email: formData.email })
+      setOriginalUsername(now.username)
+      setSaveState("saved")
       await refreshSession()
     } catch (error: any) {
       console.error("Error updating profile:", error)
+      setSaveState("idle")
       toast({
         title: t("common.error"),
         description: error.message || t("settings.profile.updateError", "There was a problem updating your profile."),
         variant: "destructive",
       })
-    } finally {
-      setIsLoading(false)
     }
   }
 
@@ -414,7 +405,18 @@ export function ProfileSettings() {
         <CardDescription>{t("settings.profile.description")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {loadState === "failed" && (
+          <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-brand-ink bg-brand-tint p-4">
+            <p className="min-w-0 flex-1 text-sm">
+              we couldn’t load your saved profile, so nothing here can be saved yet. nothing of yours is lost.
+            </p>
+            <Button type="button" variant="outline" onClick={() => setReload((n) => n + 1)}>
+              try again
+            </Button>
+          </div>
+        )}
+        <form onSubmit={handleSubmit} className="space-y-4" aria-busy={loadState === "loading"}>
+          <fieldset disabled={loadState !== "loaded"} className="m-0 min-w-0 border-0 p-0">
           <div className="space-y-4">
             <div className="flex flex-col md:flex-row gap-4">
               <div className="space-y-2 flex-1">
@@ -492,7 +494,7 @@ export function ProfileSettings() {
                 name="bio"
                 value={formData.bio}
                 onChange={handleChange}
-                placeholder="Travel enthusiast and foodie. Always planning my next adventure!"
+                placeholder={PROFILE_PLACEHOLDERS.bio}
                 rows={4}
               />
             </div>
@@ -504,7 +506,7 @@ export function ProfileSettings() {
                 name="location"
                 value={formData.location}
                 onChange={handleChange}
-                placeholder="Los Angeles, CA"
+                placeholder={PROFILE_PLACEHOLDERS.location}
               />
             </div>
 
@@ -522,6 +524,7 @@ export function ProfileSettings() {
                         console.error("Failed to load avatar:", avatarUrl)
                         // Hide broken image and show fallback
                         e.currentTarget.style.display = 'none'
+                        setAvatarBroken(true)
                       }}
                     />
                   ) : (
@@ -557,7 +560,7 @@ export function ProfileSettings() {
                       </>
                     )}
                   </Button>
-                  {avatarUrl && (
+                  {avatarUrl && !avatarBroken && (
                     <Button
                       type="button"
                       variant="outline"
@@ -577,16 +580,17 @@ export function ProfileSettings() {
             </div>
           </div>
 
-          <div className="flex justify-end">
-            <Button type="submit" disabled={isLoading}>
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t("common.saving")}
-                </>
-              ) : (
-                t("settings.profile.saveChanges")
-              )}
+          </fieldset>
+
+          <div className="flex items-center justify-end gap-3">
+            {loadState === "loading" && (
+              <p role="status" className="text-sm text-brand-muted">
+                loading your profile…
+              </p>
+            )}
+            <Button type="submit" disabled={button.disabled}>
+              {saveState === "saving" && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+              <span role="status">{button.label}</span>
             </Button>
           </div>
         </form>

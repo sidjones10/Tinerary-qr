@@ -12,7 +12,7 @@ import { Loader2 } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useSearchParams } from "next/navigation"
 import { useAuth } from "@/providers/auth-provider"
-import { SiteHeader } from "@/components/site/site-header"
+import { AppHeader } from "@/components/app-header"
 
 export default function AuthPage() {
   const [mounted, setMounted] = useState(false)
@@ -50,7 +50,7 @@ export default function AuthPage() {
 
   return (
     <div className="brand-page flex min-h-screen flex-col !bg-[var(--brand-tint)]">
-      <SiteHeader />
+      <AppHeader />
       <div className="flex flex-1 items-center justify-center p-4">
       <Card className="w-full max-w-md rounded-3xl border-2 border-brand-ink bg-white text-brand-ink shadow-[5px_5px_0_var(--brand-ink)]">
         <CardHeader>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { CalendarDays, MapPin, Type } from "lucide-react"
-import { SiteHeader } from "@/components/site/site-header"
+import { AppHeader } from "@/components/app-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { TripCard } from "@/components/trip-card"
 import { TripActivityList } from "@/components/trip-activity-list"
@@ -39,7 +39,7 @@ export function HomeLanding() {
 
   return (
     <div className="brand-page flex min-h-screen flex-col">
-      <SiteHeader />
+      <AppHeader />
 
       <main className="flex-1">
         {/* ── Hero ─────────────────────────────────────────────────────── */}

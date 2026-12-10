@@ -374,7 +374,7 @@ export function SignedInHome({ userId }: { userId: string }) {
 
   return (
     <div className="brand-page min-h-screen">
-      <header className="bg-brand rounded-b-[28px] px-[max(20px,5%)] pb-6 pt-5">
+      <div className="bg-brand rounded-b-[28px] px-[max(20px,5%)] pb-6 pt-5">
         <div className="mx-auto flex max-w-[1040px] flex-col gap-2.5">
           {loading ? (
             <div aria-hidden="true" className="flex animate-pulse flex-col gap-2.5 motion-reduce:animate-none">
@@ -427,7 +427,7 @@ export function SignedInHome({ userId }: { userId: string }) {
             </>
           )}
         </div>
-      </header>
+      </div>
 
       <main className="px-[max(20px,5%)] pb-10 pt-[22px]">
         <div className="mx-auto flex max-w-[1040px] flex-col gap-x-10 gap-y-7 lg:flex-row lg:items-start">

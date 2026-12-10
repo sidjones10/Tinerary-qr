@@ -12,7 +12,7 @@ import { PrivacySettings } from "@/components/privacy-settings"
 import { LanguageSettings } from "@/components/language-settings"
 import { HelpSupportSettings } from "@/components/help-support-settings"
 import { BusinessSettings } from "@/components/business-settings"
-import { Navbar } from "@/components/navbar"
+import { AppHeader } from "@/components/app-header"
 import { ArrowLeft, Loader2 } from "lucide-react"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
@@ -75,7 +75,7 @@ export default function SettingsPage() {
   return (
     <ProtectedRoute>
       <div className="min-h-screen">
-        <Navbar />
+        <AppHeader />
         <div className="container px-4 py-6 md:py-10">
           <SettingsTitle />
           <Suspense fallback={<SettingsLoading />}>

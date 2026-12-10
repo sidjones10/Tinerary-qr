@@ -1,111 +1,133 @@
 "use client"
 
-import { StartLink } from "@/components/start/start-link"
-import { useState, useEffect } from "react"
-import type { User as SupabaseUser } from "@supabase/supabase-js"
+import { useEffect, useId, useRef, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { Bell, Menu, Search, X, User, Settings, LogOut, PlusCircle, Crown, Store, MessageCircle } from "lucide-react"
-
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { MobileNav } from "@/components/mobile-nav"
-import { NotificationBell } from "@/components/notification-bell"
-import { cn } from "@/lib/utils"
-import { PHASE_2_ENABLED } from "@/lib/phase2"
+import { usePathname, useRouter } from "next/navigation"
+import { Bell, Bookmark, ChevronDown, Compass, Home, LogIn, LogOut, Menu, Plus, SlidersHorizontal, User, X } from "lucide-react"
+import { StartLink } from "@/components/start/start-link"
+import { requestNotificationPermission, useNotifications } from "@/hooks/use-notifications"
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+  ALERTS,
+  countLabel,
+  countText,
+  DISCOVER,
+  HEADER_COPY,
+  headerName,
+  isCurrent,
+  PROFILE_MENU,
+  SIGNED_IN_LINKS,
+  SIGNED_IN_MENU,
+  signInItem,
+  type NavIcon,
+  type NavItem,
+} from "@/lib/app-nav"
 import { createClient } from "@/lib/supabase/client"
-import { useTranslation } from "react-i18next"
+import { cn } from "@/lib/utils"
+import { useAuth } from "@/providers/auth-provider"
 
+const ICONS: Record<NavIcon, typeof Home> = {
+  home: Home,
+  discover: Compass,
+  saved: Bookmark,
+  alerts: Bell,
+  profile: User,
+  settings: SlidersHorizontal,
+  "sign-in": LogIn,
+}
+
+const WORDMARK = "brand-wordmark inline-flex min-h-[44px] flex-none items-center no-underline"
+const START = "bg-brand inline-flex h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full font-display font-bold"
+const BAR_LINK = "inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 text-[15px] font-semibold"
+const ROW = "flex min-h-[48px] w-full items-center gap-3 rounded-[14px] px-3 text-left text-base font-semibold"
+const PANEL = "absolute right-0 top-[calc(100%+12px)] z-50 flex flex-col rounded-[18px] border-2 border-brand-ink bg-white p-2 shadow-[4px_4px_0_#1F1420]"
+const SKELETON = "brand-skeleton h-11 rounded-full"
+
+function Icon({ name, className }: { name: NavIcon; className?: string }) {
+  const Glyph = ICONS[name]
+  return <Glyph className={cn("h-[18px] w-[18px] flex-none", className)} strokeWidth={2.25} aria-hidden="true" />
+}
+
+function Count({ unread }: { unread: number }) {
+  const text = countText(unread)
+  if (!text) return null
+  return (
+    <span
+      aria-hidden="true"
+      className="min-w-[20px] flex-none rounded-full bg-brand-ink px-1.5 text-center text-xs font-bold leading-5 text-white"
+    >
+      {text}
+    </span>
+  )
+}
+
+function Rule() {
+  return <div aria-hidden="true" className="mx-3 my-2 h-[1.5px] bg-brand-line" />
+}
+
+/**
+ * The one header, on every page that has one.
+ *
+ * On a phone: the logo, "start something" and a labelled "menu" button that
+ * carries the unread count. There is no bottom tab bar, because trip,
+ * profile and create screens pin their own action there. From desktop width:
+ * the links sit in the bar, with "start something" at the far right.
+ */
 export function AppHeader() {
-  const [showSearch, setShowSearch] = useState(false)
-  const [searchQuery, setSearchQuery] = useState("")
-  const [user, setUser] = useState<SupabaseUser | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [accountType, setAccountType] = useState<string>("standard")
+  const pathname = usePathname() ?? "/"
   const router = useRouter()
-  const { t } = useTranslation()
+  const { user, isLoading } = useAuth()
+  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications(user?.id)
+  const [open, setOpen] = useState<"menu" | "alerts" | "profile" | null>(null)
+  const [name, setName] = useState("")
+  const bar = useRef<HTMLElement>(null)
+  const menuId = useId()
+  const alertsId = useId()
+  const profileId = useId()
 
-  const supabase = createClient()
+  const userId = user?.id ?? null
+  const unread = user ? unreadCount : 0
+  const signIn = signInItem(pathname)
 
   useEffect(() => {
-    // Check if user is logged in
-    const checkUser = async () => {
-      setIsLoading(true)
-      try {
-        // Get the session from Supabase
-        const {
-          data: { session },
-          error,
-        } = await supabase.auth.getSession()
-
-        if (error) {
-          console.error("Error checking auth:", error)
-          setUser(null)
-        } else {
-          setUser(session?.user || null)
-
-          // Fetch business preferences to determine account type
-          if (session?.user) {
-            const { data: prefs } = await supabase
-              .from("user_preferences")
-              .select("business_preferences")
-              .eq("user_id", session.user.id)
-              .single()
-
-            if (prefs?.business_preferences?.isBusinessMode && prefs.business_preferences.selectedType) {
-              setAccountType(prefs.business_preferences.selectedType)
-            } else {
-              setAccountType("standard")
-            }
-          }
-        }
-      } catch (error) {
-        console.error("Error checking auth:", error)
-        setUser(null)
-      } finally {
-        setIsLoading(false)
-      }
+    if (!userId) {
+      setName("")
+      return
     }
-
-    checkUser()
-
-    // Subscribe to auth changes
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user || null)
-    })
-
+    let cancelled = false
+    requestNotificationPermission()
+    createClient()
+      .from("profiles")
+      .select("name, username")
+      .eq("id", userId)
+      .maybeSingle()
+      .then(({ data }: { data: { name?: string | null; username?: string | null } | null }) => {
+        if (!cancelled) setName((data?.name || data?.username || "").trim())
+      })
     return () => {
-      subscription?.unsubscribe()
+      cancelled = true
     }
-  }, [])
+  }, [userId])
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (searchQuery.trim()) {
-      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`)
-      setShowSearch(false)
+  // Anything open closes after moving to another page, on escape, and on a click outside the bar.
+  useEffect(() => setOpen(null), [pathname])
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(null)
+    const onDown = (event: PointerEvent) => {
+      if (bar.current && !bar.current.contains(event.target as Node)) setOpen(null)
     }
-  }
-
-  const handleProfileClick = () => {
-    if (!user && !isLoading) {
-      router.push("/auth")
+    window.addEventListener("keydown", onKey)
+    window.addEventListener("pointerdown", onDown)
+    return () => {
+      window.removeEventListener("keydown", onKey)
+      window.removeEventListener("pointerdown", onDown)
     }
-  }
+  }, [open])
 
-  const handleSignOut = async () => {
+  const toggle = (which: "menu" | "alerts" | "profile") => setOpen((now) => (now === which ? null : which))
+
+  const signOut = async () => {
+    setOpen(null)
     try {
       const response = await fetch("/api/auth/signout", { method: "POST" })
       if (response.ok) {
@@ -117,142 +139,276 @@ export function AppHeader() {
     }
   }
 
-  return (
-    <header className="sticky top-0 z-50 w-full backdrop-blur-md bg-white/40 dark:bg-black/40 supports-[backdrop-filter]:bg-white/20 dark:supports-[backdrop-filter]:bg-black/20">
-      <div className="container flex h-14 items-center">
-        <div className="mr-4 hidden md:flex">
-          <Link href="/" className="mr-6 flex items-center space-x-2">
-            <span className="font-bold text-xl text-gray-800 dark:text-orange-100">Tinerary</span>
-          </Link>
-          <nav className="flex items-center space-x-6 text-sm font-medium">
-            <Link href="/" className="transition-colors hover:text-foreground/80">
-              {t("nav.home")}
-            </Link>
-            <Link href="/saved" className="transition-colors hover:text-foreground/80">
-              {t("header.saved")}
-            </Link>
-            <Link href="/liked" className="transition-colors hover:text-foreground/80">
-              {t("header.liked")}
-            </Link>
-            <Link href="/explore" className="transition-colors hover:text-foreground/80">
-              {t("header.explore", "Explore")}
-            </Link>
-            <Link href="/notifications" className="transition-colors hover:text-foreground/80">
-              {t("header.notifications")}
-            </Link>
-          </nav>
-        </div>
+  const openAlert = async (alert: { id: string; is_read: boolean; link_url?: string }) => {
+    if (!alert.is_read) await markAsRead(alert.id)
+    setOpen(null)
+    if (alert.link_url) router.push(alert.link_url)
+  }
 
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="outline" size="icon" className="mr-2 md:hidden bg-white/50 dark:bg-white/10">
-              <Menu className="h-5 w-5" />
-              <span className="sr-only">Toggle menu</span>
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="pr-0">
-            <MobileNav />
-          </SheetContent>
-        </Sheet>
+  const barLink = (item: NavItem, extra?: string) => {
+    const current = isCurrent(pathname, item, userId)
+    return (
+      <Link
+        key={item.key}
+        href={item.href}
+        aria-current={current ? "page" : undefined}
+        className={cn(BAR_LINK, current ? "bg-brand" : "hover:bg-brand-tint", extra)}
+      >
+        <Icon name={item.key} />
+        {item.label}
+      </Link>
+    )
+  }
 
-        <Link href="/" className="mr-6 flex items-center md:hidden">
-          <span className="font-bold text-xl text-gray-800 dark:text-orange-100">Tinerary</span>
+  const menuRow = (item: NavItem) => {
+    const current = isCurrent(pathname, item, userId)
+    const count = item.key === "alerts" ? unread : 0
+    return (
+      <li key={item.key}>
+        <Link
+          href={item.href}
+          aria-current={current ? "page" : undefined}
+          aria-label={count ? countLabel(item.label, count) : undefined}
+          className={cn(ROW, current ? "bg-brand" : "hover:bg-brand-tint")}
+        >
+          <Icon name={item.key} className="h-5 w-5" />
+          {item.label}
+          {count > 0 && (
+            <span className="ml-auto flex">
+              <Count unread={count} />
+            </span>
+          )}
         </Link>
+      </li>
+    )
+  }
 
-        <div className={cn("flex items-center ml-auto", showSearch ? "w-full md:w-auto justify-between" : "")}>
-          {showSearch ? (
+  const signOutRow = (
+    <button type="button" onClick={signOut} className={cn(ROW, "hover:bg-brand-tint")}>
+      <LogOut className="h-5 w-5 flex-none" strokeWidth={2.25} aria-hidden="true" />
+      sign out
+    </button>
+  )
+
+  const checking = (
+    <span role="status" className="sr-only">
+      {HEADER_COPY.checking}
+    </span>
+  )
+
+  const recent = notifications.slice(0, 5)
+
+  return (
+    <header ref={bar} className="brand-page relative z-40 border-b-2 border-brand-ink bg-white text-brand-ink">
+      {/* Phone and tablet: logo, start something, menu. */}
+      <nav aria-label="main" className="flex items-center justify-between gap-2 py-2 pl-3 pr-2.5 lg:hidden">
+        <Link href="/" aria-label="tinerary, home" className={cn(WORDMARK, "text-xl")}>
+          tinerary
+        </Link>
+        <div className="flex flex-none items-center gap-1.5">
+          <StartLink className={cn(START, "px-[11px] text-sm")}>start something</StartLink>
+          {isLoading ? (
             <>
-              <form onSubmit={handleSearch} className="relative w-full md:w-auto max-w-sm">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input
-                  type="search"
-                  placeholder={t("header.searchPlaceholder")}
-                  className="w-full pl-8 md:w-[300px] rounded-full bg-white/70 dark:bg-white/10 dark:text-foreground"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  autoFocus
-                />
-                <Button type="submit" className="sr-only">
-                  Search
-                </Button>
-              </form>
-              <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setShowSearch(false)} aria-label="Close search">
-                <X className="h-5 w-5" />
-              </Button>
+              <span aria-hidden="true" className={cn(SKELETON, "w-[88px]")} />
+              {checking}
             </>
           ) : (
-            <>
-              <Button variant="ghost" size="icon" className="mr-2" onClick={() => setShowSearch(true)}>
-                <Search className="h-5 w-5" />
-                <span className="sr-only">Search</span>
-              </Button>
-              <NotificationBell />
-              {/* Icon over label on phones, where a side-by-side label does not fit. */}
-              <Button
-                variant="ghost"
-                className="mr-1 h-auto min-h-[44px] flex-col gap-0 px-1.5 py-1 sm:mr-2 sm:flex-row sm:gap-1.5 sm:px-2"
-                asChild
-              >
-                <StartLink>
-                  <PlusCircle className="h-5 w-5" aria-hidden="true" />
-                  <span className="max-w-[54px] whitespace-normal text-center text-[10px] font-medium leading-[11px] sm:max-w-none sm:whitespace-nowrap sm:text-sm sm:leading-5">
-                    {t("nav.create")}
-                  </span>
-                </StartLink>
-              </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Avatar className="h-8 w-8 cursor-pointer" onClick={handleProfileClick}>
-                    <AvatarImage src={user?.user_metadata?.avatar_url || undefined} alt="@user" />
-                    <AvatarFallback>{user ? user.email?.charAt(0).toUpperCase() || "U" : "U"}</AvatarFallback>
-                  </Avatar>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuLabel>{t("header.myAccount")}</DropdownMenuLabel>
-                  <DropdownMenuItem asChild>
-                    <Link href="/profile" className="flex items-center">
-                      <User className="mr-2 h-4 w-4" />
-                      {t("nav.profile")}
-                    </Link>
-                  </DropdownMenuItem>
-                  {PHASE_2_ENABLED && accountType === "creator" && (
-                    <DropdownMenuItem asChild>
-                      <Link href="/creator" className="flex items-center">
-                        <Crown className="mr-2 h-4 w-4" />
-                        Creator Hub
-                      </Link>
-                    </DropdownMenuItem>
-                  )}
-                  {PHASE_2_ENABLED && accountType === "business" && (
-                    <DropdownMenuItem asChild>
-                      <Link href="/business-profile" className="flex items-center">
-                        <Store className="mr-2 h-4 w-4" />
-                        Business Profile
-                      </Link>
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem asChild>
-                    <Link href="/messages" className="flex items-center">
-                      <MessageCircle className="mr-2 h-4 w-4" />
-                      Messages
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/settings" className="flex items-center">
-                      <Settings className="mr-2 h-4 w-4" />
-                      {t("nav.settings")}
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleSignOut} className="flex items-center text-red-500 cursor-pointer">
-                    <LogOut className="mr-2 h-4 w-4" />
-                    {t("header.signOut")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
+            <button
+              type="button"
+              aria-expanded={open === "menu"}
+              aria-controls={menuId}
+              aria-label={open === "menu" ? "close menu" : countLabel("menu", unread)}
+              onClick={() => toggle("menu")}
+              className={cn(
+                "inline-flex h-11 flex-none items-center gap-1 rounded-full border-2 border-brand-ink px-[9px] text-[13px] font-semibold",
+                open === "menu" ? "bg-brand" : "bg-white",
+              )}
+            >
+              {open === "menu" ? (
+                <>
+                  <X className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
+                  close
+                </>
+              ) : (
+                <>
+                  <Menu className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
+                  menu
+                  <Count unread={unread} />
+                </>
+              )}
+            </button>
           )}
         </div>
+      </nav>
+
+      {open === "menu" && (
+        <>
+          <div
+            id={menuId}
+            className="absolute inset-x-0 top-full z-50 mt-[2px] rounded-b-3xl border-b-2 border-brand-ink bg-white px-2 pb-3 pt-2 lg:hidden"
+          >
+            {user ? (
+              <>
+                {SIGNED_IN_MENU.map((group, i) => (
+                  <div key={i}>
+                    <ul className="m-0 flex list-none flex-col p-0">{group.map(menuRow)}</ul>
+                    <Rule />
+                  </div>
+                ))}
+                {signOutRow}
+              </>
+            ) : (
+              <ul className="m-0 flex list-none flex-col p-0">{[DISCOVER, signIn].map(menuRow)}</ul>
+            )}
+          </div>
+          <button
+            type="button"
+            aria-label="close menu"
+            tabIndex={-1}
+            onClick={() => setOpen(null)}
+            className="absolute inset-x-0 top-full z-40 h-[100dvh] bg-[rgba(31,20,32,0.45)] lg:hidden"
+          />
+        </>
+      )}
+
+      {/* Desktop: everything in the bar, "start something" at the far right. */}
+      <div className="hidden px-[5%] py-2.5 lg:block">
+        <nav aria-label="main" className="mx-auto flex max-w-[1120px] items-center gap-x-7">
+          <Link href="/" aria-label="tinerary, home" className={cn(WORDMARK, "text-2xl")}>
+            tinerary
+          </Link>
+          <div className="flex items-center gap-1">
+            {isLoading ? (
+              <>
+                {barLink(DISCOVER)}
+                <span aria-hidden="true" className={cn(SKELETON, "ml-1 w-[88px]")} />
+                <span aria-hidden="true" className={cn(SKELETON, "ml-1 w-[88px]")} />
+              </>
+            ) : user ? (
+              SIGNED_IN_LINKS.map((item) => barLink(item))
+            ) : (
+              barLink(DISCOVER)
+            )}
+          </div>
+
+          <div className="ml-auto flex items-center gap-2">
+            {isLoading ? (
+              <>
+                <span aria-hidden="true" className={cn(SKELETON, "w-[104px]")} />
+                {checking}
+              </>
+            ) : user ? (
+              <>
+                <div className="relative flex">
+                  <button
+                    type="button"
+                    aria-expanded={open === "alerts"}
+                    aria-controls={alertsId}
+                    aria-label={countLabel("alerts", unread)}
+                    onClick={() => toggle("alerts")}
+                    className={cn(BAR_LINK, open === "alerts" || isCurrent(pathname, ALERTS) ? "bg-brand" : "hover:bg-brand-tint")}
+                  >
+                    <Icon name="alerts" />
+                    alerts
+                    <Count unread={unread} />
+                  </button>
+                  {open === "alerts" && (
+                    <div id={alertsId} className={cn(PANEL, "w-[340px]")}>
+                      <p className="px-2.5 pb-2 pt-1.5 font-display text-lg font-bold leading-6">alerts</p>
+                      {recent.length === 0 ? (
+                        <div className="flex flex-col items-center gap-1.5 rounded-[18px] border-[1.5px] border-dashed border-[#8A7A85] px-5 py-6 text-center">
+                          <p className="font-display text-lg font-bold leading-6">{HEADER_COPY.alertsEmptyTitle}</p>
+                          <p className="text-sm leading-5 text-brand-muted">{HEADER_COPY.alertsEmptyBody}</p>
+                        </div>
+                      ) : (
+                        <ul className="m-0 flex list-none flex-col p-0">
+                          {recent.map((alert) => (
+                            <li key={alert.id}>
+                              <button
+                                type="button"
+                                onClick={() => void openAlert(alert)}
+                                className="flex min-h-[48px] w-full items-start gap-2.5 rounded-[14px] px-2.5 py-2 text-left hover:bg-brand-tint"
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className={cn("mt-[7px] h-2 w-2 flex-none rounded-full", alert.is_read ? "bg-transparent" : "bg-brand-pink")}
+                                />
+                                <span className="min-w-0">
+                                  <span className="block text-sm font-semibold leading-5">
+                                    {alert.is_read ? "" : <span className="sr-only">new: </span>}
+                                    {alert.title}
+                                  </span>
+                                  <span className="line-clamp-2 block text-[13px] leading-[18px] text-brand-muted">{alert.message}</span>
+                                </span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <div className="mt-1 flex items-center justify-between gap-2 px-1">
+                        <Link href={ALERTS.href} className="inline-flex min-h-[44px] items-center px-1.5 text-sm font-semibold underline underline-offset-[3px]">
+                          {HEADER_COPY.seeAllAlerts}
+                        </Link>
+                        {unread > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => void markAllAsRead()}
+                            className="inline-flex min-h-[44px] items-center px-1.5 text-sm font-semibold underline underline-offset-[3px]"
+                          >
+                            {HEADER_COPY.markAllRead}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="relative flex">
+                  <button
+                    type="button"
+                    aria-expanded={open === "profile"}
+                    aria-controls={profileId}
+                    aria-label={`${headerName(name, user.email)}, profile menu`}
+                    onClick={() => toggle("profile")}
+                    className={cn(
+                      "inline-flex h-11 items-center gap-2 rounded-full border-2 border-brand-ink pl-1.5 pr-3 text-[15px] font-semibold",
+                      open === "profile" ? "bg-brand" : "bg-white hover:bg-brand-tint",
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full bg-brand-ink font-display text-sm font-bold text-white"
+                    >
+                      {headerName(name, user.email).charAt(0)}
+                    </span>
+                    <span className="max-w-[120px] truncate">{headerName(name, user.email)}</span>
+                    <ChevronDown className={cn("h-4 w-4 flex-none transition-transform", open === "profile" && "rotate-180")} strokeWidth={2.5} aria-hidden="true" />
+                  </button>
+                  {open === "profile" && (
+                    <div id={profileId} className={cn(PANEL, "w-[240px]")}>
+                      <ul className="m-0 flex list-none flex-col p-0">{PROFILE_MENU.map(menuRow)}</ul>
+                      <Rule />
+                      {signOutRow}
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <Link
+                href={signIn.href}
+                aria-current={isCurrent(pathname, signIn) ? "page" : undefined}
+                className={cn(BAR_LINK, "border-2 border-brand-ink bg-white px-4 hover:bg-brand-tint")}
+              >
+                <Icon name="sign-in" />
+                sign in
+              </Link>
+            )}
+            <StartLink className={cn(START, "px-[18px] text-[15px]")}>
+              <Plus className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
+              start something
+            </StartLink>
+          </div>
+        </nav>
       </div>
     </header>
   )

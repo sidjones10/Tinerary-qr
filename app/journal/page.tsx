@@ -2,7 +2,7 @@ import Link from "next/link"
 import type { Metadata } from "next"
 import { createClient } from "@/lib/supabase/server"
 import { PageHero } from "@/components/site/page-hero"
-import { SiteHeader } from "@/components/site/site-header"
+import { AppHeader } from "@/components/app-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { FoundersListSignup } from "@/components/founders-list-signup"
 import { Term } from "@/components/glossary-link"
@@ -43,7 +43,7 @@ export default async function JournalPage() {
 
   return (
     <div className="brand-page min-h-screen">
-      <SiteHeader />
+      <AppHeader />
 
       <PageHero
         eyebrow="The Journal"

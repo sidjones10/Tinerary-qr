@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Input } from "@/components/ui/input"
 import { FollowButton } from "@/components/follow-button"
-import { Navbar } from "@/components/navbar"
+import { AppHeader } from "@/components/app-header"
 
 interface FollowingUser {
   id: string
@@ -72,7 +72,7 @@ export function FollowingListClient({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Navbar />
+      <AppHeader />
       <main className="flex-1 bg-gradient-to-b from-gray-50 to-white dark:from-background dark:to-background">
         <div className="container px-4 py-6 max-w-3xl mx-auto">
           {/* Header */}

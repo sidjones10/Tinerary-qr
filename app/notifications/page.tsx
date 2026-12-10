@@ -100,7 +100,7 @@ export default function NotificationsPage() {
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back
               </Link>
-              <h1 className="text-2xl font-bold">Notifications</h1>
+              <h1 className="text-2xl font-bold">alerts</h1>
             </div>
 
             <div className="flex items-center gap-2">
@@ -143,9 +143,9 @@ export default function NotificationsPage() {
               ) : filteredNotifications.length === 0 ? (
                 <div className="text-center py-12">
                   <Bell className="h-12 w-12 mx-auto text-muted-foreground opacity-20" />
-                  <h3 className="mt-4 text-lg font-medium">No notifications</h3>
+                  <h3 className="mt-4 text-lg font-medium">nothing new</h3>
                   <p className="text-muted-foreground">
-                    {searchQuery ? "No notifications match your search" : "You don't have any notifications yet"}
+                    {searchQuery ? "No notifications match your search" : "when friends answer or steal one of your trips or events, it shows up here."}
                   </p>
                 </div>
               ) : (

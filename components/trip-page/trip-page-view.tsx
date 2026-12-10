@@ -3,6 +3,7 @@
 import { editHref } from "@/lib/start-flow"
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
+import { AppHeader } from "@/components/app-header"
 import { Calendar, Check, CircleHelp, Copy, Link2, Loader2, MapPin, Pencil, Printer, X } from "lucide-react"
 import { DayCard, TypeLabel } from "@/components/brand"
 import { countShare, logGrowthEvent } from "@/lib/growth"
@@ -59,7 +60,6 @@ export interface TripCredit {
   href: string
 }
 
-const WORDMARK = "font-display font-bold text-brand-ink no-underline"
 const PILL_OUTLINE =
   "inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border-2 border-brand-ink bg-white px-3.5 text-sm font-semibold text-brand-ink transition hover:bg-brand-tint"
 const BIG_PRIMARY =
@@ -310,23 +310,12 @@ function WhosIn({ rows, invited }: { rows: WhosInRow[]; invited: boolean }) {
   )
 }
 
-function TopBar({ trip, desktop }: { trip?: TripPageTrip | null; desktop?: boolean }) {
+/** The site header holds the logo now; what is left above the title is "copy link". */
+function TopBar({ trip }: { trip?: TripPageTrip | null }) {
+  if (!trip) return null
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
-      <Link href="/" className={`${WORDMARK} inline-flex min-h-[44px] items-center ${desktop ? "text-2xl" : "text-xl"}`}>
-        tinerary
-      </Link>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        {desktop && (
-          <Link
-            href="/about"
-            className="inline-flex min-h-[44px] items-center text-[15px] font-semibold text-brand-ink underline underline-offset-[3px]"
-          >
-            what is tinerary?
-          </Link>
-        )}
-        {trip && <CopyLink trip={trip} className={desktop ? `${PILL_OUTLINE} min-w-[132px] px-4 text-[15px]` : PILL_OUTLINE} />}
-      </div>
+    <div className="flex justify-end lg:order-last lg:self-end">
+      <CopyLink trip={trip} className={`${PILL_OUTLINE} lg:min-w-[132px] lg:px-4 lg:text-[15px]`} />
     </div>
   )
 }
@@ -512,24 +501,22 @@ export function TripPageView({
 
   return (
     <div className="brand-page flex min-h-screen flex-col lowercase">
+      <AppHeader />
       <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col lg:gap-6 lg:px-[5%] lg:pb-12 lg:pt-5 xl:px-0">
-        <div className="hidden lg:block">
-          <TopBar trip={trip} desktop />
-        </div>
-
-        <header className="bg-brand flex flex-col gap-[18px] rounded-b-[28px] px-5 pb-6 pt-3 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-x-8 lg:gap-y-6 lg:rounded-[28px] lg:px-9 lg:pb-9 lg:pt-8">
-          <div className="lg:hidden">
-            <TopBar trip={trip} />
-          </div>
+        <div className="bg-brand flex flex-col gap-[18px] rounded-b-[28px] px-5 pb-6 pt-3 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-x-8 lg:gap-y-6 lg:rounded-[28px] lg:px-9 lg:pb-9 lg:pt-8">
+          <TopBar trip={trip} />
           {header}
           <MadeBy trip={trip} credit={credit} className="mt-1.5 lg:mt-0 lg:shrink-0" />
-        </header>
+        </div>
 
         <main className="flex flex-1 flex-col gap-7 px-5 pb-6 pt-[22px] lg:flex-row lg:items-start lg:gap-x-12 lg:px-0 lg:pb-0 lg:pt-0">
           <div className="flex min-w-0 flex-col gap-7 lg:flex-[999_1_520px]">
             {plan}
             <p className="hidden text-[13px] leading-[18px] text-brand-muted lg:block">
-              tinerary is a free way to plan trips and nights out with friends.
+              tinerary is a free way to plan trips and nights out with friends.{" "}
+              <Link href="/about" className="font-semibold text-brand-ink underline underline-offset-[3px]">
+                what is tinerary?
+              </Link>
             </p>
           </div>
 
@@ -617,14 +604,9 @@ export function TripPageSkeleton() {
   const glass = "bg-white/60"
   return (
     <div className="brand-page flex min-h-screen flex-col lowercase">
+      <AppHeader />
       <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col lg:gap-6 lg:px-[5%] lg:pb-12 lg:pt-5 xl:px-0">
-        <div className="hidden lg:block">
-          <TopBar desktop />
-        </div>
-        <header className="bg-brand flex flex-col gap-[18px] rounded-b-[28px] px-5 pb-6 pt-3 lg:rounded-[28px] lg:px-9 lg:pb-9 lg:pt-8">
-          <div className="lg:hidden">
-            <TopBar />
-          </div>
+        <div className="bg-brand flex flex-col gap-[18px] rounded-b-[28px] px-5 pb-6 pt-3 lg:rounded-[28px] lg:px-9 lg:pb-9 lg:pt-8">
           <div aria-hidden="true" className="flex flex-col gap-3 motion-safe:animate-pulse">
             <div className={`h-[26px] w-16 rounded-full ${glass}`} />
             <div className={`h-9 w-60 max-w-full rounded-[10px] ${glass}`} />
@@ -632,7 +614,7 @@ export function TripPageSkeleton() {
             <div className={`h-4 w-[210px] rounded-lg ${glass}`} />
             <div className={`h-[68px] rounded-[18px] lg:max-w-sm ${glass}`} />
           </div>
-        </header>
+        </div>
         <main className="flex flex-1 flex-col gap-3.5 px-5 pb-6 pt-[22px] lg:px-0">
           <div role="status" className="flex items-center gap-2.5 text-[15px] font-semibold">
             <span

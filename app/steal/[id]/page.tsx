@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
-import { SiteHeader } from "@/components/site/site-header"
+import { AppHeader } from "@/components/app-header"
 import { useAuth } from "@/providers/auth-provider"
 import { createClient } from "@/lib/supabase/client"
 import { stealSignupHref } from "@/lib/steal"
@@ -48,7 +48,7 @@ export default function StealTripPage() {
 
   return (
     <div className="brand-page flex min-h-screen flex-col">
-      <SiteHeader />
+      <AppHeader />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-6 py-16 text-center">
         {error ? (
           <div className="brand-card p-6">

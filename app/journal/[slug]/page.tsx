@@ -2,7 +2,7 @@ import Link from "next/link"
 import { Term } from "@/components/glossary-link"
 import { issueLabel } from "@/lib/site-content"
 import { SiteFooter } from "@/components/site/site-footer"
-import { SiteHeader } from "@/components/site/site-header"
+import { AppHeader } from "@/components/app-header"
 import { notFound } from "next/navigation"
 import type { Metadata } from "next"
 import { createClient } from "@/lib/supabase/server"
@@ -52,7 +52,7 @@ export default async function JournalPostPage({ params }: PageProps) {
 
   return (
     <div className="brand-page min-h-screen">
-      <SiteHeader />
+      <AppHeader />
 
       <article className="max-w-2xl mx-auto px-6 pt-16 pb-24">
         {(issueLabel(post.issue_number) || post.category) && (

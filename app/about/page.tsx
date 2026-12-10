@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { PageHero } from "@/components/site/page-hero"
-import { SiteHeader } from "@/components/site/site-header"
+import { AppHeader } from "@/components/app-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { getSiteContent } from "@/lib/site-content-server"
 import { GLOSSARY_TERMS, WHY_TINERARY_KEY, glossaryKey, paragraphs } from "@/lib/site-content"
@@ -28,7 +28,7 @@ export default async function AboutPage() {
 
   return (
     <div className="brand-page min-h-screen">
-      <SiteHeader />
+      <AppHeader />
       <PageHero eyebrow="About" title="What we mean." lead="Why Tinerary exists, and the three words we use that need explaining." />
 
       <main className="mx-auto max-w-3xl px-6 pb-24 pt-12">

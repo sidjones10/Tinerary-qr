@@ -77,30 +77,64 @@ export function sortStops<T extends StopLike>(stops: T[]): T[] {
 }
 
 export interface StopDay<T> {
-  /** The calendar day the stops fall on, or null when they have no time. */
+  /** The calendar day the stops fall on, or null when none of them has a time. */
   date: Date | null
+  /** The day the organiser put them on ("Day 2" is 2), or null when they named none. */
+  number: number | null
   stops: T[]
 }
 
+/** "Day 2" → 2. Anything else names no day number. */
+export function dayNumber(name?: string | null): number | null {
+  const m = /^\s*day\s*(\d{1,3})\s*$/i.exec(name || "")
+  const n = m ? Number(m[1]) : 0
+  return n >= 1 ? n : null
+}
+
+const dayName = (stop: StopLike) => (stop.day || "").trim().toLowerCase()
+
 /**
- * Stops grouped into days. Timed stops go under their calendar day, in date
- * order. Stops without a time have no day of their own: they join the day the
- * organiser named for them, and otherwise sit in one undated group.
+ * Stops grouped into days. Timed stops go under their calendar day. A stop
+ * without a time has no day of its own: it joins the day the organiser named
+ * for it, alongside that day's timed stops, and otherwise sits in one undated
+ * group. Days come out in the organiser's numbering when every day has one,
+ * otherwise in date order with the undated last.
  */
 export function groupStopsByDay<T extends StopLike>(stops: T[]): StopDay<T>[] {
-  const groups = new Map<string, StopDay<T>>()
-  for (const stop of sortStops(stops)) {
+  const sorted = sortStops(stops)
+  const place = new Map<T, number>(sorted.map((stop, i) => [stop, i]))
+  const groups = new Map<string, { date: Date | null; stops: T[] }>()
+  for (const stop of sorted) {
     const t = timeValue(stop)
     const date = t === null ? null : new Date(t)
-    const key = date
-      ? `d:${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
-      : `n:${(stop.day || "").trim().toLowerCase()}`
+    const key = date ? `d:${date.getFullYear()}-${date.getMonth()}-${date.getDate()}` : `n:${dayName(stop)}`
     if (!groups.has(key)) {
       groups.set(key, { date: date ? new Date(date.getFullYear(), date.getMonth(), date.getDate()) : null, stops: [] })
     }
     groups.get(key)!.stops.push(stop)
   }
-  const all = Array.from(groups.values())
+
+  // A named day's untimed stops belong with its timed ones, when exactly one
+  // calendar day carries that name.
+  for (const [key, group] of Array.from(groups)) {
+    if (!key.startsWith("n:") || key === "n:") continue
+    const name = key.slice(2)
+    const homes = Array.from(groups.entries()).filter(([k, g]) => k.startsWith("d:") && g.stops.some((s) => dayName(s) === name))
+    if (homes.length !== 1) continue
+    const home = homes[0][1]
+    home.stops = [...home.stops, ...group.stops].sort((a, b) => place.get(a)! - place.get(b)!)
+    groups.delete(key)
+  }
+
+  const all: StopDay<T>[] = Array.from(groups.values()).map((g) => {
+    const numbers = new Set(g.stops.map((s) => dayNumber(s.day)))
+    const number = numbers.size === 1 ? Array.from(numbers)[0] : null
+    return { date: g.date, number, stops: g.stops }
+  })
+
+  const numbered = all.every((g) => g.number !== null) && new Set(all.map((g) => g.number)).size === all.length
+  if (numbered) return all.sort((a, b) => a.number! - b.number!)
+
   const dated = all.filter((g) => g.date).sort((a, b) => a.date!.getTime() - b.date!.getTime())
   return [...dated, ...all.filter((g) => !g.date)]
 }

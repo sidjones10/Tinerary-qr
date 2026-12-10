@@ -1,57 +1,429 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { STARTER_COLUMNS, toStarter } from "@/lib/starters"
 import { useAuth } from "@/providers/auth-provider"
 import { createItinerary } from "@/lib/itinerary-service"
+import { compressImage, uploadImage } from "@/lib/storage-service"
 import { canonicalTripUrl } from "@/lib/trip-share"
 import { logGrowthEvent } from "@/lib/growth"
 import {
+  addDay,
+  addStop,
+  allStops,
+  blockedText,
+  canRemoveDay,
   canSend,
   clearDraft,
+  countLine,
+  dayDateIso,
+  dayDateText,
+  deleteStop,
   draftFromStarter,
+  editStop,
+  endDateIso,
   loadDraft,
-  moveStop,
-  namedStops,
-  newStopId,
+  movedText,
+  moveStopToDay,
   parseKind,
   pickHref,
+  readySummary,
+  removeDay,
   saveDraft,
+  setEndDate,
+  shiftStop,
+  stopAfterEnter,
   stopCountText,
+  stopsToSend,
   storedKind,
+  type PlanDay,
   type PlanDraft,
+  type PlanStop,
+  type Visibility,
 } from "@/lib/start-flow"
-import { formatTripDates } from "@/lib/trip-dates"
 import { StartClose } from "@/components/start/start-close"
 import { BackLink, Spinner, Wordmark } from "@/components/start/start-chrome"
 
 type Phase = "idle" | "sending" | "sent"
 
-const STOP_BUTTON =
-  "flex h-11 w-11 flex-none flex-col items-center justify-center gap-px rounded-xl border-[1.5px] border-brand-line bg-white p-0 text-[11px] font-semibold leading-3 text-brand-ink disabled:cursor-default disabled:opacity-40 md:w-auto md:flex-row md:gap-1.5 md:px-3.5 md:text-sm"
+const FOCUS = "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-ink"
+const SMALL_BUTTON = `flex h-11 items-center justify-center gap-[5px] rounded-xl border-[1.5px] border-brand-line bg-white px-2.5 text-[13px] font-semibold text-brand-ink disabled:cursor-default disabled:opacity-40 ${FOCUS}`
+const DETAIL_FIELD = `h-11 w-full min-w-0 rounded-xl border-[1.5px] border-[var(--brand-field)] bg-white px-3 text-base text-brand-ink placeholder:text-brand-muted ${FOCUS}`
+const FIELD_LABEL = "flex items-center gap-1.5 text-sm font-semibold leading-5"
+const OUTLINE_PILL = `flex h-12 items-center justify-center gap-1.5 rounded-full border-2 border-brand-ink bg-white px-[22px] text-[15px] font-semibold text-brand-ink ${FOCUS}`
 
-function StopIcon({ d }: { d: string }) {
+function Icon({ children, size = 16, width = 2 }: { children: ReactNode; size?: number; width?: number }) {
   return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={width}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="flex-none"
+    >
+      {children}
     </svg>
   )
 }
 
-function PlusIcon() {
+const PLUS = <path d="M12 5v14M5 12h14" />
+const CROSS = <path d="M6 6l12 12M18 6L6 18" />
+const CALENDAR = (
+  <>
+    <rect x="3.5" y="5" width="17" height="15" rx="3" />
+    <path d="M3.5 10h17M8 3v4M16 3v4" />
+  </>
+)
+const PIN = (
+  <>
+    <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
+    <circle cx="12" cy="10" r="2.5" />
+  </>
+)
+const CHECK = <path d="M5 12.5l4.5 4.5L19 7.5" />
+
+/** Reads as its placeholder until touched, then becomes the browser's own date or time picker. */
+function PickerField({
+  id,
+  type,
+  value,
+  placeholder,
+  min,
+  className,
+  onChange,
+}: {
+  id: string
+  type: "date" | "time"
+  value: string
+  placeholder: string
+  min?: string
+  className: string
+  onChange: (value: string) => void
+}) {
+  const [focused, setFocused] = useState(false)
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-      <path d="M12 5v14M5 12h14" />
-    </svg>
+    <input
+      id={id}
+      type={focused || value ? type : "text"}
+      placeholder={placeholder}
+      value={value}
+      min={min}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+      onChange={(e) => onChange(e.target.value)}
+      className={className}
+    />
+  )
+}
+
+function StopRow({
+  stop,
+  number,
+  label,
+  open,
+  first,
+  last,
+  dayDate,
+  days,
+  dayId,
+  onToggle,
+  onEdit,
+  onEnter,
+  onShift,
+  onDelete,
+  onMove,
+}: {
+  stop: PlanStop
+  number: number
+  /** "day 2 stop 1", or "stop 1" on an event. */
+  label: string
+  open: boolean
+  first: boolean
+  last: boolean
+  /** The day's date, or "" when the trip has none: a time needs a day to sit on. */
+  dayDate: string | null
+  /** The trip's days for "move to"; null on an event, which has one list. */
+  days: PlanDay[] | null
+  dayId: string
+  onToggle: () => void
+  onEdit: (patch: Partial<Omit<PlanStop, "id">>) => void
+  onEnter: () => void
+  onShift: (by: -1 | 1) => void
+  onDelete: () => void
+  onMove: (dayId: string, dayNumber: number) => void
+}) {
+  const panelId = `stop-details-${stop.id}`
+  return (
+    <li className="flex flex-col gap-2.5 rounded-[18px] border-[1.5px] border-brand-line bg-white p-2 md:p-3">
+      <div className="flex items-center gap-1.5 md:gap-2.5">
+        <span
+          aria-hidden="true"
+          className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-brand-ink text-[13px] font-bold text-white md:h-[30px] md:w-[30px] md:text-sm"
+        >
+          {number}
+        </span>
+        <input
+          id={`stop-name-${stop.id}`}
+          type="text"
+          aria-label={`${label} name`}
+          placeholder="name this stop"
+          value={stop.name}
+          maxLength={120}
+          enterKeyHint="next"
+          onChange={(e) => onEdit({ name: e.target.value })}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || e.nativeEvent.isComposing) return
+            e.preventDefault()
+            onEnter()
+          }}
+          className={`h-11 min-w-0 flex-1 rounded-xl border-[1.5px] border-transparent bg-brand-tint px-2.5 text-base font-semibold text-brand-ink placeholder:font-normal placeholder:text-brand-muted md:px-3 md:text-[17px] ${FOCUS}`}
+        />
+        <button type="button" aria-expanded={open} aria-controls={panelId} aria-label={`${open ? "close" : "details for"} ${label}`} onClick={onToggle} className={`${SMALL_BUTTON} flex-none`}>
+          <span className={open ? "rotate-180" : ""}>
+            <Icon size={15} width={2.5}>
+              <path d="M6 9l6 6 6-6" />
+            </Icon>
+          </span>
+          {open ? "close" : "details"}
+        </button>
+      </div>
+
+      {open && (
+        <div id={panelId} className="flex flex-col gap-3 px-1 pb-1.5 pt-0.5 md:pl-[42px]">
+          <p className="text-[13px] leading-[18px] text-brand-muted">all optional. skip what you don’t know yet.</p>
+          <div className="grid grid-cols-[136px_minmax(0,1fr)] gap-2.5 md:grid-cols-[144px_minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <label htmlFor={`stop-time-${stop.id}`} className={FIELD_LABEL}>
+                <Icon>
+                  <circle cx="12" cy="12" r="8.5" />
+                  <path d="M12 7.5V12l3 2" />
+                </Icon>
+                time
+              </label>
+              <PickerField
+                id={`stop-time-${stop.id}`}
+                type="time"
+                value={stop.time}
+                placeholder="add a time"
+                onChange={(time) => onEdit({ time })}
+                className={DETAIL_FIELD}
+              />
+            </div>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <label htmlFor={`stop-address-${stop.id}`} className={FIELD_LABEL}>
+                <Icon>{PIN}</Icon>
+                address
+              </label>
+              <input
+                id={`stop-address-${stop.id}`}
+                type="text"
+                placeholder="add an address"
+                value={stop.address}
+                maxLength={200}
+                onChange={(e) => onEdit({ address: e.target.value })}
+                className={DETAIL_FIELD}
+              />
+            </div>
+            <div className="col-span-2 flex min-w-0 flex-col gap-1.5 md:col-span-1">
+              <label htmlFor={`stop-note-${stop.id}`} className={FIELD_LABEL}>
+                <Icon>
+                  <path d="M5 7h14M5 12h14M5 17h9" />
+                </Icon>
+                note
+              </label>
+              <input
+                id={`stop-note-${stop.id}`}
+                type="text"
+                placeholder="add a note"
+                value={stop.note}
+                maxLength={280}
+                onChange={(e) => onEdit({ note: e.target.value })}
+                className={DETAIL_FIELD}
+              />
+            </div>
+          </div>
+          {stop.time && dayDate === "" && (
+            <p className="text-[13px] leading-[18px] text-brand-muted">the time shows once there is a date to put it on.</p>
+          )}
+
+          <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end md:justify-between">
+            {days && (
+              <div role="group" aria-label={`move ${label} to`} className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold leading-5">move to</span>
+                <div className="flex flex-wrap gap-2">
+                  {days.map((day, index) => {
+                    const here = day.id === dayId
+                    return (
+                      <button
+                        key={day.id}
+                        type="button"
+                        aria-pressed={here}
+                        onClick={() => !here && onMove(day.id, index + 1)}
+                        className={`h-11 rounded-full px-4 text-sm font-semibold text-brand-ink ${FOCUS} ${
+                          here ? "bg-brand border-2 border-brand-ink" : "border-[1.5px] border-[var(--brand-field)] bg-white"
+                        }`}
+                      >
+                        day {index + 1}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+            <div className="grid grid-cols-3 gap-2 md:flex">
+              <button type="button" disabled={first} aria-label={`move ${label} up`} onClick={() => onShift(-1)} className={`${SMALL_BUTTON} md:px-3.5`}>
+                <Icon size={15} width={2.5}>
+                  <path d="M12 19V5M6 11l6-6 6 6" />
+                </Icon>
+                up
+              </button>
+              <button type="button" disabled={last} aria-label={`move ${label} down`} onClick={() => onShift(1)} className={`${SMALL_BUTTON} md:px-3.5`}>
+                <Icon size={15} width={2.5}>
+                  <path d="M12 5v14M6 13l6 6 6-6" />
+                </Icon>
+                down
+              </button>
+              <button type="button" aria-label={`delete ${label}`} onClick={onDelete} className={`${SMALL_BUTTON} md:px-3.5`}>
+                <Icon size={15} width={2.5}>
+                  {CROSS}
+                </Icon>
+                delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </li>
+  )
+}
+
+const VISIBILITY: { value: Visibility; title: string; detail: string; icon: ReactNode }[] = [
+  {
+    value: "link",
+    title: "only people with the link",
+    detail: "it stays off discover.",
+    icon: (
+      <>
+        <rect x="5" y="11" width="14" height="9" rx="2.5" />
+        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+      </>
+    ),
+  },
+  {
+    value: "discover",
+    title: "show on discover",
+    detail: "anyone on tinerary can find it and steal it.",
+    icon: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M15.5 8.5l-2 5-5 2 2-5z" />
+      </>
+    ),
+  },
+]
+
+function WhoCanSeeIt({ value, onChange }: { value: Visibility; onChange: (value: Visibility) => void }) {
+  return (
+    <div role="group" aria-labelledby="who-can-see-it" className="flex flex-col gap-3 md:gap-2.5">
+      <h2 id="who-can-see-it" className="font-display text-[22px] font-bold leading-7 md:mt-1 md:font-sans md:text-sm md:font-semibold md:leading-5">
+        who can see it
+      </h2>
+      <div className="flex flex-col gap-2.5">
+        {VISIBILITY.map((option) => {
+          const on = option.value === value
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onChange(option.value)}
+              className={`flex min-h-[64px] w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-[18px] px-3.5 py-3 text-left text-brand-ink ${FOCUS} ${
+                on ? "bg-brand border-2 border-brand-ink" : "border-[1.5px] border-[var(--brand-field)] bg-white"
+              }`}
+            >
+              <Icon size={22}>{option.icon}</Icon>
+              <span className="flex min-w-0 flex-[1_1_150px] flex-col gap-0.5">
+                <span className="text-[15px] font-semibold leading-5">{option.title}</span>
+                <span className={`text-[13px] leading-[18px] ${on ? "text-brand-ink" : "text-brand-muted"}`}>{option.detail}</span>
+              </span>
+              {on && (
+                <span className="ml-auto inline-flex h-6 flex-none items-center gap-1 rounded-full bg-white pl-1.5 pr-[9px] text-xs font-bold">
+                  <Icon size={14} width={3}>
+                    {CHECK}
+                  </Icon>
+                  selected
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/** A data URL back into a file, to upload once there is an account to upload it to. */
+function coverFile(dataUrl: string): File | null {
+  // Decoded by hand: fetching a data: address is blocked by the site's content policy.
+  const match = /^data:([^;,]+);base64,(.+)$/.exec(dataUrl)
+  if (!match) return null
+  try {
+    const binary = atob(match[2])
+    const bytes = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)
+    return new File([bytes], `cover.${match[1] === "image/png" ? "png" : "jpg"}`, { type: match[1] })
+  } catch {
+    return null
+  }
+}
+
+function readAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(file)
+  })
+}
+
+function Skeleton() {
+  return (
+    <>
+      <div role="status" className="flex items-center gap-2.5 px-5 pb-3.5 pt-3 text-[15px] font-semibold md:px-0 md:pt-0 md:text-base">
+        <Spinner />
+        loading your starter…
+      </div>
+      <div aria-hidden="true" className="flex animate-pulse flex-col gap-3.5 px-5 md:px-0">
+        <div className="h-[150px] rounded-3xl bg-[var(--brand-disabled)]" />
+        <div className="grid grid-cols-2 gap-3">
+          <div className="h-12 rounded-[14px] bg-brand-tint" />
+          <div className="h-12 rounded-[14px] bg-brand-tint" />
+        </div>
+        {[0, 1].map((n) => (
+          <div key={n} className="flex flex-col gap-3.5">
+            <div className="mt-2.5 h-7 w-2/5 rounded-[14px] bg-[var(--brand-disabled)]" />
+            <div className="h-[62px] rounded-[18px] border-[1.5px] border-brand-line bg-brand-tint" />
+            <div className="h-[62px] rounded-[18px] border-[1.5px] border-brand-line bg-brand-tint" />
+          </div>
+        ))}
+      </div>
+    </>
   )
 }
 
 /**
- * Step 3 of 3: the editable plan. The draft lives in this browser until it is
- * sent, so making an account on the way does not lose it.
+ * Step 3 of 3: the editable trip or event. A trip is a stack of days, each
+ * with its stops; an event is one list with one optional date. The draft
+ * lives in this browser until it is sent, so making an account on the way
+ * does not lose it.
  */
 export function PlanEditor() {
   const params = useSearchParams()
@@ -66,7 +438,11 @@ export function PlanEditor() {
   const [link, setLink] = useState("")
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState("")
-  const [dateFocused, setDateFocused] = useState(false)
+  const [message, setMessage] = useState("")
+  const [openStop, setOpenStop] = useState<string | null>(null)
+  const [coverError, setCoverError] = useState("")
+  const focusStop = useRef<string | null>(null)
+  const coverInput = useRef<HTMLInputElement>(null)
   const autoSent = useRef(false)
   // True once the plan holds work that has not been sent: edits made here, or
   // an earlier unsent plan picked back up.
@@ -94,9 +470,7 @@ export function PlanEditor() {
       .maybeSingle()
       .then(({ data }: { data: any }) => {
         if (cancelled) return
-        setDraft(
-          draftFromStarter(kindParam, data ? toStarter(data) : null),
-        )
+        setDraft(draftFromStarter(kindParam, data ? toStarter(data) : null))
       })
     return () => {
       cancelled = true
@@ -104,7 +478,7 @@ export function PlanEditor() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const update = useCallback((patch: Partial<PlanDraft>) => {
+  const update = useCallback((patch: Partial<PlanDraft>, note = "") => {
     setDraft((current) => {
       if (!current) return current
       const next = { ...current, ...patch }
@@ -113,8 +487,16 @@ export function PlanEditor() {
     })
     setPhase((p) => (p === "sent" ? "idle" : p))
     setError("")
+    setMessage(note)
     setEdited(true)
   }, [])
+
+  // A stop that was just added gets the cursor.
+  useEffect(() => {
+    if (!focusStop.current) return
+    document.getElementById(`stop-name-${focusStop.current}`)?.focus()
+    focusStop.current = null
+  })
 
   const copy = useCallback(async (url: string) => {
     try {
@@ -143,18 +525,33 @@ export function PlanEditor() {
     }
     setPhase("sending")
     setError("")
-    const hasDate = /^\d{4}-\d{2}-\d{2}$/.test(draft.date)
+
+    let imageUrl: string | undefined
+    if (draft.kind === "trip" && draft.cover) {
+      const file = coverFile(draft.cover)
+      const uploaded = file ? await uploadImage(file, "itinerary-images", "covers").catch(() => null) : null
+      if (!uploaded?.success || !uploaded.url) {
+        setPhase("idle")
+        setError("your photo didn’t upload. try again, or remove it and send.")
+        return
+      }
+      imageUrl = uploaded.url
+    }
+
     // No date picked means none is stored: the trip page says "no date yet".
-    const startDate = hasDate ? draft.date : undefined
+    const startDate = draft.date || undefined
     const result = await createItinerary(user.id, {
       title: draft.title.trim(),
       location: draft.place.trim(),
       startDate,
-      endDate: startDate,
+      endDate: startDate ? endDateIso(draft) : undefined,
       kind: storedKind(draft.kind),
       type: storedKind(draft.kind),
+      // The link always works; discover is the organiser's choice.
       isPublic: true,
-      activities: namedStops(draft.stops).map((title) => ({ title }) as any),
+      showOnDiscover: draft.visibility === "discover",
+      imageUrl,
+      activities: stopsToSend(draft),
     })
     if (!result.success || !result.itinerary) {
       setPhase("idle")
@@ -177,43 +574,130 @@ export function PlanEditor() {
     send()
   }, [sendOnArrival, authLoading, user, draft, send])
 
-  if (!draft) {
+  const pickCover = useCallback(
+    async (file: File | undefined) => {
+      if (!file) return
+      setCoverError("")
+      if (!file.type.startsWith("image/")) {
+        setCoverError("that isn’t a photo. pick a jpg or png.")
+        return
+      }
+      try {
+        const small = await compressImage(file, 1600, 1600, 0.8)
+        update({ cover: await readAsDataUrl(small) })
+      } catch {
+        setCoverError("that photo didn’t open. try another.")
+      }
+    },
+    [update],
+  )
+
+  const loading = !draft
+  const isTrip = (draft?.kind ?? kindParam) === "trip"
+  const noun = isTrip ? "trip" : "event"
+  const unsaved = edited && phase !== "sent"
+  const days = draft?.days ?? []
+  const blocked = loading ? "hang on, almost there." : blockedText(draft)
+
+  const stopList = (day: PlanDay, dayIndex: number) => (
+    <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
+      {day.stops.map((stop, index) => (
+        <StopRow
+          key={stop.id}
+          stop={stop}
+          number={index + 1}
+          label={isTrip ? `day ${dayIndex + 1} stop ${index + 1}` : `stop ${index + 1}`}
+          open={openStop === stop.id}
+          first={index === 0}
+          last={index === day.stops.length - 1}
+          dayDate={dayDateIso(draft!, dayIndex)}
+          days={isTrip ? days : null}
+          dayId={day.id}
+          onToggle={() => setOpenStop(openStop === stop.id ? null : stop.id)}
+          onEdit={(patch) => update({ days: editStop(days, stop.id, patch) })}
+          onEnter={() => {
+            const next = stopAfterEnter(days, stop.id)
+            focusStop.current = next.focusId
+            if (next.days !== days) update({ days: next.days })
+            else if (next.focusId) document.getElementById(`stop-name-${next.focusId}`)?.focus()
+          }}
+          onShift={(by) => update({ days: shiftStop(days, stop.id, by) })}
+          onDelete={() => update({ days: deleteStop(days, stop.id) })}
+          onMove={(dayId, dayNumber) => update({ days: moveStopToDay(days, stop.id, dayId) }, movedText(stop, dayNumber))}
+        />
+      ))}
+    </ol>
+  )
+
+  const addStopTo = (day: PlanDay) => {
+    const added = addStop(days, day.id)
+    focusStop.current = added.stopId
+    update({ days: added.days })
+  }
+
+  const addStopButton = (day: PlanDay, dayIndex: number) => (
+    <button
+      type="button"
+      aria-label={isTrip ? `add a stop to day ${dayIndex + 1}` : undefined}
+      onClick={() => addStopTo(day)}
+      className={`flex h-12 w-full items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] border-dashed border-[var(--brand-field)] bg-white text-[15px] font-semibold text-brand-ink ${FOCUS}`}
+    >
+      <Icon width={2.5}>{PLUS}</Icon>
+      add a stop
+    </button>
+  )
+
+  const emptyDay = (day: PlanDay, dayIndex: number) => {
+    const only = days.length === 1
     return (
-      <div className="brand-page flex min-h-screen items-center justify-center gap-2.5 text-[15px] font-semibold" role="status">
-        <Spinner />
-        loading your plan…
+      <div className="flex flex-col items-center gap-1.5 rounded-[18px] border-[1.5px] border-dashed border-[var(--brand-field)] bg-white px-4 py-5 text-center">
+        <p className="font-display text-lg font-bold leading-6">{only ? "no stops yet" : `nothing on day ${dayIndex + 1} yet`}</p>
+        <p className="mb-2 text-sm leading-5 text-brand-muted">
+          {only ? `add the first one, like “${isTrip ? "check in" : "dinner"}”.` : "add a stop, or drop the day."}
+        </p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <button type="button" aria-label={isTrip ? `add a stop to day ${dayIndex + 1}` : undefined} onClick={() => addStopTo(day)} className={OUTLINE_PILL}>
+            <Icon width={2.5}>{PLUS}</Icon>
+            add a stop
+          </button>
+          {canRemoveDay(days, day.id) && (
+            <button
+              type="button"
+              aria-label={`remove day ${dayIndex + 1}`}
+              onClick={() => update({ days: removeDay(days, day.id) })}
+              className={`flex h-12 items-center justify-center gap-1.5 border-0 bg-transparent px-4 text-[15px] font-semibold text-brand-ink underline underline-offset-[3px] ${FOCUS}`}
+            >
+              <Icon size={15} width={2.5}>
+                {CROSS}
+              </Icon>
+              remove day
+            </button>
+          )}
+        </div>
       </div>
     )
   }
 
-  const unsaved = edited && phase !== "sent"
-  const stops = draft.stops
-  const noStops = stops.length === 0
-  const sendable = canSend(draft)
-  const noun = draft.kind === "trip" ? "trip" : "event"
-  const dateText = draft.date ? formatTripDates(draft.date, draft.date) : ""
-
-  const sendButton = noStops ? (
+  const sendBlock = blocked ? (
     <>
-      <button type="button" disabled className="h-[60px] w-full rounded-full border-0 bg-[var(--brand-disabled)] font-display text-xl font-bold text-brand-ink opacity-40">
+      <button type="button" disabled className="h-[60px] w-full rounded-full border-0 bg-[var(--brand-disabled)] font-display text-xl font-bold text-brand-ink opacity-40 md:h-16">
         send the link
       </button>
-      <p className="text-center text-[13px] leading-[18px] text-brand-muted">add at least one stop to send it.</p>
+      <p className="text-center text-[13px] leading-[18px] text-brand-muted">{blocked}</p>
     </>
   ) : (
     <>
       <button
         type="button"
         onClick={send}
-        disabled={!sendable}
         aria-live="polite"
-        className="bg-brand flex h-[60px] w-full items-center justify-center gap-2.5 rounded-full border-0 font-display text-xl font-bold text-brand-ink hover:brightness-95 disabled:cursor-default disabled:bg-none disabled:opacity-40"
+        className={`bg-brand flex h-[60px] w-full items-center justify-center gap-2.5 rounded-full border-0 font-display text-xl font-bold text-brand-ink hover:brightness-95 md:h-16 ${FOCUS}`}
       >
         {phase === "idle" && (
           <>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <Icon size={20} width={2.5}>
               <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
-            </svg>
+            </Icon>
             send the link
           </>
         )}
@@ -225,9 +709,9 @@ export function PlanEditor() {
         )}
         {phase === "sent" && (
           <>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M5 12.5l4.5 4.5L19 7.5" />
-            </svg>
+            <Icon size={20} width={3}>
+              {CHECK}
+            </Icon>
             {copied ? "link copied" : "link ready"}
           </>
         )}
@@ -238,13 +722,9 @@ export function PlanEditor() {
         </p>
       ) : link ? (
         <p className="break-all text-center text-[13px] leading-[18px] text-brand-muted">
-          <Link href={link.replace(/^https?:\/\/[^/]+/, "")} className="font-semibold text-brand-ink underline underline-offset-[3px]">
+          <Link href={link.replace(/^https?:\/\/[^/]+/, "")} className="inline-flex min-h-[44px] items-center font-semibold text-brand-ink underline underline-offset-[3px]">
             {link.replace(/^https?:\/\//, "")}
           </Link>
-        </p>
-      ) : !sendable ? (
-        <p className="text-center text-[13px] leading-[18px] text-brand-muted">
-          give it a title and name at least one stop to send it.
         </p>
       ) : (
         <p className="text-center text-[13px] leading-[18px] text-brand-muted">
@@ -266,7 +746,7 @@ export function PlanEditor() {
           </span>
         </div>
         <div className="flex items-center justify-between px-5 pt-3 md:px-0 md:pt-0">
-          <BackLink href={pickHref(draft.kind)}>starters</BackLink>
+          <BackLink href={pickHref(draft?.kind ?? kindParam)}>starters</BackLink>
           <span className="flex items-center gap-1 md:hidden">
             <span className="text-[13px] font-semibold text-brand-muted">step 3 of 3</span>
             <StartClose hasUnsavedChanges={unsaved} />
@@ -275,161 +755,210 @@ export function PlanEditor() {
 
         <div className="flex flex-col md:flex-row md:flex-wrap md:items-start md:gap-8">
           <div className="flex min-w-0 flex-col md:flex-[999_1_560px] md:gap-5">
-            <div className="bg-brand-soft mx-5 mt-2 flex flex-col gap-1.5 rounded-3xl p-[18px] md:mx-0 md:mt-0 md:rounded-[28px] md:px-6 md:py-[22px]">
-              <label htmlFor="plan-title" className="text-[13px] font-semibold leading-[18px] md:text-sm md:leading-5">
-                title
-              </label>
-              <input
-                id="plan-title"
-                type="text"
-                value={draft.title}
-                maxLength={120}
-                onChange={(e) => update({ title: e.target.value })}
-                className="h-11 w-full rounded-none border-0 border-b-2 border-brand-ink bg-transparent p-0 font-display text-[26px] font-bold tracking-[-0.01em] text-brand-ink focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-ink md:h-14 md:text-[38px] md:tracking-[-0.02em]"
-              />
-            </div>
-
-            <div className="flex flex-col gap-3 px-5 pt-[18px] md:flex-row md:flex-wrap md:gap-4 md:px-0 md:pt-0">
-              <div className="flex flex-col gap-1.5 md:flex-[1_1_220px]">
-                <label htmlFor="plan-date" className="flex items-center gap-1.5 text-sm font-semibold leading-5">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <rect x="3.5" y="5" width="17" height="15" rx="3" />
-                    <path d="M3.5 10h17M8 3v4M16 3v4" />
-                  </svg>
-                  date
-                </label>
-                {/* Reads "add a date" until touched, then becomes the native date picker. */}
-                <input
-                  id="plan-date"
-                  type={dateFocused || draft.date ? "date" : "text"}
-                  placeholder="add a date"
-                  value={draft.date}
-                  onFocus={() => setDateFocused(true)}
-                  onBlur={() => setDateFocused(false)}
-                  onChange={(e) => update({ date: e.target.value })}
-                  className="brand-field"
-                />
-              </div>
-              <div className="flex flex-col gap-1.5 md:flex-[1_1_220px]">
-                <label htmlFor="plan-place" className="flex items-center gap-1.5 text-sm font-semibold leading-5">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" />
-                    <circle cx="12" cy="10" r="2.5" />
-                  </svg>
-                  place
-                </label>
-                <input
-                  id="plan-place"
-                  type="text"
-                  placeholder="add a place"
-                  value={draft.place}
-                  maxLength={120}
-                  onChange={(e) => update({ place: e.target.value })}
-                  className="brand-field"
-                />
-              </div>
-            </div>
-
-            <div className="mx-5 mb-3 mt-6 flex items-baseline justify-between md:mx-0 md:mb-0 md:mt-2">
-              <h2 className="font-display text-[22px] font-bold leading-7 md:text-[26px] md:leading-8">the {noun}</h2>
-              <span className="text-[13px] font-semibold text-brand-muted md:text-sm">{stopCountText(stops.length)}</span>
-            </div>
-
-            {noStops ? (
-              <div className="mx-5 flex flex-col items-center gap-1.5 rounded-[18px] border-[1.5px] border-dashed border-[var(--brand-field)] px-5 py-6 text-center md:mx-0">
-                <p className="font-display text-lg font-bold leading-6">no stops yet</p>
-                <p className="mb-2 text-sm leading-5 text-brand-muted">add the first one, like “dinner”.</p>
-                <button
-                  type="button"
-                  onClick={() => update({ stops: [{ id: newStopId(), name: "" }] })}
-                  className="flex h-12 items-center justify-center gap-1.5 rounded-full border-2 border-brand-ink bg-white px-[22px] text-[15px] font-semibold text-brand-ink"
-                >
-                  <PlusIcon />
-                  add the first stop
-                </button>
-              </div>
+            {!draft ? (
+              <Skeleton />
             ) : (
               <>
-                <ol className="m-0 flex list-none flex-col gap-2.5 px-5 md:px-0">
-                  {stops.map((stop, index) => (
-                    <li
-                      key={stop.id}
-                      className="flex items-center gap-1.5 rounded-[18px] border-[1.5px] border-brand-line p-2 md:flex-wrap md:gap-2.5 md:p-3"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-brand-ink text-[13px] font-bold text-white md:h-[30px] md:w-[30px] md:text-sm"
-                      >
-                        {index + 1}
-                      </span>
-                      <input
-                        type="text"
-                        aria-label={`stop ${index + 1} name`}
-                        placeholder="name this stop"
-                        value={stop.name}
-                        maxLength={120}
-                        onChange={(e) =>
-                          update({ stops: stops.map((s) => (s.id === stop.id ? { ...s, name: e.target.value } : s)) })
-                        }
-                        className="h-11 min-w-0 flex-1 rounded-xl border-[1.5px] border-transparent bg-brand-tint px-2.5 text-base font-semibold text-brand-ink placeholder:text-brand-muted focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-ink md:flex-[1_1_200px] md:px-3 md:text-[17px]"
-                      />
-                      <div className="flex flex-none gap-1 md:gap-2">
+                <div className="bg-brand-soft mx-5 mt-2 flex flex-col overflow-hidden rounded-3xl md:mx-0 md:mt-0 md:rounded-[28px]">
+                  {isTrip && draft.cover && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={draft.cover} alt="your cover photo" className="h-[120px] w-full object-cover md:h-[180px]" />
+                  )}
+                  <div className="flex flex-col gap-1.5 p-[18px] md:px-6 md:py-[22px]">
+                    <label htmlFor="plan-title" className="text-[13px] font-semibold leading-[18px] md:text-sm md:leading-5">
+                      title
+                    </label>
+                    <input
+                      id="plan-title"
+                      type="text"
+                      value={draft.title}
+                      maxLength={120}
+                      onChange={(e) => update({ title: e.target.value })}
+                      className={`h-11 w-full rounded-none border-0 border-b-2 border-brand-ink bg-transparent p-0 font-display text-[26px] font-bold tracking-[-0.01em] text-brand-ink md:h-14 md:text-[38px] md:tracking-[-0.02em] ${FOCUS}`}
+                    />
+                    {isTrip && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                        <input
+                          ref={coverInput}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/gif"
+                          className="sr-only"
+                          tabIndex={-1}
+                          aria-hidden="true"
+                          onChange={(e) => {
+                            pickCover(e.target.files?.[0])
+                            e.target.value = ""
+                          }}
+                        />
                         <button
                           type="button"
-                          disabled={index === 0}
-                          aria-label={`move stop ${index + 1} up`}
-                          onClick={() => update({ stops: moveStop(stops, index, -1) })}
-                          className={STOP_BUTTON}
+                          onClick={() => coverInput.current?.click()}
+                          className={`flex h-11 items-center gap-1.5 rounded-[14px] border-[1.5px] border-brand-ink bg-transparent px-3.5 text-sm font-semibold text-brand-ink ${draft.cover ? "border-solid" : "border-dashed"} ${FOCUS}`}
                         >
-                          <StopIcon d="M12 19V5M6 11l6-6 6 6" />
-                          up
+                          <Icon>
+                            <rect x="3.5" y="5" width="17" height="14" rx="3" />
+                            <circle cx="9" cy="10" r="1.5" />
+                            <path d="M4.5 17l5-4 4 3 3-2 3.5 2.5" />
+                          </Icon>
+                          {draft.cover ? "change photo" : "add a cover photo"}
                         </button>
+                        {draft.cover ? (
+                          <button
+                            type="button"
+                            onClick={() => update({ cover: "" })}
+                            className={`flex h-11 items-center gap-1.5 border-0 bg-transparent px-2.5 text-sm font-semibold text-brand-ink underline underline-offset-[3px] ${FOCUS}`}
+                          >
+                            <Icon size={15} width={2.5}>
+                              {CROSS}
+                            </Icon>
+                            remove photo
+                          </button>
+                        ) : (
+                          <span className="text-[13px] leading-[18px] text-brand-muted">optional</span>
+                        )}
+                        {coverError && (
+                          <p role="alert" className="w-full text-[13px] font-semibold leading-[18px]">
+                            {coverError}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-3 px-5 pt-[18px] md:px-0 md:pt-0">
+                  {isTrip ? (
+                    <>
+                      <div className="flex flex-wrap gap-3 md:gap-4">
+                        <div className="flex min-w-0 flex-[1_1_150px] flex-col gap-1.5">
+                          <label htmlFor="plan-date" className={FIELD_LABEL}>
+                            <Icon>{CALENDAR}</Icon>
+                            start date
+                          </label>
+                          <PickerField id="plan-date" type="date" placeholder="add a date" value={draft.date} onChange={(date) => update({ date })} className="brand-field" />
+                        </div>
+                        <div className="flex min-w-0 flex-[1_1_150px] flex-col gap-1.5">
+                          <label htmlFor="plan-end" className={FIELD_LABEL}>
+                            <Icon>{CALENDAR}</Icon>
+                            end date
+                          </label>
+                          <PickerField
+                            id="plan-end"
+                            type="date"
+                            placeholder="add a date"
+                            value={endDateIso(draft)}
+                            min={draft.date || undefined}
+                            onChange={(end) => {
+                              if (!end) return update({ date: "" })
+                              const change = setEndDate(draft, end)
+                              update({ date: change.date, days: change.days }, change.message)
+                            }}
+                            className="brand-field"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <label htmlFor="plan-place" className={FIELD_LABEL}>
+                          <Icon>{PIN}</Icon>
+                          place
+                        </label>
+                        <input id="plan-place" type="text" placeholder="add a place" value={draft.place} maxLength={120} onChange={(e) => update({ place: e.target.value })} className="brand-field" />
+                      </div>
+                    </>
+                  ) : (
+                    <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:gap-4">
+                      <div className="flex flex-col gap-1.5 md:flex-[1_1_220px]">
+                        <label htmlFor="plan-date" className={FIELD_LABEL}>
+                          <Icon>{CALENDAR}</Icon>
+                          date
+                        </label>
+                        <PickerField id="plan-date" type="date" placeholder="add a date" value={draft.date} onChange={(date) => update({ date })} className="brand-field" />
+                      </div>
+                      <div className="flex flex-col gap-1.5 md:flex-[1_1_220px]">
+                        <label htmlFor="plan-place" className={FIELD_LABEL}>
+                          <Icon>{PIN}</Icon>
+                          place
+                        </label>
+                        <input id="plan-place" type="text" placeholder="add a place" value={draft.place} maxLength={120} onChange={(e) => update({ place: e.target.value })} className="brand-field" />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="mx-5 mb-3 mt-6 flex items-baseline justify-between md:mx-0 md:mb-0 md:mt-2">
+                  <h2 className="font-display text-[22px] font-bold leading-7 md:text-[26px] md:leading-8">the {noun}</h2>
+                  <span className="text-[13px] font-semibold text-brand-muted md:text-sm">{countLine(draft)}</span>
+                </div>
+
+                <div className="flex flex-col gap-3.5 px-5 md:px-0">
+                  {message && (
+                    <p role="status" className="rounded-xl bg-brand-tint px-3.5 py-2.5 text-sm font-semibold leading-5">
+                      {message}
+                    </p>
+                  )}
+                  {isTrip ? (
+                    <>
+                      <div className="flex flex-col gap-6">
+                        {days.map((day, dayIndex) => (
+                          <section key={day.id} aria-label={`day ${dayIndex + 1}`} className="flex min-w-0 flex-col gap-2.5">
+                            <div className="flex min-h-[32px] items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <h3 className="h-7 rounded-full bg-brand-ink px-3 font-display text-[15px] font-bold leading-7 text-white">day {dayIndex + 1}</h3>
+                                <span className="text-[13px] font-semibold text-brand-muted">{dayDateText(dayDateIso(draft, dayIndex))}</span>
+                              </div>
+                              <span className="text-[13px] font-semibold text-brand-muted">{stopCountText(day.stops.length)}</span>
+                            </div>
+                            {day.stops.length === 0 ? (
+                              emptyDay(day, dayIndex)
+                            ) : (
+                              <>
+                                {stopList(day, dayIndex)}
+                                {addStopButton(day, dayIndex)}
+                              </>
+                            )}
+                          </section>
+                        ))}
+                      </div>
+                      <div className="flex">
                         <button
                           type="button"
-                          disabled={index === stops.length - 1}
-                          aria-label={`move stop ${index + 1} down`}
-                          onClick={() => update({ stops: moveStop(stops, index, 1) })}
-                          className={STOP_BUTTON}
+                          onClick={() => update({ days: addDay(days) })}
+                          className={`${OUTLINE_PILL} w-full md:w-auto`}
                         >
-                          <StopIcon d="M12 5v14M6 13l6 6 6-6" />
-                          down
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`delete stop ${index + 1}`}
-                          onClick={() => update({ stops: stops.filter((s) => s.id !== stop.id) })}
-                          className={STOP_BUTTON}
-                        >
-                          <StopIcon d="M6 6l12 12M18 6L6 18" />
-                          delete
+                          <Icon width={2.5}>{PLUS}</Icon>
+                          add a day
                         </button>
                       </div>
-                    </li>
-                  ))}
-                </ol>
-                <div className="px-5 pt-2.5 md:px-0 md:pt-0">
-                  <button
-                    type="button"
-                    onClick={() => update({ stops: [...stops, { id: newStopId(), name: "" }] })}
-                    className="flex h-12 w-full items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] border-dashed border-[var(--brand-field)] bg-white text-[15px] font-semibold text-brand-ink"
-                  >
-                    <PlusIcon />
-                    add a stop
-                  </button>
+                    </>
+                  ) : days[0].stops.length === 0 ? (
+                    emptyDay(days[0], 0)
+                  ) : (
+                    <>
+                      {stopList(days[0], 0)}
+                      {addStopButton(days[0], 0)}
+                    </>
+                  )}
                 </div>
               </>
             )}
           </div>
 
-          {/* Mobile: a footer under the plan. Desktop: the "ready when you are" card beside it. */}
-          <aside className="mt-6 flex flex-col gap-2.5 border-t border-brand-line px-5 pb-6 pt-[18px] md:mt-0 md:flex-[1_1_300px] md:gap-3.5 md:rounded-[28px] md:border-2 md:border-brand-ink md:p-6">
-            <div className="hidden md:block">
-              <p className="font-display text-[22px] font-bold leading-7">ready when you are</p>
-              <p className="mt-1 text-[15px] leading-[22px] text-brand-muted">
-                {stopCountText(stops.length)} · {dateText || "no date yet"} · {draft.place.trim() || "no place yet"}
-              </p>
+          {/* Phone: "who can see it" and the send button under the plan. Desktop: the "ready when you are" panel beside it. */}
+          <aside className="flex flex-col md:flex-[1_1_300px] md:gap-3 md:rounded-[28px] md:border-2 md:border-brand-ink md:p-6">
+            {draft && (
+              <>
+                <div className="hidden md:block">
+                  <p className="font-display text-[22px] font-bold leading-7">ready when you are</p>
+                  <p className="mt-3 text-[15px] leading-[22px] text-brand-muted">{readySummary(draft)}</p>
+                </div>
+                <div className="px-5 pt-7 md:px-0 md:pt-0">
+                  <WhoCanSeeIt value={draft.visibility} onChange={(visibility) => update({ visibility })} />
+                </div>
+              </>
+            )}
+            <div className="mt-6 flex flex-col gap-2.5 border-t border-brand-line px-5 pb-6 pt-[18px] md:mt-1 md:gap-3 md:border-0 md:p-0">
+              {sendBlock}
             </div>
-            {sendButton}
           </aside>
         </div>
       </div>

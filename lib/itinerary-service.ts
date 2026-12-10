@@ -53,6 +53,8 @@ export interface Activity {
   description?: string
   requireRsvp?: boolean
   day?: string
+  /** yyyy-mm-dd the stop is on, for a trip with more than one day. Defaults to the trip's start date. */
+  date?: string
 }
 
 export interface PackingItem {
@@ -92,6 +94,8 @@ export interface CreateItineraryData {
   travelStyle?: string
   budget?: string
   imageUrl?: string
+  /** Whether it may appear on discover. Left out, the table's default applies. */
+  showOnDiscover?: boolean
 }
 
 export interface ItineraryResult {
@@ -179,6 +183,7 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
         timezone: data.timezone || getLocalTimeZone(),
         is_template: false,
         ...(data.kind ? { kind: data.kind } : {}),
+        ...(data.showOnDiscover !== undefined ? { show_on_discover: data.showOnDiscover } : {}),
         date_tbd: !data.startDate,
         user_id: userId,
         image_url: data.imageUrl || null,
@@ -201,7 +206,7 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
         .filter((a) => a.title)
         .map((activity, index) => {
           // A stop has a time only when one was typed; never "now".
-          const startTime = stopStartTime(data.startDate, activity.time)
+          const startTime = stopStartTime(activity.date || data.startDate, activity.time)
 
           return {
             itinerary_id: itineraryId,

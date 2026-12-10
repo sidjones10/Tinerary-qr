@@ -1,0 +1,309 @@
+"use client"
+
+import { createElement, useEffect, useId, useRef, useState } from "react"
+import Link from "next/link"
+import { ArrowRight, Bookmark, Check, Compass, Copy, Link2, MapPin, Share2 } from "lucide-react"
+import { createClient } from "@/lib/supabase/client"
+import { cn } from "@/lib/utils"
+import { countShare, logGrowthEvent } from "@/lib/growth"
+import { stealHref } from "@/lib/steal"
+import { publicOrigin, tripPath, tripUrl } from "@/lib/trip-link"
+import {
+  cardMeta,
+  countsLine,
+  coverLine,
+  coverWord,
+  moreStopsText,
+  type DiscoverCardData,
+} from "@/lib/discover"
+
+const ACTION =
+  "inline-flex h-11 min-w-0 items-center justify-center gap-[5px] rounded-full border-2 border-brand-ink text-sm font-semibold text-brand-ink transition"
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    return false
+  }
+}
+
+export interface DiscoverCardProps {
+  card: DiscoverCardData
+  /** The signed-in person's id, or null. Saving needs an account. */
+  viewerId: string | null
+  /** Arrow-key selection in the desktop grid. */
+  selected?: boolean
+  onSelect?: () => void
+  /** Called just before the trip page opens, so the feed can remember its place. */
+  onOpen?: () => void
+  /** Called after a save or un-save has been stored. */
+  onSavedChange?: (saved: boolean) => void
+  headingLevel?: "h2" | "h3"
+  /** Extra classes for the cover: its height differs between the grid and the swipe feed. */
+  coverClassName?: string
+  /** In the phone feed the card gives up its fixed heights so more of it fits on one screen. */
+  compact?: boolean
+  className?: string
+}
+
+/**
+ * One trip or event, person first: who made it, what it is, the first three
+ * stops as a route, "steal this", then open / save / share.
+ */
+export function DiscoverCard({
+  card,
+  viewerId,
+  selected = false,
+  onSelect,
+  onOpen,
+  onSavedChange,
+  headingLevel = "h2",
+  coverClassName = "h-[104px]",
+  compact = false,
+  className,
+}: DiscoverCardProps) {
+  const titleId = useId()
+  const [saved, setSaved] = useState(card.saved)
+  const [saves, setSaves] = useState(card.saves)
+  const [saving, setSaving] = useState(false)
+  const [nativeShare, setNativeShare] = useState(false)
+  const [shareState, setShareState] = useState<"idle" | "copied" | "failed">("idle")
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    setNativeShare(typeof navigator !== "undefined" && typeof navigator.share === "function")
+    return () => void (timer.current && clearTimeout(timer.current))
+  }, [])
+
+  const href = tripPath(card)
+  const url = () => tripUrl(card, publicOrigin())
+  const counts = countsLine(card.steals, saves)
+  const more = moreStopsText(card.stopCount, card.firstStops.length)
+  const rows = card.firstStops.length + (more ? 1 : 0)
+  const authorHref = card.author.id ? `/user/${card.author.id}` : null
+
+  const toggleSave = async () => {
+    if (!viewerId) {
+      const back = `${window.location.pathname}${window.location.search}`
+      window.location.assign(`/auth?tab=signup&redirectTo=${encodeURIComponent(back)}`)
+      return
+    }
+    if (saving) return
+    setSaving(true)
+    const next = !saved
+    setSaved(next)
+    setSaves((n) => Math.max(0, n + (next ? 1 : -1)))
+    const { data, error } = await createClient().rpc("toggle_save", { user_uuid: viewerId, itinerary_uuid: card.id })
+    setSaving(false)
+    if (error) {
+      setSaved(!next)
+      setSaves((n) => Math.max(0, n + (next ? -1 : 1)))
+      return
+    }
+    const stored = Array.isArray(data) ? data[0]?.is_saved : (data as any)?.is_saved
+    if (typeof stored === "boolean" && stored !== next) {
+      setSaved(stored)
+      setSaves((n) => Math.max(0, n + (stored ? 1 : -1)))
+    }
+    onSavedChange?.(typeof stored === "boolean" ? stored : next)
+  }
+
+  const share = async () => {
+    logGrowthEvent("share_tapped", card.id)
+    countShare(card.id)
+    if (nativeShare) {
+      try {
+        await navigator.share({ title: card.title, url: url() })
+      } catch {
+        // Closing the share sheet is not an error.
+      }
+      return
+    }
+    setShareState((await copyText(url())) ? "copied" : "failed")
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => setShareState("idle"), 4000)
+  }
+
+  const author = (
+    <>
+      <span
+        aria-hidden="true"
+        className="flex h-10 w-10 flex-none items-center justify-center overflow-hidden rounded-full border-2 border-brand-ink bg-[#FFE3EE] font-display text-[17px] font-bold"
+      >
+        {card.author.avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={card.author.avatarUrl} alt="" className="h-full w-full object-cover" />
+        ) : (
+          card.author.name.charAt(0).toLowerCase()
+        )}
+      </span>
+      <span className="min-w-0 truncate font-display text-base font-bold leading-5">{card.author.name}</span>
+    </>
+  )
+
+  return (
+    <article
+      aria-labelledby={titleId}
+      data-card-id={card.id}
+      tabIndex={0}
+      onFocus={onSelect}
+      className={cn(
+        "relative flex min-w-0 flex-col gap-3 rounded-3xl border-2 border-brand-ink bg-white px-4 pb-4 pt-3.5 text-brand-ink outline-none",
+        selected ? "shadow-[0_0_0_3px_#1F1420,7px_7px_0_3px_#FF6FA5]" : "shadow-[4px_4px_0_#1F1420]",
+        "focus-visible:shadow-[0_0_0_3px_#1F1420,7px_7px_0_3px_#FF6FA5]",
+        className,
+      )}
+    >
+      <div className="flex min-h-[44px] items-center gap-2.5">
+        {authorHref ? (
+          <Link href={authorHref} className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 hover:underline">
+            <span className="sr-only">made by </span>
+            {author}
+          </Link>
+        ) : (
+          <span className="flex min-w-0 flex-1 items-center gap-2.5">
+            <span className="sr-only">made by </span>
+            {author}
+          </span>
+        )}
+        <span className="inline-flex h-7 flex-none items-center gap-[5px] rounded-full border-2 border-brand-ink bg-[#FFEBDD] pl-2 pr-[11px] text-[13px] font-bold">
+          {card.kind === "trip" ? (
+            <Compass className="h-[15px] w-[15px]" strokeWidth={2.5} aria-hidden="true" />
+          ) : (
+            <MapPin className="h-[15px] w-[15px]" strokeWidth={2.5} aria-hidden="true" />
+          )}
+          {card.kind}
+        </span>
+      </div>
+
+      {card.imageUrl ? (
+        <div className={cn("relative flex-none overflow-hidden rounded-2xl border-2 border-brand-ink bg-brand-tint", coverClassName)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={card.imageUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        </div>
+      ) : (
+        <div
+          className={cn(
+            "bg-brand flex flex-none flex-col justify-end gap-0.5 overflow-hidden rounded-2xl border-2 border-brand-ink px-3.5 pb-3 pt-2.5",
+            coverClassName,
+          )}
+        >
+          <span className="text-[13px] font-semibold leading-[18px]">{coverLine(card)}</span>
+          <span className="truncate font-display text-[38px] font-bold leading-10 tracking-[-0.03em]">{coverWord(card)}</span>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-1">
+        {createElement(
+          headingLevel,
+          {
+            id: titleId,
+            title: card.title,
+            className: cn(
+              "line-clamp-2 min-h-[48px] break-words font-display text-xl font-bold leading-6 tracking-[-0.01em]",
+              compact && "max-md:min-h-0",
+            ),
+          },
+          card.title,
+        )}
+        <p className="truncate text-sm leading-5 text-brand-muted">{cardMeta(card)}</p>
+        <p className={cn("min-h-[18px] truncate text-[13px] font-bold leading-[18px]", compact && !counts && "max-md:hidden")}>{counts}</p>
+      </div>
+
+      <ol aria-label="first stops" className={cn("relative flex h-[124px] flex-none list-none flex-col gap-1 p-0", compact && "max-md:h-auto")}>
+        {rows > 1 && (
+          <li aria-hidden="true" className="absolute left-[9px] top-3.5 w-0.5 bg-brand-ink" style={{ height: (rows - 1) * 32 }} />
+        )}
+        {card.firstStops.map((stop, i) => (
+          <li key={i} className="relative flex h-7 min-w-0 items-center gap-2.5">
+            <span className="flex h-5 w-5 flex-none items-center justify-center rounded-full bg-brand-ink text-[11px] font-bold text-white">
+              {i + 1}
+            </span>
+            <span className="truncate text-sm font-medium">{stop}</span>
+          </li>
+        ))}
+        {more && (
+          <li className="relative flex h-7 items-center gap-2.5">
+            <span aria-hidden="true" className="h-5 w-5 flex-none rounded-full border-2 border-brand-ink bg-white" />
+            <span className="text-[13px] font-bold">{more}</span>
+          </li>
+        )}
+        {card.stopCount === 0 && <li className="flex h-7 items-center text-sm text-brand-muted">no stops yet</li>}
+      </ol>
+
+      <Link
+        href={stealHref(card.id)}
+        className="bg-brand flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-brand-ink font-display text-base font-bold hover:brightness-105"
+      >
+        <Copy className="h-[17px] w-[17px]" strokeWidth={2.5} aria-hidden="true" />
+        steal this {card.kind}
+      </Link>
+
+      <div className="grid flex-none grid-cols-3 gap-2">
+        <Link href={href} onClick={onOpen} className={cn(ACTION, "bg-white hover:bg-brand-tint")}>
+          open
+          <ArrowRight className="h-[15px] w-[15px]" strokeWidth={2.5} aria-hidden="true" />
+        </Link>
+        <button
+          type="button"
+          aria-pressed={saved}
+          onClick={toggleSave}
+          className={cn(ACTION, saved ? "bg-brand-ink text-white" : "bg-white hover:bg-brand-tint")}
+        >
+          <Bookmark className="h-[15px] w-[15px]" strokeWidth={2.5} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
+          {saved ? "saved" : "save"}
+        </button>
+        <button type="button" onClick={share} className={cn(ACTION, "bg-white hover:bg-brand-tint")}>
+          {nativeShare ? (
+            <Share2 className="h-[15px] w-[15px]" strokeWidth={2.5} aria-hidden="true" />
+          ) : shareState === "copied" ? (
+            <Check className="h-[15px] w-[15px]" strokeWidth={3} aria-hidden="true" />
+          ) : (
+            <Link2 className="h-[15px] w-[15px]" strokeWidth={2.5} aria-hidden="true" />
+          )}
+          <span className="truncate">{nativeShare ? "share" : shareState === "copied" ? "copied" : "copy link"}</span>
+        </button>
+      </div>
+      <span role="status" className={shareState === "failed" ? "break-all text-sm text-red-700" : "sr-only"}>
+        {shareState === "copied" && "link copied to your clipboard."}
+        {shareState === "failed" && `couldn’t copy. the link is ${url()}`}
+      </span>
+    </article>
+  )
+}
+
+/** The card's outline while it loads. */
+export function DiscoverCardSkeleton({ coverClassName = "h-[104px]", className }: { coverClassName?: string; className?: string }) {
+  const block = "brand-skeleton block"
+  return (
+    <div
+      aria-hidden="true"
+      className={cn("flex min-w-0 flex-col gap-3 rounded-3xl border-2 border-brand-line bg-white px-4 pb-4 pt-3.5", className)}
+    >
+      <div className="flex min-h-[44px] items-center gap-2.5">
+        <span className={cn(block, "h-10 w-10 flex-none rounded-full")} />
+        <span className={cn(block, "h-4 w-28")} />
+        <span className={cn(block, "ml-auto h-7 w-16 rounded-full")} />
+      </div>
+      <span className={cn(block, "flex-none rounded-2xl", coverClassName)} />
+      <div className="flex flex-col gap-2">
+        <span className={cn(block, "h-5 w-4/5")} />
+        <span className={cn(block, "h-5 w-1/2")} />
+        <span className={cn(block, "h-3.5 w-2/5")} />
+      </div>
+      <div className="flex h-[124px] flex-none flex-col gap-3 pt-1">
+        <span className={cn(block, "h-4 w-3/5")} />
+        <span className={cn(block, "h-4 w-1/2")} />
+        <span className={cn(block, "h-4 w-2/3")} />
+      </div>
+      <span className={cn(block, "h-12 flex-none rounded-full")} />
+      <div className="grid flex-none grid-cols-3 gap-2">
+        <span className={cn(block, "h-11 rounded-full")} />
+        <span className={cn(block, "h-11 rounded-full")} />
+        <span className={cn(block, "h-11 rounded-full")} />
+      </div>
+    </div>
+  )
+}

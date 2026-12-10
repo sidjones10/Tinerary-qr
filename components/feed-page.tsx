@@ -8,9 +8,9 @@ import { useState, useEffect } from "react"
 import { Plus, Loader2, Calendar, MapPin, FileText, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { EventCard } from "@/components/event-card"
-import { DiscoveryFeed } from "@/components/discovery-feed"
+import { DiscoverFeed } from "@/components/discover/discover-feed"
 import { useAuth } from "@/providers/auth-provider"
-import { getUserFeed, getPersonalizedRecommendations, type FeedItem } from "@/lib/feed-service"
+import { getUserFeed, type FeedItem } from "@/lib/feed-service"
 import { createClient } from "@/lib/supabase/client"
 import { Badge } from "@/components/ui/badge"
 import { useToast } from "@/components/ui/use-toast"
@@ -27,29 +27,6 @@ interface Draft {
   location: string | null
   created_at: string
   updated_at: string
-  [key: string]: unknown
-}
-
-interface DiscoveryItem {
-  id: string
-  title: string
-  description: string | null
-  destination: string | null
-  is_public: boolean
-  user_id: string
-  owner?: {
-    name: string | null
-    avatar_url: string | null
-    username: string | null
-  }
-  metrics?: {
-    view_count: number
-    save_count: number
-    trending_score: number
-  }
-  categories?: {
-    category: string
-  }[]
   [key: string]: unknown
 }
 
@@ -170,7 +147,6 @@ export function FeedPage() {
   const [timeTab, setTimeTab] = useState<"upcoming" | "past">("upcoming")
   const [feedItems, setFeedItems] = useState<FeedItem[]>([])
   const [drafts, setDrafts] = useState<Draft[]>([])
-  const [discoveryItems, setDiscoveryItems] = useState<DiscoveryItem[]>([])
   const [loading, setLoading] = useState(true)
   const [feedStats, setFeedStats] = useState({ upcoming: 0, past: 0, total: 0 })
   const { user } = useAuth()
@@ -254,34 +230,6 @@ export function FeedPage() {
       fetchFeed()
     }
   }, [user?.id, timeTab, feedTab])
-
-  // Fetch personalized discovery
-  useEffect(() => {
-    const fetchDiscovery = async () => {
-      if (!user?.id) return
-
-      setLoading(true)
-      try {
-        const result = await getPersonalizedRecommendations(user.id, 20)
-
-        if (result.success) {
-          setDiscoveryItems(result.items)
-        } else {
-          console.error("Error fetching discovery:", result.error)
-          setDiscoveryItems([])
-        }
-      } catch (error) {
-        console.error("Error in fetchDiscovery:", error)
-        setDiscoveryItems([])
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    if (feedTab === "discover") {
-      fetchDiscovery()
-    }
-  }, [user?.id, feedTab])
 
   // Delete draft
   const handleDeleteDraft = async (draftId: string) => {
@@ -503,8 +451,8 @@ export function FeedPage() {
         {feedTab === "following" && user?.id && <FollowingFeed userId={user.id} />}
 
         {feedTab === "discover" && (
-          <div className="w-full max-w-4xl mx-auto">
-            <DiscoveryFeed />
+          <div className="brand-page bg-transparent">
+            <DiscoverFeed viewerId={user?.id ?? null} />
           </div>
         )}
       </div>

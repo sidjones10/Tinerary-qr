@@ -4,27 +4,31 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
+    /* The component kit's colours, all set from the brand tokens below so
+       every shared button, card, field and pop-up is on-brand by default. */
+    --background: 0 0% 100%; /* --brand-surface */
+    --foreground: 295 23.1% 10.2%; /* --brand-ink */
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
+    --card-foreground: 295 23.1% 10.2%;
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
+    --popover-foreground: 295 23.1% 10.2%;
     /* Solid brand colour (the pink end of the gradient) for links, focus
        rings and anything else that needs one flat colour. */
-    --primary: 336 75% 49%; /* --brand-pink-text */
+    --primary: 335.7 75.2% 49%; /* --brand-pink-text */
     --primary-foreground: 0 0% 100%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 336 75% 49%;
+    --secondary: 343.6 57.9% 96.3%; /* --brand-tint */
+    --secondary-foreground: 295 23.1% 10.2%;
+    --muted: 343.6 57.9% 96.3%; /* --brand-tint */
+    --muted-foreground: 318.8 9.2% 34.1%; /* --brand-muted */
+    --accent: 343.6 57.9% 96.3%; /* --brand-tint */
+    --accent-foreground: 295 23.1% 10.2%;
+    /* The brand has no red: warnings and destructive actions use the
+       text pink, the same as form errors. */
+    --destructive: 335.7 75.2% 49%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 327.3 19.3% 88.8%; /* --brand-line */
+    --input: 318.7 6.4% 51%; /* --brand-field */
+    --ring: 295 23.1% 10.2%; /* --brand-ink */
     --radius: 0.75rem;
 
     /* ── Brand tokens ───────────────────────────────────────────────────
@@ -463,22 +467,178 @@
   }
 }
 
-/* The shared <Button> on public pages takes the mockups' pill shape and
-   lowercase display label. Unlayered so it wins over the component's own
-   utility classes; the logged-in app (no .brand-page) is unaffected. */
-.brand-page .ui-button {
+/* The shared component kit (components/ui) in brand shape. Unlayered so it
+   wins over each component's own utility classes, and not scoped to
+   .brand-page because dialogs, menus and toasts render outside the page. */
+.ui-button {
   min-height: 44px;
   border-radius: var(--brand-radius-button);
   font-family: var(--brand-font-display);
   font-weight: 700;
   text-transform: lowercase;
 }
-.brand-page .ui-button.border-input {
+.ui-button.w-10,
+.ui-button.w-9,
+.ui-button.w-8 {
+  min-width: 44px;
+}
+.ui-button:focus-visible {
+  outline: 3px solid var(--brand-ink);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+.ui-button.border-input {
   border: var(--brand-border-width) solid var(--brand-ink);
+  background-color: var(--brand-surface);
   color: var(--brand-ink);
 }
-.brand-page .ui-button.border-input:hover {
+.ui-button.border-input:hover {
   background-color: var(--brand-tint);
+}
+.ui-button:disabled {
+  opacity: 1;
+  background-image: none;
+  background-color: var(--brand-disabled);
+  color: var(--brand-muted);
+  border-color: var(--brand-disabled);
+}
+.ui-card,
+.ui-alert,
+.ui-dialog {
+  background-color: var(--brand-surface);
+  color: var(--brand-ink);
+  border: var(--brand-border-width) solid var(--brand-ink);
+  border-radius: var(--brand-radius-card);
+  box-shadow: none;
+}
+.ui-card.brand-card {
+  box-shadow: var(--brand-shadow-card);
+}
+.ui-dialog {
+  text-transform: lowercase;
+  width: calc(100% - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+.ui-alert {
+  border-radius: var(--brand-radius-inner);
+}
+.ui-title {
+  font-family: var(--brand-font-display);
+  font-weight: 700;
+  text-transform: lowercase;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+.ui-toast {
+  border-width: var(--brand-border-width);
+  border-color: var(--brand-ink);
+  border-radius: var(--brand-radius-inner);
+  box-shadow: none;
+  text-transform: lowercase;
+}
+.ui-label,
+.ui-tab,
+.ui-badge,
+.ui-option {
+  text-transform: lowercase;
+}
+.ui-field {
+  min-height: 48px;
+  background-color: var(--brand-surface);
+  color: var(--brand-ink);
+  border: 1.5px solid var(--brand-field);
+  border-radius: 0.875rem;
+  font-size: 1rem;
+}
+button.ui-field {
+  text-transform: lowercase;
+}
+/* Buttons reset text-transform; on an all-lowercase page they follow it. */
+.brand-page.lowercase button,
+.ui-dialog button {
+  text-transform: inherit;
+}
+.ui-field::placeholder {
+  text-transform: lowercase;
+  color: var(--brand-muted);
+  opacity: 1;
+}
+.ui-field:focus-visible,
+.ui-field:focus {
+  outline: 3px solid var(--brand-ink);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.ui-option {
+  min-height: 44px;
+}
+.ui-tabs-list {
+  height: auto;
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 1.75rem;
+  background-color: var(--brand-tint);
+  color: var(--brand-ink);
+}
+.ui-tab {
+  min-height: 44px;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  border-radius: var(--brand-radius-button);
+  font-family: var(--brand-font-display);
+  font-weight: 700;
+  color: var(--brand-ink);
+}
+.ui-tab[data-state="active"] {
+  background-color: var(--brand-pink);
+  background-image: var(--brand-gradient);
+  color: var(--brand-on-gradient);
+  box-shadow: none;
+}
+.ui-tab:focus-visible {
+  outline: 3px solid var(--brand-ink);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.ui-badge {
+  min-height: 24px;
+  border-color: var(--brand-ink);
+  background-color: var(--brand-tint);
+  background-image: none;
+  color: var(--brand-ink);
+  font-size: var(--brand-text-label);
+}
+/* Small controls (switch, tick box, close button) keep their drawn size
+   and get a 44px tap area around them. */
+.ui-hit {
+  position: relative;
+}
+.ui-hit.absolute {
+  position: absolute;
+}
+.ui-hit::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+.ui-hit[role="switch"][data-state="unchecked"] {
+  background-color: var(--brand-field);
+}
+.ui-hit[role="switch"][data-state="checked"] {
+  background-color: var(--brand-ink);
+}
+.ui-hit:focus-visible {
+  outline: 3px solid var(--brand-ink);
+  outline-offset: 3px;
+  box-shadow: none;
 }
 
 /* Gradient text utility */

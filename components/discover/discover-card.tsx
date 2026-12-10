@@ -150,7 +150,7 @@ export function DiscoverCard({
       <span
         aria-hidden="true"
         className={cn(
-          "flex h-10 w-10 flex-none items-center justify-center overflow-hidden rounded-full border-2 bg-[#FFE3EE] font-display text-[17px] font-bold text-brand-ink",
+          "flex h-10 w-10 flex-none items-center justify-center overflow-hidden rounded-full border-2 bg-brand-soft font-display text-[17px] font-bold text-brand-ink",
           onPhoto ? "border-white" : "border-brand-ink",
         )}
       >
@@ -179,7 +179,7 @@ export function DiscoverCard({
             {author}
           </span>
         )}
-        <span className="inline-flex h-7 flex-none items-center gap-[5px] rounded-full border-2 border-brand-ink bg-[#FFEBDD] pl-2 pr-[11px] text-[13px] font-bold text-brand-ink">
+        <span className="inline-flex h-7 flex-none items-center gap-[5px] rounded-full border-2 border-brand-ink bg-brand-soft pl-2 pr-[11px] text-[13px] font-bold text-brand-ink">
           {card.kind === "trip" ? (
             <Compass className="h-[15px] w-[15px]" strokeWidth={2.5} aria-hidden="true" />
           ) : (
@@ -292,15 +292,15 @@ export function DiscoverCard({
           <span className="truncate">{nativeShare ? "share" : shareState === "copied" ? "copied" : "copy link"}</span>
         </button>
       </div>
-      <span role="status" className={shareState === "failed" ? cn("break-all text-sm", onPhoto ? "text-white" : "text-red-700") : "sr-only"}>
+      <span role="status" className={shareState === "failed" ? cn("break-all text-sm", onPhoto ? "text-white" : "text-primary") : "sr-only"}>
         {shareState === "copied" && "link copied to your clipboard."}
         {shareState === "failed" && `couldn’t copy. the link is ${url()}`}
       </span>
     </>
   )
   const shadow = cn(
-    selected ? "shadow-[0_0_0_3px_#1F1420,7px_7px_0_3px_#FF6FA5]" : "shadow-[4px_4px_0_#1F1420]",
-    "focus-visible:shadow-[0_0_0_3px_#1F1420,7px_7px_0_3px_#FF6FA5]",
+    selected ? "shadow-[0_0_0_3px_var(--brand-ink),7px_7px_0_3px_var(--brand-pink)]" : "shadow-[4px_4px_0_var(--brand-ink)]",
+    "focus-visible:shadow-[0_0_0_3px_var(--brand-ink),7px_7px_0_3px_var(--brand-pink)]",
   )
 
   if (onPhoto) {

@@ -1,5 +1,6 @@
 "use client"
 
+import { AppHeader } from "@/components/app-header"
 import type React from "react"
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
@@ -7,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Loader2, Eye, EyeOff, CheckCircle } from "lucide-react"
+import { Loader2, CheckCircle } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 import { createClient } from "@/lib/supabase-client"
 
@@ -100,8 +101,10 @@ export default function ResetPasswordPage() {
 
   if (!isValidSession) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-background">
-        <Card className="w-full max-w-md">
+      <div className="brand-page flex min-h-screen flex-col lowercase !bg-[var(--brand-tint)]">
+        <AppHeader />
+        <div className="flex flex-1 items-center justify-center p-4">
+        <Card className="brand-card w-full max-w-md">
           <CardContent className="pt-6">
             <Alert variant="destructive">
               <AlertDescription>Invalid or expired reset link. Please request a new password reset.</AlertDescription>
@@ -120,29 +123,35 @@ export default function ResetPasswordPage() {
             </div>
           </CardContent>
         </Card>
+        </div>
       </div>
     )
   }
 
   if (resetComplete) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-background">
-        <Card className="w-full max-w-md">
+      <div className="brand-page flex min-h-screen flex-col lowercase !bg-[var(--brand-tint)]">
+        <AppHeader />
+        <div className="flex flex-1 items-center justify-center p-4">
+        <Card className="brand-card w-full max-w-md">
           <CardContent className="pt-6">
             <div className="text-center space-y-4">
-              <CheckCircle className="h-12 w-12 text-green-500 mx-auto" />
+              <CheckCircle className="h-12 w-12 text-primary mx-auto" />
               <h2 className="text-xl font-semibold">Password Updated!</h2>
-              <p className="text-gray-600 dark:text-gray-400">Your password has been successfully updated. Redirecting to dashboard...</p>
+              <p className="text-brand-muted">Your password has been successfully updated. Redirecting to dashboard...</p>
             </div>
           </CardContent>
         </Card>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-background">
-      <Card className="w-full max-w-md">
+    <div className="brand-page flex min-h-screen flex-col lowercase !bg-[var(--brand-tint)]">
+      <AppHeader />
+      <div className="flex flex-1 items-center justify-center p-4">
+      <Card className="brand-card w-full max-w-md">
         <CardHeader>
           <CardTitle>Reset Password</CardTitle>
           <CardDescription>Enter your new password below</CardDescription>
@@ -155,6 +164,7 @@ export default function ResetPasswordPage() {
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
+                    className="pr-16"
                   placeholder="Enter new password (min 6 characters)"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -164,10 +174,10 @@ export default function ResetPasswordPage() {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                  className="absolute right-1 top-1/2 h-11 -translate-y-1/2 px-3 text-sm underline underline-offset-4 hover:bg-transparent"
                   onClick={() => setShowPassword(!showPassword)}
                 >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  {showPassword ? "hide" : "show"}
                 </Button>
               </div>
             </div>
@@ -176,6 +186,7 @@ export default function ResetPasswordPage() {
               <Input
                 id="confirmPassword"
                 type={showPassword ? "text" : "password"}
+                    className="pr-16"
                 placeholder="Confirm your new password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
@@ -195,6 +206,7 @@ export default function ResetPasswordPage() {
           </form>
         </CardContent>
       </Card>
+      </div>
     </div>
   )
 }

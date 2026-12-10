@@ -141,11 +141,11 @@ export function EnterpriseBrandedProfile({
   }
 
   return (
-    <Card className="border-tinerary-gold/20">
+    <Card className="border-brand-line">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="size-10 rounded-xl bg-gradient-to-br from-tinerary-gold to-tinerary-peach flex items-center justify-center">
+            <div className="size-10 rounded-xl bg-brand-soft flex items-center justify-center">
               <Palette className="size-5 text-white" />
             </div>
             <div>
@@ -155,7 +155,7 @@ export function EnterpriseBrandedProfile({
               </CardDescription>
             </div>
           </div>
-          <Badge className="bg-gradient-to-r from-tinerary-gold to-tinerary-peach text-tinerary-dark border-0 text-xs">
+          <Badge className="bg-brand-soft text-brand-ink border-0 text-xs">
             Enterprise
           </Badge>
         </div>
@@ -379,7 +379,7 @@ export function EnterpriseBrandedProfile({
           </div>
 
           <Button
-            className="w-full btn-sunset"
+            className="w-full"
             onClick={() => onSave?.(config)}
             disabled={saving}
           >

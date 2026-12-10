@@ -1,10 +1,13 @@
+import { AppHeader } from "@/components/app-header"
 import { Loader2 } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
 export default function AuthCallbackLoading() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-background py-12 px-4 sm:px-6 lg:px-8">
-      <Card className="w-full max-w-md">
+    <div className="brand-page flex min-h-screen flex-col lowercase !bg-[var(--brand-tint)]">
+      <AppHeader />
+      <div className="flex flex-1 items-center justify-center p-4">
+      <Card className="brand-card w-full max-w-md">
         <CardHeader className="text-center">
           <CardTitle>Verifying Account</CardTitle>
           <CardDescription>Please wait while we verify your email...</CardDescription>
@@ -16,6 +19,7 @@ export default function AuthCallbackLoading() {
           </div>
         </CardContent>
       </Card>
+      </div>
     </div>
   )
 }

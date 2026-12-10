@@ -24,13 +24,13 @@ export function SettingsNav({ activeSection, setActiveSection }: SettingsNavProp
     { id: "privacy", label: t("settings.nav.privacy"), icon: <Lock className="w-4 h-4" /> },
     { id: "language", label: t("settings.nav.languageRegion"), icon: <Globe className="w-4 h-4" /> },
     { id: "help", label: t("settings.nav.helpSupport"), icon: <HelpCircle className="w-4 h-4" /> },
-    { id: "business", label: "Business", icon: <Briefcase className="w-4 h-4" />, phase2: true },
+    { id: "business", label: "business", icon: <Briefcase className="w-4 h-4" />, phase2: true },
   ]
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col items-center text-center mb-6">
-        <div className="w-24 h-24 rounded-full bg-gradient-to-br from-pink-500 to-purple-600 mb-4 overflow-hidden">
+        <div className="bg-brand mb-4 h-24 w-24 overflow-hidden rounded-full border-2 border-brand-ink">
           {user?.user_metadata?.avatar_url ? (
             <img
               src={user.user_metadata.avatar_url || "/placeholder.svg"}
@@ -38,14 +38,14 @@ export function SettingsNav({ activeSection, setActiveSection }: SettingsNavProp
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-white">
-              <User size={32} />
+            <div className="flex h-full w-full items-center justify-center text-brand-ink">
+              <User size={32} aria-hidden="true" />
             </div>
           )}
         </div>
         <div>
-          <p className="font-medium">{user?.user_metadata?.name || user?.email}</p>
-          <p className="text-sm text-muted-foreground">@{user?.user_metadata?.username || "user"}</p>
+          <p className="font-medium normal-case">{user?.user_metadata?.name || user?.email}</p>
+          <p className="text-sm normal-case text-muted-foreground">@{user?.user_metadata?.username || "user"}</p>
         </div>
         <Button variant="outline" size="sm" className="mt-2 gap-1" asChild>
           <Link href="/profile">
@@ -60,10 +60,11 @@ export function SettingsNav({ activeSection, setActiveSection }: SettingsNavProp
           <button
             key={item.id}
             onClick={() => setActiveSection(item.id)}
-            className={`w-full flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-colors ${
+            aria-current={activeSection === item.id ? "page" : undefined}
+            className={`flex min-h-[44px] w-full items-center gap-3 rounded-full px-4 py-2 text-sm lowercase transition-colors ${
               activeSection === item.id
-                ? "bg-primary/10 text-primary font-medium"
-                : "text-muted-foreground hover:bg-muted"
+                ? "bg-brand font-bold text-brand-ink"
+                : "font-medium text-brand-ink hover:bg-brand-tint"
             }`}
           >
             {item.icon}
@@ -78,7 +79,7 @@ export function SettingsNav({ activeSection, setActiveSection }: SettingsNavProp
       <div className="pt-6 border-t">
         <Button
           variant="ghost"
-          className="w-full justify-start text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+          className="w-full justify-start text-brand-ink hover:bg-brand-tint"
           onClick={() => signOut()}
         >
           <LogOut className="mr-2 h-4 w-4" />

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { useAuth } from "@/providers/auth-provider"
 import { Loader2 } from "lucide-react"
 import { AppHeader } from "@/components/app-header"
-import { FeedPage } from "@/components/feed-page"
+import { SignedInHome } from "@/components/home/signed-in-home"
 
 export default function DashboardPage() {
   const { user, isLoading, refreshSession } = useAuth()
@@ -69,9 +69,7 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen">
       <AppHeader />
-      <main className="container mx-auto px-4 py-6">
-        <FeedPage />
-      </main>
+      <SignedInHome userId={user.id} />
     </div>
   )
 }

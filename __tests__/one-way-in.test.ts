@@ -48,7 +48,7 @@ describe("where close goes", () => {
 
 describe("create entry points", () => {
   const ENTRY_FILES = [
-    "components/feed-page.tsx",
+    "components/home/signed-in-home.tsx",
     "components/app-header.tsx",
     "components/mobile-nav.tsx",
     "components/sidebar.tsx",

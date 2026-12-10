@@ -680,9 +680,10 @@ button.ui-field {
   @apply bg-gradient-to-br from-violet-900/20 via-pink-900/20 to-orange-900/20;
 }
 
-/* Softer gradient background */
+/* The site background is the brand surface. The old peach gradient is gone,
+   so a page that has not been restyled yet no longer shows it. */
 body {
-  background: linear-gradient(to bottom, #ffecd2, #fcb69f 40%, #ffffff 80%);
+  background: var(--brand-surface);
   min-height: 100vh;
 }
 

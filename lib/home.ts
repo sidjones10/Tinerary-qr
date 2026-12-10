@@ -72,12 +72,14 @@ export function needsAnswer(plan: HomePlan): boolean {
 }
 
 export interface HomeSections {
-  /** The soonest thing coming up, or null when nothing is. */
+  /** The soonest thing with a date today or later, or null. Never something with no date. */
   nextUp: HomePlan | null
-  /** The rest of what is coming up that still needs an answer. Always listed in full. */
+  /** The rest of what has a date and still needs an answer. Always listed in full. */
   unanswered: HomePlan[]
-  /** The rest of what is coming up: their own, and invitations already answered. */
+  /** The rest of what has a date: their own, and invitations already answered. */
   answered: HomePlan[]
+  /** Everything with no date yet, shown below the dated ones. Needs-an-answer first, then newest. */
+  undated: HomePlan[]
   /** Already happened, most recent first. */
   past: HomePlan[]
 }
@@ -87,36 +89,37 @@ const dayValue = (value: string | null) => {
   return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null
 }
 
+/** A real date is set (and not marked "to be decided"). */
+export function isDated(plan: Pick<HomePlan, "startDate" | "dateTbd">): boolean {
+  return hasTripDate(plan.startDate, plan.dateTbd) && dayValue(plan.startDate) !== null
+}
+
 /**
- * Sorts everything into the home's sections. Dated things come first, soonest
- * first; things with no date yet follow, newest first. An invitation the
- * viewer said "can't" to is left out.
+ * Sorts everything into the home's sections. "next up" is the soonest thing
+ * with a date that has not finished; something with no date never takes that
+ * place, however new it is. An invitation the viewer said "can't" to is left out.
  */
 export function homeSections(plans: HomePlan[], today: string = localToday()): HomeSections {
   const kept = plans.filter((plan) => plan.myAnswer !== "no")
-  const upcoming: HomePlan[] = []
+  const dated: HomePlan[] = []
+  const undated: HomePlan[] = []
   const past: HomePlan[] = []
   for (const plan of kept) {
-    const status = tripStatus(plan.startDate, plan.endDate, today, plan.dateTbd)
-    ;(status === "past" ? past : upcoming).push(plan)
+    if (!isDated(plan)) undated.push(plan)
+    else if (tripStatus(plan.startDate, plan.endDate, today, plan.dateTbd) === "past") past.push(plan)
+    else dated.push(plan)
   }
 
-  const start = (plan: HomePlan) => (hasTripDate(plan.startDate, plan.dateTbd) ? dayValue(plan.startDate) : null)
-  upcoming.sort((a, b) => {
-    const sa = start(a)
-    const sb = start(b)
-    if (sa !== null && sb !== null) return sa - sb || a.title.localeCompare(b.title)
-    if (sa !== null) return -1
-    if (sb !== null) return 1
-    return b.createdAt.localeCompare(a.createdAt)
-  })
+  dated.sort((a, b) => dayValue(a.startDate)! - dayValue(b.startDate)! || a.title.localeCompare(b.title))
+  undated.sort((a, b) => Number(needsAnswer(b)) - Number(needsAnswer(a)) || b.createdAt.localeCompare(a.createdAt))
   past.sort((a, b) => (dayValue(b.endDate ?? b.startDate) ?? 0) - (dayValue(a.endDate ?? a.startDate) ?? 0))
 
-  const [nextUp = null, ...rest] = upcoming
+  const [nextUp = null, ...rest] = dated
   return {
     nextUp,
     unanswered: rest.filter(needsAnswer),
     answered: rest.filter((plan) => !needsAnswer(plan)),
+    undated,
     past,
   }
 }
@@ -188,6 +191,8 @@ export function welcomeLine(name: string | null | undefined): string {
 export const HOME_COPY = {
   emptyTitle: "nothing planned yet. let’s fix that.",
   emptyBody: "put a trip or a night out here, send one link, and see who’s in. it saves as a draft the second you start.",
+  undatedTitle: "nothing has a date yet.",
+  undatedBody: "pick a date on a trip or event and it shows up here as next up.",
   middleTitle: "nothing in the middle yet",
   middleBody: "your drafts, your upcoming trips and events, and anything a friend invites you to will show up right here.",
   noDraftsTitle: "no drafts",

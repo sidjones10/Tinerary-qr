@@ -8,6 +8,8 @@ import { HomeFeed } from "@/components/home/home-feed"
 import { countShare, logGrowthEvent } from "@/lib/growth"
 import {
   countdown,
+  isDated,
+  needsAnswer,
   HOME_COPY,
   homeSections,
   planMeta,
@@ -188,7 +190,8 @@ function PlanCard(props: Parameters<typeof PlanActions>[0] & { className?: strin
         )}
       </div>
       <div className="flex flex-col gap-0.5">
-        <p className="text-[13px] font-bold leading-[18px]">{countdown(plan)}</p>
+        {/* With no date, the line under the title already says "no date yet". */}
+        {isDated(plan) && <p className="text-[13px] font-bold leading-[18px]">{countdown(plan)}</p>}
         <h3 className="break-words font-display text-xl font-bold leading-6">{plan.title}</h3>
         <p className="text-sm leading-5 text-brand-muted">{planMeta(plan)}</p>
       </div>
@@ -358,10 +361,15 @@ export function SignedInHome({ userId }: { userId: string }) {
 
   const loading = plans === null || drafts === null
   const sections = homeSections(plans ?? [])
-  const { nextUp, unanswered, answered, past } = sections
+  const { nextUp, unanswered, answered, undated, past } = sections
   const draftList = drafts ?? []
-  const isNew = !loading && !failed && !nextUp && draftList.length === 0 && past.length === 0
-  const restCount = restCountText(unanswered.length, answered.length)
+  const isNew = !loading && !failed && !nextUp && undated.length === 0 && draftList.length === 0 && past.length === 0
+  const undatedWaiting = undated.filter(needsAnswer).length
+  const restCount = restCountText(
+    unanswered.length + undatedWaiting,
+    // "2 more" only makes sense beside something that is next up.
+    nextUp ? answered.length + undated.length - undatedWaiting : 0,
+  )
 
   const actions = (plan: HomePlan) => ({
     plan,
@@ -407,6 +415,14 @@ export function SignedInHome({ userId }: { userId: string }) {
                 <button type="button" onClick={load} className={cn(PILL, "h-12 bg-white text-[15px] hover:bg-brand-tint")}>
                   try again
                 </button>
+              </div>
+            </>
+          ) : undated.length > 0 ? (
+            <>
+              <p className="text-sm font-semibold leading-5">{welcomeLine(name)}</p>
+              <h1 className={HERO_TITLE}>{HOME_COPY.undatedTitle}</h1>
+              <div className={cn(HERO_CARD, "p-3.5")}>
+                <p className="text-sm leading-5 text-brand-muted">{HOME_COPY.undatedBody}</p>
               </div>
             </>
           ) : (
@@ -496,11 +512,11 @@ export function SignedInHome({ userId }: { userId: string }) {
               </section>
             )}
 
-            {!loading && unanswered.length + answered.length > 0 && (
+            {!loading && unanswered.length + answered.length + undated.length > 0 && (
               <section aria-labelledby="home-coming-up" className="flex flex-col gap-3">
                 <div className="flex items-baseline justify-between gap-3">
                   <h2 id="home-coming-up" className={SECTION_TITLE}>
-                    also coming up
+                    {nextUp ? "also coming up" : "coming up"}
                   </h2>
                   {restCount && <span className={SIDE_NOTE}>{restCount}</span>}
                 </div>
@@ -518,6 +534,23 @@ export function SignedInHome({ userId }: { userId: string }) {
                       <PlanCard key={plan.id} {...actions(plan)} className={tile(answered.length)} />
                     ))}
                   </ul>
+                )}
+                {/* Things with no date sit below everything that has one. */}
+                {undated.length > 0 && (
+                  <>
+                    <h3 id="home-no-date" className="pt-1 text-[13px] font-bold leading-[18px] text-brand-muted">
+                      no date yet
+                    </h3>
+                    <ul aria-labelledby="home-no-date" className={undatedWaiting > 0 ? STACK : RAIL}>
+                      {undated.map((plan) => (
+                        <PlanCard
+                          key={plan.id}
+                          {...actions(plan)}
+                          className={undatedWaiting > 0 ? "w-full" : tile(undated.length)}
+                        />
+                      ))}
+                    </ul>
+                  </>
                 )}
               </section>
             )}

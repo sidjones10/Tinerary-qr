@@ -7,6 +7,7 @@ import {
   feedSub,
   HOME_COPY,
   homeSections,
+  isDated,
   needsAnswer,
   notFollowedYet,
   planMeta,
@@ -63,7 +64,7 @@ describe("next up", () => {
 
   it("lists invitations that need an answer apart from everything else", () => {
     expect(sections.unanswered.map((p) => p.id)).toEqual(["b"])
-    expect(sections.answered.map((p) => p.id)).toEqual(["c", "d", "g"])
+    expect(sections.answered.map((p) => p.id)).toEqual(["c", "d"])
   })
 
   it("keeps the past apart, most recent first", () => {
@@ -71,7 +72,7 @@ describe("next up", () => {
   })
 
   it("leaves out an invitation answered can't", () => {
-    const all = [sections.nextUp, ...sections.unanswered, ...sections.answered, ...sections.past]
+    const all = [sections.nextUp, ...sections.unanswered, ...sections.answered, ...sections.undated, ...sections.past]
     expect(all.some((p) => p?.id === "h")).toBe(false)
   })
 
@@ -83,12 +84,51 @@ describe("next up", () => {
   })
 
   it("has nothing next up for someone brand new", () => {
-    expect(homeSections([], TODAY)).toEqual({ nextUp: null, unanswered: [], answered: [], past: [] })
+    expect(homeSections([], TODAY)).toEqual({ nextUp: null, unanswered: [], answered: [], undated: [], past: [] })
   })
 
   it("counts something happening today as coming up", () => {
     const today = plan({ id: "t", start_date: TODAY, end_date: TODAY })
     expect(homeSections([today], TODAY).nextUp?.id).toBe("t")
+  })
+})
+
+describe("no date yet", () => {
+  const dated = plan({ id: "d1", title: "dated", start_date: "2027-06-01", end_date: "2027-06-01", created_at: "2026-01-01T00:00:00Z" })
+  const newest = plan({ id: "u1", title: "newest, no date", start_date: null, end_date: null, created_at: "2026-12-09T00:00:00Z" })
+  const tbd = plan({ id: "u2", title: "date to be decided", start_date: "2026-12-11", date_tbd: true, created_at: "2026-12-01T00:00:00Z" })
+  const invite = plan({ id: "u3", title: "undated invite", start_date: null, is_owner: false, created_at: "2026-11-01T00:00:00Z" })
+
+  it("never takes next up, however new it is", () => {
+    const sections = homeSections([newest, tbd, invite, dated], TODAY)
+    expect(sections.nextUp?.id).toBe("d1")
+    expect(sections.unanswered).toEqual([])
+    expect(sections.answered).toEqual([])
+  })
+
+  it("sits in its own group, what needs an answer first, then newest", () => {
+    expect(homeSections([newest, tbd, invite, dated], TODAY).undated.map((p) => p.id)).toEqual(["u3", "u1", "u2"])
+  })
+
+  it("leaves next up empty when nothing has a date", () => {
+    const sections = homeSections([newest, tbd], TODAY)
+    expect(sections.nextUp).toBeNull()
+    expect(sections.undated.map((p) => p.id)).toEqual(["u1", "u2"])
+  })
+
+  it("keeps something that started earlier and is still on as next up", () => {
+    const on = plan({ id: "o", kind: "trip", start_date: "2026-12-01", end_date: "2027-01-05" })
+    expect(homeSections([dated, on, newest], TODAY).nextUp?.id).toBe("o")
+  })
+
+  it("is printed once on a card", () => {
+    expect(isDated(newest)).toBe(false)
+    expect(isDated(tbd)).toBe(false)
+    expect(isDated(dated)).toBe(true)
+    expect(planMeta(newest).match(/no date yet/g)).toHaveLength(1)
+    const src = readFileSync(join(process.cwd(), "components/home/signed-in-home.tsx"), "utf8")
+    expect(src).toContain("{isDated(plan) && <p")
+    expect(src).not.toMatch(/<p[^>]*>\{countdown\(plan\)\}<\/p>\s*<h3/)
   })
 })
 

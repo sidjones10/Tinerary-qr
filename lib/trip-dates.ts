@@ -4,6 +4,9 @@
  * in the viewer's timezone.
  */
 
+import { pickedTimeZone } from "@/lib/device-defaults"
+import { dateInTimeZone } from "@/lib/timezone"
+
 const DAY = /^(\d{4})-(\d{2})-(\d{2})/
 
 function parts(value?: string | null): { y: number; m: number; d: number; key: string } | null {
@@ -87,8 +90,13 @@ export function tripDateLabel(
   return formatTripDates(start, end)
 }
 
-/** Today as a calendar day ("YYYY-MM-DD") where the viewer is, not in UTC. */
+/**
+ * Today as a calendar day ("YYYY-MM-DD") where the viewer is, not in UTC: in
+ * the time zone they picked in settings, otherwise the device's own.
+ */
 export function localToday(now: Date = new Date()): string {
+  const picked = pickedTimeZone()
+  if (picked) return dateInTimeZone(now, picked)
   const y = now.getFullYear()
   const m = String(now.getMonth() + 1).padStart(2, "0")
   const d = String(now.getDate()).padStart(2, "0")

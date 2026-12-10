@@ -5,13 +5,18 @@ import { I18nextProvider } from "react-i18next"
 import i18n, { LANGUAGE_TO_LOCALE } from "@/lib/i18n"
 import { useAuth } from "@/providers/auth-provider"
 import { createClient } from "@/lib/supabase/client"
+import { chosenTimeZone, setPickedTimeZone } from "@/lib/device-defaults"
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth()
 
   useEffect(() => {
     const loadLanguagePreference = async () => {
-      if (!user) return
+      if (!user) {
+        // Signed out: dates follow this device again.
+        setPickedTimeZone(null)
+        return
+      }
 
       try {
         const supabase = createClient()
@@ -26,8 +31,12 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
           if (error.code !== "PGRST116" && error.code !== "42703") {
             console.error("Error loading language preference:", error)
           }
+          // No saved preferences: nothing was picked, so follow the device.
+          if (error.code === "PGRST116") setPickedTimeZone(null)
           return
         }
+
+        setPickedTimeZone(chosenTimeZone(data?.language_preferences))
 
         if (data?.language_preferences?.language) {
           const locale = LANGUAGE_TO_LOCALE[data.language_preferences.language]

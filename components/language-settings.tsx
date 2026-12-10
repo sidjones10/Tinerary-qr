@@ -11,6 +11,18 @@ import { Loader2, Info } from "lucide-react"
 import { useAuth } from "@/providers/auth-provider"
 import { createClient } from "@/lib/supabase/client"
 import { LANGUAGE_TO_LOCALE } from "@/lib/i18n"
+import { getLocalTimeZone } from "@/lib/timezone"
+import {
+  AUTO,
+  chosenDateFormat,
+  chosenTimeZone,
+  deviceLocale,
+  localeDateFormat,
+  setPickedTimeZone,
+  storedRegionChoices,
+  timeZoneName,
+  type TimeZoneChoice,
+} from "@/lib/device-defaults"
 
 export function LanguageSettings() {
   const [isLoading, setIsLoading] = useState(false)
@@ -20,8 +32,14 @@ export function LanguageSettings() {
 
   const [language, setLanguage] = useState("english")
   const [region, setRegion] = useState("united-states")
-  const [timeZone, setTimeZone] = useState("pacific")
-  const [dateFormat, setDateFormat] = useState("mm/dd/yyyy")
+  // "auto" follows the device until the person picks something else.
+  const [timeZone, setTimeZone] = useState<string>(AUTO)
+  const [dateFormat, setDateFormat] = useState<string>(AUTO)
+  // Read after mount: the server does not know the device.
+  const [device, setDevice] = useState({ timeZone: "", dateFormat: "" })
+  useEffect(() => {
+    setDevice({ timeZone: timeZoneName(getLocalTimeZone()), dateFormat: localeDateFormat(deviceLocale()) })
+  }, [])
   const [timeFormat, setTimeFormat] = useState("12-hour")
   const [currency, setCurrency] = useState("USD")
   const [distanceUnit, setDistanceUnit] = useState("miles")
@@ -57,8 +75,8 @@ export function LanguageSettings() {
           const prefs = data.language_preferences
           if (prefs.language) setLanguage(prefs.language)
           if (prefs.region) setRegion(prefs.region)
-          if (prefs.timeZone) setTimeZone(prefs.timeZone)
-          if (prefs.dateFormat) setDateFormat(prefs.dateFormat)
+          setTimeZone(chosenTimeZone(prefs) || AUTO)
+          setDateFormat(chosenDateFormat(prefs) || AUTO)
           if (prefs.timeFormat) setTimeFormat(prefs.timeFormat)
           if (prefs.currency) setCurrency(prefs.currency.toUpperCase())
           if (prefs.distanceUnit) setDistanceUnit(prefs.distanceUnit)
@@ -89,37 +107,23 @@ export function LanguageSettings() {
       const languagePreferences = {
         language,
         region,
-        timeZone,
-        dateFormat,
+        // Held only when picked, so an untouched setting keeps following the device.
+        ...storedRegionChoices(timeZone, dateFormat),
         timeFormat,
         currency,
         distanceUnit,
       }
 
-      // Try to update existing preferences
-      const { error: updateError } = await supabase
+      // One row per person: made the first time, updated after.
+      const { error: saveError } = await supabase
         .from("user_preferences")
-        .update({
-          language_preferences: languagePreferences,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("user_id", user.id)
+        .upsert(
+          { user_id: user.id, language_preferences: languagePreferences, updated_at: new Date().toISOString() },
+          { onConflict: "user_id" },
+        )
+      if (saveError) throw saveError
 
-      // If no rows were updated, insert a new row
-      if (updateError && updateError.code === "PGRST116") {
-        const { error: insertError } = await supabase
-          .from("user_preferences")
-          .insert({
-            user_id: user.id,
-            language_preferences: languagePreferences,
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          })
-
-        if (insertError) throw insertError
-      } else if (updateError) {
-        throw updateError
-      }
+      setPickedTimeZone(timeZone === AUTO ? null : (timeZone as TimeZoneChoice))
 
       // Sync i18n language immediately
       const locale = LANGUAGE_TO_LOCALE[language]
@@ -192,6 +196,7 @@ export function LanguageSettings() {
                 <SelectValue placeholder={t("settings.language.selectTimeZone")} />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value={AUTO}>{device.timeZone ? `automatic · ${device.timeZone}` : "automatic"}</SelectItem>
                 <SelectItem value="pacific">{t("settings.language.timeZones.pacific")}</SelectItem>
                 <SelectItem value="mountain">{t("settings.language.timeZones.mountain")}</SelectItem>
                 <SelectItem value="central">{t("settings.language.timeZones.central")}</SelectItem>
@@ -214,6 +219,7 @@ export function LanguageSettings() {
                   <SelectValue placeholder={t("settings.language.selectDateFormat")} />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={AUTO}>{device.dateFormat ? `automatic · ${device.dateFormat}` : "automatic"}</SelectItem>
                   <SelectItem value="mm/dd/yyyy">{t("settings.language.dateFormats.mm/dd/yyyy")}</SelectItem>
                   <SelectItem value="dd/mm/yyyy">{t("settings.language.dateFormats.dd/mm/yyyy")}</SelectItem>
                   <SelectItem value="yyyy/mm/dd">{t("settings.language.dateFormats.yyyy/mm/dd")}</SelectItem>

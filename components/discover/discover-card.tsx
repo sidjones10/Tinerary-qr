@@ -15,6 +15,8 @@ import {
   coverLine,
   coverWord,
   moreStopsText,
+  SCRIM_BOTTOM,
+  SCRIM_TOP,
   type DiscoverCardData,
 } from "@/lib/discover"
 
@@ -52,6 +54,11 @@ export interface DiscoverCardProps {
   coverClassName?: string
   /** In the phone feed the card gives up its fixed heights so more of it fits on one screen. */
   compact?: boolean
+  /**
+   * In the swipe feed a cover photo fills the whole card and the words sit
+   * over it on a dark scrim. Cards without a photo are drawn as usual.
+   */
+  immersive?: boolean
   className?: string
 }
 
@@ -72,6 +79,7 @@ export function DiscoverCard({
   ownerEdit = false,
   coverClassName = "h-[104px]",
   compact = false,
+  immersive = false,
   className,
 }: DiscoverCardProps) {
   const titleId = useId()
@@ -93,6 +101,7 @@ export function DiscoverCard({
   const more = moreStopsText(card.stopCount, card.firstStops.length)
   const rows = card.firstStops.length + (more ? 1 : 0)
   const authorHref = card.author.id ? `/user/${card.author.id}` : null
+  const onPhoto = immersive && !!card.imageUrl
 
   const toggleSave = async () => {
     if (!viewerId) {
@@ -140,7 +149,10 @@ export function DiscoverCard({
     <>
       <span
         aria-hidden="true"
-        className="flex h-10 w-10 flex-none items-center justify-center overflow-hidden rounded-full border-2 border-brand-ink bg-[#FFE3EE] font-display text-[17px] font-bold"
+        className={cn(
+          "flex h-10 w-10 flex-none items-center justify-center overflow-hidden rounded-full border-2 bg-[#FFE3EE] font-display text-[17px] font-bold text-brand-ink",
+          onPhoto ? "border-white" : "border-brand-ink",
+        )}
       >
         {card.author.avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -153,19 +165,8 @@ export function DiscoverCard({
     </>
   )
 
-  return (
-    <article
-      aria-labelledby={titleId}
-      data-card-id={card.id}
-      tabIndex={0}
-      onFocus={onSelect}
-      className={cn(
-        "relative flex min-w-0 flex-col gap-3 rounded-3xl border-2 border-brand-ink bg-white px-4 pb-4 pt-3.5 text-brand-ink outline-none",
-        selected ? "shadow-[0_0_0_3px_#1F1420,7px_7px_0_3px_#FF6FA5]" : "shadow-[4px_4px_0_#1F1420]",
-        "focus-visible:shadow-[0_0_0_3px_#1F1420,7px_7px_0_3px_#FF6FA5]",
-        className,
-      )}
-    >
+  const head = (
+    <>
       <div className={cn("flex items-center gap-2.5", hideAuthor ? "min-h-[28px]" : "min-h-[44px]")}>
         {hideAuthor ? null : authorHref ? (
           <Link href={authorHref} className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 hover:underline">
@@ -178,7 +179,7 @@ export function DiscoverCard({
             {author}
           </span>
         )}
-        <span className="inline-flex h-7 flex-none items-center gap-[5px] rounded-full border-2 border-brand-ink bg-[#FFEBDD] pl-2 pr-[11px] text-[13px] font-bold">
+        <span className="inline-flex h-7 flex-none items-center gap-[5px] rounded-full border-2 border-brand-ink bg-[#FFEBDD] pl-2 pr-[11px] text-[13px] font-bold text-brand-ink">
           {card.kind === "trip" ? (
             <Compass className="h-[15px] w-[15px]" strokeWidth={2.5} aria-hidden="true" />
           ) : (
@@ -187,29 +188,15 @@ export function DiscoverCard({
           {card.kind}
         </span>
         {badge && (
-          <span className="bg-brand inline-flex h-7 flex-none items-center rounded-full border-2 border-brand-ink px-[11px] text-[13px] font-bold">
+          <span className="bg-brand inline-flex h-7 flex-none items-center rounded-full border-2 border-brand-ink px-[11px] text-[13px] font-bold text-brand-ink">
             {badge}
           </span>
         )}
       </div>
-
-      {card.imageUrl ? (
-        <div className={cn("relative flex-none overflow-hidden rounded-2xl border-2 border-brand-ink bg-brand-tint", coverClassName)}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={card.imageUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-        </div>
-      ) : (
-        <div
-          className={cn(
-            "bg-brand flex flex-none flex-col justify-end gap-0.5 overflow-hidden rounded-2xl border-2 border-brand-ink px-3.5 pb-3 pt-2.5",
-            coverClassName,
-          )}
-        >
-          <span className="text-[13px] font-semibold leading-[18px]">{coverLine(card)}</span>
-          <span className="truncate font-display text-[38px] font-bold leading-10 tracking-[-0.03em]">{coverWord(card)}</span>
-        </div>
-      )}
-
+    </>
+  )
+  const titleBlock = (
+    <>
       <div className="flex flex-col gap-1">
         {createElement(
           headingLevel,
@@ -218,22 +205,30 @@ export function DiscoverCard({
             title: card.title,
             className: cn(
               "line-clamp-2 min-h-[48px] break-words font-display text-xl font-bold leading-6 tracking-[-0.01em]",
-              compact && "max-md:min-h-0",
+              compact && "min-h-0",
             ),
           },
           card.title,
         )}
-        <p className="truncate text-sm leading-5 text-brand-muted">{cardMeta(card)}</p>
-        <p className={cn("min-h-[18px] truncate text-[13px] font-bold leading-[18px]", compact && !counts && "max-md:hidden")}>{counts}</p>
+        <p className={cn("truncate text-sm leading-5", onPhoto ? "text-white" : "text-brand-muted")}>{cardMeta(card)}</p>
+        <p className={cn("min-h-[18px] truncate text-[13px] font-bold leading-[18px]", compact && !counts && "hidden")}>{counts}</p>
       </div>
-
-      <ol aria-label="first stops" className={cn("relative flex h-[124px] flex-none list-none flex-col gap-1 p-0", compact && "max-md:h-auto")}>
+    </>
+  )
+  const stops = (
+    <>
+      <ol aria-label="first stops" className={cn("relative flex h-[124px] flex-none list-none flex-col gap-1 p-0", compact && "h-auto")}>
         {rows > 1 && (
-          <li aria-hidden="true" className="absolute left-[9px] top-3.5 w-0.5 bg-brand-ink" style={{ height: (rows - 1) * 32 }} />
+          <li aria-hidden="true" className={cn("absolute left-[9px] top-3.5 w-0.5", onPhoto ? "bg-white" : "bg-brand-ink")} style={{ height: (rows - 1) * 32 }} />
         )}
         {card.firstStops.map((stop, i) => (
           <li key={i} className="relative flex h-7 min-w-0 items-center gap-2.5">
-            <span className="flex h-5 w-5 flex-none items-center justify-center rounded-full bg-brand-ink text-[11px] font-bold text-white">
+            <span
+              className={cn(
+                "flex h-5 w-5 flex-none items-center justify-center rounded-full text-[11px] font-bold",
+                onPhoto ? "bg-white text-brand-ink" : "bg-brand-ink text-white",
+              )}
+            >
               {i + 1}
             </span>
             <span className="truncate text-sm font-medium">{stop}</span>
@@ -241,17 +236,23 @@ export function DiscoverCard({
         ))}
         {more && (
           <li className="relative flex h-7 items-center gap-2.5">
-            <span aria-hidden="true" className="h-5 w-5 flex-none rounded-full border-2 border-brand-ink bg-white" />
+            <span
+              aria-hidden="true"
+              className={cn("h-5 w-5 flex-none rounded-full border-2", onPhoto ? "border-white bg-brand-ink" : "border-brand-ink bg-white")}
+            />
             <span className="text-[13px] font-bold">{more}</span>
           </li>
         )}
-        {card.stopCount === 0 && <li className="flex h-7 items-center text-sm text-brand-muted">no stops yet</li>}
+        {card.stopCount === 0 && <li className={cn("flex h-7 items-center text-sm", onPhoto ? "text-white" : "text-brand-muted")}>no stops yet</li>}
       </ol>
-
+    </>
+  )
+  const actions = (
+    <>
       {ownerEdit ? (
         <Link
           href={editHref(card.id)}
-          className="flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-brand-ink bg-white font-display text-base font-bold hover:bg-brand-tint"
+          className="flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-brand-ink bg-white font-display text-base font-bold text-brand-ink hover:bg-brand-tint"
         >
           <Pencil className="h-[17px] w-[17px]" strokeWidth={2.5} aria-hidden="true" />
           edit
@@ -259,7 +260,7 @@ export function DiscoverCard({
       ) : (
         <Link
           href={stealHref(card.id)}
-          className="bg-brand flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-brand-ink font-display text-base font-bold hover:brightness-105"
+          className="bg-brand flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-brand-ink font-display text-base font-bold text-brand-ink hover:brightness-105"
         >
           <Copy className="h-[17px] w-[17px]" strokeWidth={2.5} aria-hidden="true" />
           steal this {card.kind}
@@ -291,10 +292,90 @@ export function DiscoverCard({
           <span className="truncate">{nativeShare ? "share" : shareState === "copied" ? "copied" : "copy link"}</span>
         </button>
       </div>
-      <span role="status" className={shareState === "failed" ? "break-all text-sm text-red-700" : "sr-only"}>
+      <span role="status" className={shareState === "failed" ? cn("break-all text-sm", onPhoto ? "text-white" : "text-red-700") : "sr-only"}>
         {shareState === "copied" && "link copied to your clipboard."}
         {shareState === "failed" && `couldn’t copy. the link is ${url()}`}
       </span>
+    </>
+  )
+  const shadow = cn(
+    selected ? "shadow-[0_0_0_3px_#1F1420,7px_7px_0_3px_#FF6FA5]" : "shadow-[4px_4px_0_#1F1420]",
+    "focus-visible:shadow-[0_0_0_3px_#1F1420,7px_7px_0_3px_#FF6FA5]",
+  )
+
+  if (onPhoto) {
+    // The words only ever sit on the two solid bands; the fades between them
+    // and the photo carry no text, so contrast never depends on the picture.
+    const top = `rgba(31,20,32,${SCRIM_TOP})`
+    const bottom = `rgba(31,20,32,${SCRIM_BOTTOM})`
+    return (
+      <article
+        aria-labelledby={titleId}
+        data-card-id={card.id}
+        data-on-photo="true"
+        tabIndex={0}
+        onFocus={onSelect}
+        className={cn(
+          "relative flex min-w-0 flex-col overflow-hidden rounded-3xl border-2 border-brand-ink bg-brand-ink text-white outline-none",
+          shadow,
+          className,
+        )}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={card.imageUrl ?? ""} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <div className="flex flex-none flex-col px-4 pb-1 pt-3.5" style={{ background: top }}>
+            {head}
+          </div>
+          <div aria-hidden="true" className="h-8 flex-none" style={{ background: `linear-gradient(${top}, rgba(31,20,32,0))` }} />
+          <div aria-hidden="true" className="min-h-[24px] flex-1" />
+          <div aria-hidden="true" className="h-10 flex-none" style={{ background: `linear-gradient(rgba(31,20,32,0), ${bottom})` }} />
+          <div className="flex flex-none flex-col gap-3 px-4 pb-4 pt-1" style={{ background: bottom }}>
+            {titleBlock}
+            {stops}
+            {actions}
+          </div>
+        </div>
+      </article>
+    )
+  }
+
+  return (
+    <article
+      aria-labelledby={titleId}
+      data-card-id={card.id}
+      tabIndex={0}
+      onFocus={onSelect}
+      className={cn(
+        "relative flex min-w-0 flex-col gap-3 rounded-3xl border-2 border-brand-ink bg-white px-4 pb-4 pt-3.5 text-brand-ink outline-none",
+        shadow,
+        className,
+      )}
+    >
+      {head}
+
+      {card.imageUrl ? (
+        <div className={cn("relative flex-none overflow-hidden rounded-2xl border-2 border-brand-ink bg-brand-tint", coverClassName)}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={card.imageUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        </div>
+      ) : (
+        <div
+          className={cn(
+            "bg-brand flex flex-none flex-col justify-end gap-0.5 overflow-hidden rounded-2xl border-2 border-brand-ink px-3.5 pb-3 pt-2.5",
+            coverClassName,
+          )}
+        >
+          <span className="text-[13px] font-semibold leading-[18px]">{coverLine(card)}</span>
+          <span className="truncate font-display text-[38px] font-bold leading-10 tracking-[-0.03em]">{coverWord(card)}</span>
+        </div>
+      )}
+
+      {titleBlock}
+
+      {stops}
+
+      {actions}
     </article>
   )
 }

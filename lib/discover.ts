@@ -159,3 +159,26 @@ export function emptyTitle(filter: DiscoverFilter): string {
   if (filter === "event") return "no events yet"
   return "nothing to steal yet"
 }
+
+/**
+ * How dark the scrim is where words sit over a cover photo (ink at this
+ * opacity). Both keep white text at WCAG AA (4.5:1) over any picture, even a
+ * pure white one; see scrimContrast.
+ */
+export const SCRIM_TOP = 0.68
+export const SCRIM_BOTTOM = 0.8
+
+const INK = [31, 20, 32]
+const luminance = (rgb: number[]) => {
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** Contrast of white text on the scrim over the worst case, a white photo. */
+export function scrimContrast(alpha: number): number {
+  const under = INK.map((v) => 255 * (1 - alpha) + v * alpha)
+  return 1.05 / (luminance(under) + 0.05)
+}

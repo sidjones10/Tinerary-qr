@@ -2,7 +2,7 @@
 
 import { createElement, useEffect, useId, useRef, useState } from "react"
 import Link from "next/link"
-import { ArrowRight, Bookmark, Check, Compass, Copy, Link2, MapPin, Share2 } from "lucide-react"
+import { ArrowRight, Bookmark, Check, Compass, Copy, Link2, MapPin, Pencil, Share2 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
 import { countShare, logGrowthEvent } from "@/lib/growth"
@@ -41,6 +41,12 @@ export interface DiscoverCardProps {
   /** Called after a save or un-save has been stored. */
   onSavedChange?: (saved: boolean) => void
   headingLevel?: "h2" | "h3"
+  /** On a profile every card is by the same person, so the author row is left out. */
+  hideAuthor?: boolean
+  /** A short mark beside the type label, e.g. "most stolen". */
+  badge?: string
+  /** The owner looking at their own card gets "edit" where "steal this" would be. */
+  ownerEdit?: boolean
   /** Extra classes for the cover: its height differs between the grid and the swipe feed. */
   coverClassName?: string
   /** In the phone feed the card gives up its fixed heights so more of it fits on one screen. */
@@ -60,6 +66,9 @@ export function DiscoverCard({
   onOpen,
   onSavedChange,
   headingLevel = "h2",
+  hideAuthor = false,
+  badge,
+  ownerEdit = false,
   coverClassName = "h-[104px]",
   compact = false,
   className,
@@ -156,8 +165,8 @@ export function DiscoverCard({
         className,
       )}
     >
-      <div className="flex min-h-[44px] items-center gap-2.5">
-        {authorHref ? (
+      <div className={cn("flex items-center gap-2.5", hideAuthor ? "min-h-[28px]" : "min-h-[44px]")}>
+        {hideAuthor ? null : authorHref ? (
           <Link href={authorHref} className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 hover:underline">
             <span className="sr-only">made by </span>
             {author}
@@ -176,6 +185,11 @@ export function DiscoverCard({
           )}
           {card.kind}
         </span>
+        {badge && (
+          <span className="bg-brand inline-flex h-7 flex-none items-center rounded-full border-2 border-brand-ink px-[11px] text-[13px] font-bold">
+            {badge}
+          </span>
+        )}
       </div>
 
       {card.imageUrl ? (
@@ -233,13 +247,23 @@ export function DiscoverCard({
         {card.stopCount === 0 && <li className="flex h-7 items-center text-sm text-brand-muted">no stops yet</li>}
       </ol>
 
-      <Link
-        href={stealHref(card.id)}
-        className="bg-brand flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-brand-ink font-display text-base font-bold hover:brightness-105"
-      >
-        <Copy className="h-[17px] w-[17px]" strokeWidth={2.5} aria-hidden="true" />
-        steal this {card.kind}
-      </Link>
+      {ownerEdit ? (
+        <Link
+          href={`/create?draftId=${card.id}`}
+          className="flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-brand-ink bg-white font-display text-base font-bold hover:bg-brand-tint"
+        >
+          <Pencil className="h-[17px] w-[17px]" strokeWidth={2.5} aria-hidden="true" />
+          edit
+        </Link>
+      ) : (
+        <Link
+          href={stealHref(card.id)}
+          className="bg-brand flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-brand-ink font-display text-base font-bold hover:brightness-105"
+        >
+          <Copy className="h-[17px] w-[17px]" strokeWidth={2.5} aria-hidden="true" />
+          steal this {card.kind}
+        </Link>
+      )}
 
       <div className="grid flex-none grid-cols-3 gap-2">
         <Link href={href} onClick={onOpen} className={cn(ACTION, "bg-white hover:bg-brand-tint")}>

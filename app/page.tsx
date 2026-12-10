@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { FeedPage } from "@/components/feed-page"
+import { SignedInHome } from "@/components/home/signed-in-home"
 import { AppHeader } from "@/components/app-header"
 import { HomeLanding } from "@/components/home-landing"
 import { useAuth } from "@/providers/auth-provider"
@@ -27,9 +27,7 @@ export default function HomePage() {
     return (
       <div className="min-h-screen">
         <AppHeader />
-        <main className="container mx-auto px-4 py-6">
-          <FeedPage />
-        </main>
+        <SignedInHome userId={user.id} />
       </div>
     )
   }

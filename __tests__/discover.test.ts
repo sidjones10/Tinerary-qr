@@ -235,9 +235,9 @@ describe("discover card", () => {
 })
 
 describe("one discover feed", () => {
-  it("is the only feed: /discover and the home tab both use it", () => {
+  it("is the only feed: /discover uses it, and the home draws the same card", () => {
     expect(read("app/discover/page.tsx")).toContain("<DiscoverFeed")
-    expect(read("components/feed-page.tsx")).toContain("<DiscoverFeed")
+    expect(read("components/home/home-feed.tsx")).toContain("<DiscoverCard")
     expect(existsSync(join(root, "components/discovery-feed.tsx"))).toBe(false)
   })
 
@@ -248,7 +248,7 @@ describe("one discover feed", () => {
   })
 
   it("uses the same card for following, saved and liked", () => {
-    expect(read("components/following-feed.tsx")).toContain("CardList")
+    expect(read("components/home/home-feed.tsx")).toContain("fetchFollowingCards")
     expect(read("app/saved/page.tsx")).toContain('<KeptPage type="save"')
     expect(read("app/liked/page.tsx")).toContain('<KeptPage type="like"')
     expect(read("components/discover/card-list.tsx")).toContain("<DiscoverCard")

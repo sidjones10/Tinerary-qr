@@ -18,11 +18,13 @@ export async function fetchCardsByIds(ids: string[]): Promise<DiscoverCardData[]
 }
 
 /** Trips from the people this person follows, newest first. */
-export async function fetchFollowingCards(userId: string): Promise<{ following: number; cards: DiscoverCardData[] }> {
+export async function fetchFollowingCards(
+  userId: string,
+): Promise<{ following: number; authors: string[]; cards: DiscoverCardData[] }> {
   const supabase = createClient()
   const { data: follows } = await supabase.from("user_follows").select("following_id").eq("follower_id", userId)
   const authors = Array.from(new Set((follows ?? []).map((f: any) => f.following_id).filter(Boolean)))
-  if (authors.length === 0) return { following: 0, cards: [] }
+  if (authors.length === 0) return { following: 0, authors: [], cards: [] }
   const { data: rows } = await supabase
     .from("itineraries")
     .select("id")
@@ -30,7 +32,7 @@ export async function fetchFollowingCards(userId: string): Promise<{ following: 
     .eq("is_public", true)
     .order("created_at", { ascending: false })
     .limit(60)
-  return { following: authors.length, cards: await fetchCardsByIds((rows ?? []).map((r: any) => r.id)) }
+  return { following: authors.length, authors, cards: await fetchCardsByIds((rows ?? []).map((r: any) => r.id)) }
 }
 
 /** What this person saved ("save") or liked ("like"), most recent first. */

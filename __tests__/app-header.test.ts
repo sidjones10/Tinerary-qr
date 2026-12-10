@@ -26,16 +26,16 @@ const walk = (dir: string): string[] =>
   })
 
 describe("what the header lists", () => {
-  it("menu: home, discover, saved, alerts, then my profile and settings", () => {
+  it("menu: home, discover, explore, saved, alerts, then my profile and settings", () => {
     expect(SIGNED_IN_MENU.map((group) => group.map((item) => item.label))).toEqual([
-      ["home", "discover", "saved", "alerts"],
+      ["home", "discover", "explore", "saved", "alerts"],
       ["my profile", "settings"],
     ])
-    expect(SIGNED_IN_MENU.flat().map((item) => item.href)).toEqual(["/", "/discover", "/saved", "/notifications", "/profile", "/settings"])
+    expect(SIGNED_IN_MENU.flat().map((item) => item.href)).toEqual(["/", "/discover", "/explore", "/saved", "/notifications", "/profile", "/settings"])
   })
 
-  it("desktop: home, discover, saved beside the logo; my profile and settings under the name", () => {
-    expect(SIGNED_IN_LINKS.map((item) => item.label)).toEqual(["home", "discover", "saved"])
+  it("desktop: home, discover, explore, saved beside the logo; my profile and settings under the name", () => {
+    expect(SIGNED_IN_LINKS.map((item) => item.label)).toEqual(["home", "discover", "explore", "saved"])
     expect(PROFILE_MENU.map((item) => item.label)).toEqual(["my profile", "settings"])
   })
 

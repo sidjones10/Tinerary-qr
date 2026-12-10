@@ -2,7 +2,7 @@
  * The one header: where its links go and the words on it. Pure, so the
  * links and labels can be checked without drawing anything.
  */
-export type NavIcon = "home" | "discover" | "saved" | "alerts" | "profile" | "settings" | "sign-in"
+export type NavIcon = "home" | "discover" | "explore" | "saved" | "alerts" | "profile" | "settings" | "sign-in"
 
 export interface NavItem {
   key: NavIcon
@@ -14,15 +14,17 @@ export interface NavItem {
 
 export const HOME: NavItem = { key: "home", label: "home", href: "/", match: ["/", "/dashboard"] }
 export const DISCOVER: NavItem = { key: "discover", label: "discover", href: "/discover", match: ["/discover", "/browse"] }
+/** Discover is a feed to scroll; explore is where you look for something specific. */
+export const EXPLORE: NavItem = { key: "explore", label: "explore", href: "/explore", match: ["/explore"] }
 export const SAVED: NavItem = { key: "saved", label: "saved", href: "/saved", match: ["/saved", "/liked"] }
 export const ALERTS: NavItem = { key: "alerts", label: "alerts", href: "/notifications", match: ["/notifications"] }
 export const MY_PROFILE: NavItem = { key: "profile", label: "my profile", href: "/profile", match: ["/profile"] }
 export const SETTINGS: NavItem = { key: "settings", label: "settings", href: "/settings", match: ["/settings"] }
 
 /** Signed in, in the order the menu lists them. A rule sits between the groups. */
-export const SIGNED_IN_MENU: NavItem[][] = [[HOME, DISCOVER, SAVED, ALERTS], [MY_PROFILE, SETTINGS]]
+export const SIGNED_IN_MENU: NavItem[][] = [[HOME, DISCOVER, EXPLORE, SAVED, ALERTS], [MY_PROFILE, SETTINGS]]
 /** The links beside the logo on desktop. */
-export const SIGNED_IN_LINKS: NavItem[] = [HOME, DISCOVER, SAVED]
+export const SIGNED_IN_LINKS: NavItem[] = [HOME, DISCOVER, EXPLORE, SAVED]
 export const PROFILE_MENU: NavItem[] = [MY_PROFILE, SETTINGS]
 
 export function isCurrent(pathname: string, item: NavItem, viewerId?: string | null): boolean {

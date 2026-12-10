@@ -1,0 +1,40 @@
+import { createClient } from "@/lib/supabase/client"
+import { toExploreTrip, type ExploreTrip } from "@/lib/explore"
+
+/** How many shared trips explore reads at once. Past this it needs a search on the server. */
+export const EXPLORE_LIMIT = 500
+
+/**
+ * Every trip and event on discover, newest first, with its stop names and
+ * categories: the same set the discover feed draws from (public, shown on
+ * discover, not a template, at least one stop).
+ */
+export async function fetchExploreTrips(): Promise<ExploreTrip[]> {
+  const supabase = createClient()
+  const { data: rows, error } = await supabase
+    .from("itineraries")
+    .select("id, title, kind, start_date, end_date, location, share_precise_location, is_template")
+    .eq("is_public", true)
+    .eq("show_on_discover", true)
+    .order("created_at", { ascending: false })
+    .limit(EXPLORE_LIMIT)
+  if (error) throw error
+  const trips = (rows ?? []).filter((row: any) => !row.is_template)
+  if (trips.length === 0) return []
+
+  const ids = trips.map((row: any) => row.id)
+  const [stops, categories] = await Promise.all([
+    supabase.from("activities").select("itinerary_id, title").in("itinerary_id", ids).limit(5000),
+    supabase.from("itinerary_categories").select("itinerary_id, category").in("itinerary_id", ids).limit(5000),
+  ])
+  if (stops.error) throw stops.error
+
+  const stopsBy = new Map<string, string[]>()
+  for (const s of stops.data ?? []) stopsBy.set(s.itinerary_id, [...(stopsBy.get(s.itinerary_id) ?? []), s.title])
+  const catsBy = new Map<string, string[]>()
+  for (const c of categories.data ?? []) catsBy.set(c.itinerary_id, [...(catsBy.get(c.itinerary_id) ?? []), c.category])
+
+  return trips
+    .filter((row: any) => (stopsBy.get(row.id) ?? []).length >= 1)
+    .map((row: any) => toExploreTrip(row, stopsBy.get(row.id), catsBy.get(row.id)))
+}

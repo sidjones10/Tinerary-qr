@@ -9,6 +9,8 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { createClient } from "@/lib/supabase/client"
+import { liveDeals } from "@/lib/explore"
+import { DEALS_ENABLED } from "@/lib/phase2"
 
 interface Deal {
   id: string
@@ -29,81 +31,6 @@ interface Deal {
   external_url: string | null
 }
 
-const DEMO_DEALS: Deal[] = [
-  {
-    id: "demo-1",
-    title: "Luxury Beachfront Resort",
-    type: "deal",
-    category: "hotel",
-    image: "/placeholder.svg?height=200&width=400",
-    location: "Malibu, CA",
-    price: 249,
-    original_price: 399,
-    discount: 38,
-    start_date: "2026-06-01",
-    end_date: "2026-08-31",
-    description: "Ocean view rooms with private balconies. Includes breakfast and spa access.",
-    business_name: "Coastal Luxury Hotels",
-    business_rating: 4.8,
-    business_website: null,
-    external_url: null,
-  },
-  {
-    id: "demo-2",
-    title: "Wine Country Tour",
-    type: "experience",
-    category: "activity",
-    image: "/placeholder.svg?height=200&width=400",
-    location: "Napa Valley, CA",
-    price: 129,
-    original_price: 179,
-    discount: 28,
-    start_date: "2026-04-01",
-    end_date: "2026-10-31",
-    description: "Full-day tour of 4 premium wineries with tastings and lunch included.",
-    business_name: "Wine Country Explorers",
-    business_rating: 4.9,
-    business_website: null,
-    external_url: null,
-  },
-  {
-    id: "demo-3",
-    title: "Michelin Star Tasting Menu",
-    type: "deal",
-    category: "restaurant",
-    image: "/placeholder.svg?height=200&width=400",
-    location: "Downtown LA",
-    price: 95,
-    original_price: 145,
-    discount: 34,
-    start_date: "2026-03-01",
-    end_date: "2026-06-30",
-    description: "5-course tasting menu with wine pairing option at award-winning restaurant.",
-    business_name: "Stellar Dining Group",
-    business_rating: 4.7,
-    business_website: null,
-    external_url: null,
-  },
-  {
-    id: "demo-4",
-    title: "Boutique Hotel in NYC",
-    type: "promotion",
-    category: "hotel",
-    image: "/placeholder.svg?height=200&width=400",
-    location: "SoHo, New York",
-    price: 199,
-    original_price: 299,
-    discount: 33,
-    start_date: "2026-05-01",
-    end_date: "2026-09-30",
-    description: "Stylish rooms in the heart of SoHo. Walking distance to major attractions.",
-    business_name: "Urban Retreats",
-    business_rating: 4.6,
-    business_website: null,
-    external_url: null,
-  },
-]
-
 const CATEGORY_TABS = [
   { value: "all", label: "All Deals" },
   { value: "hotel", label: "Hotels" },
@@ -111,6 +38,11 @@ const CATEGORY_TABS = [
   { value: "activity", label: "Activities" },
 ]
 
+/**
+ * Deals from businesses. Behind DEALS_ENABLED, and even then it draws only
+ * real deals that have not expired, from a business that exists. There are
+ * no sample deals: with nothing real, it draws nothing.
+ */
 export function SpecialDeals() {
   const [deals, setDeals] = useState<Deal[]>([])
   const [loading, setLoading] = useState(true)
@@ -132,9 +64,9 @@ export function SpecialDeals() {
 
         if (error) throw error
 
-        if (data && data.length > 0) {
-          setDeals(
-            data.map((p: any) => ({
+        setDeals(
+          liveDeals(
+            (data ?? []).map((p: any) => ({
               id: p.id,
               title: p.title,
               type: p.type,
@@ -151,20 +83,22 @@ export function SpecialDeals() {
               business_rating: p.businesses?.rating || null,
               business_website: p.businesses?.website || null,
               external_url: p.external_url || null,
-            }))
-          )
-        } else {
-          setDeals(DEMO_DEALS)
-        }
+            })),
+          ),
+        )
       } catch {
-        setDeals(DEMO_DEALS)
+        // No deals to show is the honest answer when they cannot be read.
+        setDeals([])
       } finally {
         setLoading(false)
       }
     }
 
-    loadDeals()
+    if (DEALS_ENABLED) loadDeals()
   }, [])
+
+  // Off, still loading with the flag off, or nothing real to show: draw nothing.
+  if (!DEALS_ENABLED || (!loading && deals.length === 0)) return null
 
   if (loading) {
     return (
@@ -264,12 +198,11 @@ function DealCard({ deal }: { deal: Deal }) {
     }
   })()
 
-  const isDemo = deal.id.startsWith("demo-")
-  const detailHref = isDemo ? "#" : `/promotion/${deal.id}`
+  const detailHref = `/promotion/${deal.id}`
 
   // External outbound link: prefer external_url, fall back to business website
   const outboundUrl = deal.external_url || deal.business_website
-  const hasOutboundLink = !!outboundUrl && !isDemo
+  const hasOutboundLink = !!outboundUrl
 
   const handleViewDeal = () => {
     if (hasOutboundLink) {

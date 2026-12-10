@@ -69,6 +69,8 @@ const config = {
         },
       },
       fontFamily: {
+        // `font-sans` is the default on <body>, so it has to be the brand body font.
+        sans: ["var(--brand-font-body)"],
         display: ["var(--brand-font-display)"],
       },
       fontSize: {

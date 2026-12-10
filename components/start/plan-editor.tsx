@@ -9,6 +9,7 @@ import { useAuth } from "@/providers/auth-provider"
 import { createItinerary } from "@/lib/itinerary-service"
 import { compressImage, uploadImage } from "@/lib/storage-service"
 import { canonicalTripUrl } from "@/lib/trip-share"
+import { LinkReady } from "@/components/start/link-ready"
 import { logGrowthEvent } from "@/lib/growth"
 import {
   addDay,
@@ -24,6 +25,10 @@ import {
   deleteStop,
   draftFromStarter,
   editStop,
+  loadSent,
+  saveSent,
+  sentHref,
+  shareCard,
   endDateIso,
   loadDraft,
   movedText,
@@ -42,12 +47,14 @@ import {
   type PlanDay,
   type PlanDraft,
   type PlanStop,
+  type SendFailure,
+  type SentPlan,
   type Visibility,
 } from "@/lib/start-flow"
 import { StartClose } from "@/components/start/start-close"
 import { BackLink, Spinner, Wordmark } from "@/components/start/start-chrome"
 
-type Phase = "idle" | "sending" | "sent"
+type Phase = "idle" | "sending" | "sent" | "failed"
 
 const FOCUS = "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-ink"
 const SMALL_BUTTON = `flex h-11 items-center justify-center gap-[5px] rounded-xl border-[1.5px] border-brand-line bg-white px-2.5 text-[13px] font-semibold text-brand-ink disabled:cursor-default disabled:opacity-40 ${FOCUS}`
@@ -435,15 +442,15 @@ export function PlanEditor() {
 
   const [draft, setDraft] = useState<PlanDraft | null>(null)
   const [phase, setPhase] = useState<Phase>("idle")
-  const [link, setLink] = useState("")
-  const [copied, setCopied] = useState(false)
-  const [error, setError] = useState("")
+  const [sent, setSent] = useState<SentPlan | null>(null)
+  const [failure, setFailure] = useState<SendFailure>("other")
   const [message, setMessage] = useState("")
   const [openStop, setOpenStop] = useState<string | null>(null)
   const [coverError, setCoverError] = useState("")
   const focusStop = useRef<string | null>(null)
   const coverInput = useRef<HTMLInputElement>(null)
   const autoSent = useRef(false)
+  const shareLogged = useRef(false)
   // True once the plan holds work that has not been sent: edits made here, or
   // an earlier unsent plan picked back up.
   const [edited, setEdited] = useState(false)
@@ -452,6 +459,13 @@ export function PlanEditor() {
   // start from the chosen starter (or from scratch).
   useEffect(() => {
     let cancelled = false
+    // Back on the tab after pasting the link somewhere: show the link again.
+    const already = loadSent(params?.get("sent"))
+    if (already) {
+      setSent(already)
+      setPhase("sent")
+      return
+    }
     const saved = loadDraft()
     if (saved && (sendOnArrival || (saved.starter === starterSlug && saved.kind === kindParam))) {
       setDraft(saved)
@@ -485,8 +499,6 @@ export function PlanEditor() {
       saveDraft(next)
       return next
     })
-    setPhase((p) => (p === "sent" ? "idle" : p))
-    setError("")
     setMessage(note)
     setEdited(true)
   }, [])
@@ -498,25 +510,8 @@ export function PlanEditor() {
     focusStop.current = null
   })
 
-  const copy = useCallback(async (url: string) => {
-    try {
-      await navigator.clipboard.writeText(url)
-      setCopied(true)
-      return true
-    } catch {
-      setCopied(false)
-      return false
-    }
-  }, [])
-
   const send = useCallback(async () => {
-    if (!draft || phase === "sending" || !canSend(draft)) return
-    if (link) {
-      // Already made: sending again just copies the same link.
-      await copy(link)
-      setPhase("sent")
-      return
-    }
+    if (!draft || phase === "sending" || phase === "sent" || !canSend(draft)) return
     saveDraft(draft)
     if (!user) {
       const back = `/start/plan?type=${draft.kind}&send=1`
@@ -524,17 +519,17 @@ export function PlanEditor() {
       return
     }
     setPhase("sending")
-    setError("")
+    window.scrollTo(0, 0)
+    const fail = (why: SendFailure) => {
+      setFailure(why)
+      setPhase("failed")
+    }
 
     let imageUrl: string | undefined
     if (draft.kind === "trip" && draft.cover) {
       const file = coverFile(draft.cover)
       const uploaded = file ? await uploadImage(file, "itinerary-images", "covers").catch(() => null) : null
-      if (!uploaded?.success || !uploaded.url) {
-        setPhase("idle")
-        setError("your photo didn’t upload. try again, or remove it and send.")
-        return
-      }
+      if (!uploaded?.success || !uploaded.url) return fail("photo")
       imageUrl = uploaded.url
     }
 
@@ -552,20 +547,22 @@ export function PlanEditor() {
       showOnDiscover: draft.visibility === "discover",
       imageUrl,
       activities: stopsToSend(draft),
-    })
-    if (!result.success || !result.itinerary) {
-      setPhase("idle")
-      setError(result.error || "that didn’t send. try again.")
-      return
+    }).catch(() => null)
+    if (!result?.success || !result.itinerary) return fail(/community guidelines/i.test(result?.error || "") ? "words" : "other")
+
+    const made: SentPlan = {
+      ...shareCard(draft),
+      id: result.itinerary.id,
+      url: canonicalTripUrl(result.itinerary.id, window.location.origin, result.itinerary.slug),
     }
-    const url = canonicalTripUrl(result.itinerary.id, window.location.origin, result.itinerary.slug)
-    setLink(url)
+    saveSent(made)
+    setSent(made)
     clearDraft()
     setEdited(false)
-    logGrowthEvent("share_tapped", result.itinerary.id)
-    await copy(url)
     setPhase("sent")
-  }, [copy, draft, link, phase, router, user])
+    // The address remembers what was sent, so a reload shows the link, not a blank editor.
+    window.history.replaceState(null, "", sentHref(made.kind, made.id))
+  }, [draft, phase, router, user])
 
   // Back from making an account: finish the send that was started.
   useEffect(() => {
@@ -595,7 +592,7 @@ export function PlanEditor() {
   const loading = !draft
   const isTrip = (draft?.kind ?? kindParam) === "trip"
   const noun = isTrip ? "trip" : "event"
-  const unsaved = edited && phase !== "sent"
+  const unsaved = edited
   const days = draft?.days ?? []
   const blocked = loading ? "hang on, almost there." : blockedText(draft)
 
@@ -690,50 +687,39 @@ export function PlanEditor() {
       <button
         type="button"
         onClick={send}
-        aria-live="polite"
         className={`bg-brand flex h-[60px] w-full items-center justify-center gap-2.5 rounded-full border-0 font-display text-xl font-bold text-brand-ink hover:brightness-95 md:h-16 ${FOCUS}`}
       >
-        {phase === "idle" && (
-          <>
-            <Icon size={20} width={2.5}>
-              <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
-            </Icon>
-            send the link
-          </>
-        )}
-        {phase === "sending" && (
-          <>
-            <Spinner size={20} />
-            making your link…
-          </>
-        )}
-        {phase === "sent" && (
-          <>
-            <Icon size={20} width={3}>
-              {CHECK}
-            </Icon>
-            {copied ? "link copied" : "link ready"}
-          </>
-        )}
+        <Icon size={20} width={2.5}>
+          <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
+        </Icon>
+        send the link
       </button>
-      {error ? (
-        <p role="alert" className="text-center text-[13px] font-semibold leading-[18px] text-brand-ink">
-          {error}
-        </p>
-      ) : link ? (
-        <p className="break-all text-center text-[13px] leading-[18px] text-brand-muted">
-          <Link href={link.replace(/^https?:\/\/[^/]+/, "")} className="inline-flex min-h-[44px] items-center font-semibold text-brand-ink underline underline-offset-[3px]">
-            {link.replace(/^https?:\/\//, "")}
-          </Link>
-        </p>
-      ) : (
-        <p className="text-center text-[13px] leading-[18px] text-brand-muted">
-          you get one link to drop in the group chat.
-          {!authLoading && !user && " you’ll make a free account first."}
-        </p>
-      )}
+      <p className="text-center text-[13px] leading-[18px] text-brand-muted">
+        you get one link to drop in the group chat.
+        {!authLoading && !user && " you’ll make a free account first."}
+      </p>
     </>
   )
+
+  if (phase === "sent" && sent) {
+    return <LinkReady state="ready" card={sent} url={sent.url} id={sent.id} onShared={() => {
+          // One share per link made, however many times it is copied.
+          if (shareLogged.current) return
+          shareLogged.current = true
+          logGrowthEvent("share_tapped", sent.id)
+        }} />
+  }
+  if (draft && (phase === "sending" || phase === "failed")) {
+    return (
+      <LinkReady
+        state={phase === "sending" ? "sending" : "failed"}
+        card={shareCard(draft)}
+        failure={failure}
+        onRetry={send}
+        onBack={() => setPhase("idle")}
+      />
+    )
+  }
 
   return (
     <div className="brand-page min-h-screen md:px-[5%] md:pb-10 md:pt-6">

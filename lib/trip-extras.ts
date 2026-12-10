@@ -18,6 +18,7 @@ export interface TripPhoto {
   url: string
   caption?: string | null
   by: string
+  canRemove: boolean
 }
 
 export interface PackingItem {
@@ -25,6 +26,7 @@ export interface PackingItem {
   name: string
   quantity: number
   ticked: boolean
+  canRemove: boolean
 }
 
 export interface TripComment {
@@ -32,6 +34,7 @@ export interface TripComment {
   name: string
   text: string
   at: string
+  canRemove: boolean
 }
 
 export interface ExpenseSplit {
@@ -48,7 +51,19 @@ export interface TripExpense {
   date: string
   category: string
   paid_by: string | null
+  /** The owner, or whoever added it. */
+  canEdit: boolean
   splits: ExpenseSplit[]
+}
+
+/** A record that two people settled up outside the app. */
+export interface ExpensePayment {
+  id: string
+  from: string
+  to: string
+  amount: number
+  at: string
+  canUndo: boolean
 }
 
 export interface ExpensePerson {
@@ -69,6 +84,9 @@ export interface TripExtras {
   packing?: PackingItem[]
   comments?: TripComment[]
   expenses?: TripExpense[]
+  payments?: ExpensePayment[]
+  /** The owner and people who are in can add an expense. */
+  canAddExpense: boolean
   people?: ExpensePerson[]
 }
 
@@ -101,18 +119,21 @@ export function toTripExtras(raw: unknown): TripExtras | null {
       url: String(p.url ?? ""),
       caption: (p.caption as string | null) ?? null,
       by: String(p.by ?? "someone"),
+      canRemove: p.can_remove === true,
     })),
     packing: list(r.packing, (p) => ({
       id: String(p.id),
       name: String(p.name ?? ""),
       quantity: Math.max(1, Math.round(num(p.quantity)) || 1),
       ticked: p.ticked === true,
+      canRemove: p.can_remove === true,
     })),
     comments: list(r.comments, (c) => ({
       id: String(c.id),
       name: String(c.name ?? "someone"),
       text: String(c.text ?? ""),
       at: String(c.at ?? ""),
+      canRemove: c.can_remove === true,
     })),
     expenses: list(r.expenses, (e) => ({
       id: String(e.id),
@@ -122,12 +143,22 @@ export function toTripExtras(raw: unknown): TripExtras | null {
       date: String(e.date ?? ""),
       category: String(e.category ?? "other"),
       paid_by: typeof e.paid_by === "string" ? e.paid_by : null,
+      canEdit: e.can_edit === true,
       splits: (Array.isArray(e.splits) ? e.splits : []).map((s: Record<string, unknown>) => ({
         user_id: String(s.user_id),
         amount: num(s.amount),
         paid: s.paid === true,
       })),
     })),
+    payments: list(r.payments, (p) => ({
+      id: String(p.id),
+      from: String(p.from),
+      to: String(p.to),
+      amount: num(p.amount),
+      at: String(p.at ?? ""),
+      canUndo: p.can_undo === true,
+    })),
+    canAddExpense: r.can_add_expense === true,
     people: list(r.people, (p) => ({ id: String(p.id), name: String(p.name ?? "someone"), going: p.going === true })),
   }
 }
@@ -319,33 +350,62 @@ export interface Debt {
 }
 
 /**
- * Who still owes whom. A share is owed to whoever paid that expense until it
- * is marked paid; two people who owe each other are netted into one line.
+ * What each person is up or down, in cents. A share is owed to whoever paid
+ * that expense unless it was already marked settled; a recorded payment moves
+ * the two people back towards zero.
  */
-export function pairDebts(expenses: TripExpense[]): Debt[] {
-  const owed = new Map<string, number>()
+export function netBalances(expenses: TripExpense[], payments: ExpensePayment[] = []): Map<string, number> {
+  const net = new Map<string, number>()
+  const add = (id: string, n: number) => net.set(id, (net.get(id) ?? 0) + n)
   for (const e of expenses) {
     if (!e.paid_by) continue
     for (const s of e.splits) {
       if (s.paid || s.user_id === e.paid_by) continue
-      const [a, b] = s.user_id < e.paid_by ? [s.user_id, e.paid_by] : [e.paid_by, s.user_id]
-      const sign = s.user_id === a ? 1 : -1 // positive: a owes b
-      owed.set(`${a}|${b}`, (owed.get(`${a}|${b}`) ?? 0) + sign * cents(s.amount))
+      add(s.user_id, -cents(s.amount))
+      add(e.paid_by, cents(s.amount))
     }
   }
-  const debts: Debt[] = []
-  for (const [key, value] of owed) {
-    const [a, b] = key.split("|")
-    if (value > 0) debts.push({ from: a, to: b, amount: value / 100 })
-    else if (value < 0) debts.push({ from: b, to: a, amount: -value / 100 })
+  for (const p of payments) {
+    add(p.from, cents(p.amount))
+    add(p.to, -cents(p.amount))
   }
-  return debts.sort((x, y) => y.amount - x.amount)
+  return net
+}
+
+/**
+ * The fewest payments that settle everything: whoever owes the most pays
+ * whoever is owed the most, and so on. Never more than one fewer than the
+ * number of people involved.
+ */
+export function settleUp(expenses: TripExpense[], payments: ExpensePayment[] = []): Debt[] {
+  const net = netBalances(expenses, payments)
+  const byAmount = (a: [string, number], b: [string, number]) => b[1] - a[1] || a[0].localeCompare(b[0])
+  const owes = [...net].filter(([, n]) => n < 0).map(([id, n]): [string, number] => [id, -n]).sort(byAmount)
+  const owed = [...net].filter(([, n]) => n > 0).sort(byAmount)
+  const debts: Debt[] = []
+  let i = 0
+  let j = 0
+  while (i < owes.length && j < owed.length) {
+    const amount = Math.min(owes[i][1], owed[j][1])
+    if (amount > 0) debts.push({ from: owes[i][0], to: owed[j][0], amount: amount / 100 })
+    owes[i][1] -= amount
+    owed[j][1] -= amount
+    if (owes[i][1] === 0) i += 1
+    if (owed[j][1] === 0) j += 1
+  }
+  return debts
 }
 
 export function debtText(debt: Debt, people: ExpensePerson[], you: string | null): string {
   if (debt.from === you) return `you owe ${personName(people, debt.to, null)}`
   if (debt.to === you) return `${personName(people, debt.from, null)} owes you`
   return `${personName(people, debt.from, null)} owes ${personName(people, debt.to, null)}`
+}
+
+export function paymentText(payment: ExpensePayment, people: ExpensePerson[], you: string | null): string {
+  if (payment.from === you) return `you paid ${personName(people, payment.to, null)}`
+  if (payment.to === you) return `${personName(people, payment.from, null)} paid you`
+  return `${personName(people, payment.from, null)} paid ${personName(people, payment.to, null)}`
 }
 
 export interface MyBalance {
@@ -356,14 +416,11 @@ export interface MyBalance {
   net: number
 }
 
-export function myBalance(expenses: TripExpense[], you: string | null): MyBalance {
+export function myBalance(expenses: TripExpense[], you: string | null, payments: ExpensePayment[] = []): MyBalance {
   const total = expenses.reduce((n, e) => n + cents(e.amount), 0)
   const paid = expenses.filter((e) => e.paid_by === you).reduce((n, e) => n + cents(e.amount), 0)
   const share = expenses.reduce((n, e) => n + cents(e.splits.find((s) => s.user_id === you)?.amount ?? 0), 0)
-  const net = pairDebts(expenses).reduce(
-    (n, d) => n + (d.to === you ? cents(d.amount) : d.from === you ? -cents(d.amount) : 0),
-    0,
-  )
+  const net = you ? (netBalances(expenses, payments).get(you) ?? 0) : 0
   return { total: total / 100, paid: paid / 100, share: share / 100, net: net / 100 }
 }
 
@@ -371,6 +428,35 @@ export function balanceHeadline(balance: MyBalance, currency: string): string {
   if (balance.net > 0) return `you are owed ${money(balance.net, currency)}`
   if (balance.net < 0) return `you owe ${money(-balance.net, currency)}`
   return "you’re settled up"
+}
+
+export interface PersonBalance {
+  id: string
+  name: string
+  detail: string
+  /** "+$231.00", "-$21.00" or "settled". */
+  net: string
+}
+
+/** One line per person who is in or is named on an expense. */
+export function everyoneBalances(
+  expenses: TripExpense[],
+  payments: ExpensePayment[],
+  people: ExpensePerson[],
+  you: string | null,
+  currency: string,
+): PersonBalance[] {
+  return [...people]
+    .sort((a, b) => Number(b.id === you) - Number(a.id === you))
+    .map((p) => {
+      const b = myBalance(expenses, p.id, payments)
+      return {
+        id: p.id,
+        name: `${p.name.toLowerCase()}${p.id === you ? " (you)" : ""}`,
+        detail: `paid ${money(b.paid, currency)} · share ${money(b.share, currency)}`,
+        net: b.net > 0 ? `+${money(b.net, currency)}` : b.net < 0 ? `-${money(-b.net, currency)}` : "settled",
+      }
+    })
 }
 
 export function categoryTotals(expenses: TripExpense[]): { value: string; label: string; total: number; percent: number }[] {

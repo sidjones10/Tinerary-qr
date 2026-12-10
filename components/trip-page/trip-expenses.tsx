@@ -15,7 +15,9 @@ import {
   isEqualSplit,
   money,
   myBalance,
-  pairDebts,
+  paymentText,
+  settleUp,
+  everyoneBalances,
   personName,
   shortDate,
   splitLine,
@@ -24,7 +26,8 @@ import {
   type TripExpense,
   type TripExtras,
 } from "@/lib/trip-extras"
-import { markPaid, removeExpense, saveExpense } from "@/lib/trip-extras-data"
+import { markPaid, removeExpense, saveExpense, undoPaid } from "@/lib/trip-extras-data"
+import { RemoveButton } from "./remove-button"
 import { EXTRAS_DASHED, EXTRAS_ERROR, EXTRAS_FOCUS, EXTRAS_PILL } from "./extras-styles"
 
 const FORM_FIELD = `h-12 w-full min-w-0 rounded-full border-2 border-brand-ink bg-white px-4 text-base text-brand-ink ${EXTRAS_FOCUS}`
@@ -406,13 +409,14 @@ export function TripExpenses({
 }) {
   const expenses = extras.expenses ?? []
   const people = extras.people ?? []
-  const isOwner = extras.role === "owner"
+  const payments = extras.payments ?? []
+  const canAdd = extras.canAddExpense
   const [tab, setTab] = useState<"expenses" | "balances">("expenses")
   const [editing, setEditing] = useState<TripExpense | "new" | null>(null)
   const [error, setError] = useState("")
 
-  const balance = myBalance(expenses, extras.you)
-  const debts = pairDebts(expenses)
+  const balance = myBalance(expenses, extras.you, payments)
+  const debts = settleUp(expenses, payments)
 
   const exportCsv = () => {
     const url = URL.createObjectURL(new Blob([expensesCsv(expenses, people)], { type: "text/csv" }))
@@ -426,14 +430,14 @@ export function TripExpenses({
   const paid = async (debt: Debt) => {
     setError("")
     try {
-      await markPaid(tripId, debt.from, debt.to)
+      await markPaid(tripId, debt.from, debt.to, debt.amount)
       await reload()
     } catch {
       setError("that didn’t save. try again.")
     }
   }
 
-  const addButton = isOwner && (
+  const addButton = canAdd && (
     <button type="button" onClick={() => setEditing("new")} className={EXTRAS_PILL}>
       <Plus className="h-4 w-4" aria-hidden="true" />
       add expense
@@ -457,7 +461,7 @@ export function TripExpenses({
         <div className={EXTRAS_DASHED}>
           <p className="font-display text-lg font-bold leading-6">no expenses yet</p>
           <p className="text-sm leading-5 text-brand-muted">
-            {isOwner
+            {canAdd
               ? "add one and it splits between everyone going. maybes can look but aren’t charged."
               : "nothing has been added. it shows here when it is."}
           </p>
@@ -518,15 +522,24 @@ export function TripExpenses({
                 </div>
                 <div className="flex items-center justify-between gap-3 text-[13px] leading-[18px] text-brand-muted">
                   <p>{splitLine(e, people)}</p>
-                  {isOwner && (
-                    <button
-                      type="button"
-                      onClick={() => setEditing(e)}
-                      aria-label={`edit ${e.title}`}
-                      className={`${UNDERLINE} text-brand-ink`}
-                    >
-                      edit
-                    </button>
+                  {e.canEdit && (
+                    <span className="flex shrink-0 flex-wrap items-center justify-end gap-x-3 text-brand-ink">
+                      <button
+                        type="button"
+                        onClick={() => setEditing(e)}
+                        aria-label={`edit ${e.title}`}
+                        className={`${UNDERLINE} text-[13px]`}
+                      >
+                        edit
+                      </button>
+                      <RemoveButton
+                        what={e.title}
+                        onRemove={async () => {
+                          await removeExpense(e.id)
+                          await reload()
+                        }}
+                      />
+                    </span>
                   )}
                 </div>
               </li>
@@ -553,9 +566,59 @@ export function TripExpenses({
             </ul>
           )}
           <p className="text-[13px] leading-[18px] text-brand-muted">
-            “mark as paid” only records that you settled up outside tinerary. either person can mark one paid. tinerary
-            never moves money.
+            the fewest payments that settle everything. “mark as paid” only records that you settled up outside
+            tinerary; either person can mark one paid. tinerary never moves money.
           </p>
+
+          {payments.length > 0 && (
+            <>
+              <h4 className="mt-1 font-display text-base font-bold">marked as paid</h4>
+              <ul className="flex flex-col" aria-label="marked as paid">
+                {payments.map((p) => (
+                  <li
+                    key={p.id}
+                    className="flex flex-wrap items-center justify-between gap-x-3 border-b-[1.5px] border-brand-line py-1 text-sm"
+                  >
+                    <span className="min-w-0">
+                      <span className="font-semibold">{paymentText(p, people, extras.you)}</span>{" "}
+                      {money(p.amount, extras.currency)}
+                    </span>
+                    {p.canUndo && (
+                      <button
+                        type="button"
+                        aria-label={`undo ${paymentText(p, people, extras.you)} ${money(p.amount, extras.currency)}`}
+                        className={`${UNDERLINE} text-[13px]`}
+                        onClick={async () => {
+                          setError("")
+                          try {
+                            await undoPaid(p.id)
+                            await reload()
+                          } catch {
+                            setError("that didn’t save. try again.")
+                          }
+                        }}
+                      >
+                        undo
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          <h4 className="mt-1 font-display text-base font-bold">everyone going</h4>
+          <ul className="flex flex-col" aria-label="everyone going">
+            {everyoneBalances(expenses, payments, people, extras.you, extras.currency).map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-3 border-b-[1.5px] border-brand-line py-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">{p.name}</p>
+                  <p className="text-[13px] leading-[18px] text-brand-muted">{p.detail}</p>
+                </div>
+                <p className="shrink-0 text-sm font-bold">{p.net}</p>
+              </li>
+            ))}
+          </ul>
 
           <h4 className="mt-1 font-display text-base font-bold">by category</h4>
           <ul className="flex flex-col gap-2.5" aria-label="by category">

@@ -98,11 +98,23 @@ export async function removeExpense(expenseId: string): Promise<void> {
 }
 
 /** Records that two people settled up outside the app. No money moves. */
-export async function markPaid(tripId: string, from: string, to: string): Promise<void> {
-  const { error } = await createClient().rpc("trip_expense_settle", {
+export async function markPaid(tripId: string, from: string, to: string, amount: number): Promise<void> {
+  const { error } = await createClient().rpc("trip_expense_pay", {
     p_itinerary_id: tripId,
     p_from: from,
     p_to: to,
+    p_amount: amount,
   })
+  if (error) fail(error)
+}
+
+export async function undoPaid(paymentId: string): Promise<void> {
+  const { error } = await createClient().rpc("trip_expense_unpay", { p_payment_id: paymentId })
+  if (error) fail(error)
+}
+
+/** Hides one photo, packing item or comment. Nothing is deleted. */
+export async function removeExtra(kind: "photo" | "packing" | "comment", id: string): Promise<void> {
+  const { error } = await createClient().rpc("trip_extra_remove", { p_kind: kind, p_id: id })
   if (error) fail(error)
 }

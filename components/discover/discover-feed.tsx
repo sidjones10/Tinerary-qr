@@ -16,7 +16,7 @@ export const CARD_GRID = "grid list-none grid-cols-[repeat(auto-fill,minmax(min(
 
 const COVER = "min-h-[88px] flex-1"
 const KBD =
-  "mx-0.5 inline-flex h-[30px] min-w-[30px] items-center justify-center rounded-lg border-2 border-brand-ink bg-white px-1.5 text-[13px] font-bold shadow-[2px_2px_0_#1F1420]"
+  "mx-0.5 inline-flex h-[30px] min-w-[30px] items-center justify-center rounded-lg border-2 border-brand-ink bg-white px-1.5 text-[13px] font-bold shadow-[2px_2px_0_var(--brand-ink)]"
 
 function typing(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null

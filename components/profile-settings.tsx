@@ -562,7 +562,7 @@ export function ProfileSettings() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      className="text-red-500 hover:text-red-600"
+                      className="text-primary hover:text-primary"
                       onClick={handleRemovePhoto}
                       disabled={uploadingAvatar}
                     >

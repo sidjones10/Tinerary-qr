@@ -266,7 +266,7 @@ export function LanguageSettings() {
           </div>
         </div>
 
-        <div className="bg-blue-50 p-3 rounded-md text-blue-800 text-sm flex items-start gap-2 mt-4">
+        <div className="bg-brand-tint p-3 rounded-md text-brand-ink text-sm flex items-start gap-2 mt-4">
           <Info className="h-5 w-5 flex-shrink-0 mt-0.5" />
           <p>
             {t("settings.language.languageNote")}

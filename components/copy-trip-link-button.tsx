@@ -69,7 +69,7 @@ export function CopyTripLinkButton({ tripId, slug, label = "Copy link", classNam
         {state === "copied" ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}
         {state === "copied" ? "Link copied" : label}
       </Button>
-      <span role="status" className={state === "failed" ? "text-sm text-red-700" : "sr-only"}>
+      <span role="status" className={state === "failed" ? "text-sm text-primary" : "sr-only"}>
         {state === "copied" && "Link copied to your clipboard."}
         {state === "failed" && `Couldn't copy. The link is ${getCanonicalTripUrl(tripId, slug)}`}
       </span>

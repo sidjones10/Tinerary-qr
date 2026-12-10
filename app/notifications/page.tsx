@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import Link from "next/link"
-import { ArrowLeft, Bell, Search, Check } from "lucide-react"
+import { ArrowLeft, Search, Check } from "lucide-react"
 
 import { AppHeader } from "@/components/app-header"
 import { Button } from "@/components/ui/button"
@@ -89,23 +89,23 @@ export default function NotificationsPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="brand-page flex min-h-screen flex-col lowercase">
       <AppHeader />
 
       <main className="flex-1">
         <div className="container px-4 py-6 md:py-10">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-2">
-              <Link href="/" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Link href="/" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline-offset-4 hover:underline">
+                <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+                back
               </Link>
-              <h1 className="text-2xl font-bold">alerts</h1>
+              <h1 className="brand-heading brand-text-heading">alerts</h1>
             </div>
 
             <div className="flex items-center gap-2">
               {unreadCount > 0 && (
-                <Badge variant="default" className="bg-primary">
+                <Badge variant="default">
                   {unreadCount} unread
                 </Badge>
               )}
@@ -117,9 +117,10 @@ export default function NotificationsPage() {
           </div>
 
           <div className="relative mb-6">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input
-              placeholder="Search notifications..."
+              aria-label="search alerts"
+              placeholder="search alerts"
               className="pl-10"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -127,7 +128,7 @@ export default function NotificationsPage() {
           </div>
 
           <Tabs defaultValue="all" value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="w-full max-w-md mx-auto grid grid-cols-4 mb-6">
+            <TabsList className="mb-6">
               <TabsTrigger value="all">All</TabsTrigger>
               <TabsTrigger value="booking_confirmation">Bookings</TabsTrigger>
               <TabsTrigger value="itinerary_rsvp">RSVPs</TabsTrigger>
@@ -138,14 +139,13 @@ export default function NotificationsPage() {
               {loading ? (
                 <div className="text-center py-12">
                   <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto"></div>
-                  <p className="mt-4 text-muted-foreground">Loading notifications...</p>
+                  <p className="mt-4 text-muted-foreground">loading alerts…</p>
                 </div>
               ) : filteredNotifications.length === 0 ? (
                 <div className="text-center py-12">
-                  <Bell className="h-12 w-12 mx-auto text-muted-foreground opacity-20" />
-                  <h3 className="mt-4 text-lg font-medium">nothing new</h3>
+                  <h3 className="brand-heading brand-text-subheading mt-4">nothing new</h3>
                   <p className="text-muted-foreground">
-                    {searchQuery ? "No notifications match your search" : "when friends answer or steal one of your trips or events, it shows up here."}
+                    {searchQuery ? "no alerts match your search" : "when friends answer or steal one of your trips or events, it shows up here."}
                   </p>
                 </div>
               ) : (
@@ -153,7 +153,7 @@ export default function NotificationsPage() {
                   {filteredNotifications.map((notification) => (
                     <Card
                       key={notification.id}
-                      className={`overflow-hidden transition-all cursor-pointer hover:shadow-md ${!notification.is_read ? "border-l-4 border-l-primary" : ""}`}
+                      className={`cursor-pointer overflow-hidden normal-case transition-colors hover:bg-brand-tint ${!notification.is_read ? "bg-brand-tint" : ""}`}
                       onClick={() => {
                         if (!notification.is_read) {
                           handleMarkAsRead(notification.id)
@@ -169,20 +169,20 @@ export default function NotificationsPage() {
                             <div className="flex items-center gap-2 mb-1">
                               <h3 className="font-medium">{notification.title}</h3>
                               {!notification.is_read && (
-                                <Badge variant="default" className="bg-primary text-primary-foreground">
+                                <Badge variant="default">
                                   New
                                 </Badge>
                               )}
                             </div>
                             <p className="text-sm text-muted-foreground mb-2">{notification.message}</p>
                             <div className="flex items-center justify-between">
-                              <span className="text-xs text-muted-foreground">
+                              <span className="text-xs lowercase text-muted-foreground">
                                 {formatDate(notification.created_at)}
                               </span>
                               {notification.link_url && (
                                 <Link
                                   href={notification.link_url}
-                                  className="text-xs font-medium text-primary hover:underline"
+                                  className="inline-flex min-h-[44px] items-center text-sm font-semibold lowercase text-brand-ink underline underline-offset-4"
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     if (!notification.is_read) {
@@ -190,7 +190,7 @@ export default function NotificationsPage() {
                                     }
                                   }}
                                 >
-                                  View details
+                                  view details
                                 </Link>
                               )}
                             </div>
@@ -198,16 +198,15 @@ export default function NotificationsPage() {
 
                           {!notification.is_read && (
                             <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 rounded-full"
+                              variant="outline"
+                              size="sm"
                               onClick={(e) => {
                                 e.stopPropagation()
                                 handleMarkAsRead(notification.id)
                               }}
                             >
-                              <Check className="h-4 w-4" />
-                              <span className="sr-only">Mark as read</span>
+                              <Check className="mr-1 h-4 w-4" aria-hidden="true" />
+                              mark as read
                             </Button>
                           )}
                         </div>

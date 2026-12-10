@@ -106,11 +106,11 @@ export function HelpSupportSettings() {
     <div className="space-y-6">
       {/* Priority/Dedicated Support Banner */}
       {supportLevel !== "email" && (
-        <Card className={`border-border ${supportLevel === "dedicated" ? "ring-2 ring-tinerary-gold/30" : "ring-2 ring-primary/20"}`}>
+        <Card className={`border-border ${supportLevel === "dedicated" ? "ring-2 ring-brand-line" : "ring-2 ring-primary/20"}`}>
           <CardContent className="pt-6">
             <div className="flex items-start gap-4">
               <div className={`size-10 rounded-xl flex items-center justify-center shrink-0 ${
-                supportLevel === "dedicated" ? "bg-tinerary-gold" : "bg-primary"
+                supportLevel === "dedicated" ? "bg-brand-tint" : "bg-primary"
               }`}>
                 {supportLevel === "dedicated"
                   ? <Crown className="size-5 text-white" />
@@ -124,7 +124,7 @@ export function HelpSupportSettings() {
                   </h3>
                   <Badge className={`text-xs border-0 ${
                     supportLevel === "dedicated"
-                      ? "bg-tinerary-gold/20 text-tinerary-dark"
+                      ? "bg-brand-tint text-brand-ink"
                       : "bg-primary/10 text-primary"
                   }`}>
                     {tier === "enterprise" ? "Enterprise" : "Premium"}

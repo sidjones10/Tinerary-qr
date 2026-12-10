@@ -232,7 +232,7 @@ export function PrivacySettings() {
 
           <div className="space-y-3">
             {profilePrivacy === "public" && (
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="font-medium">{t("settings.privacy.sharePreciseLocation")}</p>
                 <p className="text-sm text-muted-foreground">{t("settings.privacy.sharePreciseLocationDesc")}</p>
@@ -244,7 +244,7 @@ export function PrivacySettings() {
             </div>
           )}
 
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="font-medium">{t("settings.privacy.locationHistory")}</p>
                 <p className="text-sm text-muted-foreground">{t("settings.privacy.locationHistoryDesc")}</p>
@@ -261,7 +261,7 @@ export function PrivacySettings() {
           <h3 className="text-sm font-medium text-muted-foreground">{t("settings.privacy.dataPersonalization")}</h3>
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="font-medium">{t("settings.privacy.personalizedRecommendations")}</p>
                 <p className="text-sm text-muted-foreground">
@@ -275,7 +275,7 @@ export function PrivacySettings() {
             </div>
           </div>
 
-          <div className="bg-blue-50 p-3 rounded-md text-blue-800 text-sm flex items-start gap-2 mt-4">
+          <div className="bg-brand-tint p-3 rounded-md text-brand-ink text-sm flex items-start gap-2 mt-4">
             <Info className="h-5 w-5 flex-shrink-0 mt-0.5" />
             <p>
               {t("settings.privacy.privacyNotice")}{" "}
@@ -313,7 +313,7 @@ export function PrivacySettings() {
 
           <div className="space-y-3">
             {/* Download Your Data */}
-            <div className="flex items-start justify-between p-4 border rounded-lg">
+            <div className="flex flex-col items-start gap-3 rounded-[18px] border p-4 sm:flex-row sm:justify-between">
               <div className="space-y-1 flex-1">
                 <h4 className="font-medium">{t("dataPrivacy.downloadData")}</h4>
                 <p className="text-sm text-muted-foreground">
@@ -341,10 +341,10 @@ export function PrivacySettings() {
             </div>
 
             {/* Delete Account */}
-            <div className="flex items-start justify-between p-4 border border-red-200 rounded-lg bg-red-50/50">
+            <div className="flex flex-col items-start gap-3 rounded-[18px] border border-brand-line bg-brand-tint p-4 sm:flex-row sm:justify-between">
               <div className="space-y-1 flex-1">
-                <h4 className="font-medium text-red-900">{t("dataPrivacy.deleteAccount")}</h4>
-                <p className="text-sm text-red-700">
+                <h4 className="font-medium text-brand-ink">{t("dataPrivacy.deleteAccount")}</h4>
+                <p className="text-sm text-brand-ink">
                   {t("dataPrivacy.deleteAccountDesc")}
                 </p>
               </div>

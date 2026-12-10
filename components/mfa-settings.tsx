@@ -192,7 +192,7 @@ export function MfaSettings() {
               <CardTitle className="flex items-center gap-2">
                 Two-Factor Authentication
                 {hasActiveFactor ? (
-                  <Badge variant="default" className="bg-green-600">Enabled</Badge>
+                  <Badge variant="default" className="bg-brand-ink">Enabled</Badge>
                 ) : (
                   <Badge variant="secondary">Disabled</Badge>
                 )}
@@ -206,11 +206,11 @@ export function MfaSettings() {
         <CardContent>
           {hasActiveFactor ? (
             <div className="space-y-4">
-              <div className="flex items-center gap-3 p-3 bg-green-50 rounded-md border border-green-200">
-                <ShieldCheck className="h-5 w-5 text-green-600 flex-shrink-0" />
+              <div className="flex items-center gap-3 p-3 bg-brand-tint rounded-md border border-brand-line">
+                <ShieldCheck className="h-5 w-5 text-primary flex-shrink-0" />
                 <div>
-                  <p className="text-sm font-medium text-green-800">Your account is protected with 2FA</p>
-                  <p className="text-xs text-green-600">You&apos;ll be asked for a verification code each time you sign in.</p>
+                  <p className="text-sm font-medium text-brand-ink">Your account is protected with 2FA</p>
+                  <p className="text-xs text-primary">You&apos;ll be asked for a verification code each time you sign in.</p>
                 </div>
               </div>
               {factors.filter((f) => f.status === "verified").map((factor) => (
@@ -232,11 +232,11 @@ export function MfaSettings() {
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="flex items-center gap-3 p-3 bg-amber-50 rounded-md border border-amber-200">
-                <ShieldOff className="h-5 w-5 text-amber-600 flex-shrink-0" />
+              <div className="flex items-center gap-3 p-3 bg-brand-tint rounded-md border border-brand-line">
+                <ShieldOff className="h-5 w-5 text-primary flex-shrink-0" />
                 <div>
-                  <p className="text-sm font-medium text-amber-800">2FA is not enabled</p>
-                  <p className="text-xs text-amber-600">We strongly recommend enabling two-factor authentication.</p>
+                  <p className="text-sm font-medium text-brand-ink">2FA is not enabled</p>
+                  <p className="text-xs text-primary">We strongly recommend enabling two-factor authentication.</p>
                 </div>
               </div>
               <Button onClick={handleEnroll} disabled={isEnrolling}>

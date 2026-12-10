@@ -128,7 +128,7 @@ function AuteurBadge({ season, onGradient = false }: { season: AuteurSeason; onG
     <span
       className={cn(
         "inline-flex h-[30px] items-stretch self-start overflow-hidden rounded-full border-2 border-brand-ink bg-white text-[13px] font-bold",
-        onGradient ? "shadow-[3px_3px_0_#1F1420]" : "shadow-[3px_3px_0_#FF6FA5]",
+        onGradient ? "shadow-[3px_3px_0_var(--brand-ink)]" : "shadow-[3px_3px_0_var(--brand-pink)]",
       )}
     >
       <span className="inline-flex items-center gap-[5px] bg-brand-ink pl-2 pr-[9px] text-white">
@@ -160,7 +160,7 @@ function HandleLine({ profile, className }: { profile: AuthorProfile; className?
 function CompactIdentity({ profile }: { profile: AuthorProfile }) {
   return (
     <div className="flex items-center gap-3.5">
-      <AvatarCircle profile={profile} className="h-16 w-16 bg-brand-soft text-[23px] shadow-[4px_4px_0_#FF6FA5]" />
+      <AvatarCircle profile={profile} className="h-16 w-16 bg-brand-soft text-[23px] shadow-[4px_4px_0_var(--brand-pink)]" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <h1 className="break-words font-display text-[26px] font-bold lowercase leading-[1.15] tracking-[-0.02em] lg:text-[32px]">
           {profile.name}
@@ -178,7 +178,7 @@ function AuteurHeader({ profile, season, action }: { profile: AuthorProfile; sea
       <div className="mx-auto flex max-w-[1120px] flex-col gap-5">
         <TopBar>{action}</TopBar>
         <div className="flex flex-wrap items-center gap-x-[18px] gap-y-3.5">
-          <AvatarCircle profile={profile} className="h-[72px] w-[72px] bg-white text-[26px] shadow-[4px_4px_0_#1F1420]" />
+          <AvatarCircle profile={profile} className="h-[72px] w-[72px] bg-white text-[26px] shadow-[4px_4px_0_var(--brand-ink)]" />
           <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-1.5">
             <AuteurBadge season={season} onGradient />
             <h1 className="mt-1 break-words font-display text-4xl font-bold lowercase leading-[1.1] tracking-[-0.02em] lg:text-[44px]">
@@ -194,7 +194,7 @@ function AuteurHeader({ profile, season, action }: { profile: AuthorProfile; sea
 }
 
 function Stats({ made, stolen }: { made: number; stolen: number }) {
-  const box = "flex flex-col gap-0.5 rounded-[18px] border-2 border-brand-ink bg-white px-3.5 py-3 shadow-[4px_4px_0_#1F1420]"
+  const box = "flex flex-col gap-0.5 rounded-[18px] border-2 border-brand-ink bg-white px-3.5 py-3 shadow-[4px_4px_0_var(--brand-ink)]"
   return (
     <dl className="grid grid-cols-2 gap-3 pr-1">
       {[
@@ -271,7 +271,7 @@ function FollowAction({ profile, viewerId }: { profile: AuthorProfile; viewerId:
   return (
     <>
       {prompt && (
-        <div className="mb-1 mr-1 flex flex-col gap-2 rounded-[22px] border-2 border-brand-ink bg-white p-4 shadow-[4px_4px_0_#1F1420]">
+        <div className="mb-1 mr-1 flex flex-col gap-2 rounded-[22px] border-2 border-brand-ink bg-white p-4 shadow-[4px_4px_0_var(--brand-ink)]">
           <h2 className="font-display text-xl font-bold leading-[25px]">make an account to follow {first}</h2>
           <p className="text-sm leading-5 text-brand-muted">it’s free. then you can steal these trips too.</p>
           <Link

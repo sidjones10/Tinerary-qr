@@ -94,7 +94,7 @@ export function HomeFeed({ userId, className }: { userId: string; className?: st
           </div>
         </div>
       ) : cards.length === 0 ? (
-        <div className="flex flex-col items-start gap-1 rounded-[18px] border-[1.5px] border-dashed border-[#8A7A85] px-5 py-[18px]">
+        <div className="flex flex-col items-start gap-1 rounded-[18px] border-[1.5px] border-dashed border-[color:var(--brand-field)] px-5 py-[18px]">
           {tab === "following" ? (
             <>
               <p className="font-display text-lg font-bold leading-6">

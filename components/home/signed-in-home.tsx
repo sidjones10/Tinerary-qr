@@ -109,7 +109,7 @@ function PlanActions({
             {who.faces.map((face, i) => (
               <span
                 key={i}
-                className="-ml-2 inline-flex h-7 w-7 items-center justify-center rounded-full border-2 border-brand-ink bg-[#FFE3EE] font-display text-[13px] font-bold"
+                className="-ml-2 inline-flex h-7 w-7 items-center justify-center rounded-full border-2 border-brand-ink bg-brand-soft font-display text-[13px] font-bold"
               >
                 {face}
               </span>
@@ -137,7 +137,7 @@ function PlanActions({
               </button>
             ))}
           </div>
-          <span role="status" className={error ? "text-[13px] font-semibold leading-[18px] text-red-700" : "sr-only"}>
+          <span role="status" className={error ? "text-[13px] font-semibold leading-[18px] text-primary" : "sr-only"}>
             {error || (sending ? "saving your answer" : answer === "no" ? "saved. you’re out of this one." : answer ? "saved." : "")}
           </span>
         </div>
@@ -160,7 +160,7 @@ function PlanActions({
         )}
       </div>
       {canCopy && (
-        <span role="status" className={copied === "failed" ? "break-all text-[13px] text-red-700" : "sr-only"}>
+        <span role="status" className={copied === "failed" ? "break-all text-[13px] text-primary" : "sr-only"}>
           {copied === "copied" && "link copied. go paste it."}
           {copied === "failed" && `couldn’t copy. the link is ${url()}`}
         </span>
@@ -175,14 +175,14 @@ function PlanCard(props: Parameters<typeof PlanActions>[0] & { className?: strin
   return (
     <li
       className={cn(
-        "flex min-w-0 flex-col gap-2.5 rounded-3xl border-2 border-brand-ink bg-white p-4 shadow-[4px_4px_0_#1F1420]",
+        "flex min-w-0 flex-col gap-2.5 rounded-3xl border-2 border-brand-ink bg-white p-4 shadow-[4px_4px_0_var(--brand-ink)]",
         className,
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
         <KindChip kind={plan.kind} />
         {tag && (
-          <span className="inline-flex h-7 min-w-0 items-center rounded-full bg-[#FFEBDD] px-[11px] text-[13px] font-semibold">
+          <span className="inline-flex h-7 min-w-0 items-center rounded-full bg-brand-soft px-[11px] text-[13px] font-semibold">
             <span className="truncate">{tag}</span>
           </span>
         )}
@@ -266,7 +266,7 @@ function DraftCard({
         </div>
       )}
       {error && (
-        <p role="alert" className="text-[13px] font-semibold leading-[18px] text-red-700">
+        <p role="alert" className="text-[13px] font-semibold leading-[18px] text-primary">
           {error}
         </p>
       )}
@@ -275,7 +275,7 @@ function DraftCard({
 }
 
 const HERO_CARD =
-  "mt-1.5 flex max-w-[520px] flex-col gap-2.5 rounded-[18px] border-2 border-brand-ink bg-white p-3 text-brand-ink shadow-[4px_4px_0_#1F1420]"
+  "mt-1.5 flex max-w-[520px] flex-col gap-2.5 rounded-[18px] border-2 border-brand-ink bg-white p-3 text-brand-ink shadow-[4px_4px_0_var(--brand-ink)]"
 const HERO_TITLE = "break-words font-display text-4xl font-bold leading-[38px] tracking-[-0.02em]"
 
 /**
@@ -450,7 +450,7 @@ export function SignedInHome({ userId }: { userId: string }) {
             )}
 
             {isNew && (
-              <div className="flex flex-col gap-1 rounded-[18px] border-[1.5px] border-dashed border-[#8A7A85] px-5 py-[18px]">
+              <div className="flex flex-col gap-1 rounded-[18px] border-[1.5px] border-dashed border-[color:var(--brand-field)] px-5 py-[18px]">
                 <p className="font-display text-lg font-bold leading-6">{HOME_COPY.middleTitle}</p>
                 <p className="text-sm leading-5 text-brand-muted">{HOME_COPY.middleBody}</p>
               </div>
@@ -488,7 +488,7 @@ export function SignedInHome({ userId }: { userId: string }) {
                     ))}
                   </ul>
                 ) : (
-                  <div className="flex flex-col gap-1 rounded-[18px] border-[1.5px] border-dashed border-[#8A7A85] px-5 py-[18px]">
+                  <div className="flex flex-col gap-1 rounded-[18px] border-[1.5px] border-dashed border-[color:var(--brand-field)] px-5 py-[18px]">
                     <p className="font-display text-lg font-bold leading-6">{HOME_COPY.noDraftsTitle}</p>
                     <p className="text-sm leading-5 text-brand-muted">{HOME_COPY.noDraftsBody}</p>
                   </div>

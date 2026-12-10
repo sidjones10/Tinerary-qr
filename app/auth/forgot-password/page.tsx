@@ -4,6 +4,7 @@ import type React from "react"
 import { useState } from "react"
 import { useSearchParams } from "next/navigation"
 import Link from "next/link"
+import { AppHeader } from "@/components/app-header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -65,43 +66,48 @@ export default function ForgotPasswordPage() {
 
   if (emailSent) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-background">
-        <Card className="w-full max-w-md">
+      <div className="brand-page flex min-h-screen flex-col lowercase !bg-[var(--brand-tint)]">
+        <AppHeader />
+        <div className="flex flex-1 items-center justify-center p-4">
+        <Card className="brand-card w-full max-w-md">
           <CardContent className="pt-6">
             <div className="text-center space-y-4">
-              <CheckCircle className="h-12 w-12 text-green-500 mx-auto" />
+              <CheckCircle className="h-12 w-12 text-primary mx-auto" />
               <h2 className="text-xl font-semibold">Check your email</h2>
-              <p className="text-gray-600 dark:text-gray-400">
-                We sent a password reset link to <strong>{email}</strong>. Click the link in the email to reset your password.
+              <p className="text-brand-muted">
+                We sent a password reset link to <strong className="normal-case">{email}</strong>. Click the link in the email to reset your password.
               </p>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
+              <p className="text-sm text-brand-muted">
                 Didn&apos;t receive the email? Check your spam folder or{" "}
                 <button
                   onClick={() => setEmailSent(false)}
-                  className="text-blue-600 hover:underline"
+                  className="font-semibold text-brand-ink underline underline-offset-4"
                 >
                   try again
                 </button>
                 .
               </p>
               <div className="pt-2">
-                <Link href="/auth">
-                  <Button variant="outline" className="w-full">
-                    <ArrowLeft className="mr-2 h-4 w-4" />
-                    Back to Sign In
+                <Button variant="outline" className="w-full" asChild>
+                    <Link href="/auth">
+                    <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+                    back to sign in
+                    </Link>
                   </Button>
-                </Link>
               </div>
             </div>
           </CardContent>
         </Card>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-background">
-      <Card className="w-full max-w-md">
+    <div className="brand-page flex min-h-screen flex-col lowercase !bg-[var(--brand-tint)]">
+      <AppHeader />
+      <div className="flex flex-1 items-center justify-center p-4">
+      <Card className="brand-card w-full max-w-md">
         {(isRevoked || isAlreadyRevoked) && (
           <div className="px-6 pt-6">
             <Alert variant="destructive">
@@ -127,7 +133,7 @@ export default function ForgotPasswordPage() {
             <div className="space-y-2">
               <Label htmlFor="email">Email Address</Label>
               <div className="relative">
-                <Mail className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                <Mail className="absolute left-3 top-4 h-4 w-4 text-brand-muted" aria-hidden="true" />
                 <Input
                   id="email"
                   type="email"
@@ -151,15 +157,16 @@ export default function ForgotPasswordPage() {
             </Button>
           </form>
           <div className="mt-4">
-            <Link href="/auth">
-              <Button variant="ghost" className="w-full">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Sign In
+            <Button variant="ghost" className="w-full" asChild>
+                <Link href="/auth">
+                <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+                back to sign in
+                </Link>
               </Button>
-            </Link>
           </div>
         </CardContent>
       </Card>
+      </div>
     </div>
   )
 }

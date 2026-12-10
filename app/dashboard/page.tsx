@@ -53,7 +53,7 @@ export default function DashboardPage() {
   if (!mounted || isLoading || (!user && !authChecked)) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-[#FF6B6B]" />
+        <Loader2 className="h-8 w-8 animate-spin text-brand-ink" />
       </div>
     )
   }
@@ -61,7 +61,7 @@ export default function DashboardPage() {
   if (!user) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-[#FF6B6B]" />
+        <Loader2 className="h-8 w-8 animate-spin text-brand-ink" />
       </div>
     )
   }

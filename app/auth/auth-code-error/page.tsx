@@ -3,14 +3,17 @@ import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { AlertTriangle } from "lucide-react"
 import Link from "next/link"
+import { AppHeader } from "@/components/app-header"
 
 export default function AuthCodeErrorPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-background">
-      <Card className="w-full max-w-md">
+    <div className="brand-page flex min-h-screen flex-col lowercase !bg-[var(--brand-tint)]">
+      <AppHeader />
+      <div className="flex flex-1 items-center justify-center p-4">
+      <Card className="brand-card w-full max-w-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-red-500" />
+            <AlertTriangle className="h-5 w-5 text-primary" />
             Authentication Error
           </CardTitle>
           <CardDescription>There was a problem with your authentication link</CardDescription>
@@ -36,6 +39,7 @@ export default function AuthCodeErrorPage() {
           </div>
         </CardContent>
       </Card>
+      </div>
     </div>
   )
 }

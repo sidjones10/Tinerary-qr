@@ -32,34 +32,34 @@ export default function Error({
   }, [error])
 
   return (
-    <div className="flex min-h-[70vh] flex-col items-center justify-center px-6 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-orange-100 dark:bg-orange-950">
-        <AlertTriangle className="h-8 w-8 text-orange-600 dark:text-orange-400" />
+    <div className="brand-page flex min-h-[100dvh] flex-col items-center justify-center px-6 text-center lowercase">
+      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-tint">
+        <AlertTriangle className="h-8 w-8 text-brand-ink" aria-hidden="true" />
       </div>
 
-      <h1 className="mt-6 text-2xl font-semibold tracking-tight">
-        Something went sideways
+      <h1 className="brand-heading brand-text-heading mt-6">
+        something went sideways
       </h1>
-      <p className="mt-2 max-w-md text-sm text-muted-foreground">
-        This page hit an error on our end. Your trips are safe — try again, and
-        if it keeps happening let us know.
+      <p className="mt-2 max-w-md text-sm text-brand-muted">
+        this page hit an error on our end. your trips and events are safe. try
+        again, and if it keeps happening let us know.
       </p>
 
       {error.digest && (
-        <p className="mt-3 font-mono text-xs text-muted-foreground">
-          Reference: {error.digest}
+        <p className="mt-3 font-mono text-xs normal-case text-brand-muted">
+          reference: {error.digest}
         </p>
       )}
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
         <Button onClick={reset}>
-          <RotateCw className="mr-2 h-4 w-4" />
-          Try again
+          <RotateCw className="mr-2 h-4 w-4" aria-hidden="true" />
+          try again
         </Button>
         <Button variant="outline" asChild>
           <Link href="/">
-            <Home className="mr-2 h-4 w-4" />
-            Back home
+            <Home className="mr-2 h-4 w-4" aria-hidden="true" />
+            back home
           </Link>
         </Button>
       </div>

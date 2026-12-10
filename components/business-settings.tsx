@@ -78,14 +78,14 @@ const accountTypes = [
     label: "Personal",
     description: "Free forever — plan trips, discover, and share them.",
     icon: <Users className="size-5" />,
-    color: "bg-tinerary-dark",
+    color: "bg-brand-ink",
   },
   {
     id: "creator",
     label: "Creator",
     description: "Boost posts, sell templates, earn enhanced affiliate commissions.",
     icon: <Sparkles className="size-5" />,
-    color: "bg-[#7C3AED]",
+    color: "bg-brand-ink",
     price: "$49/mo",
   },
   {
@@ -101,7 +101,7 @@ const accountTypes = [
 const dashboardLinks = [
   {
     href: "/creator",
-    icon: <Sparkles className="size-4 text-[#7C3AED]" />,
+    icon: <Sparkles className="size-4 text-primary" />,
     title: "Creator Dashboard",
     description: "Post boosts, benefits & tier management",
     forType: ["creator"],
@@ -115,14 +115,14 @@ const dashboardLinks = [
   },
   {
     href: "/affiliate",
-    icon: <Link2 className="size-4 text-blue-500" />,
+    icon: <Link2 className="size-4 text-primary" />,
     title: "Affiliate Marketing",
     description: "Referral links & packing list commerce",
     forType: ["creator", "business"],
   },
   {
     href: "/pricing",
-    icon: <Crown className="size-4 text-tinerary-gold" />,
+    icon: <Crown className="size-4 text-primary" />,
     title: "Plans & Pricing",
     description: "Compare all tiers and features",
     forType: ["standard", "creator", "business"],
@@ -592,11 +592,11 @@ export function BusinessSettings() {
     <div className="space-y-6">
       {/* Coming Soon banner when Phase 2 is disabled */}
       {!PHASE_2_ENABLED && (
-        <div className="flex items-center gap-3 p-4 rounded-xl border border-orange-200 bg-orange-50 dark:border-orange-900/40 dark:bg-orange-950/20">
-          <Lock className="size-5 text-orange-500 shrink-0" />
+        <div className="flex items-center gap-3 p-4 rounded-xl border border-brand-line bg-brand-tint">
+          <Lock className="size-5 text-primary shrink-0" />
           <div>
-            <p className="text-sm font-semibold text-orange-700 dark:text-orange-400">Coming Soon</p>
-            <p className="text-xs text-orange-600/80 dark:text-orange-400/60">
+            <p className="text-sm font-semibold text-brand-ink">Coming Soon</p>
+            <p className="text-xs text-primary">
               Professional accounts are not yet available. Everyone is on a Personal account for now.
             </p>
           </div>
@@ -607,7 +607,7 @@ export function BusinessSettings() {
       <Card className={!PHASE_2_ENABLED ? "opacity-60 pointer-events-none select-none" : ""}>
         <CardHeader>
           <div className="flex items-center gap-3">
-            <div className="size-10 rounded-xl bg-gradient-to-br from-tinerary-salmon to-primary flex items-center justify-center">
+            <div className="size-10 rounded-xl bg-brand-soft flex items-center justify-center">
               <Briefcase className="size-5 text-white" />
             </div>
             <div>
@@ -698,7 +698,7 @@ export function BusinessSettings() {
               <div className="space-y-2">
                 {USER_TIERS.find((t) => t.slug === "creator")?.features.map((f) => (
                   <div key={f} className="flex items-start gap-2">
-                    <Check className="size-4 text-tinerary-salmon shrink-0 mt-0.5" />
+                    <Check className="size-4 text-primary shrink-0 mt-0.5" />
                     <span className="text-xs text-foreground">{f}</span>
                   </div>
                 ))}
@@ -713,16 +713,16 @@ export function BusinessSettings() {
               <div className="grid gap-3">
                 {/* Subscription status banners */}
                 {subscription?.cancel_at_period_end && (
-                  <Alert className="bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-800">
-                    <Clock className="h-4 w-4 text-amber-600" />
-                    <AlertDescription className="text-amber-800 dark:text-amber-200">
+                  <Alert className="bg-brand-tint border-brand-line">
+                    <Clock className="h-4 w-4 text-primary" />
+                    <AlertDescription className="text-brand-ink">
                       <span className="font-medium">Cancellation pending.</span>{" "}
                       You have access to all {BUSINESS_TIERS.find(t => t.slug === subscription.tier)?.name} features until{" "}
                       {new Date(subscription.current_period_end).toLocaleDateString()}.
                       <Button
                         variant="link"
                         size="sm"
-                        className="text-amber-800 dark:text-amber-200 underline p-0 h-auto ml-1"
+                        className="text-brand-ink underline p-0 h-auto ml-1"
                         onClick={handleResubscribe}
                         disabled={actionLoading}
                       >
@@ -733,9 +733,9 @@ export function BusinessSettings() {
                 )}
 
                 {subscription?.pending_tier && !subscription.cancel_at_period_end && (
-                  <Alert className="bg-blue-50 border-blue-200 dark:bg-blue-950/30 dark:border-blue-800">
-                    <ArrowDown className="h-4 w-4 text-blue-600" />
-                    <AlertDescription className="text-blue-800 dark:text-blue-200">
+                  <Alert className="bg-brand-tint border-brand-line">
+                    <ArrowDown className="h-4 w-4 text-primary" />
+                    <AlertDescription className="text-brand-ink">
                       <span className="font-medium">Downgrade scheduled.</span>{" "}
                       Your plan will switch to {BUSINESS_TIERS.find(t => t.slug === subscription.pending_tier)?.name}{" "}
                       (${BUSINESS_TIERS.find(t => t.slug === subscription.pending_tier)?.price}/mo) on{" "}
@@ -744,7 +744,7 @@ export function BusinessSettings() {
                       <Button
                         variant="link"
                         size="sm"
-                        className="text-blue-800 dark:text-blue-200 underline p-0 h-auto ml-1"
+                        className="text-brand-ink underline p-0 h-auto ml-1"
                         onClick={handleCancelPendingDowngrade}
                         disabled={actionLoading}
                       >
@@ -806,7 +806,7 @@ export function BusinessSettings() {
                         isHighlighted
                           ? "border-primary bg-primary/5 shadow-sm"
                           : isPendingDowngrade
-                          ? "border-blue-300 bg-blue-50/50 dark:border-blue-700 dark:bg-blue-950/20"
+                          ? "border-brand-line bg-brand-tint"
                           : "border-border hover:border-primary/30 hover:bg-muted/50"
                       }`}
                     >
@@ -814,7 +814,7 @@ export function BusinessSettings() {
                         <div className="flex items-center gap-2">
                           <p className="text-sm font-semibold text-foreground">{tier.name}</p>
                           {tier.highlighted && (
-                            <Badge className="bg-tinerary-peach text-tinerary-dark border-0 text-xs">Popular</Badge>
+                            <Badge className="bg-brand-tint text-brand-ink border-0 text-xs">Popular</Badge>
                           )}
                           {isCurrent && (
                             <Badge className="bg-primary text-primary-foreground text-xs">Current</Badge>
@@ -823,7 +823,7 @@ export function BusinessSettings() {
                             <Badge variant="outline" className="border-primary text-primary text-xs">Selected</Badge>
                           )}
                           {isPendingDowngrade && (
-                            <Badge variant="outline" className="text-blue-600 border-blue-300 text-xs">
+                            <Badge variant="outline" className="text-primary border-brand-line text-xs">
                               <Clock className="size-3 mr-1" />
                               Scheduled
                             </Badge>
@@ -831,7 +831,7 @@ export function BusinessSettings() {
                         </div>
                         <p className="text-xs text-muted-foreground">${tier.price}/{tier.priceSuffix}</p>
                         {isUpgradeFromCurrent && prorationPreview && (
-                          <p className="text-xs text-green-600 mt-0.5 flex items-center gap-1">
+                          <p className="text-xs text-primary mt-0.5 flex items-center gap-1">
                             <ArrowUp className="size-3" />
                             Upgrade: {prorationPreview}
                           </p>
@@ -879,7 +879,7 @@ export function BusinessSettings() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="mt-2 w-full text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
+                    className="mt-2 w-full text-primary border-brand-line hover:bg-brand-tint hover:text-brand-ink"
                     onClick={handleCancelSubscription}
                     disabled={actionLoading}
                   >
@@ -896,7 +896,7 @@ export function BusinessSettings() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="mt-2 w-full text-green-600 border-green-200 hover:bg-green-50 hover:text-green-700"
+                    className="mt-2 w-full text-primary border-brand-line hover:bg-brand-tint hover:text-brand-ink"
                     onClick={handleResubscribe}
                     disabled={actionLoading}
                   >
@@ -944,7 +944,7 @@ export function BusinessSettings() {
                 Create your business profile to access the Business Hub, analytics, deals, and more.
               </p>
               <Button
-                className="btn-sunset mt-4"
+                className=" mt-4"
                 onClick={() => setSetupOpen(true)}
               >
                 <Store className="size-4 mr-2" />
@@ -1044,7 +1044,7 @@ export function BusinessSettings() {
 
             {/* Selected tier badge */}
             <div className="flex items-center gap-2 p-3 rounded-xl bg-muted/50 border border-border">
-              <Crown className="size-4 text-tinerary-gold" />
+              <Crown className="size-4 text-primary" />
               <span className="text-xs text-muted-foreground">Plan:</span>
               <Badge variant="secondary" className="text-xs">
                 {BUSINESS_TIERS.find((t) => t.slug === selectedBusinessTier)?.name || "Basic"} — $
@@ -1060,7 +1060,7 @@ export function BusinessSettings() {
             )}
 
             <Button
-              className="btn-sunset w-full"
+              className=" w-full"
               disabled={!setupName.trim() || !setupCategory || setupSubmitting}
               onClick={handleSetupSubmit}
             >
@@ -1088,7 +1088,7 @@ export function BusinessSettings() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="size-5 text-amber-500" />
+              <AlertTriangle className="size-5 text-primary" />
               Confirm plan downgrade
             </DialogTitle>
             <DialogDescription>
@@ -1119,7 +1119,7 @@ export function BusinessSettings() {
                   <div className="text-center flex-1">
                     <p className="text-xs text-muted-foreground">New plan</p>
                     <p className="text-sm font-semibold">{newTier?.name}</p>
-                    <p className="text-lg font-bold text-green-600">${newTier?.price}/mo</p>
+                    <p className="text-lg font-bold text-primary">${newTier?.price}/mo</p>
                   </div>
                 </div>
 
@@ -1142,7 +1142,7 @@ export function BusinessSettings() {
                     <div className="space-y-1.5">
                       {lostFeatures.map(f => (
                         <div key={f} className="flex items-start gap-2">
-                          <XCircle className="size-3.5 text-red-400 shrink-0 mt-0.5" />
+                          <XCircle className="size-3.5 text-primary shrink-0 mt-0.5" />
                           <span className="text-xs text-muted-foreground">{f}</span>
                         </div>
                       ))}
@@ -1165,7 +1165,7 @@ export function BusinessSettings() {
             </Button>
             <Button
               variant="default"
-              className="bg-amber-600 hover:bg-amber-700 text-white"
+              className="bg-brand-ink hover:bg-brand-ink text-white"
               onClick={confirmDowngrade}
               disabled={actionLoading}
             >

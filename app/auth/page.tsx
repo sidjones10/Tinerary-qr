@@ -37,7 +37,7 @@ export default function AuthPage() {
   // Prevent hydration mismatch - show loading during initial mount
   if (!mounted || isLoading) {
     return (
-      <div className="brand-page flex min-h-screen items-center justify-center !bg-[var(--brand-tint)] p-4">
+      <div className="brand-page flex min-h-screen items-center justify-center !bg-[var(--brand-tint)] p-4" role="status" aria-label="loading">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     )
@@ -49,26 +49,26 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="brand-page flex min-h-screen flex-col !bg-[var(--brand-tint)]">
+    <div className="brand-page flex min-h-screen flex-col lowercase !bg-[var(--brand-tint)]">
       <AppHeader />
       <div className="flex flex-1 items-center justify-center p-4">
-      <Card className="w-full max-w-md rounded-3xl border-2 border-brand-ink bg-white text-brand-ink shadow-[5px_5px_0_var(--brand-ink)]">
+      <Card className="brand-card w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-center"><span className="brand-wordmark text-3xl">Tinerary</span></CardTitle>
+          <CardTitle className="text-center normal-case"><span className="brand-wordmark text-3xl">Tinerary</span></CardTitle>
           <CardDescription className="text-center">
-            Sign in to Tinerary
+            sign in to tinerary
           </CardDescription>
         </CardHeader>
         <CardContent>
           {message && (
-            <Alert className="mb-4 bg-amber-50 border-amber-200">
+            <Alert className="mb-4">
               <AlertDescription>{message}</AlertDescription>
             </Alert>
           )}
 
           {redirectTo && (
             <Alert className="mb-4">
-              <AlertDescription>Please log in to access this page</AlertDescription>
+              <AlertDescription>sign in to open this page</AlertDescription>
             </Alert>
           )}
 

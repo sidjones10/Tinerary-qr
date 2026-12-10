@@ -12,7 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Loader2, Mail, Eye, EyeOff, AlertTriangle, MailCheck } from "lucide-react"
+import { Loader2, Mail, AlertTriangle, MailCheck } from "lucide-react"
 import { useSearchParams } from "next/navigation"
 import { toast } from "@/hooks/use-toast"
 import { createClient } from "@/lib/supabase/client"
@@ -415,7 +415,7 @@ export default function EmailAuthForm() {
           <Mail className="h-8 w-8 text-primary" />
         </div>
         <h1 className="brand-heading text-3xl">Welcome</h1>
-        <p className="text-gray-500 dark:text-gray-400">Sign in to your account or create a new one</p>
+        <p className="text-brand-muted">Sign in to your account or create a new one</p>
       </div>
 
       {authResult && (
@@ -467,6 +467,7 @@ export default function EmailAuthForm() {
                       id="signin-password"
                       name="password"
                       type={showPassword ? "text" : "password"}
+                    className="pr-16"
                       placeholder="Enter your password"
                       value={formData.password}
                       onChange={handleInputChange}
@@ -476,10 +477,10 @@ export default function EmailAuthForm() {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                      className="absolute right-1 top-1/2 h-11 -translate-y-1/2 px-3 text-sm underline underline-offset-4 hover:bg-transparent"
                       onClick={() => setShowPassword(!showPassword)}
                     >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      {showPassword ? "hide" : "show"}
                     </Button>
                   </div>
                 </div>
@@ -579,7 +580,7 @@ export default function EmailAuthForm() {
                     </Select>
                   </div>
                   {ageError && (
-                    <p className="text-xs text-red-500 flex items-center gap-1">
+                    <p className="text-xs text-primary flex items-center gap-1">
                       <AlertTriangle className="h-3 w-3" />
                       {ageError}
                     </p>
@@ -593,6 +594,7 @@ export default function EmailAuthForm() {
                       id="signup-password"
                       name="password"
                       type={showPassword ? "text" : "password"}
+                    className="pr-16"
                       placeholder="Min 8 chars, uppercase, lowercase, number"
                       value={formData.password}
                       onChange={handleInputChange}
@@ -602,10 +604,10 @@ export default function EmailAuthForm() {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                      className="absolute right-1 top-1/2 h-11 -translate-y-1/2 px-3 text-sm underline underline-offset-4 hover:bg-transparent"
                       onClick={() => setShowPassword(!showPassword)}
                     >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      {showPassword ? "hide" : "show"}
                     </Button>
                   </div>
                 </div>
@@ -615,6 +617,7 @@ export default function EmailAuthForm() {
                     id="signup-confirm-password"
                     name="confirmPassword"
                     type={showPassword ? "text" : "password"}
+                    className="pr-16"
                     placeholder="Confirm your password"
                     value={formData.confirmPassword}
                     onChange={handleInputChange}

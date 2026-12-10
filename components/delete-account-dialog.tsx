@@ -33,7 +33,7 @@ export function DeleteAccountDialog({ userId, userEmail }: DeleteAccountDialogPr
   const router = useRouter()
 
   const handleDeleteAccount = async () => {
-    if (confirmText !== "DELETE MY ACCOUNT") {
+    if (confirmText.trim().toUpperCase() !== "DELETE MY ACCOUNT") {
       toast({
         title: "Incorrect confirmation",
         description: "Please type 'DELETE MY ACCOUNT' exactly to confirm",
@@ -164,8 +164,8 @@ export function DeleteAccountDialog({ userId, userEmail }: DeleteAccountDialogPr
                 <p className="text-xs text-muted-foreground">
                   You have 30 days to cancel this deletion by logging in with {userEmail}
                 </p>
-                <p className="text-xs text-blue-600 bg-blue-50 p-2 rounded">
-                  📧 You'll receive a warning email 7 days before permanent deletion
+                <p className="text-xs text-primary bg-brand-tint p-2 rounded">
+                  You'll receive a warning email 7 days before permanent deletion
                 </p>
               </div>
             )}
@@ -179,7 +179,7 @@ export function DeleteAccountDialog({ userId, userEmail }: DeleteAccountDialogPr
           <Button
             variant="destructive"
             onClick={handleDeleteAccount}
-            disabled={isDeleting || confirmText !== "DELETE MY ACCOUNT" || !acknowledged}
+            disabled={isDeleting || confirmText.trim().toUpperCase() !== "DELETE MY ACCOUNT" || !acknowledged}
           >
             {isDeleting ? (
               <>

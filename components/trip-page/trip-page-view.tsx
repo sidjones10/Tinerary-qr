@@ -150,7 +150,7 @@ function CopyLink({ trip, className }: { trip: { id: string; slug?: string | nul
         )}
         {state === "copied" ? "link copied" : "copy link"}
       </button>
-      <span role="status" className={state === "failed" ? "basis-full text-sm normal-case text-red-700" : "sr-only"}>
+      <span role="status" className={state === "failed" ? "basis-full text-sm normal-case text-primary" : "sr-only"}>
         {state === "copied" && "link copied to your clipboard."}
         {state === "failed" && `couldn’t copy. the link is ${url()}`}
       </span>
@@ -237,7 +237,7 @@ function Ask({ rsvp, signedIn, hint }: { rsvp: TripRsvp; signedIn: boolean; hint
           </div>
         </form>
       )}
-      <p id={errorId} role="alert" className={rsvp.error ? "text-sm font-medium text-red-700" : "sr-only"}>
+      <p id={errorId} role="alert" className={rsvp.error ? "text-sm font-medium text-primary" : "sr-only"}>
         {rsvp.error}
       </p>
     </div>
@@ -611,18 +611,18 @@ export function TripPageView({
 
 /** The page's shape while the trip loads. */
 export function TripPageSkeleton() {
-  const glass = "bg-white/60"
+  const frosted = "bg-white/60"
   return (
     <div className="brand-page flex min-h-screen flex-col lowercase">
       <AppHeader />
       <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col lg:gap-6 lg:px-[5%] lg:pb-12 lg:pt-5 xl:px-0">
         <div className="bg-brand flex flex-col gap-[18px] rounded-b-[28px] px-5 pb-6 pt-3 lg:rounded-[28px] lg:px-9 lg:pb-9 lg:pt-8">
           <div aria-hidden="true" className="flex flex-col gap-3 motion-safe:animate-pulse">
-            <div className={`h-[26px] w-16 rounded-full ${glass}`} />
-            <div className={`h-9 w-60 max-w-full rounded-[10px] ${glass}`} />
-            <div className={`h-4 w-[170px] rounded-lg ${glass}`} />
-            <div className={`h-4 w-[210px] rounded-lg ${glass}`} />
-            <div className={`h-[68px] rounded-[18px] lg:max-w-sm ${glass}`} />
+            <div className={`h-[26px] w-16 rounded-full ${frosted}`} />
+            <div className={`h-9 w-60 max-w-full rounded-[10px] ${frosted}`} />
+            <div className={`h-4 w-[170px] rounded-lg ${frosted}`} />
+            <div className={`h-4 w-[210px] rounded-lg ${frosted}`} />
+            <div className={`h-[68px] rounded-[18px] lg:max-w-sm ${frosted}`} />
           </div>
         </div>
         <main className="flex flex-1 flex-col gap-3.5 px-5 pb-6 pt-[22px] lg:px-0">
@@ -635,12 +635,12 @@ export function TripPageSkeleton() {
           </div>
           <div aria-hidden="true" className="flex flex-col gap-2 motion-safe:animate-pulse lg:max-w-2xl">
             <div className="mb-1 h-4 w-[90px] rounded-lg bg-[color:var(--brand-disabled)]" />
-            <div className="h-[46px] rounded-[18px] bg-[#F6EFF2]" />
-            <div className="h-[66px] rounded-[18px] bg-[#F6EFF2]" />
-            <div className="h-[46px] rounded-[18px] bg-[#F6EFF2]" />
+            <div className="h-[46px] rounded-[18px] bg-[color:var(--brand-disabled)]" />
+            <div className="h-[66px] rounded-[18px] bg-[color:var(--brand-disabled)]" />
+            <div className="h-[46px] rounded-[18px] bg-[color:var(--brand-disabled)]" />
             <div className="mb-1 mt-2.5 h-4 w-[90px] rounded-lg bg-[color:var(--brand-disabled)]" />
-            <div className="h-[46px] rounded-[18px] bg-[#F6EFF2]" />
-            <div className="h-[46px] rounded-[18px] bg-[#F6EFF2]" />
+            <div className="h-[46px] rounded-[18px] bg-[color:var(--brand-disabled)]" />
+            <div className="h-[46px] rounded-[18px] bg-[color:var(--brand-disabled)]" />
           </div>
         </main>
       </div>

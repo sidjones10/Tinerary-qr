@@ -144,7 +144,7 @@ export function AccountSettings() {
               </div>
             </div>
 
-            <div className="bg-amber-50 p-3 rounded-md text-amber-800 text-sm">
+            <div className="bg-brand-tint p-3 rounded-md text-brand-ink text-sm">
               <p>
                 {t("settings.account.passwordRequirements")}
               </p>

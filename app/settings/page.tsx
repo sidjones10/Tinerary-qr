@@ -30,7 +30,7 @@ function SettingsContent() {
   }, [sectionParam])
 
   return (
-    <div className="grid md:grid-cols-[250px_1fr] gap-8">
+    <div className="grid gap-8 md:grid-cols-[250px_minmax(0,1fr)] [&>*]:min-w-0">
       <SettingsNav activeSection={activeSection} setActiveSection={setActiveSection} />
 
       <div>
@@ -50,7 +50,7 @@ function SettingsContent() {
 function SettingsLoading() {
   return (
     <div className="flex items-center justify-center py-12">
-      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <Loader2 className="h-8 w-8 animate-spin text-brand-ink" aria-label="loading" />
     </div>
   )
 }
@@ -61,12 +61,12 @@ function SettingsTitle() {
     <div className="flex items-center gap-4 mb-6">
       <Link
         href="/"
-        className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/80 dark:bg-card/80 backdrop-blur-sm shadow-sm hover:shadow-md transition-all text-muted-foreground hover:text-foreground"
-        aria-label="Go back"
+        className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline-offset-4 hover:underline"
       >
-        <ArrowLeft className="h-5 w-5" />
+        <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+        back
       </Link>
-      <h1 className="text-3xl font-bold">{t("settings.title")}</h1>
+      <h1 className="brand-heading brand-text-title">{t("settings.title")}</h1>
     </div>
   )
 }
@@ -74,7 +74,7 @@ function SettingsTitle() {
 export default function SettingsPage() {
   return (
     <ProtectedRoute>
-      <div className="min-h-screen">
+      <div className="brand-page min-h-screen lowercase">
         <AppHeader />
         <div className="container px-4 py-6 md:py-10">
           <SettingsTitle />

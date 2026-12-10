@@ -39,7 +39,7 @@ const WORDMARK = "brand-wordmark inline-flex min-h-[44px] flex-none items-center
 const START = "bg-brand inline-flex h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full font-display font-bold"
 const BAR_LINK = "inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 text-[15px] font-semibold"
 const ROW = "flex min-h-[48px] w-full items-center gap-3 rounded-[14px] px-3 text-left text-base font-semibold"
-const PANEL = "absolute right-0 top-[calc(100%+12px)] z-50 flex flex-col rounded-[18px] border-2 border-brand-ink bg-white p-2 shadow-[4px_4px_0_#1F1420]"
+const PANEL = "absolute right-0 top-[calc(100%+12px)] z-50 flex flex-col rounded-[18px] border-2 border-brand-ink bg-white p-2 shadow-[4px_4px_0_var(--brand-ink)]"
 const SKELETON = "brand-skeleton h-11 rounded-full"
 
 function Icon({ name, className }: { name: NavIcon; className?: string }) {
@@ -316,7 +316,7 @@ export function AppHeader() {
                     <div id={alertsId} className={cn(PANEL, "w-[340px]")}>
                       <p className="px-2.5 pb-2 pt-1.5 font-display text-lg font-bold leading-6">alerts</p>
                       {recent.length === 0 ? (
-                        <div className="flex flex-col items-center gap-1.5 rounded-[18px] border-[1.5px] border-dashed border-[#8A7A85] px-5 py-6 text-center">
+                        <div className="flex flex-col items-center gap-1.5 rounded-[18px] border-[1.5px] border-dashed border-[color:var(--brand-field)] px-5 py-6 text-center">
                           <p className="font-display text-lg font-bold leading-6">{HEADER_COPY.alertsEmptyTitle}</p>
                           <p className="text-sm leading-5 text-brand-muted">{HEADER_COPY.alertsEmptyBody}</p>
                         </div>

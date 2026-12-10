@@ -81,28 +81,3 @@ export async function getAuthorProfile(userId: string): Promise<AuthorProfile | 
     trips,
   }
 }
-
-/** Published trips from the authors this person follows, newest first. */
-export async function getFollowingTrips(userId: string, limit = 60): Promise<{ following: number; trips: TripCardData[] }> {
-  const supabase = createClient()
-  const { data: follows } = await supabase.from("user_follows").select("following_id").eq("follower_id", userId)
-  const ids = Array.from(new Set((follows ?? []).map((f: any) => f.following_id).filter(Boolean)))
-  if (ids.length === 0) return { following: 0, trips: [] }
-
-  const [{ data: rows }, { data: profiles }] = await Promise.all([
-    supabase
-      .from("itineraries")
-      .select(TRIP_COLUMNS)
-      .in("user_id", ids)
-      .eq("is_public", true)
-      .order("created_at", { ascending: false })
-      .limit(limit),
-    supabase.from("profiles").select("id, name, username, avatar_url").in("id", ids),
-  ])
-
-  const authors = new Map<string, NonNullable<TripCardData["author"]>>()
-  for (const p of profiles ?? []) {
-    authors.set(p.id, { id: p.id, name: authorDisplayName(p), username: p.username || null, avatarUrl: p.avatar_url || null })
-  }
-  return { following: ids.length, trips: (rows ?? []).map((row: any) => toCard(row, authors.get(row.user_id) ?? null)) }
-}

@@ -1,8 +1,11 @@
 export default function Loading() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center">
-      <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full"></div>
-      <p className="mt-4 text-muted-foreground">Loading discover page...</p>
+    <div className="brand-page flex min-h-dvh flex-col items-center justify-center gap-3" role="status">
+      <span
+        aria-hidden="true"
+        className="h-6 w-6 animate-spin rounded-full border-[3px] border-brand-ink border-r-transparent motion-reduce:animate-none"
+      />
+      <p className="text-sm font-semibold">loading plans…</p>
     </div>
   )
 }

@@ -1,63 +1,44 @@
 "use client"
 
-import { useEffect } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
-import { SiteHeader } from "@/components/site/site-header"
-import { Loader2 } from "lucide-react"
+import { DiscoverFeed } from "@/components/discover/discover-feed"
 import { useAuth } from "@/providers/auth-provider"
-import { DiscoveryFeed } from "@/components/discovery-feed"
-import { useTranslation } from "react-i18next"
 
+/**
+ * /discover: the public discover page. Anyone can read it; the signed-in
+ * home's "discover" tab shows the same feed.
+ */
 export default function DiscoverPage() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const { user, isLoading: authLoading } = useAuth()
-  const isGuestMode = searchParams?.get("guest") === "true"
-  const { t } = useTranslation()
-
-  // If user is logged in and not in guest mode, redirect to home
-  useEffect(() => {
-    if (!authLoading && user && !isGuestMode) {
-      router.replace("/")
-    }
-  }, [user, authLoading, isGuestMode, router])
-
-  if (authLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    )
-  }
-
-  const isGuest = !user
+  const { user, isLoading } = useAuth()
 
   return (
-    <div className="brand-page min-h-screen">
-      <SiteHeader />
-
-      {/* Soft guest notice — no counter, no hard wall */}
-      {isGuest && (
-        <div className="bg-amber-50 dark:bg-amber-900/10 border-b border-amber-100 dark:border-amber-900/20">
-          <div className="container mx-auto px-4 py-2 text-center text-sm text-amber-900/80 dark:text-amber-200/70">
-            You're browsing as a guest.{" "}
-            <Link href="/auth?tab=signup" className="inline-block py-2 font-medium underline underline-offset-2">
-              Create an account
-            </Link>{" "}
-            to save trips and follow{" "}
-            <Link href="/about#auteur" className="inline-block py-2 underline decoration-dotted underline-offset-2">
-              auteurs
+    <div className="brand-page flex min-h-dvh flex-col">
+      <header className="bg-brand rounded-b-[28px] px-5 pb-4 pt-3 md:px-[5%] md:pb-[30px] md:pt-5">
+        <div className="mx-auto flex max-w-[1120px] flex-col md:gap-2">
+          <div className="flex min-h-[44px] items-center justify-between gap-4">
+            <Link href="/" className="brand-wordmark inline-flex min-h-[44px] items-center text-xl no-underline md:text-2xl" aria-label="Tinerary home">
+              Tinerary
             </Link>
-            .
+            {!isLoading && (
+              <Link
+                href={user ? "/" : "/auth?redirectTo=%2Fdiscover"}
+                className="inline-flex min-h-[44px] items-center text-[15px] font-semibold underline underline-offset-2"
+              >
+                {user ? "my feed" : "sign in"}
+              </Link>
+            )}
           </div>
+          <h1 className="font-display text-[26px] font-bold leading-[30px] md:text-[2.75rem] md:leading-[1.15]">discover</h1>
+          <p className="hidden text-[17px] leading-[26px] md:block">
+            trips and nights out people actually planned. steal one and make it yours.
+          </p>
         </div>
-      )}
+      </header>
 
-      {/* Discovery feed — open scroll for everyone */}
-      <main className="container mx-auto px-4 py-4">
-        <h1 className="sr-only">{t("discover.title")}</h1>
-        <DiscoveryFeed />
+      <main className="px-5 pt-4 md:px-[5%] md:pb-12 md:pt-7">
+        <div className="mx-auto max-w-[1120px]">
+          <DiscoverFeed viewerId={user?.id ?? null} />
+        </div>
       </main>
     </div>
   )

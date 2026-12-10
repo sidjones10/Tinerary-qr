@@ -1,0 +1,46 @@
+import { createClient } from "@/lib/supabase/client"
+import { toDiscoverCard, type DiscoverCardData } from "@/lib/discover"
+
+/** The discover feed: public trips and events marked "show on discover". */
+export async function fetchDiscoverCards(limit = 60): Promise<DiscoverCardData[]> {
+  const { data, error } = await createClient().rpc("discover_cards", { p_ids: null, p_limit: limit, p_offset: 0 })
+  if (error) throw error
+  return (data ?? []).map(toDiscoverCard)
+}
+
+/** Cards for known trips, in the order given. Trips the viewer may not read are left out. */
+export async function fetchCardsByIds(ids: string[]): Promise<DiscoverCardData[]> {
+  const unique = Array.from(new Set(ids.filter(Boolean))).slice(0, 200)
+  if (unique.length === 0) return []
+  const { data, error } = await createClient().rpc("discover_cards", { p_ids: unique, p_limit: 200, p_offset: 0 })
+  if (error) throw error
+  return (data ?? []).map(toDiscoverCard)
+}
+
+/** Trips from the people this person follows, newest first. */
+export async function fetchFollowingCards(userId: string): Promise<{ following: number; cards: DiscoverCardData[] }> {
+  const supabase = createClient()
+  const { data: follows } = await supabase.from("user_follows").select("following_id").eq("follower_id", userId)
+  const authors = Array.from(new Set((follows ?? []).map((f: any) => f.following_id).filter(Boolean)))
+  if (authors.length === 0) return { following: 0, cards: [] }
+  const { data: rows } = await supabase
+    .from("itineraries")
+    .select("id")
+    .in("user_id", authors)
+    .eq("is_public", true)
+    .order("created_at", { ascending: false })
+    .limit(60)
+  return { following: authors.length, cards: await fetchCardsByIds((rows ?? []).map((r: any) => r.id)) }
+}
+
+/** What this person saved ("save") or liked ("like"), most recent first. */
+export async function fetchKeptCards(userId: string, type: "save" | "like"): Promise<DiscoverCardData[]> {
+  const { data } = await createClient()
+    .from("saved_itineraries")
+    .select("itinerary_id")
+    .eq("user_id", userId)
+    .eq("type", type)
+    .order("created_at", { ascending: false })
+    .limit(200)
+  return fetchCardsByIds((data ?? []).map((r: any) => r.itinerary_id))
+}

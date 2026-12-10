@@ -53,7 +53,7 @@ describe("trip link preview", () => {
     expect(meta.alternates?.canonical).toBe("https://tinerary.com/p/girls-night")
   })
 
-  it("leads the description with place and dates and uses the cover photo", async () => {
+  it("describes the trip by its dates, place and first stops, and uses the cover photo", async () => {
     getPublicTripForSharing.mockResolvedValue({
       id: ID,
       slug: "austin-in-a-weekend",
@@ -62,10 +62,15 @@ describe("trip link preview", () => {
       location: "Austin, TX",
       imageUrl: "https://cdn.example.com/cover.jpg",
       dateRange: "Apr 10 – 11, 2027",
+      stops: ["Coffee on South Congress", "Barton Springs", "Tacos", "A fourth stop"],
     })
     const meta = await preview()
 
-    expect(meta.openGraph?.description).toBe("Austin, TX · Apr 10 – 11, 2027 — Two days, no car needed.")
+    expect(meta.openGraph?.description).toBe(
+      "Apr 10 – 11, 2027 · Austin, TX · Coffee on South Congress, Barton Springs, Tacos",
+    )
+    expect(meta.description).toBe(meta.openGraph?.description)
+    expect((meta.twitter as { description?: string })?.description).toBe(meta.openGraph?.description)
     expect(imageUrl(first(meta.openGraph?.images))).toBe("https://cdn.example.com/cover.jpg")
     expect((meta.twitter as { card?: string })?.card).toBe("summary_large_image")
   })

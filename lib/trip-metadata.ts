@@ -1,14 +1,25 @@
 import type { Metadata } from "next"
 import { getSiteUrl } from "@/lib/site-url"
-import { canonicalTripUrl, getPublicTripForSharing } from "@/lib/trip-share"
+import { canonicalTripUrl, getPublicTripForSharing, PREVIEW_STOPS, type SharedTrip } from "@/lib/trip-share"
 
 /**
  * Share metadata for a trip (Open Graph + Twitter): what its link unfurls as
- * in a group chat. The title, the place and dates, and the cover image.
+ * in a group chat. The title, the dates, place and first stops, and the cover
+ * image (or a generated gradient card with the title).
  *
  * Only public trips are described. A private one falls back to the generic
  * site card rather than leaking its title into a link preview.
  */
+/**
+ * og:description: the dates, the place and the first stops, in that order,
+ * e.g. "Feb 4 – 6, 2026 · New York, NY · Airport, Battery Park, Brunch".
+ * A trip with none of those says so plainly.
+ */
+export function tripPreviewDescription(trip: Pick<SharedTrip, "dateRange" | "location" | "stops">): string {
+  const stops = (trip.stops ?? []).slice(0, PREVIEW_STOPS).join(", ")
+  return [trip.dateRange, trip.location, stops].filter(Boolean).join(" · ").slice(0, 300) || "See it on Tinerary."
+}
+
 export async function tripMetadata(id: string, knownSlug?: string | null): Promise<Metadata> {
   const trip = await getPublicTripForSharing(id)
   if (!trip) {
@@ -18,11 +29,7 @@ export async function tripMetadata(id: string, knownSlug?: string | null): Promi
 
   const canonical = canonicalTripUrl(id, getSiteUrl(), trip.slug)
 
-  // Place and dates always lead; the trip's own description follows if any.
-  const placeAndDates = [trip.location, trip.dateRange].filter(Boolean).join(" · ")
-  const description =
-    [placeAndDates, trip.description].filter(Boolean).join(" — ").slice(0, 300) ||
-    "See the plan on Tinerary."
+  const description = tripPreviewDescription(trip)
 
   // The cover if there is one, otherwise a generated card on the brand gradient.
   const image = trip.imageUrl

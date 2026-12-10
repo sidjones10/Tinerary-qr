@@ -1,1192 +1,309 @@
 "use client"
 
-import { isTripKind, tripNoun } from "@/lib/trip-type"
-import React, { useEffect, useMemo, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
-import { useParams, useRouter } from "next/navigation"
-import { ArrowLeft, Check, LayoutGrid, Loader2, Printer, Square } from "lucide-react"
-import { QRCodeSVG } from "qrcode.react"
+import { useParams } from "next/navigation"
+import { ArrowLeft, Printer } from "lucide-react"
+import { PocketSheet } from "@/components/pocket-cards/pocket-card"
 import { createClient } from "@/lib/supabase/client"
-import { formatTripDates, hasTripDate, PRINT_NO_DATE_LABEL } from "@/lib/trip-dates"
-import { formatStopTime, groupStopsByDay } from "@/lib/stop-times"
-import { printQrUrl, printShortUrl } from "@/lib/print-link"
+import {
+  buildCards,
+  cardDays,
+  defaultPaper,
+  paginate,
+  PAPERS,
+  previewScale,
+  summarySentence,
+  TEMPLATES,
+  type Paper,
+  type PerPage,
+  type PocketCard,
+  type TemplateKey,
+} from "@/lib/pocket-cards"
+import { tripPath } from "@/lib/trip-link"
+import { isTripKind, tripNoun } from "@/lib/trip-type"
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Page geometry — letter sheet, passport-sized cards
-// ─────────────────────────────────────────────────────────────────────────────
-const DPI = 96
-const inch = (n: number) => n * DPI
-const PAGE = { w: inch(8.5), h: inch(11) }
-const QUAD = { cardW: inch(3.4), cardH: inch(4.9), marginX: inch(0.85), marginY: inch(0.6) }
-const SOLO = { cardW: inch(3.4), cardH: inch(4.9), marginX: inch(0.05), marginY: inch(0.05) }
+/**
+ * The print screen: pick one of the three pocket cards, see the sheets as
+ * they will come out of the printer, print. The cards are 88 x 125 mm, four
+ * to a Letter or A4 sheet.
+ */
 
-// Deterministic density factor — each card multiplies sizes by this. Floor
-// raised to 0.85 so dense cards stay legible instead of microprinting.
-const REFERENCE_STOPS = 6
-const densityScale = (n: number): number => {
-  if (!n || n < 1) return 1
-  return Math.max(0.85, Math.min(1.28, Math.sqrt(REFERENCE_STOPS / n)))
-}
+const CARD_FONTS =
+  "https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap"
 
-// Logos (kept in /public)
-const LOGO_YELLOW = "/tinerary-logo-yellow.png"
-const LOGO_DARK = "/email/tinerary-logo.png"
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Domain types
-// ─────────────────────────────────────────────────────────────────────────────
-interface Stop {
-  time: string
-  name: string
-  sub: string | null
-}
-
-interface Day {
-  label: string
-  date: string
-  addr: string
-  stops: Stop[]
-}
-
-interface Itinerary {
-  id: string
-  title: string
-  dateRange: string
-  description: string
-  shortUrl: string
-  shareUrl: string
-  /** "trip" or "event", for labels about this one. */
+interface Loaded {
+  cards: PocketCard[]
+  back: string
   noun: "trip" | "event"
-  days: Day[]
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Data fetch + mapping — pulls itinerary + activities from Supabase, then
-// regroups activities by date into the day/stop shape the templates expect.
-// ─────────────────────────────────────────────────────────────────────────────
-async function fetchItinerary(id: string): Promise<Itinerary> {
+async function loadCards(id: string): Promise<Loaded> {
   const supabase = createClient()
-  const [{ data: itin, error: itinErr }, { data: activities, error: actErr }] =
-    await Promise.all([
-      supabase
-        .from("itineraries")
-        .select("id, slug, title, description, start_date, end_date, date_tbd, kind, location")
-        .eq("id", id)
-        .single(),
-      supabase
-        .from("activities")
-        .select("id, title, start_time, order_index, day, location, description")
-        .eq("itinerary_id", id)
-        .order("start_time", { ascending: true }),
-    ])
+  const [{ data: trip, error }, { data: activities, error: stopsError }] = await Promise.all([
+    supabase
+      .from("itineraries")
+      .select("id, slug, title, start_date, end_date, date_tbd, kind, location, user_id")
+      .eq("id", id)
+      .maybeSingle(),
+    supabase.from("activities").select("id, title, start_time, order_index, day").eq("itinerary_id", id),
+  ])
+  if (error || stopsError || !trip) throw new Error("not found")
 
-  if (itinErr) throw new Error(itinErr.message)
-  if (actErr) throw new Error(actErr.message)
-  if (!itin) throw new Error("Trip not found")
-
-  return shapeItinerary(itin, activities || [])
-}
-
-interface RawItin {
-  id: string
-  slug?: string | null
-  title: string
-  description: string | null
-  start_date: string | null
-  end_date: string | null
-  date_tbd?: boolean | null
-  kind?: string | null
-  location: string | null
-}
-
-interface RawActivity {
-  id: string
-  title: string | null
-  start_time: string | null
-  order_index?: number | null
-  day?: string | null
-  location: string | null
-  description: string | null
-}
-
-function shapeItinerary(itin: RawItin, activities: RawActivity[]): Itinerary {
-  // The same dates as every other screen, in the card's capitals; a trip with
-  // no date prints "date tbd", never today's date.
-  const dateRange = hasTripDate(itin.start_date, itin.date_tbd)
-    ? formatTripDates(itin.start_date, itin.end_date).toUpperCase()
-    : PRINT_NO_DATE_LABEL
-
-  // Group stops by calendar day. Stops without a time keep their place and
-  // print with no time.
-  const days: Day[] = groupStopsByDay(activities).map((group, idx) => {
-    const dayActs = group.stops
-    return {
-      label: `DAY ${idx + 1}`,
-      date: group.date
-        ? group.date.toLocaleDateString("en-US", { month: "short", day: "numeric" }).toUpperCase()
-        : "",
-      addr: dominantLocation(dayActs) || (itin.location || "").toUpperCase(),
-      stops: dayActs.map((a) => ({
-        time: formatStopTime(a.start_time).toUpperCase(),
-        name: a.title || "Untitled",
-        sub: a.location && !sameHeadLocation(a.location, dominantLocation(dayActs))
-          ? a.location
-          : null,
-      })),
-    }
-  })
+  // The maker's name is theirs to hide: no name, no credit line.
+  let owner: { name?: string | null; username?: string | null } | null = null
+  if (trip.user_id) {
+    const { data } = await supabase.from("profiles").select("name, username").eq("id", trip.user_id).maybeSingle()
+    owner = data || null
+  }
 
   return {
-    id: itin.id,
-    title: (itin.title || "Untitled").toUpperCase(),
-    dateRange,
-    description: itin.description || "",
-    shortUrl: printShortUrl(itin),
-    shareUrl: printQrUrl(itin),
-    noun: tripNoun(isTripKind(itin.kind, itin.start_date, itin.end_date)),
-    days,
+    cards: buildCards(trip, activities || [], owner),
+    back: tripPath(trip),
+    noun: tripNoun(isTripKind(trip.kind, trip.start_date, trip.end_date)),
   }
 }
 
-function dominantLocation(activities: RawActivity[]): string {
-  const counts = new Map<string, number>()
-  for (const a of activities) {
-    if (!a.location) continue
-    const head = a.location.split(",")[0].trim()
-    if (!head) continue
-    counts.set(head, (counts.get(head) || 0) + 1)
-  }
-  let best = ""
-  let bestCount = 0
-  for (const [loc, n] of counts) {
-    if (n > bestCount) {
-      best = loc
-      bestCount = n
-    }
-  }
-  return best.toUpperCase()
-}
+const CHOICE =
+  "inline-flex min-h-[44px] items-center justify-center rounded-full border-2 border-brand-ink px-4 font-display text-sm font-bold lowercase transition"
 
-function sameHeadLocation(loc: string, head: string): boolean {
-  if (!loc || !head) return false
-  return loc.split(",")[0].trim().toUpperCase() === head
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Page builder — slices selected day indices into per-page slot arrays
-// ─────────────────────────────────────────────────────────────────────────────
-function buildPages(
-  selected: number[],
-  allDays: Day[],
-  layout: "quad" | "solo",
-): (Day | null)[][] {
-  const perPage = layout === "quad" ? 4 : 1
-  const picked = selected.map((i) => allDays[i]).filter(Boolean)
-  if (picked.length === 0) return []
-  const out: (Day | null)[][] = []
-  for (let i = 0; i < picked.length; i += perPage) {
-    const slots: (Day | null)[] = picked.slice(i, i + perPage)
-    while (slots.length < perPage) slots.push(null)
-    out.push(slots)
-  }
-  return out
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Building blocks — logo, watermark, crop marks
-// ─────────────────────────────────────────────────────────────────────────────
-function TinerarLogo({
-  height = 14,
-  variant = "yellow",
-}: {
-  height?: number
-  variant?: "yellow" | "dark"
-}) {
-  const src = variant === "dark" ? LOGO_DARK : LOGO_YELLOW
-   
+function Choice({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <img
-      src={src}
-      alt="Tinerary"
-      style={{ height, width: "auto", display: "inline-block", verticalAlign: "middle" }}
-    />
-  )
-}
-
-function Watermark({ opacity = 0.12, rotation = -22 }: { opacity?: number; rotation?: number }) {
-  const rawId = React.useId()
-  const id = rawId.replace(/:/g, "")
-  // Single, larger logo per tile so the mark reads as Tinerary instead of
-  // mush. Tile is wider than tall so logos breathe across the card.
-  return (
-    <svg
-      className="absolute inset-0 w-full h-full pointer-events-none"
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`${CHOICE} ${selected ? "bg-brand text-brand-ink" : "bg-white text-brand-ink hover:bg-brand-tint"}`}
     >
-      <defs>
-        <pattern
-          id={`wm-${id}`}
-          x="0"
-          y="0"
-          width="260"
-          height="180"
-          patternUnits="userSpaceOnUse"
-          patternTransform={`rotate(${rotation})`}
-        >
-          <image href={LOGO_DARK} x="20" y="40" width="170" height="38" opacity={opacity} />
-          <text x="210" y="120" fontSize="14" fill="#1a1a1a" opacity={opacity * 1.2}>
-            ✦
-          </text>
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill={`url(#wm-${id})`} />
-    </svg>
+      {children}
+    </button>
   )
 }
 
-function CropMarks({ layout }: { layout: "quad" | "solo" }) {
-  const cfg = layout === "quad" ? QUAD : SOLO
-  const L = 10
-  const x0 = cfg.marginX
-  const y0 = cfg.marginY
-  const cols = layout === "quad" ? 2 : 1
-  const rows = layout === "quad" ? 2 : 1
-  const x1 = x0 + cols * cfg.cardW
-  const y1 = y0 + rows * cfg.cardH
-  const cx = (x0 + x1) / 2
-  const cy = (y0 + y1) / 2
-
-  const tick = (x: number, y: number, dx: number, dy: number, k: string) => (
-    <line
-      key={k}
-      x1={x}
-      y1={y}
-      x2={x + dx}
-      y2={y + dy}
-      stroke="#1a1a1a"
-      strokeWidth="0.6"
-      opacity="0.55"
-    />
-  )
-
+function Group({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <svg className="absolute inset-0 pointer-events-none" width={PAGE.w} height={PAGE.h} aria-hidden>
-      {tick(x0, y0, -L, 0, "tl-h")}
-      {tick(x0, y0, 0, -L, "tl-v")}
-      {tick(x1, y0, L, 0, "tr-h")}
-      {tick(x1, y0, 0, -L, "tr-v")}
-      {tick(x0, y1, -L, 0, "bl-h")}
-      {tick(x0, y1, 0, L, "bl-v")}
-      {tick(x1, y1, L, 0, "br-h")}
-      {tick(x1, y1, 0, L, "br-v")}
-      {layout === "quad" && (
-        <>
-          {tick(cx, y0, 0, -L, "tm")}
-          {tick(cx, y1, 0, L, "bm")}
-          {tick(x0, cy, -L, 0, "lm")}
-          {tick(x1, cy, L, 0, "rm")}
-        </>
-      )}
-    </svg>
-  )
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Template: Tokyo Timeline
-// ─────────────────────────────────────────────────────────────────────────────
-function TokyoTimeline({
-  itinerary,
-  day,
-  b,
-  includeBrand,
-}: {
-  itinerary: Itinerary
-  day: Day | null
-  b: number
-  includeBrand: boolean
-}) {
-  if (!day) return null
-  return (
-    <div
-      className="relative bg-white overflow-hidden h-full w-full"
-      style={{ padding: `${22 * b}px ${20 * b}px` }}
-    >
-      {includeBrand && <Watermark opacity={0.1} />}
-      <div className="relative text-center" style={{ marginBottom: 12 * b }}>
-        {includeBrand && (
-          <div style={{ marginBottom: 6 * b }}>
-            <TinerarLogo height={17 * b} variant="yellow" />
-          </div>
-        )}
-        <h1
-          style={{
-            fontFamily: "'Playfair Display', serif",
-            fontWeight: 700,
-            fontSize: 24 * b,
-            lineHeight: 1,
-            letterSpacing: 2.5,
-            color: "#0a0a0a",
-          }}
-        >
-          {itinerary.title}
-        </h1>
-        <div
-          style={{
-            fontFamily: "'JetBrains Mono', monospace",
-            fontSize: 8 * b,
-            letterSpacing: 2,
-            color: "#0a0a0a",
-            marginTop: 6 * b,
-          }}
-        >
-          {itinerary.dateRange}
-        </div>
-        {itinerary.description && (
-          <div
-            style={{
-              fontFamily: "'JetBrains Mono', monospace",
-              fontSize: 7 * b,
-              letterSpacing: 1.5,
-              color: "#444",
-              marginTop: 5 * b,
-              lineHeight: 1.5,
-              textTransform: "uppercase",
-            }}
-          >
-            {itinerary.description}
-          </div>
-        )}
-      </div>
-
-      <div
-        className="relative grid items-stretch"
-        style={{
-          gridTemplateColumns: `${54 * b}px ${48 * b}px ${14 * b}px 1fr`,
-          gap: `${5 * b}px ${7 * b}px`,
-          marginTop: 6 * b,
-        }}
-      >
-        <div
-          className="flex flex-col justify-center text-center"
-          style={{ gridRow: `1 / span ${day.stops.length || 1}` }}
-        >
-          <div
-            style={{
-              fontFamily: "'Playfair Display', serif",
-              fontSize: 17 * b,
-              letterSpacing: 2,
-              color: "#0a0a0a",
-              fontWeight: 600,
-            }}
-          >
-            {day.label}
-          </div>
-          {day.addr && (
-            <div
-              style={{
-                fontFamily: "'JetBrains Mono', monospace",
-                fontSize: 7 * b,
-                letterSpacing: 1.5,
-                color: "#555",
-                marginTop: 5 * b,
-                lineHeight: 1.4,
-              }}
-            >
-              {day.addr}
-            </div>
-          )}
-        </div>
-
-        {day.stops.map((s, i) => (
-          <React.Fragment key={i}>
-            <div
-              style={{
-                fontFamily: "'JetBrains Mono', monospace",
-                fontSize: 9 * b,
-                fontWeight: 500,
-                color: "#0a0a0a",
-                letterSpacing: 0.5,
-                alignSelf: "center",
-              }}
-            >
-              {s.time}
-            </div>
-            <div className="relative flex justify-center" style={{ minHeight: 22 * b }}>
-              {i < day.stops.length - 1 && (
-                <div
-                  style={{
-                    position: "absolute",
-                    top: 11 * b,
-                    bottom: -11 * b,
-                    width: 1,
-                    background: "#0a0a0a",
-                  }}
-                />
-              )}
-              <div
-                style={{
-                  width: 8 * b,
-                  height: 8 * b,
-                  borderRadius: "50%",
-                  background: "#0a0a0a",
-                  marginTop: 7 * b,
-                  zIndex: 1,
-                }}
-              />
-            </div>
-            <div style={{ paddingTop: 1 * b, alignSelf: "center" }}>
-              <div
-                style={{
-                  fontFamily: "'Playfair Display', serif",
-                  fontSize: 12 * b,
-                  color: "#0a0a0a",
-                  lineHeight: 1.2,
-                  fontWeight: 500,
-                }}
-              >
-                {s.name}
-              </div>
-              {s.sub && (
-                <div
-                  style={{
-                    fontFamily: "'JetBrains Mono', monospace",
-                    fontSize: 7 * b,
-                    color: "#777",
-                    marginTop: 2 * b,
-                    lineHeight: 1.35,
-                  }}
-                >
-                  {s.sub}
-                </div>
-              )}
-            </div>
-          </React.Fragment>
-        ))}
-      </div>
-
-      <div
-        className="absolute left-0 right-0 flex items-center justify-center"
-        style={{ bottom: 10 * b, gap: 8 * b }}
-      >
-        <div style={{ background: "white", padding: 2 }}>
-          <QRCodeSVG value={itinerary.shareUrl} size={32 * b} level="L" includeMargin={false} />
-        </div>
-        <div className="flex flex-col items-start">
-          <div
-            style={{
-              fontFamily: "'JetBrains Mono', monospace",
-              fontSize: 6.5 * b,
-              letterSpacing: 1.5,
-              color: "#999",
-            }}
-          >
-            scan for the live plan
-          </div>
-          <div
-            style={{
-              fontFamily: "'JetBrains Mono', monospace",
-              fontSize: 7.5 * b,
-              fontWeight: 500,
-              letterSpacing: 1,
-              color: "#1a1a1a",
-            }}
-          >
-            {itinerary.shortUrl}
-          </div>
-        </div>
-      </div>
+    <div role="group" aria-label={label} className="flex flex-col gap-2">
+      <span className="text-[13px] font-semibold leading-[18px] text-brand-muted">{label}</span>
+      <div className="flex flex-wrap gap-2">{children}</div>
     </div>
   )
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Template: Wavy Garden
-// ─────────────────────────────────────────────────────────────────────────────
-function WavyGarden({
-  itinerary,
-  day,
-  b,
-  includeBrand,
-}: {
-  itinerary: Itinerary
-  day: Day | null
-  b: number
-  includeBrand: boolean
-}) {
-  if (!day) return null
-  return (
-    <div className="relative h-full w-full overflow-hidden" style={{ background: "#5C6A3A" }}>
-      <svg
-        viewBox="0 0 326 470"
-        preserveAspectRatio="none"
-        className="absolute inset-0 w-full h-full"
-        aria-hidden
-      >
-        <path
-          d="M 16 22
-             Q 24 14, 38 22 T 70 22 T 102 22 T 134 22 T 166 22 T 198 22 T 230 22 T 262 22 T 294 22
-             Q 308 24, 304 38 T 304 70 T 304 102 T 304 134 T 304 166 T 304 198 T 304 230 T 304 262 T 304 294 T 304 326 T 304 358 T 304 390 T 304 422 T 304 448
-             Q 308 462, 294 456 T 262 456 T 230 456 T 198 456 T 166 456 T 134 456 T 102 456 T 70 456 T 38 456
-             Q 24 458, 16 448 T 16 416 T 16 384 T 16 352 T 16 320 T 16 288 T 16 256 T 16 224 T 16 192 T 16 160 T 16 128 T 16 96 T 16 64 T 16 32 Z"
-          fill="#F2E9D2"
-        />
-      </svg>
-
-      {includeBrand && (
-        <div
-          className="absolute pointer-events-none overflow-hidden"
-          style={{ top: 22, left: 16, right: 16, bottom: 22 }}
-        >
-          <Watermark opacity={0.11} />
-        </div>
-      )}
-
-      <div
-        className="relative h-full flex flex-col"
-        style={{ padding: `${28 * b}px ${26 * b}px ${22 * b}px` }}
-      >
-        <div className="text-center" style={{ marginBottom: 8 * b }}>
-          {includeBrand && <TinerarLogo height={17 * b} variant="dark" />}
-          <h1
-            style={{
-              fontFamily: "'Caprasimo', serif",
-              fontSize: 22 * b,
-              lineHeight: 1,
-              color: "#1a1a1a",
-              marginTop: 4 * b,
-              letterSpacing: -0.5,
-            }}
-          >
-            {itinerary.title}
-          </h1>
-          <div
-            style={{
-              fontFamily: "'JetBrains Mono', monospace",
-              fontSize: 7.5 * b,
-              fontWeight: 500,
-              letterSpacing: 1.5,
-              color: "#1a1a1a",
-              marginTop: 5 * b,
-            }}
-          >
-            {itinerary.dateRange} · {day.label}
-          </div>
-        </div>
-
-        <div className="flex items-center" style={{ gap: 6 * b, marginBottom: 7 * b }}>
-          <div className="flex-1" style={{ height: 1, background: "#5C6A3A", opacity: 0.4 }} />
-          <span
-            style={{
-              fontFamily: "'Caprasimo', serif",
-              fontSize: 9 * b,
-              color: "#5C6A3A",
-              letterSpacing: 1.5,
-            }}
-          >
-            THE STOPS
-          </span>
-          <div className="flex-1" style={{ height: 1, background: "#5C6A3A", opacity: 0.4 }} />
-        </div>
-
-        <div className="flex-1 flex flex-col" style={{ gap: 5 * b }}>
-          {day.stops.map((s, i) => (
-            <div key={i} className="flex items-start" style={{ gap: 7 * b }}>
-              <div
-                style={{
-                  fontFamily: "'JetBrains Mono', monospace",
-                  fontSize: 8 * b,
-                  fontWeight: 500,
-                  color: "#5C6A3A",
-                  width: 38 * b,
-                  paddingTop: 3 * b,
-                  flexShrink: 0,
-                }}
-              >
-                {s.time}
-              </div>
-              <div
-                className="flex items-center justify-center flex-shrink-0 rounded-full"
-                style={{
-                  width: 16 * b,
-                  height: 16 * b,
-                  background: "#5C6A3A",
-                  color: "#F2E9D2",
-                  fontFamily: "'Caprasimo', serif",
-                  fontSize: 9 * b,
-                  marginTop: 1 * b,
-                }}
-              >
-                {i + 1}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div
-                  style={{
-                    fontFamily: "'Fraunces', serif",
-                    fontWeight: 600,
-                    fontSize: 12 * b,
-                    color: "#1a1a1a",
-                    lineHeight: 1.15,
-                  }}
-                >
-                  {s.name}
-                </div>
-                {s.sub && (
-                  <div
-                    style={{
-                      fontFamily: "'JetBrains Mono', monospace",
-                      fontSize: 7 * b,
-                      color: "#1a1a1a",
-                      opacity: 0.65,
-                      marginTop: 2 * b,
-                      lineHeight: 1.35,
-                    }}
-                  >
-                    {s.sub}
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="flex items-center justify-center" style={{ marginTop: 8 * b, gap: 8 * b }}>
-          <div style={{ background: "white", padding: 2 }}>
-            <QRCodeSVG
-              value={itinerary.shareUrl}
-              size={32 * b}
-              level="L"
-              includeMargin={false}
-              fgColor="#1a1a1a"
-            />
-          </div>
-          <div className="flex flex-col items-start">
-            <div
-              style={{
-                fontFamily: "'JetBrains Mono', monospace",
-                fontSize: 6.5 * b,
-                letterSpacing: 1.5,
-                color: "#5C6A3A",
-              }}
-            >
-              scan for the live plan
-            </div>
-            <div
-              style={{
-                fontFamily: "'JetBrains Mono', monospace",
-                fontSize: 7.5 * b,
-                fontWeight: 500,
-                letterSpacing: 1,
-                color: "#1a1a1a",
-              }}
-            >
-              {itinerary.shortUrl}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
+function Shell({ children }: { children: ReactNode }) {
+  return <div className="pocket-screen brand-page min-h-screen bg-brand-tint lowercase text-brand-ink">{children}</div>
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Print page — one letter sheet, possibly 4 cards
-// ─────────────────────────────────────────────────────────────────────────────
-type TemplateKey = "tokyo" | "wavy"
-const TEMPLATES: Record<
-  TemplateKey,
-  { name: string; desc: string; Component: typeof TokyoTimeline }
-> = {
-  tokyo: {
-    name: "Tokyo Timeline",
-    desc: "Minimal black & white with a vertical timeline.",
-    Component: TokyoTimeline,
-  },
-  wavy: {
-    name: "Wavy Garden",
-    desc: "Cream background with a scalloped green border.",
-    Component: WavyGarden,
-  },
-}
-
-function PrintPage({
-  itinerary,
-  slots,
-  Template,
-  layout,
-  includeBrand,
-  showCutMarks,
-  pageNum,
-  totalPages,
-}: {
-  itinerary: Itinerary
-  slots: (Day | null)[]
-  Template: typeof TokyoTimeline
-  layout: "quad" | "solo"
-  includeBrand: boolean
-  showCutMarks: boolean
-  pageNum: number
-  totalPages: number
-}) {
-  const cfg = layout === "quad" ? QUAD : SOLO
-  const cols = layout === "quad" ? 2 : 1
-  const rows = layout === "quad" ? 2 : 1
-
-  return (
-    <div
-      className="relative bg-white shadow-[0_30px_80px_-20px_rgba(0,0,0,0.5)] print-page"
-      style={{ width: PAGE.w, height: PAGE.h }}
-    >
-      {showCutMarks && <CropMarks layout={layout} />}
-
-      <div
-        style={{
-          position: "absolute",
-          top: cfg.marginY,
-          left: cfg.marginX,
-          width: cfg.cardW * cols,
-          height: cfg.cardH * rows,
-          display: "grid",
-          gridTemplateColumns: `repeat(${cols}, 1fr)`,
-          gridTemplateRows: `repeat(${rows}, 1fr)`,
-        }}
-      >
-        {slots.map((day, i) => (
-          <div key={i} style={{ width: cfg.cardW, height: cfg.cardH, overflow: "hidden" }}>
-            {day ? (
-              <Template
-                itinerary={itinerary}
-                day={day}
-                b={densityScale(day.stops.length || 1)}
-                includeBrand={includeBrand}
-              />
-            ) : (
-              <div className="w-full h-full bg-white" />
-            )}
-          </div>
-        ))}
-      </div>
-
-      {totalPages > 1 && (
-        <div
-          className="absolute"
-          style={{
-            bottom: 12,
-            right: 16,
-            fontFamily: "'JetBrains Mono', monospace",
-            fontSize: 8,
-            letterSpacing: 1.5,
-            color: "#999",
-          }}
-        >
-          {pageNum} / {totalPages}
-        </div>
-      )}
-    </div>
-  )
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Page export
-// ─────────────────────────────────────────────────────────────────────────────
-const LOGO_REMOVAL_PRICE_USD = 1.4
-
-export default function ItineraryPrintPage() {
+export default function PocketCardsPrintPage() {
   const { id } = useParams<{ id: string }>()
-  const router = useRouter()
 
-  const [itinerary, setItinerary] = useState<Itinerary | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [loaded, setLoaded] = useState<Loaded | null>(null)
+  const [failed, setFailed] = useState(false)
 
-  const [layout, setLayout] = useState<"quad" | "solo">("quad")
-  const [tpl, setTpl] = useState<TemplateKey>("tokyo")
-  const [showCutMarks, setShowCutMarks] = useState(true)
-  const [includeBrand, setIncludeBrand] = useState(true)
-  const [selectedDays, setSelectedDays] = useState<number[]>([])
+  const [template, setTemplate] = useState<TemplateKey>("gradient")
+  const [perPage, setPerPage] = useState<PerPage>(4)
+  const [paper, setPaper] = useState<Paper>("letter")
+  const [cutLines, setCutLines] = useState(true)
+  const [skippedDays, setSkippedDays] = useState<number[]>([])
 
   useEffect(() => {
-    let cancelled = false
     if (!id) return
-    fetchItinerary(id)
+    let cancelled = false
+    loadCards(id)
       .then((data) => {
         if (cancelled) return
-        setItinerary(data)
-        setSelectedDays(data.days.map((_, i) => i))
-        setLoading(false)
+        setPaper(defaultPaper(navigator.language))
+        setLoaded(data)
       })
-      .catch((err) => {
-        if (cancelled) return
-        setError(err.message || "Failed to load trip")
-        setLoading(false)
-      })
+      .catch(() => !cancelled && setFailed(true))
     return () => {
       cancelled = true
     }
   }, [id])
 
-  const pages = useMemo(
-    () => (itinerary ? buildPages(selectedDays, itinerary.days, layout) : []),
-    [itinerary, selectedDays, layout],
+  // The preview is the real sheet, shrunk to the width there is.
+  const previewRef = useRef<HTMLDivElement>(null)
+  const [available, setAvailable] = useState(0)
+  useLayoutEffect(() => {
+    const el = previewRef.current
+    if (!el) return
+    const measure = () => setAvailable(el.clientWidth)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [loaded])
+
+  const days = useMemo(() => cardDays(loaded?.cards || []), [loaded])
+  const cards = useMemo(
+    () => (loaded?.cards || []).filter((c) => !skippedDays.includes(c.dayIndex)),
+    [loaded, skippedDays],
   )
+  const pages = useMemo(() => paginate(cards, perPage), [cards, perPage])
 
-  const toggleDay = (i: number) =>
-    setSelectedDays((prev) =>
-      prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i].sort((a, b) => a - b),
-    )
-
-  const handlePrint = () => {
-    if (!includeBrand) {
-      const ok = window.confirm(
-        `Printing without Tinerary branding costs $${LOGO_REMOVAL_PRICE_USD.toFixed(2)}. Continue?`,
-      )
-      if (!ok) return
-    }
-    window.print()
-  }
-
-  if (loading) {
+  if (failed) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#1a1a18]">
-        <Loader2 className="h-8 w-8 animate-spin text-[#F4C84A]" />
-      </div>
+      <Shell>
+        <main className="mx-auto flex min-h-screen max-w-md flex-col items-start justify-center gap-4 px-5">
+          <h1 className="brand-heading brand-text-heading">we could not open this one</h1>
+          <p className="text-base leading-6 text-brand-muted">it may be private, or the link may be wrong.</p>
+          <Link href={`/event/${id}`} className="btn-brand-outline">
+            <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+            go back
+          </Link>
+        </main>
+      </Shell>
     )
   }
 
-  if (error || !itinerary) {
+  if (!loaded) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#1a1a18] text-white gap-4 p-6 text-center">
-        <h1 className="text-xl font-semibold">Couldn&apos;t load this trip</h1>
-        <p className="text-sm text-white/60">{error}</p>
-        <Link
-          href={`/event/${id}`}
-          className="rounded-full px-4 py-2 bg-[#F4C84A] text-[#1a1a18] text-sm font-medium"
-        >
-          Back to trip
-        </Link>
-      </div>
+      <Shell>
+        <main className="mx-auto max-w-6xl px-5 py-6" aria-busy="true">
+          <span className="sr-only">getting your cards ready</span>
+          <div className="brand-skeleton h-11 w-40 rounded-full" />
+          <div className="mt-6 grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+            <div className="brand-skeleton h-72 rounded-3xl" />
+            <div className="brand-skeleton aspect-[816/1056] w-full rounded-xl" />
+          </div>
+        </main>
+      </Shell>
     )
   }
 
-  const Template = TEMPLATES[tpl].Component
+  const page = PAPERS[paper]
+  const scale = previewScale(available, paper)
+  // Whole pixels, so a sheet never spills a sliver onto an extra page.
+  const printW = Math.floor(page.w)
+  const printH = Math.floor(page.h)
 
   return (
-    <div className="min-h-screen" style={{ background: "#1a1a18" }}>
+    <Shell>
+      <link rel="stylesheet" href={CARD_FONTS} precedence="default" />
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Caprasimo&family=Fraunces:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@500;600;700&display=swap');
-
-        @page { size: letter; margin: 0; }
+        @page { size: ${page.css}; margin: 0; }
         @media print {
-          html, body { background: white !important; margin: 0 !important; padding: 0 !important; }
-          .no-print { display: none !important; }
-          .print-page {
-            box-shadow: none !important;
+          html, body {
+            background: #fff !important;
             margin: 0 !important;
-            page-break-after: always;
+            padding: 0 !important;
+            height: auto !important;
+            overflow: visible !important;
+          }
+          .pocket-no-print, [data-sonner-toaster], [role="region"][aria-label*="otification"] { display: none !important; }
+          .pocket-screen { background: #fff !important; min-height: 0 !important; }
+          .pocket-main, .pocket-layout, .pocket-preview { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; }
+          .pocket-frame {
+            width: ${printW}px !important;
+            height: ${printH}px !important;
+            margin: 0 !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
             break-after: page;
+            page-break-after: always;
+            break-inside: avoid;
           }
-          .print-page:last-child {
-            page-break-after: auto;
-            break-after: auto;
-          }
-          * {
-            -webkit-print-color-adjust: exact !important;
-            print-color-adjust: exact !important;
-          }
+          .pocket-frame:last-child { break-after: auto; page-break-after: auto; }
+          .pocket-sheet { transform: none !important; }
+          * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         }
       `}</style>
 
-      {/* Toolbar */}
-      <div
-        className="no-print sticky top-0 z-50"
-        style={{
-          background: "rgba(20,20,18,0.92)",
-          backdropFilter: "blur(12px)",
-          borderBottom: "1px solid #2a2a26",
-        }}
-      >
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => router.push(`/event/${id}`)}
-              className="p-2 rounded-full hover:bg-[#2a2a26]"
-              aria-label={`Back to ${itinerary.noun}`}
-            >
-              <ArrowLeft className="h-4 w-4 text-white/70" />
-            </button>
-            <TinerarLogo height={26} variant="yellow" />
-            <div
-              style={{
-                fontFamily: "'JetBrains Mono', monospace",
-                fontSize: 10,
-                letterSpacing: 2,
-                color: "#7a7a72",
-              }}
-            >
-              PRINT ENGINE
-            </div>
-          </div>
+      <main className="pocket-main mx-auto max-w-6xl px-5 pb-16 pt-4">
+        <div className="pocket-no-print">
+          <Link
+            href={loaded.back}
+            className="inline-flex min-h-[44px] items-center gap-2 font-display text-sm font-bold text-brand-ink underline-offset-[3px] hover:underline"
+          >
+            <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+            back to {loaded.noun}
+          </Link>
+          <h1 className="brand-heading brand-text-heading mt-2">pocket cards</h1>
+        </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <div
-              className="flex rounded-full p-1"
-              style={{ background: "#0f0f0d", border: "1px solid #2a2a26" }}
-            >
-              {(Object.entries(TEMPLATES) as [TemplateKey, (typeof TEMPLATES)[TemplateKey]][]).map(
-                ([key, t]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setTpl(key)}
-                    className="px-3 py-1.5 rounded-full transition-all"
-                    style={{
-                      background: tpl === key ? "#F4C84A" : "transparent",
-                      color: tpl === key ? "#1a1a18" : "#a8a8a0",
-                      fontFamily: "'JetBrains Mono', monospace",
-                      fontSize: 10,
-                      letterSpacing: 1,
-                    }}
-                  >
-                    {t.name.toUpperCase()}
-                  </button>
-                ),
-              )}
-            </div>
-
-            <div
-              className="flex rounded-full p-1"
-              style={{ background: "#0f0f0d", border: "1px solid #2a2a26" }}
-            >
-              {(
-                [
-                  { key: "quad" as const, Icon: LayoutGrid, label: "4-UP" },
-                  { key: "solo" as const, Icon: Square, label: "1-UP" },
-                ]
-              ).map(({ key, Icon, label }) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setLayout(key)}
-                  className="px-3 py-1.5 rounded-full flex items-center gap-2 transition-all"
-                  style={{
-                    background: layout === key ? "#F4C84A" : "transparent",
-                    color: layout === key ? "#1a1a18" : "#a8a8a0",
-                    fontFamily: "'JetBrains Mono', monospace",
-                    fontSize: 10,
-                    letterSpacing: 1,
-                  }}
-                >
-                  <Icon size={12} strokeWidth={2.5} />
-                  {label}
-                </button>
+        <div className="pocket-layout mt-5 grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+          <section aria-label="print options" className="pocket-no-print brand-card flex flex-col gap-5 p-5">
+            <Group label="card">
+              {TEMPLATES.map((t) => (
+                <Choice key={t.value} selected={template === t.value} onClick={() => setTemplate(t.value)}>
+                  {t.label}
+                </Choice>
               ))}
-            </div>
+            </Group>
 
-            <label
-              className="flex items-center gap-2 px-3 py-2 rounded-full cursor-pointer"
-              style={{
-                background: "#0f0f0d",
-                border: "1px solid #2a2a26",
-                fontFamily: "'JetBrains Mono', monospace",
-                fontSize: 10,
-                color: "#a8a8a0",
-                letterSpacing: 1,
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={showCutMarks}
-                onChange={(e) => setShowCutMarks(e.target.checked)}
-                className="accent-[#F4C84A]"
-              />
-              CROP MARKS
-            </label>
+            <Group label="cards on a page">
+              <Choice selected={perPage === 4} onClick={() => setPerPage(4)}>
+                4 per page
+              </Choice>
+              <Choice selected={perPage === 1} onClick={() => setPerPage(1)}>
+                1 per page
+              </Choice>
+            </Group>
 
-            <label
-              className="flex items-center gap-2 px-3 py-2 rounded-full cursor-pointer"
-              style={{
-                background: "#0f0f0d",
-                border: "1px solid #2a2a26",
-                fontFamily: "'JetBrains Mono', monospace",
-                fontSize: 10,
-                color: "#a8a8a0",
-                letterSpacing: 1,
-              }}
-              title={`Uncheck to print without branding for $${LOGO_REMOVAL_PRICE_USD.toFixed(2)}`}
-            >
-              <input
-                type="checkbox"
-                checked={includeBrand}
-                onChange={(e) => setIncludeBrand(e.target.checked)}
-                className="accent-[#F4C84A]"
-              />
-              TINERARY LOGO
-            </label>
+            <Group label="paper">
+              {(Object.keys(PAPERS) as Paper[]).map((key) => (
+                <Choice key={key} selected={paper === key} onClick={() => setPaper(key)}>
+                  {PAPERS[key].label}
+                </Choice>
+              ))}
+            </Group>
 
-            <button
-              type="button"
-              onClick={handlePrint}
-              disabled={selectedDays.length === 0}
-              className="flex items-center gap-2 px-5 py-2 rounded-full hover:scale-105 transition-transform disabled:opacity-40 disabled:hover:scale-100 disabled:cursor-not-allowed"
-              style={{
-                background: "#F4C84A",
-                color: "#1a1a18",
-                fontFamily: "'Caprasimo', serif",
-                fontSize: 13,
-              }}
-            >
-              <Printer size={14} strokeWidth={2.5} />
-              PRINT
-            </button>
-          </div>
-        </div>
-
-        {/* Day picker */}
-        <div className="max-w-6xl mx-auto px-6 pb-3">
-          <div className="flex items-center gap-3 flex-wrap">
-            <div
-              style={{
-                fontFamily: "'JetBrains Mono', monospace",
-                fontSize: 10,
-                letterSpacing: 2,
-                color: "#7a7a72",
-                minWidth: 50,
-              }}
-            >
-              DAYS
-            </div>
-            <div className="flex gap-1.5 flex-wrap">
-              {itinerary.days.map((d, i) => {
-                const active = selectedDays.includes(i)
-                return (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => toggleDay(i)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all"
-                    style={{
-                      background: active ? "#F4C84A" : "transparent",
-                      color: active ? "#1a1a18" : "#a8a8a0",
-                      border: `1px solid ${active ? "#F4C84A" : "#2a2a26"}`,
-                      fontFamily: "'JetBrains Mono', monospace",
-                      fontSize: 10,
-                      letterSpacing: 1,
-                    }}
-                  >
-                    {active && <Check size={10} strokeWidth={3} />}
-                    {d.label} · {d.stops.length}
-                  </button>
-                )
-              })}
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelectedDays(itinerary.days.map((_, i) => i))}
-              className="px-3 py-1.5 rounded-full transition-all hover:bg-[#2a2a26]"
-              style={{
-                background: "transparent",
-                color: "#7a7a72",
-                border: "1px solid #2a2a26",
-                fontFamily: "'JetBrains Mono', monospace",
-                fontSize: 10,
-                letterSpacing: 1,
-              }}
-            >
-              ALL
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedDays([])}
-              className="px-3 py-1.5 rounded-full transition-all hover:bg-[#2a2a26]"
-              style={{
-                background: "transparent",
-                color: "#7a7a72",
-                border: "1px solid #2a2a26",
-                fontFamily: "'JetBrains Mono', monospace",
-                fontSize: 10,
-                letterSpacing: 1,
-              }}
-            >
-              NONE
-            </button>
-          </div>
-
-          <div
-            className="flex items-center gap-4 mt-3"
-            style={{
-              fontFamily: "'JetBrains Mono', monospace",
-              fontSize: 9,
-              letterSpacing: 1.5,
-              color: "#7a7a72",
-            }}
-          >
-            <span>
-              SELECTED: <span style={{ color: "#F4C84A" }}>{selectedDays.length}</span>
-            </span>
-            <span>
-              PAGES: <span style={{ color: "#F4C84A" }}>{pages.length}</span>
-            </span>
-            {pages.length > 0 && layout === "quad" && (
-              <span>
-                BLANKS:{" "}
-                <span style={{ color: "#F4C84A" }}>
-                  {pages.length * 4 - selectedDays.length}
-                </span>
-              </span>
+            {days.length > 1 && (
+              <Group label="days to print">
+                {days.map((day, i) => {
+                  const on = !skippedDays.includes(i)
+                  return (
+                    <Choice
+                      key={i}
+                      selected={on}
+                      onClick={() => setSkippedDays((prev) => (on ? [...prev, i] : prev.filter((d) => d !== i)))}
+                    >
+                      {day.label}
+                    </Choice>
+                  )
+                })}
+              </Group>
             )}
-            <span style={{ color: "#5a5a52" }}>·</span>
-            <span
-              style={{ fontStyle: "italic", fontFamily: "'Fraunces', serif", fontSize: 11 }}
-            >
-              {TEMPLATES[tpl].desc}
-            </span>
-          </div>
-        </div>
-      </div>
 
-      {/* Preview */}
-      <div className="py-12 px-6 flex flex-col items-center gap-8">
-        {pages.length === 0 ? (
-          <div
-            className="py-32 text-center"
-            style={{
-              fontFamily: "'Fraunces', serif",
-              fontStyle: "italic",
-              fontSize: 18,
-              color: "#5a5a52",
-            }}
-          >
-            Select at least one day to preview.
-          </div>
-        ) : (
-          pages.map((slots, i) => (
-            <div key={i} className="flex flex-col items-center gap-3">
-              <div
-                className="no-print"
-                style={{
-                  fontFamily: "'JetBrains Mono', monospace",
-                  fontSize: 10,
-                  letterSpacing: 2,
-                  color: "#5a5a52",
-                }}
-              >
-                PAGE {i + 1} / {pages.length}
-              </div>
-              <PrintPage
-                itinerary={itinerary}
-                slots={slots}
-                Template={Template}
-                layout={layout}
-                includeBrand={includeBrand}
-                showCutMarks={showCutMarks}
-                pageNum={i + 1}
-                totalPages={pages.length}
+            <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-base font-semibold">
+              <input
+                type="checkbox"
+                checked={cutLines}
+                onChange={(e) => setCutLines(e.target.checked)}
+                className="h-5 w-5 accent-[var(--brand-ink)]"
               />
+              cut lines
+            </label>
+
+            <div className="flex flex-col gap-2">
+              <button type="button" onClick={() => window.print()} disabled={cards.length === 0} className="btn-brand w-full">
+                <Printer className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
+                print your plan
+              </button>
+              <p role="status" className="text-center text-sm leading-5 text-brand-muted">
+                {summarySentence(pages.length, cards.length)}
+              </p>
             </div>
-          ))
-        )}
-      </div>
-    </div>
+          </section>
+
+          <section aria-label="preview" ref={previewRef} className="pocket-preview flex min-w-0 flex-col items-center gap-5">
+            {pages.map((sheet, i) => (
+              <div
+                key={i}
+                className="pocket-frame relative overflow-hidden rounded-md bg-white shadow-[0_0_0_1px_var(--brand-line),0_6px_24px_rgba(31,20,32,0.12)]"
+                style={{ width: page.w * scale, height: page.h * scale }}
+              >
+                <div
+                  className="pocket-sheet absolute left-0 top-0"
+                  style={{ width: page.w, height: page.h, transform: `scale(${scale})`, transformOrigin: "top left" }}
+                >
+                  <PocketSheet cards={sheet} template={template} paper={paper} perPage={perPage} cutLines={cutLines} />
+                </div>
+              </div>
+            ))}
+          </section>
+        </div>
+      </main>
+    </Shell>
   )
 }

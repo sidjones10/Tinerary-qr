@@ -171,7 +171,7 @@ export function MemberProfileLegacy() {
         .order("created_at", { ascending: false })
 
       if (!isOwn) {
-        query = query.eq("is_public", true)
+        query = query.eq("is_public", true).eq("show_on_discover", true)
       }
 
       const { data: itinerariesData, error: itinerariesError } = await query
@@ -512,7 +512,7 @@ export function MemberProfileLegacy() {
                       .from("itineraries")
                       .select("*")
                       .eq("user_id", userId)
-                      .eq("is_public", true)
+                      .eq("is_public", true).eq("show_on_discover", true)
                       .order("created_at", { ascending: false })
                     if (data) setItineraries(data)
                   }

@@ -43,7 +43,7 @@ export async function getSeasonItineraries(seasonId: string): Promise<TripCardDa
       "id, title, location, image_url, start_date, end_date, kind, date_tbd, profiles:user_id(id, name, username, avatar_url)",
     )
     .eq("season_id", seasonId)
-    .eq("is_public", true)
+    .eq("is_public", true).eq("show_on_discover", true)
     .order("created_at", { ascending: true })
   if (error || !data) return []
   return data.map((row: any) => {

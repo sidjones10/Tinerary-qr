@@ -97,7 +97,7 @@ export default function ForYouPage() {
             avatar_url
           )
         `)
-          .eq("is_public", true)
+          .eq("is_public", true).eq("show_on_discover", true)
           .order("created_at", { ascending: false })
           .limit(5)
 

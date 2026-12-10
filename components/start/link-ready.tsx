@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
-import { failureText, kindNoun, linkPath, linkText, START_HREF, visibilityNote, type SendFailure, type ShareCard } from "@/lib/start-flow"
+import { failureText, kindNoun, linkPath, linkText, START_HREF, toVisibility, visibilityNote, type SendFailure, type ShareCard } from "@/lib/start-flow"
 import { Spinner, Wordmark } from "@/components/start/start-chrome"
 
 const FOCUS = "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-ink"
@@ -282,7 +282,7 @@ export function LinkReady({ state, card, url = "", id = "", failure = "other", o
                 </nav>
                 <p className="flex items-center justify-center gap-1.5 text-[13px] leading-[18px] text-brand-muted md:justify-start">
                   <Icon size={15}>
-                    {card.visibility === "discover" ? (
+                    {toVisibility(card.visibility) === "public" ? (
                       <>
                         <circle cx="12" cy="12" r="9" />
                         <path d="M15.5 8.5l-2 5-5 2 2-5z" />
@@ -294,7 +294,7 @@ export function LinkReady({ state, card, url = "", id = "", failure = "other", o
                       </>
                     )}
                   </Icon>
-                  {visibilityNote(card.visibility)}
+                  {visibilityNote(toVisibility(card.visibility))}
                 </p>
               </>
             )}

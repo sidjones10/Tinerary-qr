@@ -20,6 +20,8 @@ export interface SharedTrip {
   dateRange: string | null
   /** The first few stops, in order, for the preview's description. */
   stops?: string[]
+  /** True for a public trip. A private one opens from its link but is kept out of search engines. */
+  listed?: boolean
 }
 
 function publicClient() {
@@ -69,7 +71,7 @@ export async function getPublicTripForSharing(id: string): Promise<SharedTrip | 
 
   const { data } = await supabase
     .from("itineraries")
-    .select("id, slug, title, description, location, image_url, start_date, end_date")
+    .select("id, slug, title, description, location, image_url, start_date, end_date, show_on_discover")
     .eq("id", id)
     .eq("is_public", true)
     .maybeSingle()
@@ -95,5 +97,6 @@ export async function getPublicTripForSharing(id: string): Promise<SharedTrip | 
     imageUrl: data.image_url || null,
     dateRange: formatTripDates(data.start_date, data.end_date) || null,
     stops,
+    listed: data.show_on_discover === true,
   }
 }

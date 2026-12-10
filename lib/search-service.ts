@@ -120,7 +120,7 @@ export async function searchContent(
           )
         `,
         )
-        .eq("is_public", true)
+        .eq("is_public", true).eq("show_on_discover", true)
         .limit(100) // Fetch more for fuzzy filtering
         .order("created_at", { ascending: false })
 
@@ -354,7 +354,7 @@ export async function getSearchSuggestions(query: string, limit: number = 5): Pr
     const { data: itineraries } = await supabase
       .from("itineraries")
       .select("title, location")
-      .eq("is_public", true)
+      .eq("is_public", true).eq("show_on_discover", true)
       .limit(50)
 
     if (!itineraries || itineraries.length === 0) {

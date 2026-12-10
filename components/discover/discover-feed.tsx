@@ -25,7 +25,7 @@ function typing(target: EventTarget | null): boolean {
 }
 
 /**
- * The one discover feed: public trips and events marked "show on discover".
+ * The one discover feed: public trips and events, newest first.
  * /discover and the signed-in home's "discover" tab both render this.
  *
  * At every width it is a full-height feed, one card per screen, that snaps to

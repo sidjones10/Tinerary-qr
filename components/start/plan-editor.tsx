@@ -55,6 +55,12 @@ import {
   type SendFailure,
   type SentPlan,
   type Visibility,
+  MAKE_PUBLIC_NO,
+  MAKE_PUBLIC_QUESTION,
+  MAKE_PUBLIC_WARNING,
+  MAKE_PUBLIC_YES,
+  needsPublicConfirm,
+  VISIBILITY_COPY,
 } from "@/lib/start-flow"
 import { StartClose } from "@/components/start/start-close"
 import { BackLink, Spinner, Wordmark } from "@/components/start/start-chrome"
@@ -319,9 +325,8 @@ function StopRow({
 
 const VISIBILITY: { value: Visibility; title: string; detail: string; icon: ReactNode }[] = [
   {
-    value: "link",
-    title: "only people with the link",
-    detail: "it stays off discover.",
+    value: "private",
+    ...VISIBILITY_COPY.private,
     icon: (
       <>
         <rect x="5" y="11" width="14" height="9" rx="2.5" />
@@ -330,9 +335,8 @@ const VISIBILITY: { value: Visibility; title: string; detail: string; icon: Reac
     ),
   },
   {
-    value: "discover",
-    title: "show on discover",
-    detail: "anyone on tinerary can find it and steal it.",
+    value: "public",
+    ...VISIBILITY_COPY.public,
     icon: (
       <>
         <circle cx="12" cy="12" r="9" />
@@ -343,12 +347,23 @@ const VISIBILITY: { value: Visibility; title: string; detail: string; icon: Reac
 ]
 
 function WhoCanSeeIt({ value, onChange }: { value: Visibility | null; onChange: (value: Visibility) => void }) {
+  // Going public is asked about once; going private is not.
+  const [asking, setAsking] = useState(false)
+  const choose = (next: Visibility) => {
+    if (next === value) return
+    if (needsPublicConfirm(value, next)) {
+      setAsking(true)
+      return
+    }
+    setAsking(false)
+    onChange(next)
+  }
   return (
     <div role="group" aria-labelledby="who-can-see-it" className="flex flex-col gap-3 md:gap-2.5">
       <h2 id="who-can-see-it" className="font-display text-[22px] font-bold leading-7 md:mt-1 md:font-sans md:text-sm md:font-semibold md:leading-5">
         who can see it
       </h2>
-      {value === null && <p className="text-sm leading-5 text-brand-muted">private right now: only you can open it. pick one to share it.</p>}
+      {value === null && <p className="text-sm leading-5 text-brand-muted">not shared yet: only you can open it. pick one to share it.</p>}
       <div className="flex flex-col gap-2.5">
         {VISIBILITY.map((option) => {
           const on = option.value === value
@@ -357,7 +372,7 @@ function WhoCanSeeIt({ value, onChange }: { value: Visibility | null; onChange: 
               key={option.value}
               type="button"
               aria-pressed={on}
-              onClick={() => onChange(option.value)}
+              onClick={() => choose(option.value)}
               className={`flex min-h-[64px] w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-[18px] px-3.5 py-3 text-left text-brand-ink ${FOCUS} ${
                 on ? "bg-brand border-2 border-brand-ink" : "border-[1.5px] border-[var(--brand-field)] bg-white"
               }`}
@@ -379,6 +394,36 @@ function WhoCanSeeIt({ value, onChange }: { value: Visibility | null; onChange: 
           )
         })}
       </div>
+      {asking && (
+        <div role="alertdialog" aria-labelledby="make-public-question" aria-describedby="make-public-warning" className="flex flex-col gap-2.5 rounded-[18px] border-2 border-brand-ink bg-white p-3.5">
+          <p id="make-public-question" className="font-display text-lg font-bold leading-6">
+            {MAKE_PUBLIC_QUESTION}
+          </p>
+          <p id="make-public-warning" className="text-sm leading-5 text-brand-muted">
+            {MAKE_PUBLIC_WARNING}
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              autoFocus
+              onClick={() => {
+                setAsking(false)
+                onChange("public")
+              }}
+              className={`bg-brand flex min-h-[48px] flex-1 items-center justify-center rounded-full border-2 border-brand-ink px-4 font-display text-base font-bold ${FOCUS}`}
+            >
+              {MAKE_PUBLIC_YES}
+            </button>
+            <button
+              type="button"
+              onClick={() => setAsking(false)}
+              className={`flex min-h-[48px] flex-1 items-center justify-center rounded-full border-2 border-brand-ink bg-white px-4 font-display text-base font-bold ${FOCUS}`}
+            >
+              {MAKE_PUBLIC_NO}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -649,7 +694,7 @@ export function PlanEditor() {
       type: storedKind(draft.kind),
       // The link always works; discover is the organiser's choice.
       isPublic: !isPrivate,
-      showOnDiscover: draft.visibility === "discover",
+      showOnDiscover: draft.visibility === "public",
       imageUrl,
       activities: stopsToSend(draft),
     }).catch(() => null)
@@ -1139,7 +1184,7 @@ export function PlanEditor() {
               <>
                 <div className="hidden md:block">
                   <p className="font-display text-[22px] font-bold leading-7">ready when you are</p>
-                  <p className="mt-3 text-[15px] leading-[22px] text-brand-muted">{isPrivate ? `${countLine(draft)} · private` : readySummary(draft)}</p>
+                  <p className="mt-3 text-[15px] leading-[22px] text-brand-muted">{isPrivate ? `${countLine(draft)} · not shared yet` : readySummary(draft)}</p>
                 </div>
                 <div className="px-5 pt-7 md:px-0 md:pt-0">
                   <WhoCanSeeIt

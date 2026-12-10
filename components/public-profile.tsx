@@ -6,7 +6,6 @@ import { AppHeader } from "@/components/app-header"
 import { Asterisk, Check, Link2, MapPin, Pencil, Plus, Share } from "lucide-react"
 import { DiscoverCard, DiscoverCardSkeleton } from "@/components/discover/discover-card"
 import { StartLink } from "@/components/start/start-link"
-import { PRIVATE_PROFILE_BODY, PRIVATE_PROFILE_TITLE } from "@/lib/profile-privacy"
 import { authorHref, followSigninHref, followSignupHref, getAuthorProfile, type AuthorProfile } from "@/lib/author-profile"
 import type { CardKind } from "@/lib/discover"
 import { followUser, isFollowing, unfollowUser } from "@/lib/follow-service"
@@ -363,11 +362,7 @@ function Trips({ profile, viewer, viewerId }: { profile: AuthorProfile; viewer: 
         ))}
       </div>
 
-      {!profile.visible ? (
-        <p className="rounded-[22px] border-2 border-dashed border-brand-ink p-6 text-[15px] leading-[22px] text-brand-muted">
-          {first || "this person"} keeps their trips private.
-        </p>
-      ) : cards.length === 0 && viewer === "owner" ? (
+      {cards.length === 0 && viewer === "owner" ? (
         <div className="flex flex-col gap-3 rounded-[22px] border-2 border-dashed border-brand-ink p-6">
           <h2 className="font-display text-[28px] font-bold leading-8">{emptyOwnerTitle(tab)}</h2>
           <p className="text-base leading-6 text-brand-muted">
@@ -391,7 +386,7 @@ function Trips({ profile, viewer, viewerId }: { profile: AuthorProfile; viewer: 
                   card={card}
                   viewerId={viewerId}
                   hideAuthor
-                  badge={card.id === top ? "most stolen" : undefined}
+                  badge={profile.privateIds.includes(card.id) ? "private" : card.id === top ? "most stolen" : undefined}
                   ownerEdit={viewer === "owner"}
                   className="w-full"
                 />
@@ -473,7 +468,7 @@ export function PublicProfile({ userId }: { userId: string }) {
   }, [userId, viewerId, authLoading])
 
   useEffect(() => {
-    if (profile) document.title = profile.visible ? `${profile.name} | Tinerary` : "private profile | Tinerary"
+    if (profile) document.title = `${profile.name} | Tinerary`
   }, [profile])
 
   if (profile === undefined) {
@@ -492,7 +487,7 @@ export function PublicProfile({ userId }: { userId: string }) {
           <TopBar />
           <div className="mx-auto mt-10 flex max-w-xl flex-col items-start gap-3 rounded-[22px] border-2 border-dashed border-brand-ink p-6">
             <h1 className="font-display text-[28px] font-bold leading-8">we can’t find that person</h1>
-            <p className="text-brand-muted">the profile may be private or no longer here.</p>
+            <p className="text-brand-muted">that profile is no longer here.</p>
             <Link href="/discover" className={cn(PRIMARY, "mt-2 h-14")}>
               open discover
             </Link>
@@ -504,24 +499,6 @@ export function PublicProfile({ userId }: { userId: string }) {
 
   const viewer = profileViewer(viewerId, profile.id)
   const stats = profileStats(profile.cards)
-  if (!profile.visible) {
-    return (
-      <div className="brand-page min-h-dvh">
-        <AppHeader />
-        <div className="mx-auto max-w-[1120px] px-5 py-3 lg:px-[5%]">
-          <TopBar />
-          <div className="mx-auto mt-10 flex max-w-xl flex-col items-start gap-3 rounded-[22px] border-2 border-dashed border-brand-ink p-6">
-            <h1 className="font-display text-[28px] font-bold leading-8">{PRIVATE_PROFILE_TITLE}</h1>
-            <p className="text-brand-muted">{PRIVATE_PROFILE_BODY}</p>
-            <Link href="/discover" className={cn(PRIMARY, "mt-2 h-14")}>
-              open discover
-            </Link>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   const action = <TopAction viewer={viewer} userId={profile.id} name={profile.name} />
 
   const about = (

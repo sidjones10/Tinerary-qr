@@ -321,8 +321,8 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
     }
 
     // 7. Tell the owner it was sent: "your link is ready", or "it's on
-    //    discover" only when it is public and shown there.
-    const sent = { isPublic: data.isPublic !== false, showOnDiscover: data.showOnDiscover !== false }
+    //    public" only when it is public.
+    const sent = { isPublic: data.isPublic !== false, showOnDiscover: data.showOnDiscover === true }
     try {
       const { count: existingCount, error: countError } = await supabase
         .from("itineraries")
@@ -811,7 +811,7 @@ export async function getUserItineraries(userId: string, includePrivate: boolean
       .order("created_at", { ascending: false })
 
     if (!includePrivate) {
-      query = query.eq("is_public", true)
+      query = query.eq("is_public", true).eq("show_on_discover", true)
     }
 
     const { data, error } = await query

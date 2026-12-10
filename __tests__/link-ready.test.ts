@@ -27,11 +27,11 @@ const draft: PlanDraft = {
   date: "2027-03-05",
   place: "",
   days: [newDay([newStop("check in"), newStop("  ")]), newDay([newStop("hike")]), newDay()],
-  visibility: "link",
+  visibility: "private",
   cover: "",
   starter: null,
 }
-const card: ShareCard = { kind: "trip", title: "3 days in nyc", dateLine: "fri, mar 5 to sun, mar 7", countLine: "3 days · 2 stops", visibility: "link" }
+const card: ShareCard = { kind: "trip", title: "3 days in nyc", dateLine: "fri, mar 5 to sun, mar 7", countLine: "3 days · 2 stops", visibility: "private" }
 const render = (props: any) => renderToStaticMarkup(createElement(LinkReady, props))
 
 describe("the share card", () => {
@@ -54,8 +54,8 @@ describe("the share card", () => {
   })
 
   it("says who can see it", () => {
-    expect(visibilityNote("link")).toBe("only people with the link can see this.")
-    expect(visibilityNote("discover")).toContain("on discover")
+    expect(visibilityNote("private")).toBe("it’s private. only people with the link can see it.")
+    expect(visibilityNote("public")).toContain("public")
   })
 
   it("only trusts a stored sent record that is whole", () => {
@@ -87,15 +87,15 @@ describe("link ready screen", () => {
     expect(html).toContain("pocket cards to hand out.")
     expect(html).toContain('href="/start"')
     expect(html).toContain("a new trip or event.")
-    expect(html).toContain("only people with the link can see this.")
+    expect(html).toContain("only people with the link can see it.")
     expect(html.toLowerCase()).not.toContain("itinerary cards")
     expect(html).not.toContain("your plan")
   })
 
   it("names an event an event", () => {
-    const html = render({ state: "ready", card: { ...card, kind: "plan", visibility: "discover" }, url: "https://tinerary.com/p/x", id: "abc" })
+    const html = render({ state: "ready", card: { ...card, kind: "plan", visibility: "public" }, url: "https://tinerary.com/p/x", id: "abc" })
     expect(html).toContain("view your event")
-    expect(html).toContain("on discover")
+    expect(html).toContain("anyone can find it on discover and steal it.")
   })
 
   it("waits with copy off while the link is made", () => {

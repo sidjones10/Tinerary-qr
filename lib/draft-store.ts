@@ -111,7 +111,7 @@ export function draftFromRow(row: any): PlanDraft {
     date,
     place: text(row?.location),
     days: toDays(lists),
-    visibility: content.show_on_discover === false ? "link" : "discover",
+    visibility: content.show_on_discover === true ? "public" : "private",
     cover: kind === "trip" ? cover : "",
     starter: null,
   }
@@ -142,7 +142,7 @@ export function rowFromDraft(draft: PlanDraft, baseContent: unknown): Record<str
     content: {
       ...content,
       editor: EDITOR_VERSION,
-      show_on_discover: draft.visibility === "discover",
+      show_on_discover: draft.visibility === "public",
       // The photo lives in storage, not in the row.
       plan: { ...draft, cover: "" },
     },
@@ -208,7 +208,7 @@ export function draftFromTrip(trip: any, activities: any[]): PlanDraft {
     date,
     place: text(trip?.location),
     days: toDays(lists),
-    visibility: trip?.show_on_discover === false ? "link" : "discover",
+    visibility: trip?.show_on_discover === true ? "public" : "private",
     cover: isTrip ? text(trip?.image_url) : "",
     starter: null,
   }
@@ -261,7 +261,7 @@ export function tripChanges(draft: PlanDraft, originalStopIds: string[], opts: {
       end_date: draft.date ? endDateIso(draft) : null,
       date_tbd: !draft.date,
       kind: storedKind(draft.kind),
-      show_on_discover: draft.visibility === "discover",
+      show_on_discover: draft.visibility === "public",
       ...(opts.makePublic ? { is_public: true } : {}),
       ...(draft.kind === "trip" ? { image_url: /^https?:\/\//.test(draft.cover) ? draft.cover : null } : {}),
       ...(opts.dateChanged && opts.timezone ? { timezone: opts.timezone } : {}),

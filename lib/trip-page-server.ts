@@ -14,7 +14,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  * the first HTML carries the title, dates and stops as real text.
  *
  * Read with the anonymous key: row-level security decides, exactly as it does
- * for a logged-out browser. A public trip (on discover or link-only) comes
+ * for a logged-out browser. A shared trip (private or public) comes
  * back; a private one is null and the page falls back to the client, which
  * knows who is signed in. No sign-in check runs here.
  *

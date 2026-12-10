@@ -7,8 +7,9 @@ import { canonicalTripUrl, getPublicTripForSharing, PREVIEW_STOPS, type SharedTr
  * in a group chat. The title, the dates, place and first stops, and the cover
  * image (or a generated gradient card with the title).
  *
- * Only public trips are described. A private one falls back to the generic
- * site card rather than leaking its title into a link preview.
+ * Any trip that opens from its link is described, private or public. Only a
+ * public one may be indexed. One that is not shared at all falls back to the
+ * generic site card rather than leaking its title into a link preview.
  */
 /**
  * og:description: the dates, the place and the first stops, in that order,
@@ -20,11 +21,14 @@ export function tripPreviewDescription(trip: Pick<SharedTrip, "dateRange" | "loc
   return [trip.dateRange, trip.location, stops].filter(Boolean).join(" · ").slice(0, 300) || "See it on Tinerary."
 }
 
+/** For anything that is not public: opened by link, never found by search. */
+export const NOINDEX = { index: false, follow: false } as const
+
 export async function tripMetadata(id: string, knownSlug?: string | null): Promise<Metadata> {
   const trip = await getPublicTripForSharing(id)
   if (!trip) {
     // Private, missing, or unreadable: fall back to the site-wide card.
-    return { alternates: { canonical: canonicalTripUrl(id, getSiteUrl(), knownSlug) } }
+    return { alternates: { canonical: canonicalTripUrl(id, getSiteUrl(), knownSlug) }, robots: NOINDEX }
   }
 
   const canonical = canonicalTripUrl(id, getSiteUrl(), trip.slug)
@@ -40,6 +44,8 @@ export async function tripMetadata(id: string, knownSlug?: string | null): Promi
     title: trip.title,
     description,
     alternates: { canonical },
+    // A private trip still unfurls in a group chat, but search engines are told to leave it out.
+    ...(trip.listed ? {} : { robots: NOINDEX }),
     openGraph: {
       title: trip.title,
       description,

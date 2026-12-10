@@ -76,7 +76,7 @@ export interface ExpensePerson {
 export interface TripExtras {
   role: ExtrasRole
   you: string | null
-  /** The trip is public and set to show on discover. */
+  /** The trip is public. */
   onDiscover: boolean
   currency: string
   on: Record<ExtraSection, boolean>
@@ -174,8 +174,8 @@ export function visibilityLabel(section: ExtraSection, onDiscover: boolean): str
 
 /** The longer line in the picker. */
 export function visibilityHint(section: ExtraSection, onDiscover: boolean): string {
-  if (sectionIsPublic(section, onDiscover)) return "public. this is on discover, so anyone can see it."
-  if (section === "photos" || section === "packing") return "group only. it goes public if you show this on discover."
+  if (sectionIsPublic(section, onDiscover)) return "public. this one is public, so anyone can see it."
+  if (section === "photos" || section === "packing") return "group only. it goes public if you make this public."
   return "group only. people who are in or a maybe."
 }
 

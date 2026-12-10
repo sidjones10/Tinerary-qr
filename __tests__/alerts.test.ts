@@ -118,10 +118,10 @@ describe("alert wording", () => {
     }
   })
 
-  it('says "your link is ready" for a link-only send and "it\'s on discover" only when it is shown there', () => {
+  it('says "your link is ready" for a private send and "it\'s public" only for a public one', () => {
     expect(sentAlert({ title: "t", isPublic: true, showOnDiscover: false }).title).toBe("your link is ready")
     expect(sentAlert({ title: "t", isPublic: false, showOnDiscover: true }).title).toBe("your link is ready")
-    expect(sentAlert({ title: "t", isPublic: true, showOnDiscover: true }).title).toBe("it's on discover")
+    expect(sentAlert({ title: "t", isPublic: true, showOnDiscover: true }).title).toBe("it's public")
   })
 
   it("says who answered and how", () => {

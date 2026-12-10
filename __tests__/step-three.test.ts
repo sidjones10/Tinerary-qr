@@ -50,7 +50,7 @@ const names = (draft: Pick<PlanDraft, "days">) => draft.days.map((d) => d.stops.
 describe("step 3: a new draft", () => {
   it("starts link-only with one empty day and no cover", () => {
     const draft = draftFromStarter("trip", null)
-    expect(draft.visibility).toBe("link")
+    expect(draft.visibility).toBe("private")
     expect(draft.cover).toBe("")
     expect(draft.days).toHaveLength(1)
     expect(blockedText(draft)).toBe("add at least one stop to send it.")
@@ -66,8 +66,8 @@ describe("step 3: a new draft", () => {
   it("counts days and stops for a trip, stops only for an event", () => {
     expect(countLine(trip())).toBe("3 days · 3 stops")
     expect(countLine({ kind: "plan", days: [newDay([newStop("a")])] })).toBe("1 stop")
-    expect(readySummary(trip())).toBe("3 days · 3 stops · link only")
-    expect(readySummary({ ...trip(), visibility: "discover" })).toBe("3 days · 3 stops · on discover")
+    expect(readySummary(trip())).toBe("3 days · 3 stops · private")
+    expect(readySummary({ ...trip(), visibility: "public" })).toBe("3 days · 3 stops · public")
   })
 })
 
@@ -168,7 +168,7 @@ describe("step 3: saved drafts", () => {
     const draft = normalizeDraft(old)!
     expect(draft.days).toHaveLength(1)
     expect(draft.days[0].stops[0]).toEqual({ id: "a", name: "one", time: "", address: "", note: "" })
-    expect(draft.visibility).toBe("link")
+    expect(draft.visibility).toBe("private")
   })
 
   it("keeps an event to one list and never gives it a cover", () => {

@@ -5,6 +5,7 @@ import Link from "next/link"
 import { ArrowRight, Check, ChevronDown, CircleHelp, Compass, Copy, Link2, MapPin, Plus, Trash2, X } from "lucide-react"
 import { StartLink } from "@/components/start/start-link"
 import { HomeFeed } from "@/components/home/home-feed"
+import { PrivateTripsPrompt } from "@/components/home/private-trips-prompt"
 import { countShare, logGrowthEvent } from "@/lib/growth"
 import {
   countdown,
@@ -446,6 +447,7 @@ export function SignedInHome({ userId }: { userId: string }) {
       </div>
 
       <main className="px-[max(20px,5%)] pb-10 pt-[22px]">
+        <PrivateTripsPrompt userId={userId} />
         <div className="mx-auto flex max-w-[1040px] flex-col gap-x-10 gap-y-7 lg:flex-row lg:items-start">
           <div className="flex min-w-0 flex-col gap-7 lg:w-[320px] lg:flex-none">
             {loading && (

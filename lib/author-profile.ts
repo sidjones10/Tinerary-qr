@@ -26,15 +26,12 @@ export interface AuthorProfile {
   bio: string | null
   city: string | null
   avatarUrl: string | null
-  /**
-   * False when the author keeps their profile private, or followers-only and
-   * the viewer does not follow them. Nothing else about them is then loaded.
-   */
-  visible: boolean
   /** Set when Tinerary picked this person for a season that is out. */
   auteur: AuteurSeason | null
-  /** Published trips and events, newest first. */
+  /** Trips and events the viewer may see listed, newest first. */
   cards: DiscoverCardData[]
+  /** Only ever filled for the owner: which of `cards` are private, to label them. */
+  privateIds: string[]
 }
 
 export function authorDisplayName(profile: { name?: string | null; username?: string | null }): string {
@@ -53,25 +50,30 @@ export function pickAuteurSeason(rows: { seasons: Season | Season[] | null }[], 
   return seasons[0] ?? null
 }
 
-/** A profile this viewer may not open: it exists, and that is all the page is told. */
-export function closedProfile(id: string): AuthorProfile {
-  return { id, name: "", username: null, bio: null, city: null, avatarUrl: null, visible: false, auteur: null, cards: [] }
+/**
+ * Which of a person's shared trips their profile lists, newest first as given.
+ * Everyone sees the public ones. The owner also sees their private ones, and
+ * those ids come back so the page can label them "private".
+ */
+export function profileListing(
+  rows: { id: string; show_on_discover?: boolean | null }[],
+  isOwner: boolean,
+): { ids: string[]; privateIds: string[] } {
+  const listed = rows.filter((row) => isOwner || row.show_on_discover === true)
+  return {
+    ids: listed.map((row) => row.id),
+    privateIds: listed.filter((row) => row.show_on_discover !== true).map((row) => row.id),
+  }
 }
 
 /**
- * Name, bio, city, auteur season and published trips. The profile's own
- * setting decides whether this viewer may open it: public for anyone,
- * followers-only for followers, private for the owner alone. A closed profile
- * comes back with nothing but its id.
+ * Name, bio, city, auteur season and trips. A profile page opens for
+ * everyone; what differs is the list. Others get this person's public trips
+ * and events. The owner also gets their private ones.
  */
 export async function getAuthorProfile(userId: string, viewerId?: string | null): Promise<AuthorProfile | null> {
   const supabase = createClient()
-  const { data: open } = await supabase.rpc("can_view_profile", { viewer_id: viewerId ?? null, target_id: userId })
-  if (open === false && viewerId !== userId) {
-    const { data: exists } = await supabase.from("profiles").select("id").eq("id", userId).maybeSingle()
-    return exists ? closedProfile(userId) : null
-  }
-
+  const isOwner = !!viewerId && viewerId === userId
   const { data: profile } = await supabase
     .from("profiles")
     .select("id, name, username, bio, location, avatar_url")
@@ -85,15 +87,14 @@ export async function getAuthorProfile(userId: string, viewerId?: string | null)
       .select("id, seasons:season_id(id, number, title, release_month, release_date, status)")
       .eq("profile_id", userId)
       .eq("is_published", true),
-    supabase
-      .from("itineraries")
-      .select("id")
-      .eq("user_id", userId)
-      .eq("is_public", true)
-      .order("created_at", { ascending: false })
-      .limit(200),
+    (() => {
+      const query = supabase.from("itineraries").select("id, show_on_discover").eq("user_id", userId).eq("is_public", true)
+      // Someone else's private trips are never asked for, let alone shown.
+      return (isOwner ? query : query.eq("show_on_discover", true)).order("created_at", { ascending: false }).limit(200)
+    })(),
   ])
-  const cards: DiscoverCardData[] = await fetchCardsByIds((listed ?? []).map((row: any) => row.id))
+  const { ids, privateIds } = profileListing((listed ?? []) as any, isOwner)
+  const cards: DiscoverCardData[] = await fetchCardsByIds(ids)
 
   const season = pickAuteurSeason((picked ?? []) as any)
   return {
@@ -103,8 +104,8 @@ export async function getAuthorProfile(userId: string, viewerId?: string | null)
     bio: (profile.bio || "").trim() || null,
     city: (profile.location || "").trim() || null,
     avatarUrl: profile.avatar_url || null,
-    visible: true,
     auteur: season ? auteurSeason(season) : null,
     cards,
+    privateIds,
   }
 }

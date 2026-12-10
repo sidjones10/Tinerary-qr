@@ -47,7 +47,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const { data: itineraries } = await supabase
       .from("itineraries")
       .select("id, slug, updated_at")
-      .eq("is_public", true)
+      .eq("is_public", true).eq("show_on_discover", true)
       .order("updated_at", { ascending: false })
       .limit(5000)
 

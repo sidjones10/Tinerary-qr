@@ -37,7 +37,7 @@ export async function getFeaturedTrips(limit = 6): Promise<FeaturedTrip[]> {
        profiles:user_id(id, name, username, avatar_url),
        activities(id, title, location, start_time, description)`,
     )
-    .eq("is_public", true)
+    .eq("is_public", true).eq("show_on_discover", true)
     .eq("is_featured", true)
     .order("created_at", { ascending: false })
     .limit(limit)

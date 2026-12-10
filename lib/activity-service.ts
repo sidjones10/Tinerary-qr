@@ -273,7 +273,7 @@ export async function getSuggestedItinerariesWithActivities(
         )
       `
       )
-      .eq("is_public", true)
+      .eq("is_public", true).eq("show_on_discover", true)
       .order("created_at", { ascending: false })
       .limit(100) // Fetch more for filtering
 

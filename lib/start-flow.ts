@@ -32,7 +32,34 @@ export interface PlanDay {
 }
 
 /** Who can find it: only people handed the link, or anyone browsing discover. */
-export type Visibility = "link" | "discover"
+/**
+ * The two settings a trip or event can have.
+ * private: opens for anyone with the link, and is listed nowhere.
+ * public: anyone can find it on discover and on its maker's profile.
+ */
+export type Visibility = "private" | "public"
+
+/** Reads a stored value, including the older "link" / "discover" names. Anything unknown is private. */
+export function toVisibility(value: unknown): Visibility {
+  return value === "public" || value === "discover" ? "public" : "private"
+}
+
+/** The choice as the create flow words it. */
+export const VISIBILITY_COPY: Record<Visibility, { title: string; detail: string }> = {
+  private: { title: "private", detail: "only people with the link can see it." },
+  public: { title: "public", detail: "anyone can find it on discover and steal it." },
+}
+
+/** Asked once when something private is about to become public. Going back to private asks nothing. */
+export const MAKE_PUBLIC_QUESTION = "make it public?"
+export const MAKE_PUBLIC_WARNING = "strangers will be able to see it and steal it."
+export const MAKE_PUBLIC_YES = "make it public"
+export const MAKE_PUBLIC_NO = "keep it private"
+
+/** True when a change of setting has to be confirmed first: only private (or not shared yet) to public. */
+export function needsPublicConfirm(from: Visibility | null, to: Visibility): boolean {
+  return to === "public" && from !== "public"
+}
 
 export interface PlanDraft {
   kind: StartKind
@@ -87,7 +114,7 @@ export function draftFromStarter(chosen: StartKind, starter: Starter | null): Pl
     date: "",
     place: "",
     days: [newDay(starter ? starter.stops.map((name) => newStop(name)) : [])],
-    visibility: "link",
+    visibility: "private",
     cover: "",
     starter: starter ? starter.slug : null,
   }
@@ -123,9 +150,9 @@ export function countLine(draft: Pick<PlanDraft, "kind" | "days">): string {
   return draft.kind === "trip" ? `${dayCountText(draft.days.length)} · ${stops}` : stops
 }
 
-/** The desktop panel's summary: "3 days · 7 stops · link only". */
+/** The desktop panel's summary: "3 days · 7 stops · private". */
 export function readySummary(draft: Pick<PlanDraft, "kind" | "days" | "visibility">): string {
-  return `${countLine(draft)} · ${draft.visibility === "discover" ? "on discover" : "link only"}`
+  return `${countLine(draft)} · ${draft.visibility}`
 }
 
 /** Stops that will actually be saved: named ones, trimmed. */
@@ -348,7 +375,7 @@ export function normalizeDraft(value: unknown): PlanDraft | null {
     date: d.date,
     place: d.place,
     days,
-    visibility: d.visibility === "discover" ? "discover" : "link",
+    visibility: toVisibility(d.visibility),
     cover: d.kind === "trip" && typeof d.cover === "string" ? d.cover : "",
     starter: typeof d.starter === "string" ? d.starter : null,
   }
@@ -533,7 +560,7 @@ export function kindNoun(kind: StartKind): "trip" | "event" {
 }
 
 export function visibilityNote(visibility: Visibility): string {
-  return visibility === "discover" ? "it’s on discover. anyone on tinerary can find it." : "only people with the link can see this."
+  return visibility === "public" ? "it’s public. anyone can find it on discover and steal it." : "it’s private. only people with the link can see it."
 }
 
 /** The two lines of the "that didn’t send" screen: what happened, and what to do. */
@@ -564,7 +591,7 @@ export function isSentPlan(value: unknown): value is SentPlan {
   const s = value as Record<string, unknown>
   return (
     (s.kind === "trip" || s.kind === "plan") &&
-    (s.visibility === "link" || s.visibility === "discover") &&
+    ["private", "public", "link", "discover"].includes(s.visibility as string) &&
     ["id", "url", "title", "dateLine", "countLine"].every((key) => typeof s[key] === "string") &&
     /^https?:\/\//.test(s.url as string)
   )

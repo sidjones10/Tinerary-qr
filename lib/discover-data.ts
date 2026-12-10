@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/client"
 import { toDiscoverCard, type DiscoverCardData } from "@/lib/discover"
 
-/** The discover feed: public trips and events marked "show on discover". */
+/** The discover feed: public trips and events with at least one stop, newest first. */
 export async function fetchDiscoverCards(limit = 60): Promise<DiscoverCardData[]> {
   const { data, error } = await createClient().rpc("discover_cards", { p_ids: null, p_limit: limit, p_offset: 0 })
   if (error) throw error
@@ -29,7 +29,7 @@ export async function fetchFollowingCards(
     .from("itineraries")
     .select("id")
     .in("user_id", authors)
-    .eq("is_public", true)
+    .eq("is_public", true).eq("show_on_discover", true)
     .order("created_at", { ascending: false })
     .limit(60)
   return { following: authors.length, authors, cards: await fetchCardsByIds((rows ?? []).map((r: any) => r.id)) }

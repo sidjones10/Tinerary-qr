@@ -207,7 +207,7 @@ export async function getCreatorAnalytics(userId: string): Promise<CreatorAnalyt
       .from("itineraries")
       .select("id, title, itinerary_metrics(*)")
       .eq("user_id", userId)
-      .eq("is_public", true)
+      .eq("is_public", true).eq("show_on_discover", true)
 
     const items = itineraries || []
 
@@ -486,7 +486,7 @@ export async function getUserItinerariesForTemplate(userId: string) {
       .from("itineraries")
       .select("id, title, description, location, start_date, end_date, image_url, itinerary_categories(category)")
       .eq("user_id", userId)
-      .eq("is_public", true)
+      .eq("is_public", true).eq("show_on_discover", true)
       .order("created_at", { ascending: false })
       .limit(50)
 

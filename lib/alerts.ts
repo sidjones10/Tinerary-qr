@@ -80,12 +80,12 @@ const noun = (kind?: string | null) => (kind === "event" ? "event" : "trip")
 const quoted = (title: string) => `"${title}"`
 
 /**
- * What the owner is told after sending. A link-only send says the link is
- * ready; only a send with "show on discover" on says it is on discover.
+ * What the owner is told after sending. A private one says the link is
+ * ready; only a public one says it is public.
  */
 export function sentAlert(input: { title: string; isPublic: boolean; showOnDiscover: boolean }): AlertText {
   if (input.isPublic && input.showOnDiscover) {
-    return { title: "it's on discover", message: `${quoted(input.title)} is on discover, and your link is ready to send.` }
+    return { title: "it's public", message: `${quoted(input.title)} is public on discover, and your link is ready to send.` }
   }
   return { title: "your link is ready", message: `${quoted(input.title)} is ready. send the link to your friends.` }
 }

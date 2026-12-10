@@ -406,7 +406,7 @@ export async function discoverItineraries(
         itinerary_metrics(*),
         itinerary_categories(category)
       `)
-      .eq("is_public", true)
+      .eq("is_public", true).eq("show_on_discover", true)
 
     // Apply filters
     if (filters.featuredOnly) {

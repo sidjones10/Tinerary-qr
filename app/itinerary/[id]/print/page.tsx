@@ -145,7 +145,7 @@ export default function PocketCardsPrintPage() {
       <Shell>
         <main className="mx-auto flex min-h-screen max-w-md flex-col items-start justify-center gap-4 px-5">
           <h1 className="brand-heading brand-text-heading">we could not open this one</h1>
-          <p className="text-base leading-6 text-brand-muted">it may be private, or the link may be wrong.</p>
+          <p className="text-base leading-6 text-brand-muted">it may not be shared yet, or the link may be wrong.</p>
           <Link href={`/event/${id}`} className="btn-brand-outline">
             <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
             go back

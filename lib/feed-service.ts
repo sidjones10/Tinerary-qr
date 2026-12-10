@@ -229,7 +229,7 @@ export async function getPersonalizedRecommendations(userId: string, limit = 10)
         metrics:itinerary_metrics(view_count, save_count, trending_score),
         categories:itinerary_categories(category)
       `)
-      .eq("is_public", true)
+      .eq("is_public", true).eq("show_on_discover", true)
       .neq("user_id", userId) // Exclude own itineraries
 
     // Exclude already viewed

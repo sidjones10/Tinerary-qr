@@ -30,7 +30,7 @@ describe("a draft from the old form opens in step 3", () => {
   const draft = draftFromRow(oldRow)
 
   it("maps the fields across", () => {
-    expect(draft).toMatchObject({ kind: "trip", title: "paris", date: "2026-06-06", place: "Paris, France", cover: "https://x.supabase.co/c.jpg", visibility: "discover" })
+    expect(draft).toMatchObject({ kind: "trip", title: "paris", date: "2026-06-06", place: "Paris, France", cover: "https://x.supabase.co/c.jpg", visibility: "private" })
   })
 
   it("puts each stop on its day, with a day for every date", () => {
@@ -79,7 +79,7 @@ describe("a draft from the old form opens in step 3", () => {
 
 describe("saving a draft from step 3", () => {
   const draft = draftFromRow(oldRow)
-  const row = rowFromDraft({ ...draft, title: "paris!", visibility: "link" }, oldRow.content)
+  const row = rowFromDraft({ ...draft, title: "paris!", visibility: "private" }, oldRow.content)
 
   it("fills the older columns so every list still reads it", () => {
     expect(row).toMatchObject({ title: "paris!", location: "Paris, France", start_date: "2026-06-06", end_date: "2026-06-09", type: "trip", cover_image_url: "https://x.supabase.co/c.jpg" })
@@ -97,7 +97,7 @@ describe("saving a draft from step 3", () => {
   it("opens again exactly as it was left", () => {
     const again = draftFromRow({ ...oldRow, ...row })
     expect(again.title).toBe("paris!")
-    expect(again.visibility).toBe("link")
+    expect(again.visibility).toBe("private")
     expect(again.days.map((d) => d.stops.map((s) => s.name))).toEqual([["touchdown at cdg", "wander"], [], ["louvre"], []])
     expect(again.days[0].stops[0].id).toBe(draft.days[0].stops[0].id)
   })
@@ -124,7 +124,7 @@ describe("a made trip opens in step 3", () => {
   const draft = draftFromTrip(trip, activities)
 
   it("maps the trip and keeps each stop's id and day", () => {
-    expect(draft).toMatchObject({ kind: "trip", title: "austin", place: "austin, tx", date: "2027-03-05", visibility: "discover", cover: "https://x/c.jpg" })
+    expect(draft).toMatchObject({ kind: "trip", title: "austin", place: "austin, tx", date: "2027-03-05", visibility: "public", cover: "https://x/c.jpg" })
     expect(draft.days.map((d) => d.stops.map((s) => s.id))).toEqual([[A, B], [], [C]])
     expect(draft.days[0].stops[1]).toMatchObject({ name: "dinner", time: "19:30", address: "s congress", note: "book" })
   })

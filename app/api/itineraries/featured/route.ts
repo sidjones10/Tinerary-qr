@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
           save_count
         )
       `)
-      .eq("is_public", true)
+      .eq("is_public", true).eq("show_on_discover", true)
       .order("created_at", { ascending: false })
       .limit(30) // Get more to filter by engagement
 
@@ -118,7 +118,7 @@ export async function GET(request: NextRequest) {
             view_count
           )
         `)
-        .eq("is_public", true)
+        .eq("is_public", true).eq("show_on_discover", true)
         .not("id", "in", `(${existingIds.join(",")})`)
         .order("created_at", { ascending: false })
         .limit(5 - featuredItineraries.length)

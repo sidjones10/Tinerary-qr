@@ -79,7 +79,7 @@ export default function CreatorBoostPage() {
           .from("itineraries")
           .select("id, title")
           .eq("user_id", session.user.id)
-          .eq("is_public", true)
+          .eq("is_public", true).eq("show_on_discover", true)
           .order("created_at", { ascending: false }),
       ])
 

@@ -1,4 +1,5 @@
 "use client"
+import { draftHref } from "@/lib/start-flow"
 import { rememberStartReturn, START_HREF } from "@/lib/start-flow"
 import { tripDateLine } from "@/lib/trip-type"
 import { useEffect, useState } from "react"
@@ -112,11 +113,12 @@ export default function ForYouPage() {
             location,
             start_date,
             end_date,
-            image_url,
+            image_url:cover_image_url,
             user_id,
             created_at
           `)
             .eq("user_id", session.user.id)
+            .not("is_published", "is", true)
             .order("created_at", { ascending: false })
             .limit(3)
 
@@ -204,7 +206,7 @@ export default function ForYouPage() {
 
   const handleCardClick = (id: string, isDraft: boolean = false) => {
     if (isDraft) {
-      router.push(`/create?draftId=${id}`)
+      router.push(draftHref(id))
     } else {
       router.push(`/event/${id}`)
     }

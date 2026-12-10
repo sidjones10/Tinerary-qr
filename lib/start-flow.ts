@@ -22,6 +22,8 @@ export interface PlanStop {
   time: string
   address: string
   note: string
+  /** Anything an older draft kept on the stop that this screen does not edit. Carried, never shown. */
+  extra?: Record<string, unknown>
 }
 
 export interface PlanDay {
@@ -328,6 +330,7 @@ const fillStop = (s: any): PlanStop => ({
   time: typeof s.time === "string" ? s.time : "",
   address: typeof s.address === "string" ? s.address : "",
   note: typeof s.note === "string" ? s.note : "",
+  ...(s.extra && typeof s.extra === "object" ? { extra: s.extra } : {}),
 })
 
 /** A stored draft in today's shape, or null when it is not a draft. Older drafts are brought forward, not dropped. */
@@ -386,6 +389,8 @@ export interface SentStop {
   day?: string
   /** The calendar day the stop is on, when the trip has dates. */
   date?: string
+  /** Carried from a draft made in the old form. */
+  requireRsvp?: boolean
 }
 
 /** The stops as they are stored: named ones only, each on its own day. */
@@ -402,6 +407,7 @@ export function stopsToSend(draft: Pick<PlanDraft, "kind" | "date" | "days">): S
           ...(s.note.trim() ? { description: s.note.trim() } : {}),
           ...(draft.kind === "trip" ? { day: `Day ${index + 1}` } : {}),
           ...(date ? { date } : {}),
+          ...(s.extra?.requireRsvp === true ? { requireRsvp: true } : {}),
         }
       }),
   )
@@ -586,4 +592,32 @@ export function loadSent(id: string | null | undefined): SentPlan | null {
 
 export function sentHref(kind: StartKind, id: string): string {
   return `/start/plan?type=${kind}&sent=${encodeURIComponent(id)}`
+}
+
+// ── Saved drafts and editing ────────────────────────────────────────────────
+
+/** Open a saved draft in step 3. */
+export function draftHref(id: string): string {
+  return `/start/plan?draft=${encodeURIComponent(id)}`
+}
+
+/** Open a trip or event that is already made in step 3. */
+export function editHref(id: string): string {
+  return `/start/plan?edit=${encodeURIComponent(id)}`
+}
+
+/** Where an old /create address goes now. Its id was a draft's or a trip's; step 3 works out which. */
+export function createRedirect(draftId: string | null | undefined, stolen?: boolean): string {
+  if (!draftId) return START_HREF
+  return `/start/plan?id=${encodeURIComponent(draftId)}${stolen ? "&stolen=1" : ""}`
+}
+
+export type SaveState = "idle" | "saving" | "saved" | "failed"
+
+/** The words beside the step count while a draft saves itself. */
+export function saveStateText(state: SaveState): string {
+  if (state === "saving") return "saving…"
+  if (state === "saved") return "saved"
+  if (state === "failed") return "not saved. we’ll try again."
+  return ""
 }

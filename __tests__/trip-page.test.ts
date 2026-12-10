@@ -240,7 +240,7 @@ describe("the trip page", () => {
     const html = render("owner")
     const t = text(html)
     expect(t).toContain("you made this. this is what your friends see.")
-    expect(html).toContain(`href="/create?draftId=${TRIP.id}"`)
+    expect(html).toContain(`href="/start/plan?edit=${TRIP.id}"`)
     expect(t).toContain("edit trip")
     expect(t).toContain("copy link")
     expect(html).toContain(`href="/itinerary/${TRIP.id}/print"`)

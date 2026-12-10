@@ -1,5 +1,6 @@
 "use client"
 
+import { draftHref } from "@/lib/start-flow"
 import { StartLink } from "@/components/start/start-link"
 import { isTripKind, tripDateLine } from "@/lib/trip-type"
 import { FollowingFeed } from "@/components/following-feed"
@@ -168,6 +169,8 @@ export function FeedPage() {
           .from("drafts")
           .select("*")
           .eq("user_id", user.id)
+          // A sent draft is kept but is no longer a draft.
+          .not("is_published", "is", true)
           .order("updated_at", { ascending: false })
 
         if (error) {
@@ -374,7 +377,7 @@ export function FeedPage() {
                         <Button
                           size="sm"
                           className="flex-1"
-                          onClick={() => router.push(`/create?draftId=${draft.id}`)}
+                          onClick={() => router.push(draftHref(draft.id))}
                         >
                           {t("feed.continueEditing")}
                         </Button>

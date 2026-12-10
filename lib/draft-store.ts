@@ -1,0 +1,363 @@
+import type { SupabaseClient } from "@supabase/supabase-js"
+import { isTripKind } from "@/lib/trip-type"
+import { dayNumber, groupStopsByDay, sortStops, stopStartTime, stopTimeInputValue } from "@/lib/stop-times"
+import {
+  dayDateIso,
+  endDateIso,
+  newDay,
+  normalizeDraft,
+  storedKind,
+  type PlanDay,
+  type PlanDraft,
+  type PlanStop,
+} from "@/lib/start-flow"
+
+/**
+ * Drafts and edits behind step 3.
+ *
+ * A draft is a row in `drafts`. Step 3 keeps its own shape in `content.plan`
+ * and also fills the row's older columns, so every list that reads them still
+ * works. A draft made in the old form has no `content.plan`: its columns are
+ * mapped across, and whatever step 3 does not edit (description, start time,
+ * packing list, expenses, theme, font, currency) stays on the row untouched
+ * and is carried through when the draft is sent.
+ *
+ * A trip that is already made is edited in place: only the columns step 3
+ * shows are written, and stops are updated by id so nothing else on them is
+ * lost.
+ */
+
+/** Marks a row's `content` as written by step 3. */
+export const EDITOR_VERSION = 2
+
+export type EditorSource = { mode: "new" } | { mode: "draft"; id: string } | { mode: "trip"; id: string; slug: string | null }
+
+export interface LoadedPlan {
+  source: EditorSource
+  draft: PlanDraft
+  /** Private: only the owner can open it. Step 3 has no such choice, so it is kept until they pick one. */
+  isPrivate: boolean
+}
+
+const DAY_MS = 86_400_000
+const ISO = /^\d{4}-\d{2}-\d{2}/
+
+function isoDay(value: unknown): string {
+  return typeof value === "string" && ISO.test(value) ? value.slice(0, 10) : ""
+}
+
+function daysBetween(start: string, end: string): number {
+  if (!start || !end) return 0
+  const a = new Date(`${start}T00:00:00Z`).getTime()
+  const b = new Date(`${end}T00:00:00Z`).getTime()
+  return Number.isNaN(a) || Number.isNaN(b) ? 0 : Math.round((b - a) / DAY_MS)
+}
+
+const text = (value: unknown): string => (typeof value === "string" ? value : "")
+
+function emptyDays(count: number): PlanStop[][] {
+  return Array.from({ length: Math.max(1, count) }, () => [])
+}
+
+function toDays(lists: PlanStop[][]): PlanDay[] {
+  return lists.map((stops) => newDay(stops))
+}
+
+// ── Drafts ──────────────────────────────────────────────────────────────────
+
+const OLD_STOP_KEYS = new Set(["title", "time", "location", "description", "day"])
+
+/** A stop from the old form's draft: { title, time, location, description, day, requireRsvp }. */
+function stopFromOldDraft(a: any, index: number): PlanStop {
+  const extra: Record<string, unknown> = {}
+  for (const key of Object.keys(a || {})) if (!OLD_STOP_KEYS.has(key)) extra[key] = a[key]
+  return {
+    id: `o${index}`,
+    name: text(a?.title),
+    time: /^\d{1,2}:\d{2}/.test(text(a?.time)) ? text(a.time).slice(0, 5) : "",
+    address: text(a?.location),
+    note: text(a?.description),
+    ...(Object.keys(extra).length ? { extra } : {}),
+  }
+}
+
+const isBlankOldStop = (a: any) => !text(a?.title).trim() && !text(a?.location).trim() && !text(a?.description).trim() && !text(a?.time).trim()
+
+/** A `drafts` row as a step 3 draft, whichever screen wrote it. */
+export function draftFromRow(row: any): PlanDraft {
+  const content = row?.content && typeof row.content === "object" ? row.content : {}
+  const cover = text(row?.cover_image_url)
+  if (content.editor === EDITOR_VERSION) {
+    const plan = normalizeDraft(content.plan)
+    if (plan) return { ...plan, cover: plan.kind === "trip" ? cover : "" }
+  }
+
+  // Made in the old form: map its columns across.
+  const kind = row?.type === "trip" ? "trip" : "plan"
+  const date = isoDay(row?.start_date)
+  const old: any[] = (Array.isArray(row?.activities) ? row.activities : []).filter((a: any) => !isBlankOldStop(a))
+  let lists: PlanStop[][]
+  if (kind === "trip") {
+    const numbers = old.map((a) => dayNumber(a?.day) ?? 1)
+    const span = date ? daysBetween(date, isoDay(row?.end_date)) + 1 : 1
+    lists = emptyDays(Math.max(span, ...numbers, 1))
+    old.forEach((a, i) => lists[numbers[i] - 1].push(stopFromOldDraft(a, i)))
+  } else {
+    lists = [old.map(stopFromOldDraft)]
+  }
+  return {
+    kind,
+    title: text(row?.title),
+    date,
+    place: text(row?.location),
+    days: toDays(lists),
+    visibility: content.show_on_discover === false ? "link" : "discover",
+    cover: kind === "trip" ? cover : "",
+    starter: null,
+  }
+}
+
+/** The columns step 3 owns on a `drafts` row. Everything else on the row is left alone. */
+export function rowFromDraft(draft: PlanDraft, baseContent: unknown): Record<string, unknown> {
+  const content = baseContent && typeof baseContent === "object" ? (baseContent as Record<string, unknown>) : {}
+  const cover = /^https?:\/\//.test(draft.cover) ? draft.cover : ""
+  return {
+    title: draft.title,
+    location: draft.place,
+    start_date: draft.date || null,
+    end_date: draft.date ? endDateIso(draft) : null,
+    type: storedKind(draft.kind),
+    cover_image_url: cover || null,
+    // The older shape, for anything that still reads it.
+    activities: draft.days.flatMap((day, index) =>
+      day.stops.map((s) => ({
+        ...(s.extra || {}),
+        title: s.name,
+        time: s.time,
+        location: s.address,
+        description: s.note,
+        day: draft.kind === "trip" ? `Day ${index + 1}` : "",
+      })),
+    ),
+    content: {
+      ...content,
+      editor: EDITOR_VERSION,
+      show_on_discover: draft.visibility === "discover",
+      // The photo lives in storage, not in the row.
+      plan: { ...draft, cover: "" },
+    },
+    updated_at: new Date().toISOString(),
+  }
+}
+
+/** What an old-form draft carries that step 3 does not show, handed on when it is sent. */
+export function draftExtras(row: any): Record<string, unknown> {
+  const content = row?.content && typeof row.content === "object" ? row.content : {}
+  const packing = Array.isArray(row?.packing_items) ? row.packing_items.filter((p: any) => text(p?.name).trim()) : []
+  const expenses = Array.isArray(row?.expenses)
+    ? row.expenses
+        .map((e: any) => ({ category: text(e?.category) || text(e?.title) || text(e?.description), amount: Number(e?.amount) || 0 }))
+        .filter((e: any) => e.amount > 0)
+    : []
+  return {
+    ...(text(row?.description) ? { description: row.description } : {}),
+    ...(text(row?.time) ? { time: row.time } : {}),
+    ...(packing.length ? { packingItems: packing } : {}),
+    ...(expenses.length ? { expenses } : {}),
+    ...(typeof content.currency === "string" ? { currency: content.currency } : {}),
+    ...(typeof content.theme === "string" ? { theme: content.theme } : {}),
+    ...(typeof content.font === "string" ? { font: content.font } : {}),
+    ...(typeof content.packing_list_public === "boolean" ? { packingListPublic: content.packing_list_public } : {}),
+    ...(typeof content.expenses_public === "boolean" ? { expensesPublic: content.expenses_public } : {}),
+    ...(typeof row?.countdown_reminders_enabled === "boolean" ? { countdownRemindersEnabled: row.countdown_reminders_enabled } : {}),
+  }
+}
+
+// ── Trips that are already made ─────────────────────────────────────────────
+
+function stopFromActivity(a: any): PlanStop {
+  return { id: a.id, name: text(a.title), time: stopTimeInputValue(a.start_time), address: text(a.location), note: text(a.description) }
+}
+
+/** A made trip or event as a step 3 draft. Stops keep their ids, and sit on the day the trip page shows them on. */
+export function draftFromTrip(trip: any, activities: any[]): PlanDraft {
+  const date = trip?.date_tbd ? "" : isoDay(trip?.start_date)
+  const end = date ? isoDay(trip?.end_date) : ""
+  const isTrip = isTripKind(trip?.kind, date || null, end || null)
+  let lists: PlanStop[][]
+  if (!isTrip) {
+    lists = [sortStops(activities).map(stopFromActivity)]
+  } else {
+    const groups = groupStopsByDay(activities).map((g) => {
+      let index = 0
+      if (g.date && date) {
+        const day = `${g.date.getFullYear()}-${String(g.date.getMonth() + 1).padStart(2, "0")}-${String(g.date.getDate()).padStart(2, "0")}`
+        index = daysBetween(date, day)
+      } else if (g.number) {
+        index = g.number - 1
+      }
+      return { index: Math.max(0, index), stops: g.stops }
+    })
+    const span = date && end ? daysBetween(date, end) + 1 : 1
+    lists = emptyDays(Math.max(span, ...groups.map((g) => g.index + 1), 1))
+    for (const g of groups) lists[g.index].push(...g.stops.map(stopFromActivity))
+  }
+  return {
+    kind: isTrip ? "trip" : "plan",
+    title: text(trip?.title),
+    date,
+    place: text(trip?.location),
+    days: toDays(lists),
+    visibility: trip?.show_on_discover === false ? "link" : "discover",
+    cover: isTrip ? text(trip?.image_url) : "",
+    starter: null,
+  }
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export interface TripChanges {
+  trip: Record<string, unknown>
+  update: { id: string; values: Record<string, unknown> }[]
+  insert: Record<string, unknown>[]
+  remove: string[]
+}
+
+/**
+ * What saving an edit writes. Stops that were already there are updated by
+ * id; new ones are added; only stops the person deleted are removed. A stop
+ * whose name was cleared is left as it was.
+ */
+export function tripChanges(draft: PlanDraft, originalStopIds: string[], opts: { makePublic: boolean; dateChanged: boolean; timezone?: string }): TripChanges {
+  const kept = new Set<string>()
+  const update: TripChanges["update"] = []
+  const insert: TripChanges["insert"] = []
+  const original = new Set(originalStopIds)
+  let order = 0
+  draft.days.forEach((day, index) => {
+    const date = dayDateIso(draft, index)
+    for (const stop of day.stops) {
+      const existing = original.has(stop.id)
+      if (existing) kept.add(stop.id)
+      const position = order++
+      if (!stop.name.trim()) continue
+      const values = {
+        title: stop.name.trim(),
+        location: stop.address.trim() || null,
+        description: stop.note.trim() || null,
+        start_time: stop.time && date ? stopStartTime(date, stop.time) : null,
+        day: draft.kind === "trip" ? `Day ${index + 1}` : null,
+        order_index: position,
+      }
+      if (existing && UUID.test(stop.id)) update.push({ id: stop.id, values })
+      else insert.push(values)
+    }
+  })
+  return {
+    trip: {
+      title: draft.title.trim(),
+      location: draft.place.trim(),
+      start_date: draft.date || null,
+      end_date: draft.date ? endDateIso(draft) : null,
+      date_tbd: !draft.date,
+      kind: storedKind(draft.kind),
+      show_on_discover: draft.visibility === "discover",
+      ...(opts.makePublic ? { is_public: true } : {}),
+      ...(draft.kind === "trip" ? { image_url: /^https?:\/\//.test(draft.cover) ? draft.cover : null } : {}),
+      ...(opts.dateChanged && opts.timezone ? { timezone: opts.timezone } : {}),
+      updated_at: new Date().toISOString(),
+    },
+    update,
+    insert,
+    remove: originalStopIds.filter((id) => !kept.has(id)),
+  }
+}
+
+// ── Reading and writing ─────────────────────────────────────────────────────
+
+export interface OpenedPlan extends LoadedPlan {
+  /** A draft row's `content`, kept so saving does not drop what the old form put there. */
+  baseContent: unknown
+  /** What an old-form draft carries on to the trip when sent. */
+  extras: Record<string, unknown>
+  /** The ids of the stops a made trip had when it was opened. */
+  stopIds: string[]
+}
+
+/** Open a draft, a made trip, or (for old /create addresses) whichever the id turns out to be. Null when it is not theirs or not there. */
+export async function openPlan(
+  supabase: SupabaseClient,
+  userId: string,
+  ref: { draft?: string | null; edit?: string | null; id?: string | null },
+): Promise<OpenedPlan | null> {
+  const draftId = ref.draft || ref.id
+  if (draftId && UUID.test(draftId)) {
+    const { data: row } = await supabase.from("drafts").select("*").eq("id", draftId).eq("user_id", userId).maybeSingle()
+    if (row && row.is_published !== true) {
+      return {
+        source: { mode: "draft", id: row.id },
+        draft: draftFromRow(row),
+        isPrivate: row.is_public === false,
+        baseContent: row.content,
+        extras: draftExtras(row),
+        stopIds: [],
+      }
+    }
+  }
+  const tripId = ref.edit || ref.id
+  if (tripId && UUID.test(tripId)) {
+    const { data: trip } = await supabase.from("itineraries").select("*").eq("id", tripId).eq("user_id", userId).maybeSingle()
+    if (trip) {
+      const { data: activities } = await supabase.from("activities").select("*").eq("itinerary_id", trip.id)
+      const list = activities || []
+      return {
+        source: { mode: "trip", id: trip.id, slug: trip.slug || null },
+        draft: draftFromTrip(trip, list),
+        isPrivate: trip.is_public === false,
+        baseContent: null,
+        extras: {},
+        stopIds: list.map((a: any) => a.id),
+      }
+    }
+  }
+  return null
+}
+
+/** Save a draft: a new row the first time, the same row after. Returns the row's id. */
+export async function saveDraftRow(supabase: SupabaseClient, userId: string, id: string | null, draft: PlanDraft, baseContent: unknown): Promise<string> {
+  const values = rowFromDraft(draft, baseContent)
+  if (id) {
+    const { error } = await supabase.from("drafts").update(values).eq("id", id).eq("user_id", userId)
+    if (error) throw error
+    return id
+  }
+  const { data, error } = await supabase
+    .from("drafts")
+    .insert({ ...values, user_id: userId, is_public: true })
+    .select("id")
+    .single()
+  if (error || !data) throw error || new Error("draft not saved")
+  return data.id
+}
+
+/** A sent draft is kept, marked as published, and leaves the drafts list. */
+export async function markDraftSent(supabase: SupabaseClient, userId: string, id: string): Promise<void> {
+  await supabase.from("drafts").update({ is_published: true, published_at: new Date().toISOString() }).eq("id", id).eq("user_id", userId)
+}
+
+export async function saveTrip(supabase: SupabaseClient, userId: string, tripId: string, changes: TripChanges): Promise<void> {
+  const { error } = await supabase.from("itineraries").update(changes.trip).eq("id", tripId).eq("user_id", userId)
+  if (error) throw error
+  for (const { id, values } of changes.update) {
+    const { error: e } = await supabase.from("activities").update(values).eq("id", id).eq("itinerary_id", tripId)
+    if (e) throw e
+  }
+  if (changes.insert.length) {
+    const { error: e } = await supabase.from("activities").insert(changes.insert.map((v) => ({ ...v, itinerary_id: tripId, user_id: userId })))
+    if (e) throw e
+  }
+  if (changes.remove.length) {
+    const { error: e } = await supabase.from("activities").delete().in("id", changes.remove).eq("itinerary_id", tripId)
+    if (e) throw e
+  }
+}

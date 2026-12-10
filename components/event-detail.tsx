@@ -1,5 +1,6 @@
 "use client"
 
+import { editHref } from "@/lib/start-flow"
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -901,7 +902,7 @@ export function EventDetail({ event }: EventDetailProps) {
                     className="bg-white/20 backdrop-blur-sm border-white/40 text-white hover:bg-white/30"
                     asChild
                   >
-                    <Link href={`/create?draftId=${event.id}`}>
+                    <Link href={editHref(event.id)}>
                       <Edit className="h-4 w-4" />
                       <span className="hidden sm:inline ml-2">Edit</span>
                     </Link>

@@ -10,6 +10,7 @@ import { createItinerary } from "@/lib/itinerary-service"
 import { compressImage, uploadImage } from "@/lib/storage-service"
 import { canonicalTripUrl } from "@/lib/trip-share"
 import { LinkReady } from "@/components/start/link-ready"
+import { markDraftSent, openPlan, saveDraftRow, saveTrip, tripChanges, type EditorSource } from "@/lib/draft-store"
 import { logGrowthEvent } from "@/lib/growth"
 import {
   addDay,
@@ -25,6 +26,9 @@ import {
   deleteStop,
   draftFromStarter,
   editStop,
+  draftHref,
+  saveStateText,
+  START_HREF,
   loadSent,
   saveSent,
   sentHref,
@@ -47,6 +51,7 @@ import {
   type PlanDay,
   type PlanDraft,
   type PlanStop,
+  type SaveState,
   type SendFailure,
   type SentPlan,
   type Visibility,
@@ -337,12 +342,13 @@ const VISIBILITY: { value: Visibility; title: string; detail: string; icon: Reac
   },
 ]
 
-function WhoCanSeeIt({ value, onChange }: { value: Visibility; onChange: (value: Visibility) => void }) {
+function WhoCanSeeIt({ value, onChange }: { value: Visibility | null; onChange: (value: Visibility) => void }) {
   return (
     <div role="group" aria-labelledby="who-can-see-it" className="flex flex-col gap-3 md:gap-2.5">
       <h2 id="who-can-see-it" className="font-display text-[22px] font-bold leading-7 md:mt-1 md:font-sans md:text-sm md:font-semibold md:leading-5">
         who can see it
       </h2>
+      {value === null && <p className="text-sm leading-5 text-brand-muted">private right now: only you can open it. pick one to share it.</p>}
       <div className="flex flex-col gap-2.5">
         {VISIBILITY.map((option) => {
           const on = option.value === value
@@ -401,12 +407,12 @@ function readAsDataUrl(file: File): Promise<string> {
   })
 }
 
-function Skeleton() {
+function Skeleton({ label }: { label: string }) {
   return (
     <>
       <div role="status" className="flex items-center gap-2.5 px-5 pb-3.5 pt-3 text-[15px] font-semibold md:px-0 md:pt-0 md:text-base">
         <Spinner />
-        loading your starter…
+        {label}
       </div>
       <div aria-hidden="true" className="flex animate-pulse flex-col gap-3.5 px-5 md:px-0">
         <div className="h-[150px] rounded-3xl bg-[var(--brand-disabled)]" />
@@ -439,6 +445,9 @@ export function PlanEditor() {
   const kindParam = parseKind(params?.get("type"))
   const starterSlug = params?.get("starter") || null
   const sendOnArrival = params?.get("send") === "1"
+  // A saved draft, a made trip, or an id from an old /create address.
+  const ref = { draft: params?.get("draft") || null, edit: params?.get("edit") || null, id: params?.get("id") || null }
+  const opening = Boolean(ref.draft || ref.edit || ref.id)
 
   const [draft, setDraft] = useState<PlanDraft | null>(null)
   const [phase, setPhase] = useState<Phase>("idle")
@@ -451,6 +460,19 @@ export function PlanEditor() {
   const coverInput = useRef<HTMLInputElement>(null)
   const autoSent = useRef(false)
   const shareLogged = useRef(false)
+  const [source, setSource] = useState<EditorSource>({ mode: "new" })
+  // Private: only the owner can open it. Kept until they pick who can see it.
+  const [isPrivate, setIsPrivate] = useState(false)
+  const [saveState, setSaveState] = useState<SaveState>("idle")
+  const [saveTick, setSaveTick] = useState(0)
+  const [missing, setMissing] = useState(false)
+  const [savingEdits, setSavingEdits] = useState(false)
+  const [editError, setEditError] = useState("")
+  const opened = useRef(false)
+  const saveBusy = useRef(false)
+  const saveAgain = useRef(false)
+  // What the row held when it was opened, so saving writes back no less.
+  const store = useRef({ draftId: null as string | null, baseContent: null as unknown, extras: {} as Record<string, unknown>, stopIds: [] as string[], date: "", wasPrivate: false })
   // True once the plan holds work that has not been sent: edits made here, or
   // an earlier unsent plan picked back up.
   const [edited, setEdited] = useState(false)
@@ -466,6 +488,7 @@ export function PlanEditor() {
       setPhase("sent")
       return
     }
+    if (opening) return
     const saved = loadDraft()
     if (saved && (sendOnArrival || (saved.starter === starterSlug && saved.kind === kindParam))) {
       setDraft(saved)
@@ -492,11 +515,41 @@ export function PlanEditor() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Open a saved draft or a made trip. It is theirs alone, so this waits for the account.
+  useEffect(() => {
+    if (!opening || opened.current || authLoading) return
+    if (!user) {
+      router.replace(`/auth?redirectTo=${encodeURIComponent(window.location.pathname + window.location.search)}`)
+      return
+    }
+    opened.current = true
+    openPlan(createClient(), user.id, ref)
+      .then((plan) => {
+        if (!plan) return setMissing(true)
+        store.current = {
+          draftId: plan.source.mode === "draft" ? plan.source.id : null,
+          baseContent: plan.baseContent,
+          extras: plan.extras,
+          stopIds: plan.stopIds,
+          date: plan.draft.date,
+          wasPrivate: plan.isPrivate,
+        }
+        setSource(plan.source)
+        setIsPrivate(plan.isPrivate)
+        setDraft(plan.draft)
+        if (plan.source.mode === "draft") setSaveState("saved")
+        if (params?.get("stolen") === "1") setMessage("this is your copy. change anything; the original stays the same.")
+      })
+      .catch(() => setMissing(true))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opening, authLoading, user])
+
   const update = useCallback((patch: Partial<PlanDraft>, note = "") => {
     setDraft((current) => {
       if (!current) return current
       const next = { ...current, ...patch }
-      saveDraft(next)
+      // Kept in this browser only until it has a row of its own.
+      if (!opening && !store.current.draftId) saveDraft(next)
       return next
     })
     setMessage(note)
@@ -510,9 +563,57 @@ export function PlanEditor() {
     focusStop.current = null
   })
 
+  // Signed in, a draft saves itself: a new row on the first change, the same row after.
+  useEffect(() => {
+    if (!draft || !user || !edited || phase !== "idle" || source.mode === "trip" || sendOnArrival) return
+    setSaveState("saving")
+    const timer = setTimeout(async () => {
+      if (saveBusy.current) {
+        saveAgain.current = true
+        return
+      }
+      saveBusy.current = true
+      try {
+        let current = draft
+        if (current.kind === "trip" && current.cover.startsWith("data:")) {
+          const file = coverFile(current.cover)
+          const uploaded = file ? await uploadImage(file, "itinerary-images", "covers").catch(() => null) : null
+          if (uploaded?.success && uploaded.url) {
+            const url = uploaded.url
+            const before = current.cover
+            current = { ...current, cover: url }
+            setDraft((d) => (d && d.cover === before ? { ...d, cover: url } : d))
+          }
+        }
+        const id = await saveDraftRow(createClient(), user.id, store.current.draftId, current, store.current.baseContent)
+        if (!store.current.draftId) {
+          store.current.draftId = id
+          // It is already open here: the new address must not load it over what is being typed.
+          opened.current = true
+          clearDraft()
+          setSource({ mode: "draft", id })
+          // The address is the draft now, so a reload or another device opens the same one.
+          window.history.replaceState(null, "", draftHref(id))
+        }
+        setSaveState("saved")
+      } catch {
+        setSaveState("failed")
+        saveAgain.current = true
+      } finally {
+        saveBusy.current = false
+        if (saveAgain.current) {
+          saveAgain.current = false
+          setTimeout(() => setSaveTick((n) => n + 1), 4000)
+        }
+      }
+    }, 1200)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, user, edited, phase, source.mode, saveTick])
+
   const send = useCallback(async () => {
-    if (!draft || phase === "sending" || phase === "sent" || !canSend(draft)) return
-    saveDraft(draft)
+    if (!draft || phase === "sending" || phase === "sent" || !canSend(draft) || source.mode === "trip") return
+    if (!store.current.draftId) saveDraft(draft)
     if (!user) {
       const back = `/start/plan?type=${draft.kind}&send=1`
       router.push(`/auth?tab=signup&redirectTo=${encodeURIComponent(back)}`)
@@ -526,7 +627,9 @@ export function PlanEditor() {
     }
 
     let imageUrl: string | undefined
-    if (draft.kind === "trip" && draft.cover) {
+    if (draft.kind === "trip" && /^https?:/.test(draft.cover)) {
+      imageUrl = draft.cover
+    } else if (draft.kind === "trip" && draft.cover) {
       const file = coverFile(draft.cover)
       const uploaded = file ? await uploadImage(file, "itinerary-images", "covers").catch(() => null) : null
       if (!uploaded?.success || !uploaded.url) return fail("photo")
@@ -536,6 +639,8 @@ export function PlanEditor() {
     // No date picked means none is stored: the trip page says "no date yet".
     const startDate = draft.date || undefined
     const result = await createItinerary(user.id, {
+      // What a draft from the old form carries that this screen does not show.
+      ...store.current.extras,
       title: draft.title.trim(),
       location: draft.place.trim(),
       startDate,
@@ -543,7 +648,7 @@ export function PlanEditor() {
       kind: storedKind(draft.kind),
       type: storedKind(draft.kind),
       // The link always works; discover is the organiser's choice.
-      isPublic: true,
+      isPublic: !isPrivate,
       showOnDiscover: draft.visibility === "discover",
       imageUrl,
       activities: stopsToSend(draft),
@@ -557,12 +662,44 @@ export function PlanEditor() {
     }
     saveSent(made)
     setSent(made)
+    if (store.current.draftId) await markDraftSent(createClient(), user.id, store.current.draftId).catch(() => {})
     clearDraft()
     setEdited(false)
     setPhase("sent")
     // The address remembers what was sent, so a reload shows the link, not a blank editor.
     window.history.replaceState(null, "", sentHref(made.kind, made.id))
-  }, [draft, phase, router, user])
+  }, [draft, phase, router, user, source.mode, isPrivate])
+
+  // A made trip: write the changes to it and go back to its page.
+  const saveEdits = useCallback(async () => {
+    if (!draft || !user || source.mode !== "trip" || savingEdits || !canSend(draft)) return
+    setSavingEdits(true)
+    setEditError("")
+    try {
+      let current = draft
+      if (current.kind === "trip" && current.cover.startsWith("data:")) {
+        const file = coverFile(current.cover)
+        const uploaded = file ? await uploadImage(file, "itinerary-images", "covers").catch(() => null) : null
+        if (!uploaded?.success || !uploaded.url) throw new Error("photo")
+        current = { ...current, cover: uploaded.url }
+      }
+      const changes = tripChanges(current, store.current.stopIds, {
+        makePublic: store.current.wasPrivate && !isPrivate,
+        dateChanged: current.date !== store.current.date,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      })
+      await saveTrip(createClient(), user.id, source.id, changes)
+      setEdited(false)
+      router.push(`/event/${source.id}`)
+    } catch (e) {
+      setEditError(
+        e instanceof Error && e.message === "photo"
+          ? "your cover photo didn’t upload. try again, or remove it and save."
+          : "that didn’t save. check your connection, then try again.",
+      )
+      setSavingEdits(false)
+    }
+  }, [draft, user, source, savingEdits, isPrivate, router])
 
   // Back from making an account: finish the send that was started.
   useEffect(() => {
@@ -592,7 +729,13 @@ export function PlanEditor() {
   const loading = !draft
   const isTrip = (draft?.kind ?? kindParam) === "trip"
   const noun = isTrip ? "trip" : "event"
-  const unsaved = edited
+  const editing = source.mode === "trip"
+  // A draft with a row of its own is never lost by closing; a guest's plan and unsaved edits are.
+  const unsaved = edited && (editing || !user || saveState !== "saved")
+  const stepLabel = editing ? "editing" : "step 3 of 3"
+  const saveLabel = !editing && user ? saveStateText(saveState) : ""
+  const backHref = editing ? `/event/${source.id}` : opening ? "/" : pickHref(draft?.kind ?? kindParam)
+  const backLabel = editing ? `back to your ${noun}` : opening ? "home" : "starters"
   const days = draft?.days ?? []
   const blocked = loading ? "hang on, almost there." : blockedText(draft)
 
@@ -675,7 +818,41 @@ export function PlanEditor() {
     )
   }
 
-  const sendBlock = blocked ? (
+  const sendBlock = editing ? (
+    <>
+      <button
+        type="button"
+        disabled={Boolean(blocked) || savingEdits}
+        onClick={saveEdits}
+        className={`flex h-[60px] w-full items-center justify-center gap-2.5 rounded-full border-0 font-display text-xl font-bold text-brand-ink disabled:cursor-default md:h-16 ${FOCUS} ${
+          blocked ? "bg-[var(--brand-disabled)] opacity-40" : "bg-brand hover:brightness-95"
+        }`}
+      >
+        {savingEdits ? (
+          <>
+            <Spinner size={20} />
+            saving…
+          </>
+        ) : (
+          <>
+            <Icon size={20} width={3}>
+              {CHECK}
+            </Icon>
+            save changes
+          </>
+        )}
+      </button>
+      {editError ? (
+        <p role="alert" className="text-center text-[13px] font-semibold leading-[18px]">
+          {editError}
+        </p>
+      ) : (
+        <p className="text-center text-[13px] leading-[18px] text-brand-muted">
+          {(blocked || "").replace("to send it.", "to save it.") || "your friends see the changes as soon as you save."}
+        </p>
+      )}
+    </>
+  ) : blocked ? (
     <>
       <button type="button" disabled className="h-[60px] w-full rounded-full border-0 bg-[var(--brand-disabled)] font-display text-xl font-bold text-brand-ink opacity-40 md:h-16">
         send the link
@@ -700,6 +877,23 @@ export function PlanEditor() {
       </p>
     </>
   )
+
+  if (missing) {
+    return (
+      <div className="brand-page flex min-h-screen flex-col px-5 pb-10 pt-3 md:px-[5%] md:pt-6">
+        <div className="mx-auto flex w-full max-w-[1120px] min-h-[44px] items-center">
+          <Wordmark />
+        </div>
+        <main className="mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center gap-3 py-10">
+          <h1 className="font-display text-[32px] font-bold leading-[37px] tracking-[-0.02em]">we could not open this one</h1>
+          <p className="text-[15px] leading-[22px] text-brand-muted">it may have been deleted, or it belongs to another account.</p>
+          <Link href={START_HREF} className={`bg-brand mt-3 flex h-14 items-center justify-center rounded-full font-display text-lg font-bold text-brand-ink no-underline ${FOCUS}`}>
+            start something new
+          </Link>
+        </main>
+      </div>
+    )
+  }
 
   if (phase === "sent" && sent) {
     return <LinkReady state="ready" card={sent} url={sent.url} id={sent.id} onShared={() => {
@@ -727,22 +921,32 @@ export function PlanEditor() {
         <div className="hidden min-h-[44px] flex-wrap items-center justify-between gap-2 md:flex">
           <Wordmark />
           <span className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-brand-muted">step 3 of 3</span>
-            <StartClose hasUnsavedChanges={unsaved} />
+            {saveLabel && (
+              <span role="status" className="text-sm font-semibold text-brand-ink">
+                {saveLabel}
+              </span>
+            )}
+            <span className="text-sm font-semibold text-brand-muted">{stepLabel}</span>
+            <StartClose hasUnsavedChanges={unsaved} editing={editing} />
           </span>
         </div>
         <div className="flex items-center justify-between px-5 pt-3 md:px-0 md:pt-0">
-          <BackLink href={pickHref(draft?.kind ?? kindParam)}>starters</BackLink>
+          <BackLink href={backHref}>{backLabel}</BackLink>
           <span className="flex items-center gap-1 md:hidden">
-            <span className="text-[13px] font-semibold text-brand-muted">step 3 of 3</span>
-            <StartClose hasUnsavedChanges={unsaved} />
+            {saveLabel && (
+              <span role="status" className="text-[13px] font-semibold text-brand-ink">
+                {saveLabel}
+              </span>
+            )}
+            <span className="text-[13px] font-semibold text-brand-muted">{stepLabel}</span>
+            <StartClose hasUnsavedChanges={unsaved} editing={editing} />
           </span>
         </div>
 
         <div className="flex flex-col md:flex-row md:flex-wrap md:items-start md:gap-8">
           <div className="flex min-w-0 flex-col md:flex-[999_1_560px] md:gap-5">
             {!draft ? (
-              <Skeleton />
+              <Skeleton label={opening ? "opening it up…" : "loading your starter…"} />
             ) : (
               <>
                 <div className="bg-brand-soft mx-5 mt-2 flex flex-col overflow-hidden rounded-3xl md:mx-0 md:mt-0 md:rounded-[28px]">
@@ -935,10 +1139,16 @@ export function PlanEditor() {
               <>
                 <div className="hidden md:block">
                   <p className="font-display text-[22px] font-bold leading-7">ready when you are</p>
-                  <p className="mt-3 text-[15px] leading-[22px] text-brand-muted">{readySummary(draft)}</p>
+                  <p className="mt-3 text-[15px] leading-[22px] text-brand-muted">{isPrivate ? `${countLine(draft)} · private` : readySummary(draft)}</p>
                 </div>
                 <div className="px-5 pt-7 md:px-0 md:pt-0">
-                  <WhoCanSeeIt value={draft.visibility} onChange={(visibility) => update({ visibility })} />
+                  <WhoCanSeeIt
+                    value={isPrivate ? null : draft.visibility}
+                    onChange={(visibility) => {
+                      setIsPrivate(false)
+                      update({ visibility })
+                    }}
+                  />
                 </div>
               </>
             )}

@@ -1,5 +1,6 @@
 "use client"
 
+import { draftHref } from "@/lib/start-flow"
 import { StartLink } from "@/components/start/start-link"
 import { tripDateLine } from "@/lib/trip-type"
 import { useEffect, useState } from "react"
@@ -743,7 +744,7 @@ export function MemberProfileLegacy() {
                         variant="outline"
                         size="sm"
                         className="flex-1 rounded-full border-orange-200 hover:bg-orange-50"
-                        onClick={() => router.push(`/create?draftId=${draft.id}`)}
+                        onClick={() => router.push(draftHref(draft.id))}
                       >
                         <Edit className="h-4 w-4 mr-1" />
                         Edit

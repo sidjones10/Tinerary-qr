@@ -1,5 +1,6 @@
 "use client"
 
+import { editHref } from "@/lib/start-flow"
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { Calendar, Check, CircleHelp, Copy, Link2, Loader2, MapPin, Pencil, Printer, X } from "lucide-react"
@@ -266,7 +267,7 @@ function OwnerActions({ trip, noun, isOwner }: { trip: TripPageTrip; noun: strin
       <span className="text-[13px] leading-[18px] text-brand-muted">
         {isOwner ? "you made this. this is what your friends see." : "this is what your friends see."}
       </span>
-      <Link href={`/create?draftId=${trip.id}`} className={BIG_PRIMARY}>
+      <Link href={editHref(trip.id)} className={BIG_PRIMARY}>
         <Pencil className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
         edit {noun}
       </Link>

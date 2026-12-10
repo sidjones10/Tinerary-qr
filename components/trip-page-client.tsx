@@ -7,6 +7,7 @@ import { useAuth } from "@/providers/auth-provider"
 import { generalizeLocation } from "@/lib/location-utils"
 import { EventNotFound } from "@/components/event-not-found"
 import { EventPrivate } from "@/components/event-private"
+import { stolenFromHref } from "@/lib/trip-delete"
 import { TripPageSkeleton, TripPageView, type TripCredit, type TripPageTrip } from "@/components/trip-page/trip-page-view"
 import { useTripRsvp } from "@/components/trip-page/use-trip-rsvp"
 import { answerFromParam, arrivedInApp, visitorKind } from "@/lib/trip-page"
@@ -695,8 +696,10 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
       .rpc("itinerary_stolen_from", { p_itinerary_id: event.id })
       .then(({ data }) => {
         const row = Array.isArray(data) ? data[0] : data
-        if (cancelled || !row?.source_id) return
-        setCredit({ name: row.author_name || "the original", href: `/event/${row.source_id}` })
+        // The original may be gone; the credit then points at its author.
+        const href = row ? stolenFromHref(row) : null
+        if (cancelled || !href) return
+        setCredit({ name: row.author_name || "the original", href })
       })
     return () => {
       cancelled = true

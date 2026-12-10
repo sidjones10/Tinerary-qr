@@ -34,7 +34,7 @@ const stop = (title: string, start_time: string | null = null, order_index = 0, 
   day,
 })
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")
-const page = readFileSync(join(process.cwd(), "app/itinerary/[id]/print/page.tsx"), "utf8")
+const page = readFileSync(join(process.cwd(), "app/itinerary/[id]/print/pocket-cards.tsx"), "utf8")
 
 describe("what goes on a pocket card", () => {
   it("has the title, day, place, stops with times, short link and maker", () => {

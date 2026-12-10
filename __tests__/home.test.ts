@@ -247,10 +247,10 @@ describe("drafts", () => {
     })
   })
 
-  it("asks before deleting and says it cannot be undone", () => {
-    expect(HOME_COPY.deleteAsk).toContain("cannot be undone")
+  it("asks before deleting, in the shared sheet, which says it can't be undone", () => {
     const page = read("components/home/signed-in-home.tsx")
-    expect(page).toContain("HOME_COPY.deleteAsk")
+    expect(page).toContain("<DeleteSheet ask={deleteDraftAsk(draft.title)}")
+    expect(read("lib/trip-delete.ts")).toContain("this can't be undone.")
     expect(page).toContain("keep going")
     expect(page).not.toContain("confirm(")
   })

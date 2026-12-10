@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowRight, Check, ChevronDown, CircleHelp, Compass, Copy, Link2, MapPin, Plus, Trash2, X } from "lucide-react"
+import { DeleteSheet } from "@/components/delete-sheet"
+import { DeleteTrip } from "@/components/delete-trip"
 import { StartLink } from "@/components/start/start-link"
 import { HomeFeed } from "@/components/home/home-feed"
 import { PrivateTripsPrompt } from "@/components/home/private-trips-prompt"
@@ -25,6 +27,7 @@ import {
 import { answerInvitation, deleteHomeDraft, fetchHomeDrafts, fetchHomeName, fetchHomePlans } from "@/lib/home-data"
 import { draftHref } from "@/lib/start-flow"
 import { publicOrigin, tripPath, tripUrl } from "@/lib/trip-link"
+import { DELETED_LINE, deleteDraftAsk, takeFlash } from "@/lib/trip-delete"
 import type { TripAnswer } from "@/lib/trip-page"
 import { cn } from "@/lib/utils"
 
@@ -66,19 +69,21 @@ function Spinner() {
   )
 }
 
-/** The faces, who is in, the answer buttons on an invitation, then "open" and "copy link". */
+/** The faces, who is in, the answer buttons on an invitation, then "open", "copy link" and, for the owner, "delete". */
 function PlanActions({
   plan,
   answer,
   sending,
   error,
   onAnswer,
+  onDeleted,
 }: {
   plan: HomePlan
   answer: TripAnswer | null
   sending: boolean
   error: string
   onAnswer: (answer: TripAnswer) => void
+  onDeleted: () => void
 }) {
   const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle")
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -152,7 +157,7 @@ function PlanActions({
           open
         </Link>
         {canCopy && (
-          <button type="button" onClick={copy} className={cn(PILL, "flex-1 bg-white px-0 hover:bg-brand-tint")}>
+          <button type="button" onClick={copy} className={cn(PILL, "flex-[1.3] whitespace-nowrap bg-white px-0 hover:bg-brand-tint")}>
             {copied === "copied" ? (
               <Check className="h-[15px] w-[15px]" strokeWidth={3} aria-hidden="true" />
             ) : (
@@ -161,6 +166,7 @@ function PlanActions({
             {copied === "copied" ? "copied" : "copy link"}
           </button>
         )}
+        {plan.isOwner && <DeleteTrip id={plan.id} title={plan.title} kind={plan.kind} variant="text" onDeleted={onDeleted} />}
       </div>
       {canCopy && (
         <span role="status" className={copied === "failed" ? "break-all text-[13px] text-primary" : "sr-only"}>
@@ -220,11 +226,6 @@ function DraftCard({
   onDelete: () => void
   className?: string
 }) {
-  const keep = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (asking) keep.current?.focus()
-  }, [asking])
-
   return (
     <li className={cn("flex min-w-0 flex-col gap-3 rounded-[18px] border-[1.5px] border-brand-line bg-white px-4 pb-4 pt-3.5", className)}>
       <div className="flex flex-col items-start gap-1.5">
@@ -234,26 +235,7 @@ function DraftCard({
           {draft.edited} · {draft.stops}
         </p>
       </div>
-      {asking ? (
-        <div role="group" aria-label={`delete ${draft.title}`} className="mt-auto flex flex-col gap-2">
-          <p className="text-sm font-semibold leading-[18px]">{HOME_COPY.deleteAsk}</p>
-          <div className="flex gap-1.5">
-            <button
-              type="button"
-              disabled={deleting}
-              onClick={onDelete}
-              className={cn(PILL, "flex-1 bg-brand-ink px-3.5 text-white", deleting && "opacity-70")}
-            >
-              <Trash2 className="h-[15px] w-[15px]" strokeWidth={2.5} aria-hidden="true" />
-              {deleting ? "deleting…" : "delete"}
-            </button>
-            <button ref={keep} type="button" disabled={deleting} onClick={onKeep} className={cn(PILL, "flex-1 bg-white px-3.5 hover:bg-brand-tint")}>
-              keep
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="mt-auto flex gap-1">
+      <div className="mt-auto flex gap-1">
           <Link href={draftHref(draft.id)} className={cn(PILL, "flex-1 bg-white hover:bg-brand-tint")}>
             <ArrowRight className="h-[15px] w-[15px]" strokeWidth={2.5} aria-hidden="true" />
             keep going
@@ -265,15 +247,10 @@ function DraftCard({
             className="inline-flex h-11 flex-none items-center gap-1.5 px-2 text-sm font-semibold underline underline-offset-[3px]"
           >
             <Trash2 className="h-[15px] w-[15px]" strokeWidth={2.5} aria-hidden="true" />
-            delete
-          </button>
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="text-[13px] font-semibold leading-[18px] text-primary">
-          {error}
-        </p>
-      )}
+          delete
+        </button>
+      </div>
+      {asking && <DeleteSheet ask={deleteDraftAsk(draft.title)} deleting={deleting} error={error} onDelete={onDelete} onKeep={onKeep} />}
     </li>
   )
 }
@@ -298,6 +275,12 @@ export function SignedInHome({ userId }: { userId: string }) {
   const [askingId, setAskingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [deleteError, setDeleteError] = useState<{ id: string; text: string } | null>(null)
+  // "deleted." once, after a trip, event or draft has been deleted here or on another screen.
+  const [flash, setFlash] = useState("")
+  useEffect(() => {
+    const text = takeFlash()
+    if (text) setFlash(text)
+  }, [])
   const [pastOpen, setPastOpen] = useState(false)
 
   const load = useCallback(() => {
@@ -354,6 +337,7 @@ export function SignedInHome({ userId }: { userId: string }) {
       await deleteHomeDraft(userId, id)
       setDrafts((list) => (list ?? []).filter((d) => d.id !== id))
       setAskingId(null)
+      setFlash(DELETED_LINE)
     } catch {
       setDeleteError({ id, text: HOME_COPY.deleteFailed })
     }
@@ -378,6 +362,10 @@ export function SignedInHome({ userId }: { userId: string }) {
     sending: sendingId === plan.id,
     error: answerErrors[plan.id] ?? "",
     onAnswer: (value: TripAnswer) => void answer(plan, value),
+    onDeleted: () => {
+      setPlans((list) => (list ?? []).filter((p) => p.id !== plan.id))
+      setFlash(DELETED_LINE)
+    },
   })
   const tile = (count: number) => (count > 1 ? "w-[min(78vw,300px)] flex-none lg:w-auto" : "w-full")
 
@@ -448,6 +436,17 @@ export function SignedInHome({ userId }: { userId: string }) {
 
       <main className="px-[max(20px,5%)] pb-10 pt-[22px]">
         <PrivateTripsPrompt userId={userId} />
+        <p
+          role="status"
+          className={
+            flash
+              ? "mx-auto mb-5 flex max-w-[1040px] items-center gap-2 rounded-2xl border-2 border-brand-ink bg-white px-4 py-3 text-[15px] font-semibold"
+              : "sr-only"
+          }
+        >
+          {flash && <Check className="h-4 w-4 flex-none" strokeWidth={3} aria-hidden="true" />}
+          {flash}
+        </p>
         <div className="mx-auto flex max-w-[1040px] flex-col gap-x-10 gap-y-7 lg:flex-row lg:items-start">
           <div className="flex min-w-0 flex-col gap-7 lg:w-[320px] lg:flex-none">
             {loading && (

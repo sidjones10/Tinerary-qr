@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/client"
 import { createNotification, notifyFirstPost } from "@/lib/notification-service"
 import { moderateItineraryContent, censorText } from "@/lib/content-moderation"
-import { getLocalTimeZone } from "@/lib/timezone"
+import { viewerTimeZone } from "@/lib/device-defaults"
 import { isValidTripDateRange, localToday, TRIP_DATE_ORDER_ERROR } from "@/lib/trip-dates"
 import { stopStartTime } from "@/lib/stop-times"
 
@@ -76,7 +76,7 @@ export interface CreateItineraryData {
   startDate?: string
   endDate?: string
   time?: string
-  /** IANA timezone the date and time are in. Defaults to the browser's. */
+  /** IANA timezone the date and time are in. Defaults to the one picked in settings, else the browser's. */
   timezone?: string
   type?: "event" | "trip"
   /** Set by the start flow: keeps "trip" or "plan" as chosen, whatever the dates. */
@@ -181,7 +181,7 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
         time: data.time || null,
         // The date and time above are wall-clock values; reminders need the
         // zone they were entered in to know the real start instant.
-        timezone: data.timezone || getLocalTimeZone(),
+        timezone: data.timezone || viewerTimeZone(),
         is_template: false,
         ...(data.kind ? { kind: data.kind } : {}),
         ...(data.showOnDiscover !== undefined ? { show_on_discover: data.showOnDiscover } : {}),
@@ -499,7 +499,7 @@ export async function updateItinerary(
     if (data.time !== undefined) updateData.time = data.time || null
     // Keep the timezone in step with whoever last set the date or time
     if (data.startDate || data.time !== undefined) {
-      const timezone = data.timezone || getLocalTimeZone()
+      const timezone = data.timezone || viewerTimeZone()
       if (timezone) updateData.timezone = timezone
     }
     if (data.imageUrl !== undefined) updateData.image_url = data.imageUrl

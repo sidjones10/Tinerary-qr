@@ -12,6 +12,7 @@ import { canonicalTripUrl } from "@/lib/trip-share"
 import { LinkReady } from "@/components/start/link-ready"
 import { markDraftSent, openPlan, saveDraftRow, saveTrip, tripChanges, type EditorSource } from "@/lib/draft-store"
 import { logGrowthEvent } from "@/lib/growth"
+import { viewerTimeZone } from "@/lib/device-defaults"
 import {
   addDay,
   addStop,
@@ -731,7 +732,7 @@ export function PlanEditor() {
       const changes = tripChanges(current, store.current.stopIds, {
         makePublic: store.current.wasPrivate && !isPrivate,
         dateChanged: current.date !== store.current.date,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        timezone: viewerTimeZone() || undefined,
       })
       await saveTrip(createClient(), user.id, source.id, changes)
       setEdited(false)

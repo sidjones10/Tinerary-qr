@@ -17,7 +17,6 @@ const row = {
   date_tbd: false,
   user_id: "u1",
   share_precise_location: true,
-  owner: { name: "Riley Stone", username: "riley", avatar_url: null },
 }
 const stops = [
   { id: "a", title: "Coffee on South Congress", start_time: null, day_number: 1, location: "1500 S Congress Ave, Austin, TX" },
@@ -26,7 +25,7 @@ const stops = [
 
 describe("trip page, first HTML", () => {
   it("carries the title, dates and every stop for a public trip", () => {
-    const trip = toPublicTripPage(row, stops)
+    const trip = toPublicTripPage(row, stops, { name: "Riley Stone", avatar_url: null, profile_open: true })
     expect(trip.title).toBe("Austin in a weekend")
     expect(trip.start_date).toBe("2027-04-10")
     expect(trip.host_name).toBe("Riley Stone")

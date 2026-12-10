@@ -139,6 +139,7 @@ const getEventById = async (id: string) => {
       host_name: owner?.name || owner?.username || "Anonymous",
       host_username: owner?.username ? `@${owner.username}` : null,
       host_avatar: owner?.avatar_url,
+      host_profile_open: owner?.profile_open ?? true,
       organizer: {
         name: owner?.name || owner?.username || "Anonymous",
         username: owner?.username ? `@${owner.username}` : "@anonymous",
@@ -261,6 +262,7 @@ const getEventByInviteLink = async (id: string): Promise<any> => {
     host_name: owner?.name || owner?.username || "Anonymous",
     host_username: owner?.username ? `@${owner.username}` : null,
     host_avatar: owner?.avatar_url,
+    host_profile_open: owner?.profile_open ?? true,
     organizer: {
       name: owner?.name || owner?.username || "Anonymous",
       username: owner?.username ? `@${owner.username}` : "@anonymous",
@@ -758,6 +760,7 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
     user_id: event.user_id ?? null,
     host_name: (event.host_name as string | undefined) ?? null,
     host_avatar: (event.host_avatar as string | undefined) ?? null,
+    host_profile_open: (event.host_profile_open as boolean | undefined) ?? true,
     days: (event.days as TripPageTrip["days"] | undefined) ?? [],
   }
 

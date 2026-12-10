@@ -6,6 +6,7 @@ import { AppHeader } from "@/components/app-header"
 import { Asterisk, Check, Link2, MapPin, Pencil, Plus, Share } from "lucide-react"
 import { DiscoverCard, DiscoverCardSkeleton } from "@/components/discover/discover-card"
 import { StartLink } from "@/components/start/start-link"
+import { PRIVATE_PROFILE_BODY, PRIVATE_PROFILE_TITLE } from "@/lib/profile-privacy"
 import { authorHref, followSigninHref, followSignupHref, getAuthorProfile, type AuthorProfile } from "@/lib/author-profile"
 import type { CardKind } from "@/lib/discover"
 import { followUser, isFollowing, unfollowUser } from "@/lib/follow-service"
@@ -472,7 +473,7 @@ export function PublicProfile({ userId }: { userId: string }) {
   }, [userId, viewerId, authLoading])
 
   useEffect(() => {
-    if (profile) document.title = `${profile.name} | Tinerary`
+    if (profile) document.title = profile.visible ? `${profile.name} | Tinerary` : "private profile | Tinerary"
   }, [profile])
 
   if (profile === undefined) {
@@ -503,6 +504,24 @@ export function PublicProfile({ userId }: { userId: string }) {
 
   const viewer = profileViewer(viewerId, profile.id)
   const stats = profileStats(profile.cards)
+  if (!profile.visible) {
+    return (
+      <div className="brand-page min-h-dvh">
+        <AppHeader />
+        <div className="mx-auto max-w-[1120px] px-5 py-3 lg:px-[5%]">
+          <TopBar />
+          <div className="mx-auto mt-10 flex max-w-xl flex-col items-start gap-3 rounded-[22px] border-2 border-dashed border-brand-ink p-6">
+            <h1 className="font-display text-[28px] font-bold leading-8">{PRIVATE_PROFILE_TITLE}</h1>
+            <p className="text-brand-muted">{PRIVATE_PROFILE_BODY}</p>
+            <Link href="/discover" className={cn(PRIMARY, "mt-2 h-14")}>
+              open discover
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   const action = <TopAction viewer={viewer} userId={profile.id} name={profile.name} />
 
   const about = (

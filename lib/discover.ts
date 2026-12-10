@@ -22,7 +22,8 @@ export interface DiscoverCardData {
   /** Already generalised when the organiser hides the exact address. */
   location: string | null
   imageUrl: string | null
-  author: { id: string | null; name: string; avatarUrl: string | null }
+  /** `profileOpen` is false when the author's profile is not open to this viewer. */
+  author: { id: string | null; name: string; avatarUrl: string | null; profileOpen?: boolean }
   steals: number
   saves: number
   saved: boolean
@@ -55,6 +56,7 @@ export function toDiscoverCard(row: any): DiscoverCardData {
       id: row.author_id ?? null,
       name: (row.author_name || "").trim() || (row.author_username || "").trim() || "tinerary traveler",
       avatarUrl: row.author_avatar_url || null,
+      profileOpen: row.author_profile_open !== false,
     },
     steals: Number(row.steals) || 0,
     saves: Number(row.saves) || 0,

@@ -24,6 +24,7 @@ import {
   type VisitorKind,
   type WhosInRow,
 } from "@/lib/trip-page"
+import { madeByHref } from "@/lib/trip-owner"
 import type { TripRsvp } from "./use-trip-rsvp"
 import { TripExtras } from "./trip-extras"
 
@@ -53,6 +54,8 @@ export interface TripPageTrip {
   user_id?: string | null
   host_name?: string | null
   host_avatar?: string | null
+  /** False when the owner's profile is not open to this viewer: "made by" then has no link. */
+  host_profile_open?: boolean
   days: TripPageDay[]
 }
 
@@ -323,6 +326,7 @@ function TopBar({ trip }: { trip?: TripPageTrip | null }) {
 
 function MadeBy({ trip, credit, className = "" }: { trip: TripPageTrip; credit: TripCredit | null; className?: string }) {
   const name = trip.host_name || "someone"
+  const profileHref = madeByHref(trip.user_id, trip.host_profile_open)
   const person = (
     <>
       <span
@@ -338,7 +342,11 @@ function MadeBy({ trip, credit, className = "" }: { trip: TripPageTrip; credit: 
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="text-xs font-semibold leading-4 text-brand-muted">made by</span>
-        <span className="break-words text-base font-semibold leading-[22px] underline underline-offset-[3px]">{name}</span>
+        <span
+          className={`break-words text-base font-semibold leading-[22px] ${profileHref ? "underline underline-offset-[3px]" : ""}`}
+        >
+          {name}
+        </span>
       </span>
     </>
   )
@@ -346,8 +354,8 @@ function MadeBy({ trip, credit, className = "" }: { trip: TripPageTrip; credit: 
     <div
       className={`flex items-stretch rounded-[18px] border-2 border-brand-ink bg-white px-3 py-2 text-brand-ink shadow-[4px_4px_0_var(--brand-ink)] ${className}`}
     >
-      {trip.user_id ? (
-        <Link href={`/user/${trip.user_id}`} className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 pr-3 no-underline">
+      {profileHref ? (
+        <Link href={profileHref} className="flex min-h-[48px] min-w-0 flex-1 items-center gap-2.5 pr-3 no-underline">
           {person}
         </Link>
       ) : (

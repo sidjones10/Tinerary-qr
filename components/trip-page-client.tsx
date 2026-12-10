@@ -787,5 +787,5 @@ export function TripPageClient({ id }: { id: string }) {
     days: (event.days as TripPageTrip["days"] | undefined) ?? [],
   }
 
-  return <TripPageView trip={trip} kind={kind} isOwner={isOwner} signedIn={!!user} credit={credit} rsvp={rsvp} />
+  return <TripPageView trip={trip} kind={kind} isOwner={isOwner} signedIn={!!user} userId={user?.id ?? null} credit={credit} rsvp={rsvp} />
 }

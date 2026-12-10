@@ -25,6 +25,7 @@ import {
   type WhosInRow,
 } from "@/lib/trip-page"
 import type { TripRsvp } from "./use-trip-rsvp"
+import { TripExtras } from "./trip-extras"
 
 export interface TripPageStop {
   id: string
@@ -377,6 +378,7 @@ export function TripPageView({
   kind,
   isOwner,
   signedIn,
+  userId = null,
   credit,
   rsvp,
 }: {
@@ -385,6 +387,8 @@ export function TripPageView({
   /** False for a co-host, who gets the owner's bar without "you made this". */
   isOwner: boolean
   signedIn: boolean
+  /** The signed-in person, for the extras they can add to. */
+  userId?: string | null
   credit: TripCredit | null
   rsvp: TripRsvp
 }) {
@@ -512,6 +516,12 @@ export function TripPageView({
         <main className="flex flex-1 flex-col gap-7 px-5 pb-6 pt-[22px] lg:flex-row lg:items-start lg:gap-x-12 lg:px-0 lg:pb-0 lg:pt-0">
           <div className="flex min-w-0 flex-col gap-7 lg:flex-[999_1_520px]">
             {plan}
+            <TripExtras
+              tripId={trip.id}
+              tripTitle={trip.title}
+              userId={userId}
+              refreshKey={`${rsvp.done}:${rsvp.choice ?? ""}`}
+            />
             <p className="hidden text-[13px] leading-[18px] text-brand-muted lg:block">
               tinerary is a free way to plan trips and nights out with friends.{" "}
               <Link href="/about" className="font-semibold text-brand-ink underline underline-offset-[3px]">

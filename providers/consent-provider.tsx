@@ -41,28 +41,20 @@ export function ConsentProvider({ children }: ConsentProviderProps) {
     try {
       const supabase = createClient()
 
-      // First try to get just the basic profile fields that definitely exist
-      const { data: profile, error } = await supabase
-        .from("my_profile")
-        .select("id, name, email")
-        .eq("id", user.id)
-        .single()
-
-      if (error) {
-        console.error("Error fetching profile:", error)
-        // Profile doesn't exist or error - default to allowing access
-        setHasConsent(true)
-        setIsCheckingConsent(false)
-        return
-      }
-
-      // Try to get consent-related fields if they exist (migration may not have run)
+      // One read: whether the profile is there, and what it has agreed to.
       try {
-        const { data: consentData } = await supabase
+        const { data: consentData, error } = await supabase
           .from("my_profile")
-          .select("tos_accepted_at, privacy_policy_accepted_at, date_of_birth, account_type, parental_consent, location_tracking_consent")
+          .select("id, tos_accepted_at, privacy_policy_accepted_at, date_of_birth, account_type, parental_consent, location_tracking_consent")
           .eq("id", user.id)
           .single()
+
+        if (error) {
+          console.error("Error fetching profile:", error)
+          // Profile doesn't exist or error - default to allowing access
+          setHasConsent(true)
+          return
+        }
 
         if (consentData) {
           // Check consent status from new columns

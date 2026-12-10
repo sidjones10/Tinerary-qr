@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/client"
 import { toHomeDraft, toHomePlan, type HomeDraft, type HomePlan } from "@/lib/home"
+import { fetchProfileName } from "@/lib/profile-name"
 import type { TripAnswer } from "@/lib/trip-page"
 
 /** Everything the signed-in person owns or was invited to. */
@@ -31,8 +32,7 @@ export async function deleteHomeDraft(userId: string, id: string): Promise<void>
 
 /** The name the page greets them by. */
 export async function fetchHomeName(userId: string): Promise<string> {
-  const { data } = await createClient().from("profiles").select("name, username").eq("id", userId).maybeSingle()
-  return (data?.name || data?.username || "").trim()
+  return fetchProfileName(userId)
 }
 
 const ACCOUNT_STATUS: Record<TripAnswer, string> = { going: "accepted", maybe: "tentative", no: "declined" }

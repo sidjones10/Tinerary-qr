@@ -2,10 +2,11 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { createClient } from "@/utils/supabase/middleware"
 import { PHASE_2_ENABLED, PHASE_2_ROUTES } from "@/lib/phase2"
+import { needsUser, PROTECTED_ROUTES } from "@/lib/proxy-routes"
 import { createRedirect, createRedirectsToStart, START_HREF } from "@/lib/start-flow"
 
 // Routes that require authentication
-const protectedRoutes = ["/dashboard", "/profile", "/create", "/settings", "/my-events", "/saved"]
+const protectedRoutes = PROTECTED_ROUTES
 
 // Admin email whitelist (matches admin-auth-guard.tsx)
 const ADMIN_EMAILS = [
@@ -13,10 +14,11 @@ const ADMIN_EMAILS = [
 ].filter(Boolean)
 
 export async function proxy(req: NextRequest) {
-  // Create supabase client for the proxy and get user
-  const { supabase, response, user } = await createClient(req)
-
   const path = req.nextUrl.pathname
+
+  // Only pages that turn people away wait on Supabase to say who this is.
+  // Home, a shared trip and the rest are sent straight away.
+  const { supabase, response, user } = await createClient(req, { verify: needsUser(path) })
 
   // One way in to create: the old form only stays for opening an existing
   // draft. Everything else starts at /start, signed in or not.

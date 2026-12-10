@@ -77,7 +77,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ensureProfileExists(session.user.id, session.user.email || "").catch((error) => {
           console.error("Failed to ensure profile exists:", error)
         })
-      } else if (session?.user) {
+      } else if (session?.user && _event !== "INITIAL_SESSION") {
+        // The first session is already checked by getSession() above.
         verifyProfileExists(session.user.id).catch((error) => {
           console.error("Failed to verify profile exists:", error)
         })

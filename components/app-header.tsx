@@ -21,7 +21,7 @@ import {
   type NavIcon,
   type NavItem,
 } from "@/lib/app-nav"
-import { createClient } from "@/lib/supabase/client"
+import { fetchProfileName } from "@/lib/profile-name"
 import { cn } from "@/lib/utils"
 import { displayAlertText } from "@/lib/alerts"
 import { useAuth } from "@/providers/auth-provider"
@@ -96,14 +96,11 @@ export function AppHeader() {
     }
     let cancelled = false
     requestNotificationPermission()
-    createClient()
-      .from("profiles")
-      .select("name, username")
-      .eq("id", userId)
-      .maybeSingle()
-      .then(({ data }: { data: { name?: string | null; username?: string | null } | null }) => {
-        if (!cancelled) setName((data?.name || data?.username || "").trim())
+    fetchProfileName(userId)
+      .then((found) => {
+        if (!cancelled) setName(found)
       })
+      .catch(() => {})
     return () => {
       cancelled = true
     }

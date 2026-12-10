@@ -181,19 +181,19 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
   if (isLoading) {
     return (
       <div className="container max-w-5xl mx-auto px-4 py-8 animate-pulse">
-        <div className="h-6 w-24 bg-gray-200 rounded mb-8"></div>
-        <div className="h-80 bg-gray-200 rounded-lg mb-6"></div>
-        <div className="h-8 w-3/4 bg-gray-200 rounded mb-4"></div>
-        <div className="h-4 w-1/4 bg-gray-200 rounded mb-8"></div>
+        <div className="h-6 w-24 bg-brand-line rounded mb-8"></div>
+        <div className="h-80 bg-brand-line rounded-lg mb-6"></div>
+        <div className="h-8 w-3/4 bg-brand-line rounded mb-4"></div>
+        <div className="h-4 w-1/4 bg-brand-line rounded mb-8"></div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div className="md:col-span-2">
-            <div className="h-4 bg-gray-200 rounded mb-2"></div>
-            <div className="h-4 bg-gray-200 rounded mb-2"></div>
-            <div className="h-4 bg-gray-200 rounded mb-2"></div>
-            <div className="h-4 w-2/3 bg-gray-200 rounded mb-6"></div>
+            <div className="h-4 bg-brand-line rounded mb-2"></div>
+            <div className="h-4 bg-brand-line rounded mb-2"></div>
+            <div className="h-4 bg-brand-line rounded mb-2"></div>
+            <div className="h-4 w-2/3 bg-brand-line rounded mb-6"></div>
           </div>
           <div>
-            <div className="h-40 bg-gray-200 rounded mb-4"></div>
+            <div className="h-40 bg-brand-line rounded mb-4"></div>
           </div>
         </div>
       </div>
@@ -203,7 +203,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
   if (!promotion) {
     return (
       <div className="container max-w-5xl mx-auto px-4 py-8 text-center">
-        <h1 className="text-2xl font-bold mb-4">Promotion Not Found</h1>
+        <h1 className="brand-heading brand-text-heading mb-4">Promotion Not Found</h1>
         <p className="mb-6">The promotion you're looking for doesn't exist or has been removed.</p>
         <Link href="/">
           <Button>Back to Home</Button>
@@ -219,7 +219,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
     <div className="container max-w-5xl mx-auto px-4 py-8">
       <Link
         href="/"
-        className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6"
+        className="mb-4 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline-offset-4 hover:underline"
       >
         <ArrowLeft className="mr-2 h-4 w-4" />
         Back to Home
@@ -227,7 +227,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
 
       {/* Promotion Badge */}
       <div className="mb-4">
-        <Badge className="bg-gradient-to-r from-orange-500 to-pink-500 hover:from-orange-600 hover:to-pink-600">
+        <Badge className="bg-brand-soft">
           Promoted
         </Badge>
       </div>
@@ -245,7 +245,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
           {images.map((image, index) => (
             <div
               key={index}
-              className={`relative h-20 overflow-hidden rounded-md cursor-pointer ${selectedImage === index ? "ring-2 ring-blue-500" : ""}`}
+              className={`relative h-20 overflow-hidden rounded-md cursor-pointer ${selectedImage === index ? "ring-2 ring-brand-ink" : ""}`}
               onClick={() => setSelectedImage(index)}
             >
               <img
@@ -260,7 +260,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
 
       {/* Title and Basic Info */}
       <div className="mb-6">
-        <h1 className="text-3xl font-bold mb-2">{promotion.title}</h1>
+        <h1 className="brand-heading brand-text-title mb-2 normal-case">{promotion.title}</h1>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground mb-2">
           <div className="flex items-center">
             <MapPin className="h-4 w-4 mr-1" />
@@ -280,7 +280,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
           )}
           {promotion.business?.rating && (
             <div className="flex items-center">
-              <Star className="h-4 w-4 mr-1 text-yellow-500" />
+              <Star className="h-4 w-4 mr-1 text-primary" />
               <span>{promotion.business.rating}</span>
               <span className="ml-1">({promotion.business.review_count || 0} reviews)</span>
             </div>
@@ -288,7 +288,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
         </div>
         <div className="flex flex-wrap gap-2 mb-4">
           {promotion.tags?.map((tag, index) => (
-            <Badge key={index} variant="outline" className="bg-gray-100">
+            <Badge key={index} variant="outline" className="bg-brand-tint">
               {tag}
             </Badge>
           ))}
@@ -301,7 +301,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
               <Separator orientation="vertical" className="mx-2 h-4" />
               <Link
                 href={promotion.business.website}
-                className="text-blue-600 hover:underline flex items-center"
+                className="inline-flex min-h-[44px] items-center font-semibold text-brand-ink underline underline-offset-4"
                 target="_blank"
               >
                 <Globe className="h-3 w-3 mr-1" />
@@ -325,7 +325,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
             <TabsContent value="overview" className="space-y-6">
               <div>
                 <h2 className="text-xl font-semibold mb-3">Description</h2>
-                <p className="text-gray-700 whitespace-pre-line">{promotion.description}</p>
+                <p className="text-brand-ink whitespace-pre-line">{promotion.description}</p>
               </div>
 
               {features.highlights && (
@@ -334,7 +334,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
                   <ul className="space-y-2">
                     {features.highlights.map((highlight: string, index: number) => (
                       <li key={index} className="flex items-start">
-                        <Star className="h-5 w-5 text-yellow-500 mr-2 flex-shrink-0 mt-0.5" />
+                        <Star className="h-5 w-5 text-primary mr-2 flex-shrink-0 mt-0.5" />
                         <span>{highlight}</span>
                       </li>
                     ))}
@@ -351,7 +351,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
                     <ul className="space-y-2">
                       {features.included.map((item: string, index: number) => (
                         <li key={index} className="flex items-center">
-                          <div className="h-1.5 w-1.5 rounded-full bg-green-500 mr-2"></div>
+                          <div className="h-1.5 w-1.5 rounded-full bg-brand-ink mr-2"></div>
                           {item}
                         </li>
                       ))}
@@ -365,7 +365,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
                     <ul className="space-y-2">
                       {features.notIncluded.map((item: string, index: number) => (
                         <li key={index} className="flex items-center">
-                          <div className="h-1.5 w-1.5 rounded-full bg-red-500 mr-2"></div>
+                          <div className="h-1.5 w-1.5 rounded-full bg-brand-ink mr-2"></div>
                           {item}
                         </li>
                       ))}
@@ -378,24 +378,24 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {features.languages && (
                       <div>
-                        <h3 className="font-medium text-gray-700">Languages</h3>
+                        <h3 className="font-medium text-brand-ink">Languages</h3>
                         <p>{Array.isArray(features.languages) ? features.languages.join(", ") : features.languages}</p>
                       </div>
                     )}
                     {features.groupSize && (
                       <div>
-                        <h3 className="font-medium text-gray-700">Group Size</h3>
+                        <h3 className="font-medium text-brand-ink">Group Size</h3>
                         <p>{features.groupSize}</p>
                       </div>
                     )}
                     {features.duration && (
                       <div>
-                        <h3 className="font-medium text-gray-700">Duration</h3>
+                        <h3 className="font-medium text-brand-ink">Duration</h3>
                         <p>{features.duration}</p>
                       </div>
                     )}
                     <div>
-                      <h3 className="font-medium text-gray-700">Promotion Period</h3>
+                      <h3 className="font-medium text-brand-ink">Promotion Period</h3>
                       <p>
                         {new Date(promotion.start_date).toLocaleDateString()} -{" "}
                         {new Date(promotion.end_date).toLocaleDateString()}
@@ -416,7 +416,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
                         {[...Array(5)].map((_, i) => (
                           <Star
                             key={i}
-                            className={`h-5 w-5 ${i < Math.floor(promotion.business?.rating || 0) ? "text-yellow-500" : "text-gray-300"}`}
+                            className={`h-5 w-5 ${i < Math.floor(promotion.business?.rating || 0) ? "text-primary" : "text-brand-muted"}`}
                           />
                         ))}
                       </div>
@@ -437,7 +437,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
                           <CardContent className="p-4">
                             <div className="flex justify-between mb-2">
                               <div className="flex items-center">
-                                <div className="h-10 w-10 rounded-full bg-gray-200 mr-3 overflow-hidden">
+                                <div className="h-10 w-10 rounded-full bg-brand-line mr-3 overflow-hidden">
                                   {review.users.avatar && (
                                     <img
                                       src={review.users.avatar || "/placeholder.svg"}
@@ -457,7 +457,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
                                 {[...Array(5)].map((_, j) => (
                                   <Star
                                     key={j}
-                                    className={`h-4 w-4 ${j < review.rating ? "text-yellow-500" : "text-gray-300"}`}
+                                    className={`h-4 w-4 ${j < review.rating ? "text-primary" : "text-brand-muted"}`}
                                   />
                                 ))}
                               </div>
@@ -472,7 +472,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
                           <CardContent className="p-4">
                             <div className="flex justify-between mb-2">
                               <div className="flex items-center">
-                                <div className="h-10 w-10 rounded-full bg-gray-200 mr-3"></div>
+                                <div className="h-10 w-10 rounded-full bg-brand-line mr-3"></div>
                                 <div>
                                   <p className="font-medium">John Doe</p>
                                   <p className="text-xs text-muted-foreground">April 10, 2025</p>
@@ -482,7 +482,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
                                 {[...Array(5)].map((_, j) => (
                                   <Star
                                     key={j}
-                                    className={`h-4 w-4 ${j < 5 - (i % 2) ? "text-yellow-500" : "text-gray-300"}`}
+                                    className={`h-4 w-4 ${j < 5 - (i % 2) ? "text-primary" : "text-brand-muted"}`}
                                   />
                                 ))}
                               </div>
@@ -538,7 +538,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
                       : "Akrotiri Archaeological Site Tour"}
                 </h3>
                 <div className="flex items-center text-sm mb-2">
-                  <Star className="h-4 w-4 text-yellow-500 mr-1" />
+                  <Star className="h-4 w-4 text-primary mr-1" />
                   <span>{4.5 + i * 0.1}</span>
                   <span className="ml-1 text-muted-foreground">({80 + i * 20} reviews)</span>
                 </div>

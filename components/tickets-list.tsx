@@ -125,7 +125,7 @@ export function TicketsList({ upcoming = true, limit = 20 }: TicketsListProps) {
   if (error) {
     return (
       <div className="text-center py-10">
-        <p className="text-red-500">{error}</p>
+        <p className="text-primary">{error}</p>
         <Button variant="outline" className="mt-4" onClick={() => window.location.reload()}>
           Try Again
         </Button>

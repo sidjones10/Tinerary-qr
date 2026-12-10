@@ -101,7 +101,7 @@ export function TicketQRCard({
 
   return (
     <Card className="overflow-hidden border-0 shadow-lg">
-      <div className="bg-gradient-to-r from-violet-500 via-pink-500 to-orange-400 p-4 text-white">
+      <div className="bg-brand p-4 text-brand-ink">
         <h3 className="text-xl font-bold">{title}</h3>
         {businessName && <p className="text-sm opacity-90">Provided by {businessName}</p>}
       </div>
@@ -161,9 +161,9 @@ export function TicketQRCard({
             </div>
           </div>
 
-          <div className="bg-gray-50 dark:bg-background p-6 flex flex-col items-center justify-center">
+          <div className="bg-brand-tint p-6 flex flex-col items-center justify-center">
             <p className="text-sm font-medium text-center mb-2">Scan at the venue</p>
-            <div className="bg-white dark:bg-card p-2 rounded-lg shadow-sm">
+            <div className="bg-white p-2 rounded-lg shadow-sm">
               {qrDataUrl ? (
                 <Image
                   src={qrDataUrl}
@@ -173,7 +173,7 @@ export function TicketQRCard({
                   className="rounded"
                 />
               ) : (
-                <div className="w-[180px] h-[180px] animate-pulse bg-gray-200 rounded" />
+                <div className="w-[180px] h-[180px] animate-pulse bg-brand-line rounded" />
               )}
             </div>
             <p className="text-xs text-muted-foreground mt-2">Valid for entry on event date</p>

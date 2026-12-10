@@ -92,25 +92,25 @@ function computeCategoryEngagement(promos: PromoAnalytics[]) {
 }
 
 const RANK_STYLES = [
-  "bg-tinerary-gold text-white",
-  "bg-gray-300 text-gray-700",
-  "bg-amber-600 text-white",
+  "bg-brand-tint text-white",
+  "bg-brand-line text-brand-ink",
+  "bg-brand-ink text-white",
 ]
 
 const STAT_ACCENTS = [
-  "stat-accent-blue",
-  "stat-accent-salmon",
-  "stat-accent-gold",
-  "stat-accent-purple",
-  "stat-accent-green",
+  "",
+  "",
+  "",
+  "",
+  "",
 ]
 
 const STAT_ICON_COLORS = [
-  { color: "text-blue-500", bg: "bg-blue-500/10" },
-  { color: "text-tinerary-salmon", bg: "bg-tinerary-salmon/10" },
-  { color: "text-tinerary-gold", bg: "bg-tinerary-gold/10" },
-  { color: "text-[#7C3AED]", bg: "bg-[#7C3AED]/10" },
-  { color: "text-green-500", bg: "bg-green-500/10" },
+  { color: "text-primary", bg: "bg-brand-ink" },
+  { color: "text-primary", bg: "bg-brand-tint" },
+  { color: "text-primary", bg: "bg-brand-tint" },
+  { color: "text-primary", bg: "bg-brand-ink" },
+  { color: "text-primary", bg: "bg-brand-ink" },
 ]
 
 export function BusinessAnalyticsContent() {
@@ -207,7 +207,7 @@ export function BusinessAnalyticsContent() {
             <p className="text-sm text-muted-foreground mb-6 max-w-md mx-auto">
               Upgrade to Premium to unlock audience insights, geographic breakdown, engagement trends, and per-promotion performance metrics.
             </p>
-            <Button className="btn-sunset" asChild>
+            <Button className="" asChild>
               <Link href="/business">Upgrade to Premium</Link>
             </Button>
           </CardContent>
@@ -226,13 +226,13 @@ export function BusinessAnalyticsContent() {
     <div className="mt-6 flex flex-col gap-6">
       {/* Tier Indicator */}
       <div className="flex items-center gap-2">
-        <Badge className={analyticsLevel === "realtime" ? "bg-tinerary-gold/20 text-tinerary-dark border-0" : "bg-primary/10 text-primary border-0"}>
+        <Badge className={analyticsLevel === "realtime" ? "bg-brand-tint text-brand-ink border-0" : "bg-primary/10 text-primary border-0"}>
           <Crown className="size-3 mr-1" />
           {analyticsLevel === "realtime" ? "Real-time Analytics" : "Advanced Analytics"}
         </Badge>
         {analyticsLevel === "realtime" && (
           <span className="text-xs text-muted-foreground flex items-center gap-1">
-            <span className="size-2 rounded-full bg-green-500 animate-pulse" />
+            <span className="size-2 rounded-full bg-brand-ink animate-pulse" />
             Data updates in real-time
           </span>
         )}
@@ -285,7 +285,7 @@ export function BusinessAnalyticsContent() {
             <CardContent>
               {promos.length === 0 ? (
                 <div className="text-center py-12">
-                  <div className="cute-empty-icon mx-auto mb-4" style={{ width: 80, height: 80 }}>
+                  <div className="flex items-center justify-center rounded-full bg-brand-tint text-brand-ink mx-auto mb-4" style={{ width: 80, height: 80 }}>
                     <BarChart3 className="size-8 text-muted-foreground" />
                   </div>
                   <p className="text-sm text-muted-foreground">No promotions yet. Create your first deal to see metrics here.</p>
@@ -293,7 +293,7 @@ export function BusinessAnalyticsContent() {
               ) : (
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-tinerary-dark hover:bg-tinerary-dark">
+                    <TableRow className="bg-brand-ink hover:bg-brand-ink">
                       <TableHead className="text-primary-foreground">Promotion</TableHead>
                       <TableHead className="text-primary-foreground text-right">Views</TableHead>
                       <TableHead className="text-primary-foreground text-right">Clicks</TableHead>
@@ -322,7 +322,7 @@ export function BusinessAnalyticsContent() {
                         <TableCell className="text-center">
                           <Badge variant="secondary" className={
                             promo.status === "active"
-                              ? "bg-tinerary-peach text-tinerary-dark border-0"
+                              ? "bg-brand-tint text-brand-ink border-0"
                               : "bg-secondary text-secondary-foreground border-0"
                           }>
                             {promo.status}
@@ -360,7 +360,7 @@ export function BusinessAnalyticsContent() {
                           formatter={(value: number) => [`${value}%`, "Percentage"]}
                           contentStyle={{ borderRadius: 12, border: "1px solid hsl(var(--border))", background: "hsl(var(--card))" }}
                         />
-                        <Bar dataKey="percentage" fill="#ff9a8b" radius={[0, 6, 6, 0]} />
+                        <Bar dataKey="percentage" fill="var(--brand-pink)" radius={[0, 6, 6, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   )
@@ -399,8 +399,8 @@ export function BusinessAnalyticsContent() {
                           contentStyle={{ borderRadius: 12, border: "1px solid hsl(var(--border))", background: "hsl(var(--card))" }}
                         />
                         <Legend iconType="circle" wrapperStyle={{ fontSize: 12, paddingTop: 12 }} />
-                        <Bar dataKey="views" name="Views" fill="#ff9a8b" radius={[6, 6, 0, 0]} />
-                        <Bar dataKey="clicks" name="Clicks" fill="#f59e0b" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="views" name="Views" fill="var(--brand-pink)" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="clicks" name="Clicks" fill="var(--brand-orange)" radius={[6, 6, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   )
@@ -439,7 +439,7 @@ export function BusinessAnalyticsContent() {
                           </div>
                           <div className="h-2 bg-muted rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-gradient-to-r from-primary to-tinerary-salmon rounded-full transition-all"
+                              className="h-full bg-brand-soft rounded-full transition-all"
                               style={{ width: `${loc.percentage}%` }}
                             />
                           </div>
@@ -481,7 +481,7 @@ export function BusinessAnalyticsContent() {
                       wrapperStyle={{ fontSize: 12, paddingTop: 12 }}
                     />
                     <Bar dataKey="views" name="Views" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="clicks" name="Clicks" fill="#ff9a8b" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="clicks" name="Clicks" fill="var(--brand-pink)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               )}
@@ -494,12 +494,12 @@ export function BusinessAnalyticsContent() {
       {(tier === "premium" || tier === "enterprise") && (
         <div className="mt-8">
           <div className="flex items-center gap-2 mb-4">
-            <Sparkles className="size-4 text-tinerary-gold" />
+            <Sparkles className="size-4 text-primary" />
             <h2 className="text-lg font-bold text-foreground">
               {tier === "enterprise" ? "Real-time Analytics Dashboard" : "Advanced Analytics & Insights"}
             </h2>
             {tier === "enterprise" && (
-              <Badge className="bg-tinerary-gold/20 text-tinerary-dark border-0 text-[10px]">
+              <Badge className="bg-brand-tint text-brand-ink border-0 text-[10px]">
                 Full API Access
               </Badge>
             )}

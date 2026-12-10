@@ -13,11 +13,11 @@ export default function AffiliatePage() {
   const { user } = useAuth()
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="brand-page flex min-h-screen flex-col lowercase">
       <AppHeader />
       <main className="flex-1">
         <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto">
-          <Link href="/pricing" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6">
+          <Link href="/pricing" className="mb-4 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline-offset-4 hover:underline">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Pricing
           </Link>
@@ -30,14 +30,14 @@ export default function AffiliatePage() {
           </PaywallGate>
           <nav className="mt-10 border-t pt-6">
             <p className="text-xs text-muted-foreground mb-3">Related pages</p>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {PHASE_2_ENABLED && (
                 <>
-                  <Link href="/creator" className="text-sm text-primary hover:underline">Creator Dashboard</Link>
+                  <Link href="/creator" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline underline-offset-4">Creator Dashboard</Link>
                   <span className="text-muted-foreground">·</span>
                 </>
               )}
-              <Link href="/transactions" className="text-sm text-primary hover:underline">Transactions</Link>
+              <Link href="/transactions" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline underline-offset-4">Transactions</Link>
             </div>
           </nav>
         </div>

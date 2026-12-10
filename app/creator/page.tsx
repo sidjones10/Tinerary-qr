@@ -58,8 +58,8 @@ function TrendBadge({ value, positive }: { value: string; positive?: boolean }) 
     <span
       className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
         isPos
-          ? "text-green-600 bg-green-50 dark:text-green-400 dark:bg-green-950/40"
-          : "text-red-500 bg-red-50 dark:text-red-400 dark:bg-red-950/40"
+          ? "text-primary bg-brand-tint"
+          : "text-primary bg-brand-tint"
       }`}
     >
       {isPos ? <TrendingUp className="size-3" /> : <TrendingDown className="size-3" />}
@@ -84,24 +84,24 @@ const creatorFeatures = [
     description: "Full audience insights and content performance",
     icon: BarChart3,
     href: "/creator/analytics",
-    color: "text-tinerary-gold",
-    bgColor: "bg-tinerary-gold/10",
+    color: "text-primary",
+    bgColor: "bg-brand-tint",
   },
   {
     title: "Sell Templates",
     description: "Create and sell premium trip templates",
     icon: ShoppingBag,
     href: "/creator/templates",
-    color: "text-tinerary-salmon",
-    bgColor: "bg-tinerary-salmon/10",
+    color: "text-primary",
+    bgColor: "bg-brand-tint",
   },
   {
     title: "Sponsorship Inbox",
     description: "Direct brand collaboration opportunities",
     icon: Mail,
     href: "/creator/sponsorships",
-    color: "text-[#7C3AED]",
-    bgColor: "bg-[#7C3AED]/10",
+    color: "text-primary",
+    bgColor: "bg-brand-ink",
   },
 ]
 
@@ -118,24 +118,24 @@ const activePerks = [
 // ─── Stat Card Styles ───────────────────────────────────────
 
 const statCardStyles = [
-  { color: "text-blue-500", bg: "bg-blue-500/10", accent: "stat-accent-blue" },
-  { color: "text-tinerary-salmon", bg: "bg-tinerary-salmon/10", accent: "stat-accent-salmon" },
-  { color: "text-tinerary-gold", bg: "bg-tinerary-gold/10", accent: "stat-accent-gold" },
-  { color: "text-[#7C3AED]", bg: "bg-[#7C3AED]/10", accent: "stat-accent-purple" },
-  { color: "text-green-500", bg: "bg-green-500/10", accent: "stat-accent-green" },
-  { color: "text-primary", bg: "bg-primary/10", accent: "stat-accent-blue" },
+  { color: "text-primary", bg: "bg-brand-ink", accent: "" },
+  { color: "text-primary", bg: "bg-brand-tint", accent: "" },
+  { color: "text-primary", bg: "bg-brand-tint", accent: "" },
+  { color: "text-primary", bg: "bg-brand-ink", accent: "" },
+  { color: "text-primary", bg: "bg-brand-ink", accent: "" },
+  { color: "text-primary", bg: "bg-primary/10", accent: "" },
 ]
 
 // ─── Chart Colors ───────────────────────────────────────────
 
-const CHART_COLORS = ["hsl(var(--primary))", "#ff9a8b", "#f59e0b", "#7C3AED"]
+const CHART_COLORS = ["hsl(var(--primary))", "var(--brand-pink)", "var(--brand-orange)", "var(--brand-ink)"]
 
 // ─── Rank Styles ────────────────────────────────────────────
 
 const RANK_STYLES = [
-  "bg-tinerary-gold text-white",
-  "bg-gray-300 text-gray-700",
-  "bg-amber-600 text-white",
+  "bg-brand-tint text-white",
+  "bg-brand-line text-brand-ink",
+  "bg-brand-ink text-white",
 ]
 
 // ─── Page Component ─────────────────────────────────────────
@@ -219,19 +219,19 @@ export default function CreatorHubPage() {
   ]
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="brand-page flex min-h-screen flex-col lowercase">
       <AppHeader />
       <main className="flex-1">
         <div className="container px-4 py-6 md:py-10">
           <PaywallGate gate="creator_hub">
             {/* Hero */}
-            <div className="bg-gradient-to-r from-[#7C3AED]/10 to-tinerary-peach/15 rounded-2xl p-6 mb-8">
+            <div className="bg-brand-soft rounded-2xl p-6 mb-8">
               <div className="flex items-center gap-3">
-                <div className="size-14 rounded-xl bg-[#7C3AED] flex items-center justify-center shadow-lg shadow-[#7C3AED]/20">
+                <div className="size-14 rounded-xl bg-brand-ink flex items-center justify-center shadow-lg">
                   <Crown className="size-7 text-white" />
                 </div>
                 <div>
-                  <h1 className="text-2xl font-bold">Creator Hub</h1>
+                  <h1 className="brand-heading brand-text-heading">Creator Hub</h1>
                   <p className="text-sm text-muted-foreground">
                     Grow your audience, boost your content, and earn more
                   </p>
@@ -342,7 +342,7 @@ export default function CreatorHubPage() {
                   <div className="flex items-center justify-between">
                     <div>
                       <CardTitle className="text-base flex items-center gap-2">
-                        <TrendingUp className="size-4 text-tinerary-gold" />
+                        <TrendingUp className="size-4 text-primary" />
                         Top Performing Content
                       </CardTitle>
                       <CardDescription>Your trips ranked by views</CardDescription>
@@ -358,7 +358,7 @@ export default function CreatorHubPage() {
                   ) : analytics?.topItineraries && analytics.topItineraries.length > 0 ? (
                     <Table>
                       <TableHeader>
-                        <TableRow className="bg-tinerary-dark hover:bg-tinerary-dark">
+                        <TableRow className="bg-brand-ink hover:bg-brand-ink">
                           <TableHead className="text-primary-foreground">#</TableHead>
                           <TableHead className="text-primary-foreground">Trip</TableHead>
                           <TableHead className="text-primary-foreground text-right">Views</TableHead>
@@ -399,7 +399,7 @@ export default function CreatorHubPage() {
                   ) : (
                     <div className="text-center py-12">
                       <div
-                        className="cute-empty-icon mx-auto mb-4"
+                        className="flex items-center justify-center rounded-full bg-brand-tint text-brand-ink mx-auto mb-4"
                         style={{ width: 64, height: 64 }}
                       >
                         <BarChart3 className="size-7 text-muted-foreground" />
@@ -418,7 +418,7 @@ export default function CreatorHubPage() {
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
               {creatorFeatures.map((feature) => (
                 <Link key={feature.title} href={feature.href} className="group">
-                  <Card className="border-border hover-lift transition-all duration-300 cursor-pointer h-full">
+                  <Card className="border-border transition-all duration-300 cursor-pointer h-full">
                     <CardContent className="pt-6">
                       <div
                         className={`size-12 rounded-xl ${feature.bgColor} flex items-center justify-center mb-4`}
@@ -441,7 +441,7 @@ export default function CreatorHubPage() {
             <Card className="border-border mb-8">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Sparkles className="size-5 text-tinerary-gold" /> Active Creator Perks
+                  <Sparkles className="size-5 text-primary" /> Active Creator Perks
                 </CardTitle>
                 <CardDescription>Your enabled creator-tier benefits</CardDescription>
               </CardHeader>
@@ -452,7 +452,7 @@ export default function CreatorHubPage() {
                       key={perk.label}
                       className="flex items-start gap-3 p-3 rounded-xl bg-muted hover:bg-muted/80 transition-colors"
                     >
-                      <div className="size-8 rounded-lg bg-gradient-to-br from-[#7C3AED] to-primary flex items-center justify-center shrink-0 text-primary-foreground">
+                      <div className="size-8 rounded-lg bg-brand-soft flex items-center justify-center shrink-0 text-primary-foreground">
                         <perk.icon className="size-4" />
                       </div>
                       <div>
@@ -466,9 +466,9 @@ export default function CreatorHubPage() {
             </Card>
 
             {/* CTA */}
-            <Card className="bg-gradient-to-r from-[#7C3AED]/15 to-tinerary-peach/25 border-0">
+            <Card className="bg-brand-soft border-0">
               <CardContent className="py-8 text-center">
-                <Crown className="size-10 text-[#7C3AED] mx-auto mb-3" />
+                <Crown className="size-10 text-primary mx-auto mb-3" />
                 <h3 className="text-lg font-bold mb-2">You&apos;re on the Creator Tier</h3>
                 <p className="text-sm text-muted-foreground mb-4 max-w-md mx-auto">
                   All premium creator features are active. Explore your tools above or visit
@@ -478,7 +478,7 @@ export default function CreatorHubPage() {
                   <Button asChild variant="outline">
                     <Link href="/pricing">View Plans</Link>
                   </Button>
-                  <Button asChild className="btn-sunset">
+                  <Button asChild className="">
                     <Link href="/creator/analytics">View Analytics</Link>
                   </Button>
                 </div>

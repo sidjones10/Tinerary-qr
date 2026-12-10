@@ -91,7 +91,7 @@ export function AffiliateContent({ userId }: { userId?: string }) {
               <stat.icon className="size-5 text-muted-foreground" />
               <p className="mt-3 text-2xl font-bold text-foreground">{stat.value}</p>
               <p className="text-xs text-muted-foreground mt-1">{stat.label}</p>
-              <p className="text-xs font-medium text-tinerary-salmon mt-0.5 flex items-center gap-0.5">
+              <p className="text-xs font-medium text-primary mt-0.5 flex items-center gap-0.5">
                 {stat.change} <ArrowUpRight className="size-3" />
               </p>
             </CardContent>
@@ -120,7 +120,7 @@ export function AffiliateContent({ userId }: { userId?: string }) {
         <Card className="border-border bg-muted">
           <CardContent className="pt-6">
             <div className="flex items-center gap-3 mb-3">
-              <div className="size-10 rounded-xl bg-tinerary-salmon flex items-center justify-center shrink-0">
+              <div className="size-10 rounded-xl bg-brand-tint flex items-center justify-center shrink-0">
                 <Package className="size-5 text-primary-foreground" />
               </div>
               <div>
@@ -139,7 +139,7 @@ export function AffiliateContent({ userId }: { userId?: string }) {
       <Card className="border-border">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Percent className="size-5 text-tinerary-salmon" /> Affiliate Commission Splits
+            <Percent className="size-5 text-primary" /> Affiliate Commission Splits
           </CardTitle>
           <CardDescription>Revenue sharing between users and Tinerary</CardDescription>
         </CardHeader>
@@ -159,7 +159,7 @@ export function AffiliateContent({ userId }: { userId?: string }) {
                     </div>
                     <Progress
                       value={parseInt(split.userShare)}
-                      className="h-3 rounded-full [&>[data-slot=progress-indicator]]:bg-tinerary-salmon [&>[data-slot=progress-indicator]]:rounded-full"
+                      className="h-3 rounded-full [&>[data-slot=progress-indicator]]:bg-brand-tint [&>[data-slot=progress-indicator]]:rounded-full"
                     />
                   </div>
                   <div>
@@ -203,7 +203,7 @@ export function AffiliateContent({ userId }: { userId?: string }) {
               {products.length > 0 ? (
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-tinerary-dark hover:bg-tinerary-dark">
+                    <TableRow className="bg-brand-ink hover:bg-brand-ink">
                       <TableHead className="text-primary-foreground">Product Link</TableHead>
                       <TableHead className="text-primary-foreground text-right">Clicks</TableHead>
                       <TableHead className="text-primary-foreground text-right hidden sm:table-cell">Conversions</TableHead>
@@ -216,7 +216,7 @@ export function AffiliateContent({ userId }: { userId?: string }) {
                         <TableCell className="font-medium text-foreground max-w-[200px] truncate">{product.name}</TableCell>
                         <TableCell className="text-right text-foreground">{product.clicks}</TableCell>
                         <TableCell className="text-right hidden sm:table-cell text-foreground">{product.conversions}</TableCell>
-                        <TableCell className="text-right font-semibold text-tinerary-salmon">{product.revenue}</TableCell>
+                        <TableCell className="text-right font-semibold text-primary">{product.revenue}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -251,7 +251,7 @@ export function AffiliateContent({ userId }: { userId?: string }) {
                             variant="secondary"
                             className={
                               exp.status === "Active"
-                                ? "bg-tinerary-peach text-tinerary-dark border-0 text-xs"
+                                ? "bg-brand-tint text-brand-ink border-0 text-xs"
                                 : "bg-secondary text-secondary-foreground border-0 text-xs"
                             }
                           >
@@ -262,7 +262,7 @@ export function AffiliateContent({ userId }: { userId?: string }) {
                           {exp.category} &middot; {exp.referrals} referrals &middot; {exp.conversions} conversions
                         </p>
                       </div>
-                      <p className="text-sm font-bold text-tinerary-salmon shrink-0 ml-4">{exp.revenue}</p>
+                      <p className="text-sm font-bold text-primary shrink-0 ml-4">{exp.revenue}</p>
                     </div>
                   ))}
                 </div>
@@ -282,7 +282,7 @@ export function AffiliateContent({ userId }: { userId?: string }) {
           <Card className="border-border">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Zap className="size-5 text-tinerary-gold" /> Packing List Commerce Model
+                <Zap className="size-5 text-primary" /> Packing List Commerce Model
               </CardTitle>
               <CardDescription>
                 Auto-linking: Packing list items are automatically matched to product listings via affiliate partner APIs.
@@ -292,7 +292,7 @@ export function AffiliateContent({ userId }: { userId?: string }) {
             <CardContent>
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-tinerary-dark hover:bg-tinerary-dark">
+                  <TableRow className="bg-brand-ink hover:bg-brand-ink">
                     <TableHead className="text-primary-foreground">Packing List Item</TableHead>
                     <TableHead className="text-primary-foreground hidden sm:table-cell">Matched Product</TableHead>
                     <TableHead className="text-primary-foreground hidden md:table-cell">Partner</TableHead>
@@ -303,7 +303,7 @@ export function AffiliateContent({ userId }: { userId?: string }) {
                 <TableBody>
                   {packingListItems.map((item) => (
                     <TableRow key={item.item}>
-                      <TableCell className="font-medium text-foreground capitalize">{item.item}</TableCell>
+                      <TableCell className="font-medium text-foreground ">{item.item}</TableCell>
                       <TableCell className="hidden sm:table-cell text-foreground">
                         <span className="flex items-center gap-1">
                           {item.matched}
@@ -314,7 +314,7 @@ export function AffiliateContent({ userId }: { userId?: string }) {
                       <TableCell className="text-right font-medium text-foreground">${item.price.toFixed(2)}</TableCell>
                       <TableCell>
                         {item.autoLinked ? (
-                          <Badge className="bg-tinerary-peach text-tinerary-dark border-0 text-xs">Active</Badge>
+                          <Badge className="bg-brand-tint text-brand-ink border-0 text-xs">Active</Badge>
                         ) : (
                           <Badge variant="outline" className="text-xs">Pending</Badge>
                         )}

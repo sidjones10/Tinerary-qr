@@ -197,7 +197,7 @@ export function SpecialDeals() {
       </div>
 
       <Tabs defaultValue="all">
-        <TabsList className="grid w-full grid-cols-4 bg-white/70 dark:bg-card/70 backdrop-blur-sm">
+        <TabsList className="grid w-full grid-cols-4 bg-white/70 backdrop-blur-sm">
           {CATEGORY_TABS.map((tab) => (
             <TabsTrigger key={tab.value} value={tab.value}>
               {tab.label}
@@ -241,15 +241,15 @@ function DealCard({ deal }: { deal: Deal }) {
   const getCategoryColor = (category: string) => {
     switch (category) {
       case "hotel":
-        return "from-blue-400 to-cyan-300"
+        return ""
       case "restaurant":
-        return "from-pink-400 to-rose-300"
+        return ""
       case "activity":
-        return "from-green-400 to-emerald-300"
+        return ""
       case "transport":
-        return "from-violet-400 to-indigo-300"
+        return ""
       default:
-        return "from-gray-400 to-gray-300"
+        return ""
     }
   }
 
@@ -290,14 +290,14 @@ function DealCard({ deal }: { deal: Deal }) {
           className="h-full w-full object-cover"
         />
         <div className="absolute top-3 left-3">
-          <Badge className={`bg-gradient-to-r ${getCategoryColor(deal.category)} border-0 flex items-center gap-1`}>
+          <Badge className={`bg-brand-soft ${getCategoryColor(deal.category)} border-0 flex items-center gap-1`}>
             {getCategoryIcon(deal.category)}
             {deal.category.charAt(0).toUpperCase() + deal.category.slice(1)}
           </Badge>
         </div>
         {deal.discount != null && deal.discount > 0 && (
           <div className="absolute top-3 right-3">
-            <Badge className="bg-gradient-to-r from-orange-400 to-red-400 border-0">
+            <Badge className="bg-brand-soft border-0">
               {deal.discount}% OFF
             </Badge>
           </div>
@@ -322,7 +322,7 @@ function DealCard({ deal }: { deal: Deal }) {
             {deal.price != null && (
               <>
                 <div className="flex items-center">
-                  <span className="text-2xl font-bold text-orange-600">${deal.price}</span>
+                  <span className="text-2xl font-bold text-primary">${deal.price}</span>
                   {deal.original_price != null && (
                     <span className="ml-2 text-sm line-through text-muted-foreground">
                       ${deal.original_price}
@@ -338,7 +338,7 @@ function DealCard({ deal }: { deal: Deal }) {
             <div className="flex flex-col items-end">
               {deal.business_rating != null && (
                 <div className="flex items-center">
-                  <Star className="h-3 w-3 text-yellow-400 fill-yellow-400 mr-1" />
+                  <Star className="h-3 w-3 text-primary fill-brand-ink mr-1" />
                   <span className="text-sm font-medium">{deal.business_rating}</span>
                 </div>
               )}
@@ -363,13 +363,13 @@ function DealCard({ deal }: { deal: Deal }) {
             </Button>
           </Link>
           {hasOutboundLink ? (
-            <Button size="sm" className="btn-sunset" onClick={handleViewDeal}>
+            <Button size="sm" className="" onClick={handleViewDeal}>
               <ExternalLink className="h-3 w-3 mr-1" />
               View Deal
             </Button>
           ) : (
             <Link href={detailHref}>
-              <Button size="sm" className="btn-sunset">
+              <Button size="sm" className="">
                 View Deal
               </Button>
             </Link>

@@ -32,27 +32,27 @@ import {
 } from "recharts"
 
 const STAT_ACCENTS = [
-  "stat-accent-blue",
-  "stat-accent-salmon",
-  "stat-accent-purple",
-  "stat-accent-green",
-  "stat-accent-gold",
-  "stat-accent-blue",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
 ]
 
 const STAT_ICON_COLORS = [
-  { color: "text-blue-500", bg: "bg-blue-500/10" },
-  { color: "text-tinerary-salmon", bg: "bg-tinerary-salmon/10" },
-  { color: "text-[#7C3AED]", bg: "bg-[#7C3AED]/10" },
-  { color: "text-green-500", bg: "bg-green-500/10" },
-  { color: "text-tinerary-gold", bg: "bg-tinerary-gold/10" },
-  { color: "text-blue-500", bg: "bg-blue-500/10" },
+  { color: "text-primary", bg: "bg-brand-ink" },
+  { color: "text-primary", bg: "bg-brand-tint" },
+  { color: "text-primary", bg: "bg-brand-ink" },
+  { color: "text-primary", bg: "bg-brand-ink" },
+  { color: "text-primary", bg: "bg-brand-tint" },
+  { color: "text-primary", bg: "bg-brand-ink" },
 ]
 
 const RANK_STYLES = [
-  "bg-tinerary-gold text-white",
-  "bg-gray-300 text-gray-700",
-  "bg-amber-600 text-white",
+  "bg-brand-tint text-white",
+  "bg-brand-line text-brand-ink",
+  "bg-brand-ink text-white",
 ]
 
 export default function CreatorAnalyticsPage() {
@@ -77,7 +77,7 @@ export default function CreatorAnalyticsPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col">
+      <div className="brand-page flex min-h-screen flex-col lowercase">
         <AppHeader />
         <main className="flex-1 flex items-center justify-center">
           <div className="animate-pulse text-muted-foreground">Loading analytics...</div>
@@ -98,19 +98,19 @@ export default function CreatorAnalyticsPage() {
   // Build engagement chart data for Recharts
   const engagementData = [
     { metric: "Views", value: analytics?.totalViews || 0, fill: "hsl(var(--primary))" },
-    { metric: "Likes", value: analytics?.totalLikes || 0, fill: "#ff9a8b" },
-    { metric: "Saves", value: analytics?.totalSaves || 0, fill: "#f59e0b" },
-    { metric: "Shares", value: analytics?.totalShares || 0, fill: "#7C3AED" },
+    { metric: "Likes", value: analytics?.totalLikes || 0, fill: "var(--brand-pink)" },
+    { metric: "Saves", value: analytics?.totalSaves || 0, fill: "var(--brand-orange)" },
+    { metric: "Shares", value: analytics?.totalShares || 0, fill: "var(--brand-ink)" },
   ]
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="brand-page flex min-h-screen flex-col lowercase">
       <AppHeader />
       <main className="flex-1">
         <div className="container px-4 py-6 md:py-10">
           <Link
             href="/creator"
-            className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6"
+            className="mb-4 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline-offset-4 hover:underline"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Creator Hub
@@ -118,11 +118,11 @@ export default function CreatorAnalyticsPage() {
 
           <PaywallGate gate="creator_analytics">
           <div className="flex items-center gap-3 mb-8">
-            <div className="size-12 rounded-xl bg-tinerary-gold/10 flex items-center justify-center">
-              <BarChart3 className="size-6 text-tinerary-gold" />
+            <div className="size-12 rounded-xl bg-brand-tint flex items-center justify-center">
+              <BarChart3 className="size-6 text-primary" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">Analytics Dashboard</h1>
+              <h1 className="brand-heading brand-text-heading">Analytics Dashboard</h1>
               <p className="text-sm text-muted-foreground">
                 Track your content performance and audience growth
               </p>
@@ -138,7 +138,7 @@ export default function CreatorAnalyticsPage() {
                     <div className={`size-8 rounded-lg ${STAT_ICON_COLORS[i].bg} flex items-center justify-center`}>
                       <stat.icon className={`size-4 ${STAT_ICON_COLORS[i].color}`} />
                     </div>
-                    <span className="text-xs font-medium text-tinerary-salmon flex items-center gap-0.5">
+                    <span className="text-xs font-medium text-primary flex items-center gap-0.5">
                       {stat.change} <ArrowUpRight className="size-3" />
                     </span>
                   </div>
@@ -164,7 +164,7 @@ export default function CreatorAnalyticsPage() {
                     <div
                       key={it.id}
                       className={`flex items-center justify-between p-4 rounded-xl transition-colors hover:bg-muted/80 ${
-                        i === 0 ? "bg-gradient-to-r from-tinerary-gold/10 to-tinerary-peach/10" : "bg-muted"
+                        i === 0 ? "bg-brand-soft" : "bg-muted"
                       }`}
                     >
                       <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -201,7 +201,7 @@ export default function CreatorAnalyticsPage() {
                 </div>
               ) : (
                 <div className="text-center py-12">
-                  <div className="cute-empty-icon mx-auto mb-4" style={{ width: 80, height: 80 }}>
+                  <div className="flex items-center justify-center rounded-full bg-brand-tint text-brand-ink mx-auto mb-4" style={{ width: 80, height: 80 }}>
                     <BarChart3 className="size-8 text-muted-foreground" />
                   </div>
                   <p className="text-sm text-muted-foreground">
@@ -231,7 +231,7 @@ export default function CreatorAnalyticsPage() {
                   <Bar
                     dataKey="value"
                     radius={[8, 8, 0, 0]}
-                    fill="#ff9a8b"
+                    fill="var(--brand-pink)"
                   >
                     {engagementData.map((entry, index) => (
                       <rect key={index} fill={entry.fill} />

@@ -11,22 +11,22 @@ import { BUSINESS_TIERS, MENTION_HIGHLIGHTS, ENTERPRISE_FEATURE_COMPARISON } fro
 
 export default function BusinessPage() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="brand-page flex min-h-screen flex-col lowercase">
       <AppHeader />
 
       <main className="flex-1">
         <div className="container px-4 py-6 md:py-10">
-          <Link href="/settings?section=business" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6">
+          <Link href="/settings?section=business" className="mb-4 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline-offset-4 hover:underline">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Business Settings
           </Link>
 
           {/* Hero */}
-          <div className="text-center mb-14 bg-gradient-to-r from-tinerary-peach/30 via-transparent to-tinerary-salmon/15 rounded-3xl py-10 px-6">
+          <div className="text-center mb-14 bg-brand-soft rounded-3xl py-10 px-6">
             <div className="size-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-5">
               <Building2 className="size-8 text-primary" />
             </div>
-            <h1 className="text-4xl font-bold tracking-tight heading-gradient mb-3">Business Plans</h1>
+            <h1 className="brand-heading brand-text-title mb-3">Business Plans</h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
               List promotions, reach travelers, and grow your business on the platform where people plan their next adventure.
             </p>
@@ -37,7 +37,7 @@ export default function BusinessPage() {
             {BUSINESS_TIERS.map((tier) => (
               <div
                 key={tier.slug}
-                className={`rounded-2xl border overflow-hidden hover-lift transition-all duration-300 ${
+                className={`rounded-2xl border overflow-hidden transition-all duration-300 ${
                   tier.highlighted
                     ? "shadow-xl ring-2 ring-primary/30 shadow-primary/10"
                     : "border-border hover:shadow-lg"
@@ -46,23 +46,23 @@ export default function BusinessPage() {
                 {/* Gradient top accent */}
                 <div className={`h-1 ${
                   tier.slug === "enterprise"
-                    ? "bg-gradient-to-r from-tinerary-gold to-amber-400"
+                    ? "bg-brand-soft"
                     : tier.highlighted
-                    ? "bg-gradient-to-r from-primary to-tinerary-salmon"
-                    : "bg-gradient-to-r from-muted-foreground/30 to-muted-foreground/10"
+                    ? "bg-brand-soft"
+                    : "bg-brand-soft"
                 }`} />
-                <div className={`${tier.highlighted ? "bg-primary" : tier.slug === "enterprise" ? "bg-tinerary-dark" : "bg-tinerary-dark"} px-5 py-5 text-center relative`}>
+                <div className={`${tier.highlighted ? "bg-primary" : tier.slug === "enterprise" ? "bg-brand-ink" : "bg-brand-ink"} px-5 py-5 text-center relative`}>
                   {tier.highlighted && (
-                    <Badge className="absolute top-2 right-2 bg-tinerary-peach text-tinerary-dark border-0 text-xs animate-pulse">
+                    <Badge className="absolute top-2 right-2 bg-brand-tint text-brand-ink border-0 text-xs animate-pulse">
                       Most Popular
                     </Badge>
                   )}
                   {tier.slug === "enterprise" && (
-                    <Badge className="absolute top-2 right-2 bg-tinerary-gold/20 text-tinerary-gold border-0 text-xs">
+                    <Badge className="absolute top-2 right-2 bg-brand-tint text-primary border-0 text-xs">
                       <Crown className="size-3 mr-1" /> Premium
                     </Badge>
                   )}
-                  <p className="text-xs font-bold tracking-widest text-primary-foreground uppercase">
+                  <p className="text-xs font-bold tracking-widest text-primary-foreground ">
                     {tier.name}
                   </p>
                   <p className="text-3xl font-bold text-primary-foreground mt-1">${tier.price}</p>
@@ -71,12 +71,12 @@ export default function BusinessPage() {
                 <div className="p-5 flex flex-col gap-2.5 bg-card">
                   {tier.features.map((feature) => (
                     <div key={feature} className="flex items-start gap-2">
-                      <Check className="size-4 text-tinerary-salmon shrink-0 mt-0.5" />
+                      <Check className="size-4 text-primary shrink-0 mt-0.5" />
                       <span className="text-xs text-foreground leading-relaxed">{feature}</span>
                     </div>
                   ))}
                   <Button
-                    className={`w-full mt-4 ${tier.highlighted ? "btn-sunset" : ""}`}
+                    className={`w-full mt-4 ${tier.highlighted ? "" : ""}`}
                     variant={tier.highlighted ? "default" : "outline"}
                     asChild
                   >
@@ -102,28 +102,28 @@ export default function BusinessPage() {
                   description: "Your promotions appear when people are actively planning trips to your area.",
                 },
                 {
-                  icon: <Megaphone className="size-6 text-tinerary-salmon" />,
-                  bgColor: "bg-tinerary-salmon/10",
-                  accentColor: "border-t-tinerary-salmon",
+                  icon: <Megaphone className="size-6 text-primary" />,
+                  bgColor: "bg-brand-tint",
+                  accentColor: "border-t-brand-line",
                   title: "Organic mentions",
                   description: "When users mention your business in trips, highlight it with your branding.",
                 },
                 {
-                  icon: <BarChart3 className="size-6 text-tinerary-gold" />,
-                  bgColor: "bg-tinerary-gold/10",
-                  accentColor: "border-t-tinerary-gold",
+                  icon: <BarChart3 className="size-6 text-primary" />,
+                  bgColor: "bg-brand-tint",
+                  accentColor: "border-t-brand-line",
                   title: "Real analytics",
                   description: "Track views, clicks, saves, and bookings with performance reports.",
                 },
                 {
-                  icon: <Zap className="size-6 text-[#7C3AED]" />,
-                  bgColor: "bg-[#7C3AED]/10",
-                  accentColor: "border-t-[#7C3AED]",
+                  icon: <Zap className="size-6 text-primary" />,
+                  bgColor: "bg-brand-ink",
+                  accentColor: "border-t-brand-ink",
                   title: "Booking integration",
                   description: "Let travelers book directly from your listing without leaving the platform.",
                 },
               ].map((item, i) => (
-                <Card key={i} className={`text-center border-border border-t-2 ${item.accentColor} hover-lift transition-all duration-300`}>
+                <Card key={i} className={`text-center border-border border-t-2 ${item.accentColor} transition-all duration-300`}>
                   <CardContent className="pt-6">
                     <div className={`size-14 rounded-2xl ${item.bgColor} flex items-center justify-center mx-auto mb-4`}>
                       {item.icon}
@@ -149,12 +149,12 @@ export default function BusinessPage() {
                 return (
                   <div
                     key={h.name}
-                    className="flex flex-col items-center p-5 rounded-2xl bg-muted text-center border border-border hover-lift transition-all duration-300"
+                    className="flex flex-col items-center p-5 rounded-2xl bg-muted text-center border border-border transition-all duration-300"
                   >
                     <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center mb-3">
                       <Icon className="size-5 text-primary" />
                     </div>
-                    <p className="text-2xl font-bold heading-gradient">${h.price}</p>
+                    <p className="text-2xl font-bold">${h.price}</p>
                     <p className="text-sm font-semibold text-foreground mt-1">{h.name}</p>
                     <p className="text-xs text-muted-foreground mt-1">{h.duration}</p>
                     <div className="w-full h-px bg-border my-3" />
@@ -176,7 +176,7 @@ export default function BusinessPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="sticky top-0 z-10">
-                      <tr className="bg-tinerary-dark">
+                      <tr className="bg-brand-ink">
                         <th className="text-left py-3 px-4 font-medium text-primary-foreground">Feature</th>
                         {BUSINESS_TIERS.map((t) => (
                           <th key={t.slug} className="text-center py-3 px-4 font-medium text-primary-foreground">
@@ -192,7 +192,7 @@ export default function BusinessPage() {
                           {[row.basic, row.premium, row.enterprise].map((val, j) => (
                             <td key={j} className="py-3 px-4 text-center">
                               {val === "Yes" || val === "✓" ? (
-                                <Check className="size-4 text-tinerary-salmon mx-auto" />
+                                <Check className="size-4 text-primary mx-auto" />
                               ) : val === "No" || val === "✗" || val === "—" ? (
                                 <X className="size-4 text-muted-foreground/40 mx-auto" />
                               ) : (
@@ -216,11 +216,11 @@ export default function BusinessPage() {
       <footer className="bg-muted/50 py-8 mt-12">
         <div className="container mx-auto px-4 text-center">
           <div className="flex justify-center gap-4 mb-4">
-            <Link href="/terms" className="text-sm text-muted-foreground hover:text-foreground hover:underline">
+            <Link href="/terms" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline underline-offset-4">
               Terms of Service
             </Link>
             <span className="text-muted-foreground/40">|</span>
-            <Link href="/privacy" className="text-sm text-muted-foreground hover:text-foreground hover:underline">
+            <Link href="/privacy" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline underline-offset-4">
               Privacy Policy
             </Link>
           </div>

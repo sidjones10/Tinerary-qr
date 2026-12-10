@@ -12,26 +12,26 @@ import { BOOST_PACKAGES, AFFILIATE_COMMISSIONS } from "@/lib/tiers"
 
 export default function CreatorsPage() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="brand-page flex min-h-screen flex-col lowercase">
       <AppHeader />
 
       <main className="flex-1">
         <div className="container px-4 py-6 md:py-10">
-          <Link href="/pricing" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6">
+          <Link href="/pricing" className="mb-4 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline-offset-4 hover:underline">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Pricing
           </Link>
 
           {/* Hero */}
-          <div className="text-center mb-14 bg-gradient-to-r from-[#7C3AED]/10 via-transparent to-tinerary-peach/20 rounded-3xl py-10 px-6">
+          <div className="text-center mb-14 bg-brand-soft rounded-3xl py-10 px-6">
             <div className="relative inline-block mb-5">
-              <div className="size-16 rounded-2xl bg-[#7C3AED]/10 flex items-center justify-center">
-                <Sparkles className="size-8 text-[#7C3AED]" />
+              <div className="size-16 rounded-2xl bg-brand-ink flex items-center justify-center">
+                <Sparkles className="size-8 text-primary" />
               </div>
-              <div className="absolute -top-1 -right-1 size-3 rounded-full bg-tinerary-gold sparkle" />
-              <div className="absolute -bottom-1 -left-1 size-2 rounded-full bg-tinerary-salmon sparkle sparkle-delay-1" />
+              <div className="absolute -top-1 -right-1 size-3 rounded-full bg-brand-tint" />
+              <div className="absolute -bottom-1 -left-1 size-2 rounded-full bg-brand-tint" />
             </div>
-            <h1 className="text-4xl font-bold tracking-tight heading-gradient-purple mb-3">Creator Tier</h1>
+            <h1 className="brand-heading brand-text-title mb-3">Creator Tier</h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
               For travel bloggers, local influencers, and trip planning enthusiasts who want to grow their audience and earn.
             </p>
@@ -39,14 +39,14 @@ export default function CreatorsPage() {
 
           {/* Creator pricing card */}
           <div className="max-w-lg mx-auto mb-16">
-            <div className="rounded-2xl border overflow-hidden shadow-xl shadow-[#7C3AED]/15 ring-2 ring-[#7C3AED]/30 hover-lift transition-all duration-300">
-              <div className="bg-[#7C3AED] px-5 py-6 text-center relative">
+            <div className="rounded-2xl border overflow-hidden shadow-xl ring-2 ring-brand-ink transition-all duration-300">
+              <div className="bg-brand-ink px-5 py-6 text-center relative">
                 <div className="absolute top-2 right-2">
                   <Badge className="bg-white/20 text-white border-0 text-xs backdrop-blur-sm">
                     <Crown className="size-3 mr-1" /> Pro
                   </Badge>
                 </div>
-                <p className="text-xs font-bold tracking-widest text-primary-foreground uppercase">Creator</p>
+                <p className="text-xs font-bold tracking-widest text-primary-foreground ">Creator</p>
                 <p className="text-4xl font-bold text-primary-foreground mt-1">$49</p>
                 <p className="text-xs text-primary-foreground/80">per month</p>
               </div>
@@ -65,11 +65,11 @@ export default function CreatorsPage() {
                   "Business-lite listing tools",
                 ].map((feature, i) => (
                   <div key={feature} className={`flex items-start gap-2 p-1.5 rounded-lg ${i % 2 === 0 ? "bg-muted/50" : ""}`}>
-                    <Check className="size-4 text-[#7C3AED] shrink-0 mt-0.5" />
+                    <Check className="size-4 text-primary shrink-0 mt-0.5" />
                     <span className="text-sm text-foreground">{feature}</span>
                   </div>
                 ))}
-                <Button className="w-full btn-sunset mt-4" asChild>
+                <Button className="w-full mt-4" asChild>
                   <Link href="/creator">Get Started as a Creator</Link>
                 </Button>
               </div>
@@ -82,9 +82,9 @@ export default function CreatorsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {[
                 {
-                  icon: <TrendingUp className="size-6 text-tinerary-gold" />,
-                  bgColor: "bg-tinerary-gold/10",
-                  accentColor: "border-t-tinerary-gold",
+                  icon: <TrendingUp className="size-6 text-primary" />,
+                  bgColor: "bg-brand-tint",
+                  accentColor: "border-t-brand-line",
                   title: "Grow your audience",
                   description: "Priority placement in the discovery feed puts your trips in front of more travelers.",
                 },
@@ -96,21 +96,21 @@ export default function CreatorsPage() {
                   description: "Pay to amplify individual trips with targeted impressions from $5.",
                 },
                 {
-                  icon: <Percent className="size-6 text-tinerary-gold" />,
-                  bgColor: "bg-tinerary-gold/10",
-                  accentColor: "border-t-tinerary-gold",
+                  icon: <Percent className="size-6 text-primary" />,
+                  bgColor: "bg-brand-tint",
+                  accentColor: "border-t-brand-line",
                   title: "Earn more",
                   description: "70/30 affiliate split (vs 60/40 for standard users).",
                 },
                 {
-                  icon: <Palette className="size-6 text-tinerary-salmon" />,
-                  bgColor: "bg-tinerary-salmon/10",
-                  accentColor: "border-t-tinerary-salmon",
+                  icon: <Palette className="size-6 text-primary" />,
+                  bgColor: "bg-brand-tint",
+                  accentColor: "border-t-brand-line",
                   title: "Sell templates",
                   description: "Create and sell premium trip templates to other travelers.",
                 },
               ].map((item, i) => (
-                <Card key={i} className={`text-center border-border border-t-2 ${item.accentColor} hover-lift transition-all duration-300`}>
+                <Card key={i} className={`text-center border-border border-t-2 ${item.accentColor} transition-all duration-300`}>
                   <CardContent className="pt-6">
                     <div className={`size-14 rounded-2xl ${item.bgColor} flex items-center justify-center mx-auto mb-4`}>
                       {item.icon}
@@ -135,21 +135,21 @@ export default function CreatorsPage() {
                 return (
                   <div
                     key={pkg.name}
-                    className={`relative flex flex-col items-center p-5 rounded-2xl bg-muted text-center border hover-lift transition-all duration-300 ${
-                      isBestValue ? "border-tinerary-gold ring-1 ring-tinerary-gold/30" : "border-border"
+                    className={`relative flex flex-col items-center p-5 rounded-2xl bg-muted text-center border transition-all duration-300 ${
+                      isBestValue ? "border-brand-line ring-1 ring-brand-line" : "border-border"
                     }`}
                   >
                     {isBestValue && (
-                      <Badge className="absolute -top-2.5 bg-tinerary-gold text-white border-0 text-xs">
+                      <Badge className="absolute -top-2.5 bg-brand-tint text-white border-0 text-xs">
                         Best Value
                       </Badge>
                     )}
-                    <p className="text-2xl font-bold heading-gradient-purple">${pkg.price}</p>
+                    <p className="text-2xl font-bold">${pkg.price}</p>
                     <p className="text-sm font-semibold text-foreground mt-1">{pkg.name}</p>
                     <div className="w-full h-px bg-border my-3" />
                     <p className="text-xs text-muted-foreground"><span className="font-medium text-foreground">Impressions:</span> {pkg.impressions}</p>
                     <p className="text-xs text-muted-foreground"><span className="font-medium text-foreground">Duration:</span> {pkg.duration}</p>
-                    <p className={`text-xs mt-1 font-medium ${isBestValue ? "text-tinerary-gold" : "text-muted-foreground"}`}>
+                    <p className={`text-xs mt-1 font-medium ${isBestValue ? "text-primary" : "text-muted-foreground"}`}>
                       Cost per 1K: {pkg.costPer1K}
                     </p>
                   </div>
@@ -163,7 +163,7 @@ export default function CreatorsPage() {
             <Card className="border-border">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Percent className="size-5 text-tinerary-salmon" /> Affiliate Commission Splits
+                  <Percent className="size-5 text-primary" /> Affiliate Commission Splits
                 </CardTitle>
                 <CardDescription>Creators earn a bigger share of every affiliate sale.</CardDescription>
               </CardHeader>
@@ -183,7 +183,7 @@ export default function CreatorsPage() {
                           </div>
                           <Progress
                             value={parseInt(split.userShare)}
-                            className="h-4 rounded-full [&>[data-slot=progress-indicator]]:bg-tinerary-salmon [&>[data-slot=progress-indicator]]:rounded-full"
+                            className="h-4 rounded-full [&>[data-slot=progress-indicator]]:bg-brand-tint [&>[data-slot=progress-indicator]]:rounded-full"
                           />
                         </div>
                         <div>
@@ -206,12 +206,12 @@ export default function CreatorsPage() {
 
           {/* CTA */}
           <div className="text-center">
-            <Card className="max-w-xl mx-auto bg-gradient-to-r from-[#7C3AED]/15 to-tinerary-peach/25 dark:from-[#7C3AED]/10 dark:to-tinerary-peach/10 border-0">
+            <Card className="max-w-xl mx-auto bg-brand-soft border-0">
               <CardContent className="py-10">
-                <Sparkles className="size-10 text-[#7C3AED] mx-auto mb-3" />
+                <Sparkles className="size-10 text-primary mx-auto mb-3" />
                 <h3 className="text-xl font-bold mb-2">Ready to level up?</h3>
                 <p className="text-muted-foreground mb-6">Join Tinerary as a Creator and start earning today.</p>
-                <Button className="btn-sunset" size="lg" asChild>
+                <Button className="" size="lg" asChild>
                   <Link href="/creator">Become a Creator</Link>
                 </Button>
               </CardContent>
@@ -223,11 +223,11 @@ export default function CreatorsPage() {
       <footer className="bg-muted/50 py-8 mt-12">
         <div className="container mx-auto px-4 text-center">
           <div className="flex justify-center gap-4 mb-4">
-            <Link href="/terms" className="text-sm text-muted-foreground hover:text-foreground hover:underline">
+            <Link href="/terms" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline underline-offset-4">
               Terms of Service
             </Link>
             <span className="text-muted-foreground/40">|</span>
-            <Link href="/privacy" className="text-sm text-muted-foreground hover:text-foreground hover:underline">
+            <Link href="/privacy" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline underline-offset-4">
               Privacy Policy
             </Link>
           </div>

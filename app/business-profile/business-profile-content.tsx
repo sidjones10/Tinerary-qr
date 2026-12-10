@@ -101,8 +101,8 @@ function TrendBadge({ value, positive }: { value: string; positive?: boolean }) 
     <span
       className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
         isPos
-          ? "text-green-600 bg-green-50 dark:text-green-400 dark:bg-green-950/40"
-          : "text-red-500 bg-red-50 dark:text-red-400 dark:bg-red-950/40"
+          ? "text-primary bg-brand-tint"
+          : "text-primary bg-brand-tint"
       }`}
     >
       {isPos ? <TrendingUp className="size-3" /> : <TrendingDown className="size-3" />}
@@ -113,7 +113,7 @@ function TrendBadge({ value, positive }: { value: string; positive?: boolean }) 
 
 // ─── Chart Colors ───────────────────────────────────────────
 
-const CHART_COLORS = ["#3b82f6", "#ff9a8b", "#7C3AED", "#f59e0b"]
+const CHART_COLORS = ["var(--brand-muted)", "var(--brand-pink)", "var(--brand-ink)", "var(--brand-orange)"]
 
 // ─── Tier Theme ──────────────────────────────────────────────
 
@@ -121,17 +121,17 @@ const TIER_THEME: Record<BusinessTierSlug, { bg: string; badgeCls: string; gradi
   basic: {
     bg: "bg-primary",
     badgeCls: "bg-primary text-primary-foreground",
-    gradientCls: "from-primary/10 to-tinerary-peach/20",
+    gradientCls: "",
   },
   premium: {
     bg: "bg-primary",
     badgeCls: "bg-primary/10 text-primary",
-    gradientCls: "from-primary/10 to-blue-500/20",
+    gradientCls: "",
   },
   enterprise: {
-    bg: "bg-tinerary-gold",
-    badgeCls: "bg-tinerary-gold/20 text-tinerary-dark",
-    gradientCls: "from-tinerary-gold/10 to-tinerary-peach/20",
+    bg: "bg-brand-tint",
+    badgeCls: "bg-brand-tint text-brand-ink",
+    gradientCls: "",
   },
 }
 
@@ -151,8 +151,8 @@ function getBusinessTools(tier: BusinessTierSlug, activeDeals: number) {
       description: `${activeDeals} active`,
       icon: Ticket,
       href: "/deals/manage",
-      color: "text-tinerary-gold",
-      bgColor: "bg-tinerary-gold/10",
+      color: "text-primary",
+      bgColor: "bg-brand-tint",
     },
     {
       title: "Analytics Dashboard",
@@ -177,24 +177,24 @@ function getBusinessTools(tier: BusinessTierSlug, activeDeals: number) {
           : "Pay per highlight",
       icon: Megaphone,
       href: "/mentions",
-      color: "text-tinerary-salmon",
-      bgColor: "bg-tinerary-salmon/10",
+      color: "text-primary",
+      bgColor: "bg-brand-tint",
     },
     {
       title: "Transactions",
       description: "Revenue & commission",
       icon: DollarSign,
       href: "/transactions",
-      color: "text-green-600",
-      bgColor: "bg-green-600/10",
+      color: "text-primary",
+      bgColor: "bg-brand-ink",
     },
     {
       title: "Affiliate Marketing",
       description: "Referral links",
       icon: Link2,
       href: "/affiliate",
-      color: "text-blue-500",
-      bgColor: "bg-blue-500/10",
+      color: "text-primary",
+      bgColor: "bg-brand-ink",
     },
   ]
 }
@@ -381,9 +381,9 @@ export function BusinessProfileContent() {
       icon: Eye,
       trend: "+14%",
       trendPositive: true,
-      color: "text-blue-500",
-      bg: "bg-blue-500/10",
-      accent: "stat-accent-blue",
+      color: "text-primary",
+      bg: "bg-brand-ink",
+      accent: "",
     },
     {
       label: "Total Clicks",
@@ -391,9 +391,9 @@ export function BusinessProfileContent() {
       icon: MousePointerClick,
       trend: "+8.3%",
       trendPositive: true,
-      color: "text-tinerary-salmon",
-      bg: "bg-tinerary-salmon/10",
-      accent: "stat-accent-salmon",
+      color: "text-primary",
+      bg: "bg-brand-tint",
+      accent: "",
     },
     {
       label: "Total Saves",
@@ -401,9 +401,9 @@ export function BusinessProfileContent() {
       icon: Bookmark,
       trend: "+21%",
       trendPositive: true,
-      color: "text-[#7C3AED]",
-      bg: "bg-[#7C3AED]/10",
-      accent: "stat-accent-purple",
+      color: "text-primary",
+      bg: "bg-brand-ink",
+      accent: "",
     },
     {
       label: "Active Deals",
@@ -411,9 +411,9 @@ export function BusinessProfileContent() {
       icon: Ticket,
       trend: summaryStats.activeDeals > 0 ? `${summaryStats.activeDeals} live` : "0 live",
       trendPositive: summaryStats.activeDeals > 0,
-      color: "text-tinerary-gold",
-      bg: "bg-tinerary-gold/10",
-      accent: "stat-accent-gold",
+      color: "text-primary",
+      bg: "bg-brand-tint",
+      accent: "",
     },
   ]
 
@@ -424,9 +424,9 @@ export function BusinessProfileContent() {
       icon: Target,
       trend: "+1.2%",
       trendPositive: true,
-      color: "text-green-500",
-      bg: "bg-green-500/10",
-      accent: "stat-accent-green",
+      color: "text-primary",
+      bg: "bg-brand-ink",
+      accent: "",
     },
     {
       label: "Save Rate",
@@ -436,13 +436,13 @@ export function BusinessProfileContent() {
       trendPositive: true,
       color: "text-primary",
       bg: "bg-primary/10",
-      accent: "stat-accent-blue",
+      accent: "",
     },
   ]
 
   return (
     <>
-      <Link href="/settings?section=business" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6">
+      <Link href="/settings?section=business" className="mb-4 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline-offset-4 hover:underline">
         <ArrowLeft className="mr-2 h-4 w-4" />
         Back to Business Settings
       </Link>
@@ -461,7 +461,7 @@ export function BusinessProfileContent() {
         // ── Enterprise: Full custom branded header ──
         if (tier === "enterprise") {
           return (
-            <div className="rounded-2xl overflow-hidden mb-8 border border-tinerary-gold/20 shadow-lg">
+            <div className="rounded-2xl overflow-hidden mb-8 border border-brand-line shadow-lg">
               {/* Cover: video banner or cover image or branded gradient */}
               <div className="relative h-40 sm:h-48">
                 {brandingConfig.videoBannerUrl ? (
@@ -488,7 +488,7 @@ export function BusinessProfileContent() {
                       alt="Cover"
                       className="w-full h-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+                    <div className="absolute inset-0 bg-brand-soft" />
                   </div>
                 ) : (
                   <div
@@ -501,7 +501,7 @@ export function BusinessProfileContent() {
 
                 {/* Enterprise badge overlay */}
                 <div className="absolute top-4 right-4">
-                  <Badge className="bg-gradient-to-r from-tinerary-gold to-tinerary-peach text-tinerary-dark border-0 text-xs shadow-md">
+                  <Badge className="bg-brand-soft text-brand-ink border-0 text-xs shadow-md">
                     <Shield className="size-3 mr-1" /> Enterprise
                   </Badge>
                 </div>
@@ -532,8 +532,8 @@ export function BusinessProfileContent() {
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h1 className="text-2xl font-bold">{business.name}</h1>
-                      <CheckCircle2 className="size-5 text-tinerary-gold shrink-0" />
+                      <h1 className="brand-heading brand-text-heading normal-case">{business.name}</h1>
+                      <CheckCircle2 className="size-5 text-primary shrink-0" />
                     </div>
 
                     {business.category && (
@@ -572,8 +572,8 @@ export function BusinessProfileContent() {
                       )}
 
                       {business.rating != null && business.rating > 0 && (
-                        <span className="inline-flex items-center gap-1.5 text-xs text-tinerary-gold bg-tinerary-gold/10 px-2.5 py-1 rounded-full font-medium">
-                          <Star className="size-3 fill-tinerary-gold" />
+                        <span className="inline-flex items-center gap-1.5 text-xs text-primary bg-brand-tint px-2.5 py-1 rounded-full font-medium">
+                          <Star className="size-3 fill-brand-orange" />
                           {business.rating.toFixed(1)}
                           {business.review_count ? ` (${business.review_count})` : ""}
                         </span>
@@ -634,7 +634,7 @@ export function BusinessProfileContent() {
           return (
             <div className="rounded-2xl overflow-hidden mb-8 border border-primary/20 shadow-md">
               {/* Gradient cover banner */}
-              <div className="relative h-28 sm:h-32 bg-gradient-to-br from-primary/80 via-blue-500/60 to-tinerary-peach/50">
+              <div className="relative h-28 sm:h-32 bg-brand-soft">
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(255,255,255,0.1),transparent_70%)]" />
                 <div className="absolute top-4 right-4">
                   <Badge className="bg-primary/90 text-primary-foreground border-0 text-xs shadow-sm backdrop-blur-sm">
@@ -649,7 +649,7 @@ export function BusinessProfileContent() {
                 <div className="-mt-10 mb-4 flex items-end gap-4">
                   {logoSrc ? (
                     <div className="relative">
-                      <div className="absolute inset-0 bg-gradient-to-br from-primary to-blue-500 rounded-2xl -m-0.5" />
+                      <div className="absolute inset-0 bg-brand-soft rounded-2xl -m-0.5" />
                       <img
                         src={logoSrc}
                         alt={business.name}
@@ -666,7 +666,7 @@ export function BusinessProfileContent() {
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h1 className="text-2xl font-bold">{business.name}</h1>
+                      <h1 className="brand-heading brand-text-heading normal-case">{business.name}</h1>
                       <CheckCircle2 className="size-5 text-primary shrink-0" />
                     </div>
 
@@ -705,8 +705,8 @@ export function BusinessProfileContent() {
                       )}
 
                       {business.rating != null && business.rating > 0 && (
-                        <span className="inline-flex items-center gap-1.5 text-xs text-tinerary-gold bg-tinerary-gold/10 px-2.5 py-1 rounded-full font-medium">
-                          <Star className="size-3 fill-tinerary-gold" />
+                        <span className="inline-flex items-center gap-1.5 text-xs text-primary bg-brand-tint px-2.5 py-1 rounded-full font-medium">
+                          <Star className="size-3 fill-brand-orange" />
                           {business.rating.toFixed(1)}
                           {business.review_count ? ` (${business.review_count})` : ""}
                         </span>
@@ -735,7 +735,7 @@ export function BusinessProfileContent() {
 
         // ── Basic: Standard business header ──
         return (
-          <div className={`bg-gradient-to-r ${theme.gradientCls} rounded-2xl p-6 mb-8`}>
+          <div className={`bg-brand-soft ${theme.gradientCls} rounded-2xl p-6 mb-8`}>
             <div className="flex flex-col sm:flex-row gap-5">
               {logoSrc ? (
                 <img
@@ -753,7 +753,7 @@ export function BusinessProfileContent() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h1 className="text-2xl font-bold">{business.name}</h1>
+                      <h1 className="brand-heading brand-text-heading normal-case">{business.name}</h1>
                       <Badge className={`${theme.badgeCls} border-0 text-xs`}>
                         {tierConfig?.name || "Basic"}
                       </Badge>
@@ -909,7 +909,7 @@ export function BusinessProfileContent() {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="text-base flex items-center gap-2">
-                  <TrendingUp className="size-4 text-tinerary-gold" />
+                  <TrendingUp className="size-4 text-primary" />
                   Top Promotions
                 </CardTitle>
                 <CardDescription>Your promotions ranked by views</CardDescription>
@@ -923,7 +923,7 @@ export function BusinessProfileContent() {
             {promoDetails.length > 0 ? (
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-tinerary-dark hover:bg-tinerary-dark">
+                  <TableRow className="bg-brand-ink hover:bg-brand-ink">
                     <TableHead className="text-primary-foreground">Promotion</TableHead>
                     <TableHead className="text-primary-foreground text-right">Views</TableHead>
                     <TableHead className="text-primary-foreground text-right">Clicks</TableHead>
@@ -950,7 +950,7 @@ export function BusinessProfileContent() {
                             variant="secondary"
                             className={
                               promo.status === "active"
-                                ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border-0 text-[10px]"
+                                ? "bg-brand-tint text-brand-ink border-0 text-[10px]"
                                 : "bg-muted text-muted-foreground border-0 text-[10px]"
                             }
                           >
@@ -963,13 +963,13 @@ export function BusinessProfileContent() {
               </Table>
             ) : (
               <div className="text-center py-12">
-                <div className="cute-empty-icon mx-auto mb-4" style={{ width: 64, height: 64 }}>
+                <div className="flex items-center justify-center rounded-full bg-brand-tint text-brand-ink mx-auto mb-4" style={{ width: 64, height: 64 }}>
                   <Ticket className="size-7 text-muted-foreground" />
                 </div>
                 <p className="text-sm text-muted-foreground">
                   No promotions yet. Create your first deal to see performance data.
                 </p>
-                <Button asChild size="sm" className="btn-sunset mt-3">
+                <Button asChild size="sm" className=" mt-3">
                   <Link href="/deals/manage">Create Deal</Link>
                 </Button>
               </div>
@@ -983,7 +983,7 @@ export function BusinessProfileContent() {
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
         {tools.map((tool) => (
           <Link key={tool.title} href={tool.href} className="group">
-            <Card className="border-border hover-lift transition-all duration-300 cursor-pointer h-full">
+            <Card className="border-border transition-all duration-300 cursor-pointer h-full">
               <CardContent className="pt-6">
                 <div
                   className={`size-12 rounded-xl ${tool.bgColor} flex items-center justify-center mb-4`}
@@ -1005,7 +1005,7 @@ export function BusinessProfileContent() {
       <Card className="border-border mb-8">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Sparkles className="size-5 text-tinerary-gold" /> Active Business Perks
+            <Sparkles className="size-5 text-primary" /> Active Business Perks
           </CardTitle>
           <CardDescription>Your {tierConfig?.name || "Basic"} plan benefits</CardDescription>
         </CardHeader>
@@ -1030,13 +1030,13 @@ export function BusinessProfileContent() {
       </Card>
 
       {/* Tier CTA */}
-      <Card className={`bg-gradient-to-r ${theme.gradientCls} border-0 relative overflow-hidden`}>
-        <div className="absolute top-3 right-8 size-2 rounded-full bg-tinerary-gold/40 sparkle" />
-        <div className="absolute bottom-6 right-16 size-1.5 rounded-full bg-tinerary-salmon/40 sparkle sparkle-delay-1" />
-        <div className="absolute top-8 left-12 size-1 rounded-full bg-primary/30 sparkle sparkle-delay-2" />
+      <Card className={`bg-brand-soft ${theme.gradientCls} border-0 relative overflow-hidden`}>
+        <div className="absolute top-3 right-8 size-2 rounded-full bg-brand-tint" />
+        <div className="absolute bottom-6 right-16 size-1.5 rounded-full bg-brand-tint" />
+        <div className="absolute top-8 left-12 size-1 rounded-full bg-primary/30" />
         <CardContent className="py-8 text-center relative">
           <TierIcon
-            className={`size-10 ${tier === "enterprise" ? "text-tinerary-gold" : "text-primary"} mx-auto mb-3`}
+            className={`size-10 ${tier === "enterprise" ? "text-primary" : "text-primary"} mx-auto mb-3`}
           />
           <h3 className="text-lg font-bold mb-2">
             You&apos;re on the {tierConfig?.name || "Basic"} Plan
@@ -1050,7 +1050,7 @@ export function BusinessProfileContent() {
           </p>
           <div className="flex items-center justify-center gap-3">
             {tier !== "enterprise" && (
-              <Button asChild className="btn-sunset">
+              <Button asChild className="">
                 <Link href="/business">
                   {tier === "basic" ? "Upgrade to Premium" : "View Enterprise"}
                 </Link>

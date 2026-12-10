@@ -40,17 +40,17 @@ import { BOOST_PACKAGES } from "@/lib/tiers"
 import { useToast } from "@/components/ui/use-toast"
 
 const STAT_ACCENTS = [
-  "stat-accent-gold",
-  "stat-accent-blue",
-  "stat-accent-salmon",
-  "stat-accent-purple",
+  "",
+  "",
+  "",
+  "",
 ]
 
 const STAT_ICON_COLORS = [
-  { color: "text-tinerary-gold", bg: "bg-tinerary-gold/10" },
-  { color: "text-blue-500", bg: "bg-blue-500/10" },
-  { color: "text-tinerary-salmon", bg: "bg-tinerary-salmon/10" },
-  { color: "text-[#7C3AED]", bg: "bg-[#7C3AED]/10" },
+  { color: "text-primary", bg: "bg-brand-tint" },
+  { color: "text-primary", bg: "bg-brand-ink" },
+  { color: "text-primary", bg: "bg-brand-tint" },
+  { color: "text-primary", bg: "bg-brand-ink" },
 ]
 
 export default function CreatorBoostPage() {
@@ -116,13 +116,13 @@ export default function CreatorBoostPage() {
   const totalImpressions = campaigns.reduce((sum, c) => sum + c.impressions, 0)
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="brand-page flex min-h-screen flex-col lowercase">
       <AppHeader />
       <main className="flex-1">
         <div className="container px-4 py-6 md:py-10">
           <Link
             href="/creator"
-            className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6"
+            className="mb-4 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline-offset-4 hover:underline"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Creator Hub
@@ -135,7 +135,7 @@ export default function CreatorBoostPage() {
                 <Rocket className="size-6 text-primary" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold">Boost Posts</h1>
+                <h1 className="brand-heading brand-text-heading">Boost Posts</h1>
                 <p className="text-sm text-muted-foreground">
                   Amplify your trips with targeted impressions
                 </p>
@@ -143,7 +143,7 @@ export default function CreatorBoostPage() {
             </div>
             <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
               <DialogTrigger asChild>
-                <Button className="btn-sunset">Boost a Post</Button>
+                <Button className="">Boost a Post</Button>
               </DialogTrigger>
               <DialogContent>
                 <DialogHeader>
@@ -192,7 +192,7 @@ export default function CreatorBoostPage() {
                   <Button
                     onClick={handleCreateBoost}
                     disabled={!selectedItinerary || !selectedPackage || creating}
-                    className="btn-sunset w-full"
+                    className=" w-full"
                   >
                     {creating ? "Creating..." : "Create Boost"}
                   </Button>
@@ -234,12 +234,12 @@ export default function CreatorBoostPage() {
                   return (
                     <div
                       key={pkg.name}
-                      className={`relative flex flex-col items-center p-5 rounded-2xl bg-muted text-center border hover-lift transition-all duration-300 ${
-                        isBestValue ? "border-tinerary-gold ring-1 ring-tinerary-gold/30" : "border-border"
+                      className={`relative flex flex-col items-center p-5 rounded-2xl bg-muted text-center border transition-all duration-300 ${
+                        isBestValue ? "border-brand-line ring-1 ring-brand-line" : "border-border"
                       }`}
                     >
                       {isBestValue && (
-                        <Badge className="absolute -top-2.5 bg-tinerary-gold text-white border-0 text-xs">
+                        <Badge className="absolute -top-2.5 bg-brand-tint text-white border-0 text-xs">
                           Best Value
                         </Badge>
                       )}
@@ -254,7 +254,7 @@ export default function CreatorBoostPage() {
                         <span className="font-medium text-foreground">Duration:</span>{" "}
                         {pkg.duration}
                       </p>
-                      <p className={`text-xs mt-1 font-medium ${isBestValue ? "text-tinerary-gold" : "text-muted-foreground"}`}>
+                      <p className={`text-xs mt-1 font-medium ${isBestValue ? "text-primary" : "text-muted-foreground"}`}>
                         Cost per 1K: {pkg.costPer1K}
                       </p>
                     </div>
@@ -274,15 +274,15 @@ export default function CreatorBoostPage() {
             </CardHeader>
             <CardContent>
               {campaigns.length === 0 ? (
-                <div className="cute-empty-state">
-                  <div className="cute-empty-icon">
+                <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-tint text-brand-ink">
                     <Rocket className="size-10 text-muted-foreground" />
                   </div>
                   <h3 className="text-lg font-semibold mb-2">No Boost Campaigns Yet</h3>
                   <p className="text-sm text-muted-foreground mb-4 max-w-sm mx-auto">
                     Create your first boost to amplify your content and reach more travelers.
                   </p>
-                  <Button onClick={() => setDialogOpen(true)} className="btn-sunset">
+                  <Button onClick={() => setDialogOpen(true)} className="">
                     <Sparkles className="size-4 mr-2" /> Create Your First Boost
                   </Button>
                 </div>
@@ -296,7 +296,7 @@ export default function CreatorBoostPage() {
                         key={campaign.id}
                         className={`p-4 rounded-xl flex flex-col gap-3 border-l-4 transition-colors ${
                           isActive
-                            ? "bg-muted border-l-green-500"
+                            ? "bg-muted border-l-brand-ink"
                             : "bg-muted/60 border-l-muted-foreground/30"
                         }`}
                       >
@@ -315,7 +315,7 @@ export default function CreatorBoostPage() {
                             variant="secondary"
                             className={
                               isActive
-                                ? "bg-tinerary-peach text-tinerary-dark border-0"
+                                ? "bg-brand-tint text-brand-ink border-0"
                                 : "bg-secondary text-secondary-foreground border-0"
                             }
                           >
@@ -324,7 +324,7 @@ export default function CreatorBoostPage() {
                         </div>
                         <Progress
                           value={progress}
-                          className={`h-2 ${isActive ? "[&>[data-slot=progress-indicator]]:bg-green-500" : "[&>[data-slot=progress-indicator]]:bg-muted-foreground/40"}`}
+                          className={`h-2 ${isActive ? "[&>[data-slot=progress-indicator]]:bg-brand-ink" : "[&>[data-slot=progress-indicator]]:bg-muted-foreground/40"}`}
                         />
                         <div className="flex items-center gap-4">
                           <span className="flex items-center gap-1 text-xs text-muted-foreground">

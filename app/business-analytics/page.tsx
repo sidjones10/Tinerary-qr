@@ -7,7 +7,7 @@ import { BusinessAnalyticsContent } from "@/app/business-analytics/business-anal
 
 export default function BusinessAnalyticsPage() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="brand-page flex min-h-screen flex-col lowercase">
       <AppHeader />
       <main className="flex-1">
         <div className="container px-4 py-6">

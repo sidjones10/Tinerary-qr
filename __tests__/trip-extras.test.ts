@@ -1,0 +1,168 @@
+import { describe, expect, it } from "vitest"
+import {
+  balanceHeadline,
+  buildSplits,
+  categoryTotals,
+  debtText,
+  eachLine,
+  expensesCsv,
+  myBalance,
+  openSection,
+  packedLine,
+  pairDebts,
+  photosLine,
+  sectionIsPublic,
+  sectionsOnText,
+  shownSections,
+  splitLine,
+  timeAgo,
+  toTripExtras,
+  visibilityLabel,
+  type TripExpense,
+  type TripExtras,
+} from "@/lib/trip-extras"
+
+const base = (over: Partial<TripExtras> = {}): TripExtras => ({
+  role: "owner",
+  you: "maya",
+  onDiscover: false,
+  currency: "USD",
+  on: { photos: true, packing: true, expenses: true, comments: true },
+  ...over,
+})
+
+const people = [
+  { id: "maya", name: "Maya", going: true },
+  { id: "jo", name: "Jo", going: true },
+  { id: "priya", name: "Priya", going: true },
+  { id: "sam", name: "Sam", going: true },
+]
+
+const split = (ids: string[], amount: number, paidBy: string) =>
+  ids.map((id) => ({ user_id: id, amount, paid: id === paidBy }))
+
+const expenses: TripExpense[] = [
+  { id: "1", title: "hotel deposit", amount: 240, currency: "USD", date: "2026-03-01", category: "accommodation", paid_by: "maya", splits: split(["maya", "jo", "priya", "sam"], 60, "maya") },
+  { id: "2", title: "pizza", amount: 84, currency: "USD", date: "2026-03-12", category: "food", paid_by: "jo", splits: split(["maya", "jo", "priya", "sam"], 21, "jo") },
+  { id: "3", title: "karaoke room", amount: 96, currency: "USD", date: "2026-03-13", category: "activities", paid_by: "maya", splits: split(["maya", "jo", "priya", "sam"], 24, "maya") },
+]
+
+describe("who sees which section", () => {
+  it("keeps everything group only unless the trip is on discover", () => {
+    expect(sectionIsPublic("photos", false)).toBe(false)
+    expect(sectionIsPublic("photos", true)).toBe(true)
+    expect(sectionIsPublic("packing", true)).toBe(true)
+    expect(sectionIsPublic("expenses", true)).toBe(false)
+    expect(sectionIsPublic("comments", true)).toBe(false)
+    expect(visibilityLabel("comments", true)).toBe("group only")
+    expect(visibilityLabel("photos", true)).toBe("public")
+  })
+
+  it("shows the owner and the group every switched-on section", () => {
+    expect(shownSections(base())).toEqual(["photos", "packing", "expenses", "comments"])
+    expect(shownSections(base({ role: "group", on: { photos: false, packing: true, expenses: false, comments: true } }))).toEqual(["packing", "comments"])
+  })
+
+  it("shows a visitor only the public ones", () => {
+    expect(shownSections(base({ role: "visitor", onDiscover: true }))).toEqual(["photos", "packing"])
+    expect(shownSections(base({ role: "visitor", onDiscover: false }))).toEqual([])
+  })
+
+  it("opens one section at a time", () => {
+    expect(openSection(["photos", "comments"], null)).toBe("photos")
+    expect(openSection(["photos", "comments"], "comments")).toBe("comments")
+    expect(openSection(["photos"], "expenses")).toBe("photos")
+    expect(openSection([], null)).toBeNull()
+  })
+
+  it("counts the sections that are on", () => {
+    expect(sectionsOnText(base({ on: { photos: true, packing: false, expenses: false, comments: true } }))).toBe("2 of 4 sections on")
+  })
+
+  it("reads the database answer and refuses a stranger", () => {
+    expect(toTripExtras(null)).toBeNull()
+    expect(toTripExtras({ role: "nobody" })).toBeNull()
+    const got = toTripExtras({ role: "visitor", on_discover: true, on: { photos: true }, photos: [{ id: 1, url: "u", by: "Maya" }] })
+    expect(got?.on).toEqual({ photos: true, packing: false, expenses: false, comments: false })
+    expect(got?.photos?.[0].by).toBe("Maya")
+    expect(got?.expenses).toBeUndefined()
+  })
+})
+
+describe("words", () => {
+  it("says who the photos are from", () => {
+    const p = (by: string, id: string) => ({ id, url: "", by })
+    expect(photosLine([p("Maya", "1")])).toBe("1 photo from maya")
+    expect(photosLine([p("Maya", "1"), p("Jo", "2"), p("Priya", "3"), p("Maya", "4")])).toBe("4 photos from maya, jo and priya")
+    expect(photosLine([p("a", "1"), p("b", "2"), p("c", "3"), p("d", "4")])).toBe("4 photos from a, b and 2 others")
+  })
+
+  it("counts what is packed", () => {
+    expect(packedLine([{ id: "1", name: "x", quantity: 1, ticked: true }, { id: "2", name: "y", quantity: 1, ticked: false }])).toBe("1 of 2 packed")
+  })
+
+  it("says how long ago", () => {
+    const now = new Date("2026-03-12T12:00:00Z")
+    expect(timeAgo("2026-03-12T11:59:40Z", now)).toBe("just now")
+    expect(timeAgo("2026-03-12T11:40:00Z", now)).toBe("20m ago")
+    expect(timeAgo("2026-03-12T10:00:00Z", now)).toBe("2h ago")
+    expect(timeAgo("2026-03-10T10:00:00Z", now)).toBe("2d ago")
+  })
+})
+
+describe("expenses", () => {
+  it("splits equally to the cent", () => {
+    const { splits, error } = buildSplits(100, "equal", ["a", "b", "c"])
+    expect(error).toBe("")
+    expect(splits.map((s) => s.amount)).toEqual([33.34, 33.33, 33.33])
+  })
+
+  it("splits by percentage, shares and exact amounts", () => {
+    expect(buildSplits(200, "percentage", ["a", "b"], { a: "75", b: "25" }).splits.map((s) => s.amount)).toEqual([150, 50])
+    expect(buildSplits(200, "percentage", ["a", "b"], { a: "75", b: "20" }).error).toMatch(/100/)
+    expect(buildSplits(90, "shares", ["a", "b"], { a: "2" }).splits.map((s) => s.amount)).toEqual([60, 30])
+    expect(buildSplits(90, "custom", ["a", "b"], { a: "50", b: "40" }).splits.map((s) => s.amount)).toEqual([50, 40])
+    expect(buildSplits(90, "custom", ["a", "b"], { a: "50", b: "30" }).error).toMatch(/add up/)
+    expect(buildSplits(90, "equal", []).error).toMatch(/one person/)
+  })
+
+  it("works out who owes whom, netting both directions", () => {
+    const debts = pairDebts(expenses)
+    // jo owes maya 60 + 24, maya owes jo 21 → jo owes maya 63
+    expect(debts).toContainEqual({ from: "jo", to: "maya", amount: 63 })
+    expect(debts).toContainEqual({ from: "priya", to: "maya", amount: 84 })
+    expect(debts).toContainEqual({ from: "priya", to: "jo", amount: 21 })
+    expect(debtText({ from: "jo", to: "maya", amount: 63 }, people, "maya")).toBe("jo owes you")
+    expect(debtText({ from: "jo", to: "maya", amount: 63 }, people, "jo")).toBe("you owe maya")
+    expect(debtText({ from: "jo", to: "maya", amount: 63 }, people, "sam")).toBe("jo owes maya")
+  })
+
+  it("leaves out what is already marked paid", () => {
+    const settled = expenses.map((e) => ({ ...e, splits: e.splits.map((s) => ({ ...s, paid: true })) }))
+    expect(pairDebts(settled)).toEqual([])
+    expect(balanceHeadline(myBalance(settled, "maya"), "USD")).toBe("you’re settled up")
+  })
+
+  it("gives your balance", () => {
+    const b = myBalance(expenses, "maya")
+    expect(b).toEqual({ total: 420, paid: 336, share: 105, net: 231 })
+    expect(balanceHeadline(b, "USD")).toBe("you are owed $231.00")
+    expect(balanceHeadline(myBalance(expenses, "sam"), "USD")).toBe("you owe $105.00")
+  })
+
+  it("describes a split", () => {
+    expect(splitLine(expenses[0], people)).toBe("split 4 ways · everyone going")
+    expect(eachLine(expenses[0])).toBe("$60.00 each")
+    const uneven = { ...expenses[0], splits: [{ user_id: "maya", amount: 200, paid: true }, { user_id: "jo", amount: 40, paid: false }] }
+    expect(splitLine(uneven, people)).toBe("split 2 ways")
+    expect(eachLine(uneven)).toBe("uneven split")
+  })
+
+  it("totals by category and exports csv", () => {
+    const totals = categoryTotals(expenses)
+    expect(totals[0]).toEqual({ value: "accommodation", label: "accommodation", total: 240, percent: 57.1 })
+    const csv = expensesCsv([{ ...expenses[0], title: 'hotel, "deposit"' }], people)
+    expect(csv.split("\n")[0]).toBe("date,description,category,paid by,amount,currency")
+    expect(csv.split("\n")[1]).toBe('2026-03-01,"hotel, ""deposit""",accommodation,Maya,240.00,USD')
+  })
+})

@@ -4,6 +4,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import { sendNewLikeEmail, sendNewCommentEmail, sendNewFollowerEmail } from "@/lib/email-notifications"
 import { rateLimit } from "@/lib/rate-limit"
 
+import { commentAlert } from "@/lib/alerts"
 const FOLLOW_EMAIL_RATE_LIMIT = { maxRequests: 1, windowSeconds: 24 * 60 * 60 }
 
 /**
@@ -132,8 +133,7 @@ export async function POST(request: NextRequest) {
       await adminClient.from("notifications").insert({
         user_id: recipientUserId,
         type: "new_comment",
-        title: `💬 ${senderName} commented on ${eventTitle ? `"${eventTitle}"` : "your trip"}`,
-        message: commentPreview,
+        ...commentAlert({ name: senderName, title: eventTitle, preview: content || "" }),
         link_url: `/event/${eventId}`,
         image_url: senderAvatarUrl || null,
         metadata: { itineraryTitle: eventTitle },

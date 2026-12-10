@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useId } from "react"
 import { createClient } from "@/lib/supabase/client"
 import {
   getUserNotifications,
@@ -40,6 +40,13 @@ export function useNotifications(userId: string | undefined): UseNotificationsRe
   const [unreadCount, setUnreadCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  // The menu badge: unread invites and answers, never reminders.
+  const refreshCount = useCallback(async () => {
+    if (!userId) return
+    const result = await getUnreadNotificationCount(userId)
+    if (result.success) setUnreadCount(result.count)
+  }, [userId])
 
   // Fetch notifications
   const fetchNotifications = useCallback(async () => {
@@ -84,6 +91,8 @@ export function useNotifications(userId: string | undefined): UseNotificationsRe
     fetchNotifications()
   }, [fetchNotifications])
 
+  const channelId = useId()
+
   // Set up real-time subscription
   useEffect(() => {
     if (!userId) return
@@ -95,7 +104,8 @@ export function useNotifications(userId: string | undefined): UseNotificationsRe
       try {
         // Subscribe to notifications table changes
         channel = supabase
-          .channel(`notifications:${userId}`)
+          // The header and the alerts page both listen, so each needs its own channel.
+          .channel(`notifications:${userId}:${channelId}`)
           .on(
             "postgres_changes",
             {
@@ -111,7 +121,6 @@ export function useNotifications(userId: string | undefined): UseNotificationsRe
                 // New notification
                 const newNotification = payload.new as Notification
                 setNotifications((prev) => [newNotification, ...prev])
-                setUnreadCount((prev) => prev + 1)
 
                 // Optional: Show browser notification
                 if ("Notification" in window && Notification.permission === "granted") {
@@ -127,16 +136,14 @@ export function useNotifications(userId: string | undefined): UseNotificationsRe
                 setNotifications((prev) =>
                   prev.map((n) => (n.id === updatedNotification.id ? updatedNotification : n)),
                 )
-
-                // Update unread count
-                if (updatedNotification.is_read) {
-                  setUnreadCount((prev) => Math.max(0, prev - 1))
-                }
               } else if (payload.eventType === "DELETE") {
                 // Notification deleted
                 const deletedId = payload.old.id
                 setNotifications((prev) => prev.filter((n) => n.id !== deletedId))
               }
+              // The badge counts unread invites and answers only, so it is
+              // read again from the database rather than adjusted by hand.
+              void refreshCount()
             },
           )
           .subscribe((status) => {
@@ -155,7 +162,7 @@ export function useNotifications(userId: string | undefined): UseNotificationsRe
         supabase.removeChannel(channel)
       }
     }
-  }, [userId])
+  }, [userId, refreshCount, channelId])
 
   // Mark notification as read
   const markAsRead = useCallback(
@@ -164,10 +171,10 @@ export function useNotifications(userId: string | undefined): UseNotificationsRe
 
       if (result.success) {
         setNotifications((prev) => prev.map((n) => (n.id === notificationId ? { ...n, is_read: true } : n)))
-        setUnreadCount((prev) => Math.max(0, prev - 1))
+        void refreshCount()
       }
     },
-    [],
+    [refreshCount],
   )
 
   // Mark all as read

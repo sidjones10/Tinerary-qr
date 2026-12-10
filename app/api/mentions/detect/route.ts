@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 
+import { mentionAlert } from "@/lib/alerts"
 /**
  * POST /api/mentions/detect
  * Scans an itinerary's activities for business name mentions.
@@ -101,8 +102,7 @@ export async function POST(request: NextRequest) {
               await supabase.from("notifications").insert({
                 user_id: business.user_id,
                 type: "mention",
-                title: "Your business was mentioned!",
-                message: `"${business.name}" was mentioned in "${itinerary.title}" by @${creatorUsername || "someone"}`,
+                ...mentionAlert({ business: business.name, title: itinerary.title, by: creatorUsername || "someone" }),
                 link_url: "/mentions",
               })
             }

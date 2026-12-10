@@ -5,6 +5,7 @@ import { sendInvitationEmail, sendEventInviteEmail } from "@/lib/email-notificat
 import { sendInvitationSMS, formatPhoneNumber } from "@/backend/services/twilio"
 import { computeInvitationExpiry } from "@/lib/invitation-expiry"
 
+import { inviteAlert } from "@/lib/alerts"
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://www.tinerary.com"
 
 /**
@@ -104,8 +105,7 @@ export async function POST(request: NextRequest) {
                 {
                   userId: existingUser.id,
                   type: "invitation",
-                  title: "Trip Invitation",
-                  message: `${senderName || "Someone"} invited you to join "${itineraryTitle}"`,
+                  ...inviteAlert({ sender: senderName, title: itineraryTitle }),
                   linkUrl: `/event/${itineraryId}`,
                 },
                 serviceClient || supabase,
@@ -192,8 +192,7 @@ export async function POST(request: NextRequest) {
               {
                 userId: existingUser.id,
                 type: "invitation",
-                title: "Trip Invitation",
-                message: `${senderName || "Someone"} invited you to join "${itineraryTitle}"`,
+                ...inviteAlert({ sender: senderName, title: itineraryTitle }),
                 linkUrl: `/event/${itineraryId}`,
               },
               serviceClient || supabase,

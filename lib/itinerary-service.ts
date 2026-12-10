@@ -5,6 +5,7 @@ import { getLocalTimeZone } from "@/lib/timezone"
 import { isValidTripDateRange, localToday, TRIP_DATE_ORDER_ERROR } from "@/lib/trip-dates"
 import { stopStartTime } from "@/lib/stop-times"
 
+import { mentionAlert, sentAlert } from "@/lib/alerts"
 /**
  * Ensure user profile exists in the profiles table
  * This is needed because of foreign key constraints
@@ -319,7 +320,9 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
       console.warn("Metrics initialization skipped:", error.message || "Unknown error")
     }
 
-    // 7. Check if this is the user's first post and send special notification
+    // 7. Tell the owner it was sent: "your link is ready", or "it's on
+    //    discover" only when it is public and shown there.
+    const sent = { isPublic: data.isPublic !== false, showOnDiscover: data.showOnDiscover !== false }
     try {
       const { count: existingCount, error: countError } = await supabase
         .from("itineraries")
@@ -328,7 +331,7 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
 
       if (!countError && existingCount === 1) {
         // This is their first post! Send congratulations notification
-        const firstPostResult = await notifyFirstPost(userId, itineraryId, data.title)
+        const firstPostResult = await notifyFirstPost(userId, itineraryId, data.title, sent)
         if (!firstPostResult.success) {
           console.warn("First post notification skipped:", firstPostResult.error || "Unknown error")
         }
@@ -337,8 +340,7 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
         const notificationResult = await createNotification({
           userId: userId,
           type: "system_message",
-          title: `${(data.kind ?? String(data.type).toLowerCase()) === "event" ? "Event" : "Trip"} Published!`,
-          message: `Your ${(data.kind ?? String(data.type).toLowerCase()) === "event" ? "event" : "trip"} "${data.title}" has been successfully published.`,
+          ...sentAlert({ title: data.title, ...sent }),
           linkUrl: `/event/${itineraryId}`,
         })
 
@@ -408,8 +410,7 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
                     await createNotification({
                       userId: business.user_id,
                       type: "mention",
-                      title: "Your business was mentioned!",
-                      message: `"${business.name}" was mentioned in "${data.title}" — highlight it to add your badge and booking link.`,
+                      ...mentionAlert({ business: business.name, title: data.title }),
                       linkUrl: "/mentions",
                     })
 
@@ -678,8 +679,7 @@ export async function updateItinerary(
                     await createNotification({
                       userId: business.user_id,
                       type: "mention",
-                      title: "Your business was mentioned!",
-                      message: `"${business.name}" was mentioned in "${data.title || itinerary.title}" — highlight it to add your badge and booking link.`,
+                      ...mentionAlert({ business: business.name, title: data.title || itinerary.title }),
                       linkUrl: "/mentions",
                     })
 

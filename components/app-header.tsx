@@ -23,6 +23,7 @@ import {
 } from "@/lib/app-nav"
 import { createClient } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
+import { displayAlertText } from "@/lib/alerts"
 import { useAuth } from "@/providers/auth-provider"
 
 const ICONS: Record<NavIcon, typeof Home> = {
@@ -333,12 +334,12 @@ export function AppHeader() {
                                   aria-hidden="true"
                                   className={cn("mt-[7px] h-2 w-2 flex-none rounded-full", alert.is_read ? "bg-transparent" : "bg-brand-pink")}
                                 />
-                                <span className="min-w-0">
+                                <span className="min-w-0 lowercase">
                                   <span className="block text-sm font-semibold leading-5">
                                     {alert.is_read ? "" : <span className="sr-only">new: </span>}
-                                    {alert.title}
+                                    {displayAlertText(alert.title, "title")}
                                   </span>
-                                  <span className="line-clamp-2 block text-[13px] leading-[18px] text-brand-muted">{alert.message}</span>
+                                  <span className="line-clamp-2 block text-[13px] leading-[18px] text-brand-muted">{displayAlertText(alert.message)}</span>
                                 </span>
                               </button>
                             </li>

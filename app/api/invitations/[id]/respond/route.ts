@@ -3,6 +3,7 @@ import { createClient, createServiceRoleClient } from "@/lib/supabase/server"
 import { createNotification } from "@/lib/notification-service"
 import { sendRsvpNotificationEmail } from "@/lib/email-notifications"
 
+import { answerAlert } from "@/lib/alerts"
 const VALID_RESPONSES = ["accept", "decline", "tentative"] as const
 type RsvpResponse = (typeof VALID_RESPONSES)[number]
 
@@ -12,11 +13,6 @@ const STATUS_MAP: Record<RsvpResponse, string> = {
   tentative: "tentative",
 }
 
-const STATUS_EMOJI: Record<string, string> = {
-  accepted: "🎉",
-  declined: "😔",
-  tentative: "🤔",
-}
 
 /**
  * Accept, decline, or mark tentative on an itinerary invitation.
@@ -146,14 +142,12 @@ export async function POST(
 
     const inviteeName = inviteeProfile?.name || "Someone"
     const itineraryTitle = itinerary?.title || "a trip"
-    const emoji = STATUS_EMOJI[newStatus] || ""
 
     await createNotification(
       {
         userId: invitation.inviter_id,
         type: "itinerary_rsvp",
-        title: `${emoji} RSVP: ${inviteeName} ${newStatus}`,
-        message: `${inviteeName} has ${newStatus === "tentative" ? "marked tentative for" : newStatus} your invitation to "${itineraryTitle}"`,
+        ...answerAlert({ name: inviteeName, status: newStatus, title: itineraryTitle }),
         linkUrl: `/event/${invitation.itinerary_id}`,
         imageUrl: inviteeProfile?.avatar_url || undefined,
       },

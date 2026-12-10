@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { createClient } from "@/utils/supabase/server"
 
+import { mentionAlert } from "@/lib/alerts"
 // ─── Get all mentions for the current user's business ─────────
 export async function getBusinessMentions() {
   const supabase = await createClient()
@@ -501,8 +502,7 @@ export async function detectMentionsForItinerary(itineraryId: string) {
               await supabase.from("notifications").insert({
                 user_id: business.user_id,
                 type: "mention",
-                title: "Your business was mentioned!",
-                message: `"${business.name}" was mentioned in the trip "${activity.title}" by @${creatorUsername || "someone"}`,
+                ...mentionAlert({ business: business.name, title: activity.title, by: creatorUsername || "someone" }),
                 link_url: "/mentions",
               })
             }

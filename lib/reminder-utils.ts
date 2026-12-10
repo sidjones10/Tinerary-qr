@@ -43,6 +43,20 @@ export const REMINDER_LABELS: Record<ReminderType, string> = {
 }
 
 /**
+ * The reminders that are actually sent: one per trip or event, the day
+ * before it starts. The other types stay in REMINDER_INTERVALS because rows
+ * of those types already exist; nothing new is generated for them, and stops
+ * get no reminders of their own.
+ */
+export const SENT_REMINDER_TYPES: readonly ReminderType[] = ["1_day"]
+
+/** The reminder due now for something starting in `millisUntilStart`, if any. */
+export function reminderToSend(millisUntilStart: number): ReminderType | null {
+  const type = getReminderTypeForTime(millisUntilStart)
+  return type && SENT_REMINDER_TYPES.includes(type) ? type : null
+}
+
+/**
  * Get the appropriate reminder type based on time until event
  */
 export function getReminderTypeForTime(millisUntilStart: number): ReminderType | null {

@@ -1,5 +1,6 @@
 "use client"
 
+import { editHref } from "@/lib/start-flow"
 import { createElement, useEffect, useId, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowRight, Bookmark, Check, Compass, Copy, Link2, MapPin, Pencil, Share2 } from "lucide-react"
@@ -249,7 +250,7 @@ export function DiscoverCard({
 
       {ownerEdit ? (
         <Link
-          href={`/create?draftId=${card.id}`}
+          href={editHref(card.id)}
           className="flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-brand-ink bg-white font-display text-base font-bold hover:bg-brand-tint"
         >
           <Pencil className="h-[17px] w-[17px]" strokeWidth={2.5} aria-hidden="true" />

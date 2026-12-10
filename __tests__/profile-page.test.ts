@@ -155,7 +155,7 @@ describe("profile trip cards", () => {
 
   it("gives the owner edit instead of steal", () => {
     const out = html({ ownerEdit: true })
-    expect(out).toContain('href="/create?draftId=c"')
+    expect(out).toContain('href="/start/plan?edit=c"')
     expect(out).toMatch(/<\/svg>edit<\/a>/)
     expect(out).not.toContain("steal this")
   })

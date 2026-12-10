@@ -205,14 +205,23 @@ describe("Drafts – Create Page Auto-Save", () => {
     ).toBe(true)
   })
 
-  it("create page references draft saving functionality", () => {
+  it("the old form is gone: /create only redirects", () => {
     const createSrc = fs.readFileSync(
       path.join(basePath, "app/create/page.tsx"),
       "utf-8"
     )
-    // Should have auto-save functionality
-    expect(createSrc).toMatch(/setInterval|setTimeout/)
-    expect(createSrc).toContain("handleSaveDraft")
+    expect(createSrc).toContain("redirect(")
+    expect(createSrc).not.toContain("use client")
+    expect(createSrc.split("\n").length).toBeLessThan(30)
+  })
+
+  it("step 3 saves drafts by itself", () => {
+    const editorSrc = fs.readFileSync(
+      path.join(basePath, "components/start/plan-editor.tsx"),
+      "utf-8"
+    )
+    expect(editorSrc).toContain("saveDraftRow")
+    expect(editorSrc).toMatch(/setTimeout/)
   })
 
   it("create page supports loading existing drafts", () => {

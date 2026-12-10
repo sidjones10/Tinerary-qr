@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
 import { createClient } from "@/utils/supabase/middleware"
 import { PHASE_2_ENABLED, PHASE_2_ROUTES } from "@/lib/phase2"
-import { createRedirectsToStart, START_HREF } from "@/lib/start-flow"
+import { createRedirect, createRedirectsToStart, START_HREF } from "@/lib/start-flow"
 
 // Routes that require authentication
 const protectedRoutes = ["/dashboard", "/profile", "/create", "/settings", "/my-events", "/saved"]
@@ -31,7 +31,12 @@ export async function proxy(req: NextRequest) {
   if (isProtectedRoute && !user) {
     // Store the URL they were trying to access
     const redirectUrl = new URL("/auth", req.url)
-    redirectUrl.searchParams.set("redirectTo", path)
+    // An old /create address for a draft or a trip comes back to step 3 with its id.
+    const draftId = req.nextUrl.searchParams.get("draftId")
+    redirectUrl.searchParams.set(
+      "redirectTo",
+      path.replace(/\/+$/, "") === "/create" && draftId ? createRedirect(draftId, req.nextUrl.searchParams.get("stolen") === "1") : path,
+    )
     return NextResponse.redirect(redirectUrl)
   }
 

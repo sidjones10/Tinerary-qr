@@ -3,19 +3,20 @@
 import { useRouter } from "next/navigation"
 import { clearDraft, startReturnPath } from "@/lib/start-flow"
 
-export const CLOSE_CONFIRM = "close without sending? this plan will be discarded."
+export const CLOSE_CONFIRM = "close without sending? this will be discarded."
+export const CLOSE_EDIT_CONFIRM = "close without saving? your changes will be lost."
 
 /**
  * Leaves the flow for wherever the person came from. When there is work that
  * has not been sent, it asks first; closing then discards that work.
  */
-export function StartClose({ hasUnsavedChanges = false }: { hasUnsavedChanges?: boolean }) {
+export function StartClose({ hasUnsavedChanges = false, editing = false }: { hasUnsavedChanges?: boolean; editing?: boolean }) {
   const router = useRouter()
 
   const close = () => {
     if (hasUnsavedChanges) {
-      if (!window.confirm(CLOSE_CONFIRM)) return
-      clearDraft()
+      if (!window.confirm(editing ? CLOSE_EDIT_CONFIRM : CLOSE_CONFIRM)) return
+      if (!editing) clearDraft()
     }
     router.push(startReturnPath())
   }

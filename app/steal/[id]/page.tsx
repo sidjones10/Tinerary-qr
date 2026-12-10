@@ -1,5 +1,6 @@
 "use client"
 
+import { editHref } from "@/lib/start-flow"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
@@ -41,7 +42,7 @@ export default function StealTripPage() {
           return
         }
         // Their own trip comes back unchanged; anything else is the new copy.
-        router.replace(data === id ? `/event/${id}` : `/create?draftId=${data}&stolen=1`)
+        router.replace(data === id ? `/event/${id}` : `${editHref(data)}&stolen=1`)
       })
   }, [id, user, isLoading, router])
 

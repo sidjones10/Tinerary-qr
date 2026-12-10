@@ -5,6 +5,7 @@ import {
   isValidDraft,
   moveStop,
   namedStops,
+  newStop,
   parseKind,
   planHref,
   stopCountText,
@@ -31,20 +32,22 @@ describe("start flow", () => {
   it("builds a draft from a starter with its default stops", () => {
     const draft = draftFromStarter("plan", starter)
     expect(draft.title).toBe("birthday dinner")
-    expect(draft.stops.map((s) => s.name)).toEqual(["dinner", "drinks", "after"])
-    expect(new Set(draft.stops.map((s) => s.id)).size).toBe(3)
+    expect(draft.days).toHaveLength(1)
+    expect(draft.days[0].stops.map((s) => s.name)).toEqual(["dinner", "drinks", "after"])
+    expect(new Set(draft.days[0].stops.map((s) => s.id)).size).toBe(3)
     expect(isValidDraft(draft)).toBe(true)
   })
 
   it("starts from scratch with no stops", () => {
     const draft = draftFromStarter("trip", null)
     expect(draft.title).toBe("untitled trip")
-    expect(draft.stops).toEqual([])
+    expect(draft.days).toHaveLength(1)
+    expect(draft.days[0].stops).toEqual([])
     expect(canSend(draft)).toBe(false)
   })
 
   it("reorders stops and ignores moves off either end", () => {
-    const stops = draftFromStarter("plan", starter).stops
+    const stops = draftFromStarter("plan", starter).days[0].stops
     expect(moveStop(stops, 0, 1).map((s) => s.name)).toEqual(["drinks", "dinner", "after"])
     expect(moveStop(stops, 2, -1).map((s) => s.name)).toEqual(["dinner", "after", "drinks"])
     expect(moveStop(stops, 0, -1)).toBe(stops)
@@ -55,8 +58,8 @@ describe("start flow", () => {
     const draft = draftFromStarter("plan", starter)
     expect(canSend(draft)).toBe(true)
     expect(canSend({ ...draft, title: "  " })).toBe(false)
-    expect(canSend({ ...draft, stops: [{ id: "a", name: "  " }] })).toBe(false)
-    expect(namedStops([{ id: "a", name: " dinner " }, { id: "b", name: "" }])).toEqual(["dinner"])
+    expect(canSend({ ...draft, days: [{ id: "d", stops: [newStop("  ")] }] })).toBe(false)
+    expect(namedStops([newStop(" dinner "), newStop("")])).toEqual(["dinner"])
   })
 
   it("counts stops in words", () => {

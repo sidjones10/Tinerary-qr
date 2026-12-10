@@ -18,15 +18,31 @@ export interface Starter {
 export interface PlanStop {
   id: string
   name: string
+  /** "19:30", or "" when no time has been given. */
+  time: string
+  address: string
+  note: string
 }
+
+export interface PlanDay {
+  id: string
+  stops: PlanStop[]
+}
+
+/** Who can find it: only people handed the link, or anyone browsing discover. */
+export type Visibility = "link" | "discover"
 
 export interface PlanDraft {
   kind: StartKind
   title: string
-  /** yyyy-mm-dd, or "" when no date has been chosen. */
+  /** yyyy-mm-dd, or "" when no date has been chosen. For a trip this is the first day. */
   date: string
   place: string
-  stops: PlanStop[]
+  /** A trip has one entry per day. An event always has exactly one. */
+  days: PlanDay[]
+  visibility: Visibility
+  /** The cover photo as a data URL until the trip is sent, or "" for none. Trips only. */
+  cover: string
   /** The starter this draft was built from, so reloading does not rebuild it. */
   starter: string | null
 }
@@ -52,6 +68,14 @@ export function newStopId(): string {
   return `s${Date.now().toString(36)}${counter}`
 }
 
+export function newStop(name = ""): PlanStop {
+  return { id: newStopId(), name, time: "", address: "", note: "" }
+}
+
+export function newDay(stops: PlanStop[] = []): PlanDay {
+  return { id: `d${newStopId()}`, stops }
+}
+
 export function draftFromStarter(chosen: StartKind, starter: Starter | null): PlanDraft {
   // A starter knows what it is; from scratch, the type is the one chosen.
   const kind = starter ? starter.kind : chosen
@@ -60,7 +84,9 @@ export function draftFromStarter(chosen: StartKind, starter: Starter | null): Pl
     title: starter ? starter.name : kind === "trip" ? "untitled trip" : "untitled event",
     date: "",
     place: "",
-    stops: starter ? starter.stops.map((name) => ({ id: newStopId(), name })) : [],
+    days: [newDay(starter ? starter.stops.map((name) => newStop(name)) : [])],
+    visibility: "link",
+    cover: "",
     starter: starter ? starter.slug : null,
   }
 }
@@ -74,8 +100,30 @@ export function moveStop(stops: PlanStop[], index: number, by: -1 | 1): PlanStop
   return next
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`
+
 export function stopCountText(count: number): string {
-  return count === 1 ? "1 stop" : `${count} stops`
+  return plural(count, "stop")
+}
+
+export function dayCountText(count: number): string {
+  return plural(count, "day")
+}
+
+/** Every stop of the draft, in order. */
+export function allStops(draft: Pick<PlanDraft, "days">): PlanStop[] {
+  return draft.days.flatMap((d) => d.stops)
+}
+
+/** Beside "the trip": "3 days · 7 stops". An event has no days to count. */
+export function countLine(draft: Pick<PlanDraft, "kind" | "days">): string {
+  const stops = stopCountText(allStops(draft).length)
+  return draft.kind === "trip" ? `${dayCountText(draft.days.length)} · ${stops}` : stops
+}
+
+/** The desktop panel's summary: "3 days · 7 stops · link only". */
+export function readySummary(draft: Pick<PlanDraft, "kind" | "days" | "visibility">): string {
+  return `${countLine(draft)} · ${draft.visibility === "discover" ? "on discover" : "link only"}`
 }
 
 /** Stops that will actually be saved: named ones, trimmed. */
@@ -84,8 +132,169 @@ export function namedStops(stops: PlanStop[]): string[] {
 }
 
 /** A plan can be sent once it has a title and at least one named stop. */
-export function canSend(draft: Pick<PlanDraft, "title" | "stops">): boolean {
-  return draft.stops.length > 0 && namedStops(draft.stops).length > 0 && draft.title.trim().length > 0
+export function canSend(draft: Pick<PlanDraft, "title" | "days">): boolean {
+  return namedStops(allStops(draft)).length > 0 && draft.title.trim().length > 0
+}
+
+/** Why send is off, or "" when it can be sent. */
+export function blockedText(draft: Pick<PlanDraft, "title" | "days">): string {
+  if (allStops(draft).length === 0) return "add at least one stop to send it."
+  if (!canSend(draft)) return "give it a title and name at least one stop to send it."
+  return ""
+}
+
+// ── Editing days and stops ──────────────────────────────────────────────────
+
+const mapDays = (days: PlanDay[], dayId: string, change: (stops: PlanStop[]) => PlanStop[]): PlanDay[] =>
+  days.map((d) => (d.id === dayId ? { ...d, stops: change(d.stops) } : d))
+
+/** Change one stop, wherever it is. */
+export function editStop(days: PlanDay[], stopId: string, patch: Partial<Omit<PlanStop, "id">>): PlanDay[] {
+  return days.map((d) =>
+    d.stops.some((s) => s.id === stopId) ? { ...d, stops: d.stops.map((s) => (s.id === stopId ? { ...s, ...patch } : s)) } : d,
+  )
+}
+
+/** Add an empty stop to a day: after `afterStopId` when given, otherwise at the end. Returns the new stop's id too. */
+export function addStop(days: PlanDay[], dayId: string, afterStopId?: string): { days: PlanDay[]; stopId: string } {
+  const stop = newStop()
+  return {
+    stopId: stop.id,
+    days: mapDays(days, dayId, (stops) => {
+      const at = afterStopId ? stops.findIndex((s) => s.id === afterStopId) : -1
+      return at < 0 ? [...stops, stop] : [...stops.slice(0, at + 1), stop, ...stops.slice(at + 1)]
+    }),
+  }
+}
+
+/**
+ * Enter in a stop's name: the stop is kept and the next one opens. An unnamed
+ * stop is not added to; an empty stop already waiting below is reused.
+ */
+export function stopAfterEnter(days: PlanDay[], stopId: string): { days: PlanDay[]; focusId: string | null } {
+  const day = days.find((d) => d.stops.some((s) => s.id === stopId))
+  if (!day) return { days, focusId: null }
+  const index = day.stops.findIndex((s) => s.id === stopId)
+  if (!day.stops[index].name.trim()) return { days, focusId: null }
+  const next = day.stops[index + 1]
+  if (next && !next.name.trim()) return { days, focusId: next.id }
+  const added = addStop(days, day.id, stopId)
+  return { days: added.days, focusId: added.stopId }
+}
+
+export function deleteStop(days: PlanDay[], stopId: string): PlanDay[] {
+  return days.map((d) => (d.stops.some((s) => s.id === stopId) ? { ...d, stops: d.stops.filter((s) => s.id !== stopId) } : d))
+}
+
+/** Move a stop up or down inside its own day. */
+export function shiftStop(days: PlanDay[], stopId: string, by: -1 | 1): PlanDay[] {
+  return days.map((d) => {
+    const index = d.stops.findIndex((s) => s.id === stopId)
+    return index < 0 ? d : { ...d, stops: moveStop(d.stops, index, by) }
+  })
+}
+
+/** Move a stop to the end of another day. */
+export function moveStopToDay(days: PlanDay[], stopId: string, dayId: string): PlanDay[] {
+  const from = days.find((d) => d.stops.some((s) => s.id === stopId))
+  if (!from || from.id === dayId || !days.some((d) => d.id === dayId)) return days
+  const stop = from.stops.find((s) => s.id === stopId)!
+  return days.map((d) =>
+    d.id === from.id ? { ...d, stops: d.stops.filter((s) => s.id !== stopId) } : d.id === dayId ? { ...d, stops: [...d.stops, stop] } : d,
+  )
+}
+
+/** "dinner moved to day 2." */
+export function movedText(stop: Pick<PlanStop, "name">, dayNumber: number): string {
+  return `${stop.name.trim() || "that stop"} moved to day ${dayNumber}.`
+}
+
+export const MAX_DAYS = 30
+
+export function addDay(days: PlanDay[]): PlanDay[] {
+  return days.length >= MAX_DAYS ? days : [...days, newDay()]
+}
+
+/** Only an empty day can be dropped, and never the last one left. */
+export function canRemoveDay(days: PlanDay[], dayId: string): boolean {
+  const day = days.find((d) => d.id === dayId)
+  return !!day && day.stops.length === 0 && days.length > 1
+}
+
+export function removeDay(days: PlanDay[], dayId: string): PlanDay[] {
+  return canRemoveDay(days, dayId) ? days.filter((d) => d.id !== dayId) : days
+}
+
+// ── Dates ───────────────────────────────────────────────────────────────────
+
+const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/
+
+function toDate(iso: string): Date | null {
+  const m = ISO_DAY.exec(iso)
+  if (!m) return null
+  const date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
+/** The day `by` days after an ISO day, or "" when it is not a date. */
+export function addDaysIso(iso: string, by: number): string {
+  const date = toDate(iso)
+  if (!date) return ""
+  date.setDate(date.getDate() + by)
+  return todayIso(date)
+}
+
+/** The date of day `index` (0 for the first), or "" when the trip has no start date. */
+export function dayDateIso(draft: Pick<PlanDraft, "date">, index: number): string {
+  return addDaysIso(draft.date, index)
+}
+
+/**
+ * The end date. It is never stored on its own: a trip ends on its last day,
+ * so it always agrees with the days on the screen.
+ */
+export function endDateIso(draft: Pick<PlanDraft, "date" | "days">): string {
+  return addDaysIso(draft.date, draft.days.length - 1)
+}
+
+/** "fri, mar 5" */
+export function dayDateText(iso: string): string {
+  const date = toDate(iso)
+  if (!date) return ""
+  const weekday = date.toLocaleDateString("en-US", { weekday: "short" })
+  const month = date.toLocaleDateString("en-US", { month: "short" })
+  return `${weekday}, ${month} ${date.getDate()}`.toLowerCase()
+}
+
+export interface EndDateChange {
+  date: string
+  days: PlanDay[]
+  /** Something to tell the person, or "". */
+  message: string
+}
+
+/**
+ * Picking an end date sets how many days the trip has. A later date adds
+ * empty days. An earlier one drops empty days from the end, and stops at the
+ * last day that still has stops rather than deleting them.
+ */
+export function setEndDate(draft: Pick<PlanDraft, "date" | "days">, end: string): EndDateChange {
+  const endDate = toDate(end)
+  if (!endDate) return { date: draft.date, days: draft.days, message: "" }
+  // No start yet: the days already here count back from the end.
+  if (!toDate(draft.date)) return { date: addDaysIso(end, -(draft.days.length - 1)), days: draft.days, message: "" }
+
+  const start = toDate(draft.date)!
+  const wanted = Math.round((endDate.getTime() - start.getTime()) / 86_400_000) + 1
+  if (wanted < 1) return { date: draft.date, days: draft.days, message: "the end date can’t be before the start date." }
+  if (wanted > MAX_DAYS) return { date: draft.date, days: draft.days, message: `a trip can have up to ${MAX_DAYS} days.` }
+
+  let days = draft.days.slice()
+  while (days.length < wanted) days.push(newDay())
+  while (days.length > wanted && days[days.length - 1].stops.length === 0) days = days.slice(0, -1)
+  const message =
+    days.length > wanted ? `day ${days.length} still has stops. move or delete them to end the trip sooner.` : ""
+  return { date: draft.date, days, message }
 }
 
 export function todayIso(now: Date = new Date()): string {
@@ -95,26 +304,58 @@ export function todayIso(now: Date = new Date()): string {
   return `${y}-${m}-${d}`
 }
 
-export function isValidDraft(value: unknown): value is PlanDraft {
+const isStop = (s: any) => s && typeof s.id === "string" && typeof s.name === "string"
+
+export function isValidDraft(value: unknown): boolean {
   if (!value || typeof value !== "object") return false
   const d = value as Record<string, unknown>
-  return (
+  const base =
     (d.kind === "trip" || d.kind === "plan") &&
     typeof d.title === "string" &&
     typeof d.date === "string" &&
-    typeof d.place === "string" &&
-    Array.isArray(d.stops) &&
-    d.stops.every((s: any) => s && typeof s.id === "string" && typeof s.name === "string")
-  )
+    typeof d.place === "string"
+  if (!base) return false
+  // Drafts saved before trips had days hold one flat list of stops.
+  if (Array.isArray(d.days)) {
+    return d.days.length > 0 && d.days.every((day: any) => day && typeof day.id === "string" && Array.isArray(day.stops) && day.stops.every(isStop))
+  }
+  return Array.isArray(d.stops) && d.stops.every(isStop)
+}
+
+const fillStop = (s: any): PlanStop => ({
+  id: s.id,
+  name: s.name,
+  time: typeof s.time === "string" ? s.time : "",
+  address: typeof s.address === "string" ? s.address : "",
+  note: typeof s.note === "string" ? s.note : "",
+})
+
+/** A stored draft in today's shape, or null when it is not a draft. Older drafts are brought forward, not dropped. */
+export function normalizeDraft(value: unknown): PlanDraft | null {
+  if (!isValidDraft(value)) return null
+  const d = value as any
+  let days: PlanDay[] = Array.isArray(d.days)
+    ? d.days.map((day: any) => ({ id: day.id, stops: day.stops.map(fillStop) }))
+    : [newDay(d.stops.map(fillStop))]
+  // An event is one list: fold any extra days into it.
+  if (d.kind === "plan" && days.length > 1) days = [{ id: days[0].id, stops: days.flatMap((day) => day.stops) }]
+  return {
+    kind: d.kind,
+    title: d.title,
+    date: d.date,
+    place: d.place,
+    days,
+    visibility: d.visibility === "discover" ? "discover" : "link",
+    cover: d.kind === "trip" && typeof d.cover === "string" ? d.cover : "",
+    starter: typeof d.starter === "string" ? d.starter : null,
+  }
 }
 
 export function loadDraft(): PlanDraft | null {
   if (typeof window === "undefined") return null
   try {
     const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw)
-    return isValidDraft(parsed) ? { ...parsed, starter: parsed.starter ?? null } : null
+    return raw ? normalizeDraft(JSON.parse(raw)) : null
   } catch {
     return null
   }
@@ -125,8 +366,45 @@ export function saveDraft(draft: PlanDraft): void {
   try {
     window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft))
   } catch {
-    // Storage can be unavailable (private mode); the draft then lives in memory only.
+    // Storage can be unavailable or full (a large photo): try without the photo, else the draft lives in memory only.
+    try {
+      window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ ...draft, cover: "" }))
+    } catch {
+      // nothing more to do
+    }
   }
+}
+
+// ── Sending ─────────────────────────────────────────────────────────────────
+
+export interface SentStop {
+  title: string
+  time?: string
+  location?: string
+  description?: string
+  /** "Day 2" on a trip, so a stop without a time still belongs to its day. */
+  day?: string
+  /** The calendar day the stop is on, when the trip has dates. */
+  date?: string
+}
+
+/** The stops as they are stored: named ones only, each on its own day. */
+export function stopsToSend(draft: Pick<PlanDraft, "kind" | "date" | "days">): SentStop[] {
+  return draft.days.flatMap((day, index) =>
+    day.stops
+      .filter((s) => s.name.trim())
+      .map((s) => {
+        const date = dayDateIso(draft, index)
+        return {
+          title: s.name.trim(),
+          ...(s.time && date ? { time: s.time } : {}),
+          ...(s.address.trim() ? { location: s.address.trim() } : {}),
+          ...(s.note.trim() ? { description: s.note.trim() } : {}),
+          ...(draft.kind === "trip" ? { day: `Day ${index + 1}` } : {}),
+          ...(date ? { date } : {}),
+        }
+      }),
+  )
 }
 
 export function clearDraft(): void {

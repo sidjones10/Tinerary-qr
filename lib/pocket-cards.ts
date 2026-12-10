@@ -134,7 +134,7 @@ export function buildCards(
   // Where each day falls in the trip's own dates: "day 2 of 5" even when only
   // some days have stops. Days outside the dates fall back to counting cards.
   const offsets = groups.map((g) =>
-    start && g.date ? Math.round((g.date.getTime() - start.getTime()) / 86_400_000) : null,
+    start && g.date ? Math.round((g.date.getTime() - start.getTime()) / 86_400_000) : start && g.number ? g.number - 1 : null,
   )
   const byCalendar = span > 1 && offsets.length > 0 && offsets.every((o) => o !== null && o >= 0 && o < span)
   const showDay = byCalendar || groups.length > 1
@@ -164,7 +164,8 @@ export function buildCards(
       : byCalendar
         ? `day ${offsets[i]! + 1} of ${span}`
         : `day ${i + 1} of ${groups.length}`
-    const date = !dated ? PRINT_NO_DATE_LABEL : showDay && group.date ? cardDayText(group.date) : tripDates
+    const onDay = group.date ?? (byCalendar && start ? new Date(start.getFullYear(), start.getMonth(), start.getDate() + offsets[i]!) : null)
+    const date = !dated ? PRINT_NO_DATE_LABEL : showDay && onDay ? cardDayText(onDay) : tripDates
     const stops = group.stops.map((s, n) => ({
       n: n + 1,
       name: (s.title || "").trim().toLowerCase(),

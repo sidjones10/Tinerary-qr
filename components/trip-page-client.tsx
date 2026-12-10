@@ -35,11 +35,20 @@ function buildTripDays(activities: any[] | null | undefined, isTrip: boolean, st
   if (!isTrip) {
     return [{ day: 1, date: startDate, activities: sortStops(activities).map(toStop) }]
   }
-  return groupStopsByDay(activities).map((group, index) => ({
-    day: index + 1,
-    date: group.date ? group.date.toDateString() : null,
-    activities: group.stops.map(toStop),
-  }))
+  // A day keeps the number the organiser gave it, so an empty day 2 does not
+  // turn day 3 into day 2; its date comes from the trip's when no stop has a time.
+  const start = startDate ? /^(\d{4})-(\d{2})-(\d{2})/.exec(startDate) : null
+  return groupStopsByDay(activities).map((group, index) => {
+    const number = group.number ?? index + 1
+    const fromStart =
+      start && group.number ? new Date(Number(start[1]), Number(start[2]) - 1, Number(start[3]) + group.number - 1) : null
+    const date = group.date ?? fromStart
+    return {
+      day: number,
+      date: date ? date.toDateString() : null,
+      activities: group.stops.map(toStop),
+    }
+  })
 }
 
 // Function to check if a string is a valid UUID

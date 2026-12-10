@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
 import { countShare, logGrowthEvent } from "@/lib/growth"
 import { stealHref } from "@/lib/steal"
+import { madeByHref } from "@/lib/trip-owner"
 import { publicOrigin, tripPath, tripUrl } from "@/lib/trip-link"
 import {
   cardMeta,
@@ -100,7 +101,7 @@ export function DiscoverCard({
   const counts = countsLine(card.steals, saves)
   const more = moreStopsText(card.stopCount, card.firstStops.length)
   const rows = card.firstStops.length + (more ? 1 : 0)
-  const authorHref = card.author.id ? `/user/${card.author.id}` : null
+  const authorHref = madeByHref(card.author.id, card.author.profileOpen)
   const onPhoto = immersive && !!card.imageUrl
 
   const toggleSave = async () => {

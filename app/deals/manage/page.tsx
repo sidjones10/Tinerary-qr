@@ -144,11 +144,11 @@ export default function ManageDealsPage() {
     limits.maxActivePromotions !== null && activeDeals.length >= limits.maxActivePromotions
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="brand-page flex min-h-screen flex-col lowercase">
       <AppHeader />
       <main className="flex-1">
         <div className="p-4 sm:p-6 lg:p-8 max-w-5xl mx-auto">
-          <Link href="/business-profile" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6">
+          <Link href="/business-profile" className="mb-4 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline-offset-4 hover:underline">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Business Hub
           </Link>
@@ -184,7 +184,7 @@ export default function ManageDealsPage() {
                     </div>
                     <Progress value={(activeDeals.length / limits.maxActivePromotions) * 100} className="h-2" />
                     {promotionLimitReached && (
-                      <p className="text-xs text-orange-500 mt-2 flex items-center gap-1">
+                      <p className="text-xs text-primary mt-2 flex items-center gap-1">
                         <AlertCircle className="size-3" />
                         Limit reached. Upgrade to Premium for unlimited promotions.
                       </p>
@@ -238,11 +238,11 @@ export default function ManageDealsPage() {
                               <div className="flex items-center gap-2">
                                 <p className="text-sm font-semibold text-foreground truncate">{deal.title}</p>
                                 {isEnt && enterpriseFeatures.hasPriorityBookingPlacement && (
-                                  <Badge variant="outline" className="text-[10px] border-tinerary-gold/30 text-tinerary-gold">
+                                  <Badge variant="outline" className="text-[10px] border-brand-line text-primary">
                                     <Crown className="size-2.5 mr-0.5" /> Priority
                                   </Badge>
                                 )}
-                                <Badge variant="secondary" className={deal.status === "active" ? "bg-tinerary-peach text-tinerary-dark border-0" : "bg-secondary text-secondary-foreground border-0"}>
+                                <Badge variant="secondary" className={deal.status === "active" ? "bg-brand-tint text-brand-ink border-0" : "bg-secondary text-secondary-foreground border-0"}>
                                   {deal.status}
                                 </Badge>
                               </div>
@@ -282,7 +282,7 @@ export default function ManageDealsPage() {
                     <p className="text-xs text-muted-foreground mt-1 mb-3">
                       Upgrade to Premium for unlimited promotions, booking integration, and priority placement.
                     </p>
-                    <Button className="btn-sunset" size="sm" asChild>
+                    <Button className="" size="sm" asChild>
                       <Link href="/business">View Plans</Link>
                     </Button>
                   </CardContent>

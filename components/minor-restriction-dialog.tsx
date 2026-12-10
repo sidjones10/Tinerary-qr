@@ -21,13 +21,13 @@ interface MinorRestrictionDialogProps {
 
 const restrictionContent: Record<RestrictionType, { icon: React.ReactNode; title: string; description: string }> = {
   payment: {
-    icon: <CreditCard className="h-6 w-6 text-amber-600" />,
+    icon: <CreditCard className="h-6 w-6 text-primary" />,
     title: "Payments Restricted",
     description:
       "As a minor account holder, you need parental consent to make purchases, process payments, or manage bookings. Please ask your parent or guardian to update your consent settings.",
   },
   location: {
-    icon: <MapPin className="h-6 w-6 text-amber-600" />,
+    icon: <MapPin className="h-6 w-6 text-primary" />,
     title: "Location Tracking Restricted",
     description:
       "As a minor account holder, you need parental consent to enable location tracking features. Please ask your parent or guardian to update your consent settings.",
@@ -45,7 +45,7 @@ export function MinorRestrictionDialog({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <div className="mx-auto w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center mb-4">
+          <div className="mx-auto w-12 h-12 rounded-full bg-brand-tint flex items-center justify-center mb-4">
             {content.icon}
           </div>
           <DialogTitle className="text-center">{content.title}</DialogTitle>
@@ -53,7 +53,7 @@ export function MinorRestrictionDialog({
             {content.description}
           </DialogDescription>
         </DialogHeader>
-        <div className="bg-blue-50 border border-blue-100 rounded-lg p-4 text-sm text-blue-800">
+        <div className="bg-brand-tint border border-brand-line rounded-lg p-4 text-sm text-brand-ink">
           <div className="flex items-start gap-2">
             <Lock className="h-4 w-4 mt-0.5 flex-shrink-0" />
             <p>

@@ -255,7 +255,7 @@ function generateInsights(promos: FetchedPromotion[], bookings: FetchedBooking[]
 function MetricChange({ value }: { value: number }) {
   const isPositive = value >= 0
   return (
-    <span className={`inline-flex items-center gap-0.5 text-xs font-medium ${isPositive ? "text-green-600 dark:text-green-400" : "text-red-500"}`}>
+    <span className={`inline-flex items-center gap-0.5 text-xs font-medium ${isPositive ? "text-primary" : "text-primary"}`}>
       {isPositive ? <TrendingUp className="size-3" /> : <TrendingDown className="size-3" />}
       {isPositive ? "+" : ""}{value}%
     </span>
@@ -285,7 +285,7 @@ function FunnelBar({ stage, count, percentage, isLast }: { stage: string; count:
       <div className="w-32 sm:w-40 text-xs font-medium text-foreground text-right shrink-0">{stage}</div>
       <div className="flex-1 relative">
         <div
-          className="h-8 rounded-md bg-gradient-to-r from-primary/80 to-tinerary-salmon/80 flex items-center px-3 transition-all"
+          className="h-8 rounded-md bg-brand-soft flex items-center px-3 transition-all"
           style={{ width: `${width}%` }}
         >
           <span className="text-[11px] font-semibold text-white whitespace-nowrap">
@@ -541,7 +541,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
   })()
 
   // Revenue by category for pie chart
-  const PIE_COLORS = ["#22c55e", "#7C3AED", "#f59e0b", "#ef4444", "#3b82f6", "#ec4899"]
+  const PIE_COLORS = ["var(--brand-pink)", "var(--brand-ink)", "var(--brand-orange)", "var(--brand-field)", "var(--brand-muted)", "var(--brand-line)"]
   const computedRevenueByChannel = (() => {
     const catRevenue: Record<string, number> = {}
     for (const b of analytics.bookings) {
@@ -707,7 +707,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
       {showRealtimeMetrics && (
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
-            <div className="size-2 rounded-full bg-green-500 animate-pulse" />
+            <div className="size-2 rounded-full bg-brand-ink animate-pulse" />
             <span className="text-xs font-medium text-muted-foreground">Real-time</span>
             <Badge variant="secondary" className="text-[10px]">
               <Users className="size-2.5 mr-1" />
@@ -851,8 +851,8 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
         <Card className="border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2">
-              <div className="size-8 rounded-lg bg-green-500/10 flex items-center justify-center">
-                <DollarSign className="size-4 text-green-600" />
+              <div className="size-8 rounded-lg bg-brand-ink flex items-center justify-center">
+                <DollarSign className="size-4 text-primary" />
               </div>
               <div>
                 <CardTitle className="text-base">Revenue Intelligence</CardTitle>
@@ -863,37 +863,37 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
           <CardContent>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div className="p-3 rounded-xl bg-muted">
-                <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">Subscription MRR</p>
+                <p className="text-[11px] text-muted-foreground font-medium tracking-wide">Subscription MRR</p>
                 <p className="text-xl font-bold text-foreground mt-1">${mrr > 1000 ? `${(mrr / 1000).toFixed(1)}K` : mrr.toLocaleString()}</p>
               </div>
               <div className="p-3 rounded-xl bg-muted">
-                <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">Est. ARR</p>
+                <p className="text-[11px] text-muted-foreground font-medium tracking-wide">Est. ARR</p>
                 <p className="text-xl font-bold text-foreground mt-1">${arr > 1000000 ? `${(arr / 1000000).toFixed(2)}M` : arr > 1000 ? `${(arr / 1000).toFixed(1)}K` : arr.toLocaleString()}</p>
               </div>
               <div className="p-3 rounded-xl bg-muted">
-                <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">Total Booking Revenue</p>
+                <p className="text-[11px] text-muted-foreground font-medium tracking-wide">Total Booking Revenue</p>
                 <p className="text-xl font-bold text-foreground mt-1">${totalBookingRevenue > 1000 ? `${(totalBookingRevenue / 1000).toFixed(1)}K` : totalBookingRevenue.toLocaleString()}</p>
               </div>
               <div className="p-3 rounded-xl bg-muted">
-                <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">Revenue per User</p>
+                <p className="text-[11px] text-muted-foreground font-medium tracking-wide">Revenue per User</p>
                 <p className="text-xl font-bold text-foreground mt-1">${revenuePerUser.toFixed(2)}</p>
               </div>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
               <div className="p-3 rounded-xl bg-muted">
-                <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">Total Bookings</p>
+                <p className="text-[11px] text-muted-foreground font-medium tracking-wide">Total Bookings</p>
                 <p className="text-xl font-bold text-foreground mt-1">{totalBookings.toLocaleString()}</p>
               </div>
               <div className="p-3 rounded-xl bg-muted">
-                <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">Avg Order Value</p>
+                <p className="text-[11px] text-muted-foreground font-medium tracking-wide">Avg Order Value</p>
                 <p className="text-xl font-bold text-foreground mt-1">${avgOrderValue.toFixed(2)}</p>
               </div>
               <div className="p-3 rounded-xl bg-muted">
-                <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">Unique Customers</p>
+                <p className="text-[11px] text-muted-foreground font-medium tracking-wide">Unique Customers</p>
                 <p className="text-xl font-bold text-foreground mt-1">{analytics.totalBookingUsers.toLocaleString()}</p>
               </div>
               <div className="p-3 rounded-xl bg-muted">
-                <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">Conversion Rate</p>
+                <p className="text-[11px] text-muted-foreground font-medium tracking-wide">Conversion Rate</p>
                 <p className="text-xl font-bold text-foreground mt-1">{conversionRate}%</p>
               </div>
             </div>
@@ -927,21 +927,21 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
               <ComposedChart data={computedRevenueTrend} margin={{ left: 0, right: 10, top: 5, bottom: 5 }}>
                 <defs>
                   <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
+                    <stop offset="5%" stopColor="var(--brand-pink)" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="var(--brand-pink)" stopOpacity={0} />
                   </linearGradient>
                   <linearGradient id="forecastGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#7C3AED" stopOpacity={0.2} />
-                    <stop offset="95%" stopColor="#7C3AED" stopOpacity={0} />
+                    <stop offset="5%" stopColor="var(--brand-ink)" stopOpacity={0.2} />
+                    <stop offset="95%" stopColor="var(--brand-ink)" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                 <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
                 <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" tickFormatter={(v) => `$${(v / 1000).toFixed(0)}K`} />
                 <Tooltip contentStyle={tooltipStyle} formatter={(value) => (typeof value === "number" ? [`$${value.toLocaleString()}`, ""] : ["-", ""])} />
-                <Area type="monotone" dataKey="revenue" stroke="#22c55e" strokeWidth={2} fill="url(#revenueGradient)" name="Revenue" connectNulls={false} />
+                <Area type="monotone" dataKey="revenue" stroke="var(--brand-pink)" strokeWidth={2} fill="url(#revenueGradient)" name="Revenue" connectNulls={false} />
                 {showForecast && (
-                  <Area type="monotone" dataKey="forecast" stroke="#7C3AED" strokeWidth={2} strokeDasharray="6 3" fill="url(#forecastGradient)" name="Forecast" connectNulls />
+                  <Area type="monotone" dataKey="forecast" stroke="var(--brand-ink)" strokeWidth={2} strokeDasharray="6 3" fill="url(#forecastGradient)" name="Forecast" connectNulls />
                 )}
               </ComposedChart>
             </ResponsiveContainer>
@@ -954,8 +954,8 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
         <Card className="border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2">
-              <div className="size-8 rounded-lg bg-purple-500/10 flex items-center justify-center">
-                <Sparkles className="size-4 text-purple-600" />
+              <div className="size-8 rounded-lg bg-brand-ink flex items-center justify-center">
+                <Sparkles className="size-4 text-primary" />
               </div>
               <div>
                 <CardTitle className="text-base">Data-Driven Insights</CardTitle>
@@ -970,10 +970,10 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                   key={i}
                   className={`p-3 rounded-xl border ${
                     insight.type === "opportunity"
-                      ? "border-green-200 bg-green-50/50 dark:border-green-900/30 dark:bg-green-900/10"
+                      ? "border-brand-line bg-brand-tint"
                       : insight.type === "warning"
-                      ? "border-amber-200 bg-amber-50/50 dark:border-amber-900/30 dark:bg-amber-900/10"
-                      : "border-blue-200 bg-blue-50/50 dark:border-blue-900/30 dark:bg-blue-900/10"
+                      ? "border-brand-line bg-brand-tint"
+                      : "border-brand-line bg-brand-tint"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -983,10 +983,10 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                           variant="secondary"
                           className={`text-[10px] border-0 ${
                             insight.type === "opportunity"
-                              ? "bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400"
+                              ? "bg-brand-tint text-brand-ink"
                               : insight.type === "warning"
-                              ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-400"
-                              : "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-400"
+                              ? "bg-brand-tint text-brand-ink"
+                              : "bg-brand-tint text-brand-ink"
                           }`}
                         >
                           {insight.type === "opportunity" ? "Opportunity" : insight.type === "warning" ? "Attention" : "Insight"}
@@ -1091,7 +1091,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                 ) : (
                   <Table>
                     <TableHeader>
-                      <TableRow className="bg-tinerary-dark hover:bg-tinerary-dark">
+                      <TableRow className="bg-brand-ink hover:bg-brand-ink">
                         <TableHead className="text-primary-foreground">Date</TableHead>
                         <TableHead className="text-primary-foreground text-right">Bookings</TableHead>
                         <TableHead className="text-primary-foreground text-right">Revenue</TableHead>
@@ -1102,7 +1102,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                         <TableRow key={row.date}>
                           <TableCell className="font-medium text-foreground">{row.date}</TableCell>
                           <TableCell className="text-right text-foreground">{row.bookings}</TableCell>
-                          <TableCell className="text-right font-semibold text-tinerary-salmon">${row.revenue.toLocaleString()}</TableCell>
+                          <TableCell className="text-right font-semibold text-primary">${row.revenue.toLocaleString()}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -1112,7 +1112,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                 {trendRecommendations.length > 0 && (
                   <div className="mt-4 p-4 rounded-xl bg-muted">
                     <div className="flex items-center gap-2 mb-2">
-                      <TrendingUp className="size-4 text-tinerary-gold" />
+                      <TrendingUp className="size-4 text-primary" />
                       <h4 className="text-sm font-semibold text-foreground">Trend Analysis & Recommendations</h4>
                     </div>
                     <ul className="space-y-1.5 text-xs text-muted-foreground">
@@ -1159,7 +1159,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                     <XAxis dataKey="hour" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" interval={2} />
                     <YAxis tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
                     <Tooltip contentStyle={tooltipStyle} />
-                    <Bar dataKey="bookings" name="Bookings" fill="#7C3AED" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="bookings" name="Bookings" fill="var(--brand-ink)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
                 {(() => {
@@ -1188,7 +1188,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
               ) : (
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-tinerary-dark hover:bg-tinerary-dark">
+                    <TableRow className="bg-brand-ink hover:bg-brand-ink">
                       <TableHead className="text-primary-foreground">#</TableHead>
                       <TableHead className="text-primary-foreground">Promotion</TableHead>
                       <TableHead className="text-primary-foreground text-right">Views</TableHead>
@@ -1203,7 +1203,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                       <TableRow key={promo.name}>
                         <TableCell>
                           <div className={`size-6 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                            i === 0 ? "bg-yellow-400 text-yellow-900" : i === 1 ? "bg-gray-300 text-gray-700" : i === 2 ? "bg-amber-600 text-white" : "bg-muted text-muted-foreground"
+                            i === 0 ? "bg-brand-ink text-brand-ink" : i === 1 ? "bg-brand-line text-brand-ink" : i === 2 ? "bg-brand-ink text-white" : "bg-muted text-muted-foreground"
                           }`}>
                             {i + 1}
                           </div>
@@ -1213,7 +1213,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                         <TableCell className="text-right text-foreground">{promo.clicks.toLocaleString()}</TableCell>
                         <TableCell className="text-right text-foreground">{promo.ctr}</TableCell>
                         <TableCell className="text-right text-foreground">{promo.bookings}</TableCell>
-                        <TableCell className="text-right font-semibold text-tinerary-salmon">${promo.revenue.toLocaleString()}</TableCell>
+                        <TableCell className="text-right font-semibold text-primary">${promo.revenue.toLocaleString()}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -1229,8 +1229,8 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
             <Card className="border-border">
               <CardHeader>
                 <div className="flex items-center gap-2">
-                  <div className="size-8 rounded-lg bg-tinerary-salmon/10 flex items-center justify-center">
-                    <Layers className="size-4 text-tinerary-salmon" />
+                  <div className="size-8 rounded-lg bg-brand-tint flex items-center justify-center">
+                    <Layers className="size-4 text-primary" />
                   </div>
                   <div>
                     <CardTitle className="text-base">Conversion Funnel</CardTitle>
@@ -1252,8 +1252,8 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                         <div className="flex items-center gap-3 my-1">
                           <div className="w-32 sm:w-40" />
                           <div className="flex-1 flex items-center gap-1.5 pl-2">
-                            <ArrowDownRight className="size-3 text-red-400" />
-                            <span className="text-[10px] text-red-400 font-medium">
+                            <ArrowDownRight className="size-3 text-primary" />
+                            <span className="text-[10px] text-primary font-medium">
                               {((1 - computedFunnel[i + 1].count / computedFunnel[i].count) * 100).toFixed(1)}% drop-off
                             </span>
                           </div>
@@ -1303,7 +1303,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                           </div>
                           <div className="w-full h-2.5 bg-muted rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-gradient-to-r from-primary to-tinerary-salmon rounded-full transition-all"
+                              className="h-full bg-brand-soft rounded-full transition-all"
                               style={{ width: `${segment.percentage}%` }}
                             />
                           </div>
@@ -1367,8 +1367,8 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
               <Card className="border-border">
                 <CardHeader className="pb-2">
                   <div className="flex items-center gap-2">
-                    <div className="size-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
-                      <ShieldCheck className="size-4 text-blue-600" />
+                    <div className="size-8 rounded-lg bg-brand-ink flex items-center justify-center">
+                      <ShieldCheck className="size-4 text-primary" />
                     </div>
                     <div>
                       <CardTitle className="text-base">Customer Health & Satisfaction</CardTitle>
@@ -1379,42 +1379,42 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                 <CardContent>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     <div className="p-3 rounded-xl bg-muted text-center">
-                      <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">Health Score</p>
+                      <p className="text-[11px] text-muted-foreground font-medium tracking-wide">Health Score</p>
                       <p className="text-2xl font-bold text-foreground mt-1">{computedCustomerHealth.healthScore}/100</p>
                       <Badge variant="secondary" className={`text-[10px] mt-1 border-0 ${
                         computedCustomerHealth.healthLabel === "Healthy"
-                          ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+                          ? "bg-brand-tint text-brand-ink"
                           : computedCustomerHealth.healthLabel === "At Risk"
-                          ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
-                          : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+                          ? "bg-brand-tint text-brand-ink"
+                          : "bg-brand-tint text-brand-ink"
                       }`}>
                         {computedCustomerHealth.healthLabel}
                       </Badge>
                     </div>
                     <div className="p-3 rounded-xl bg-muted text-center">
-                      <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">Repeat Rate</p>
+                      <p className="text-[11px] text-muted-foreground font-medium tracking-wide">Repeat Rate</p>
                       <p className="text-2xl font-bold text-foreground mt-1">{computedCustomerHealth.repeatRate}%</p>
                     </div>
                     <div className="p-3 rounded-xl bg-muted text-center">
-                      <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">Churn Rate</p>
+                      <p className="text-[11px] text-muted-foreground font-medium tracking-wide">Churn Rate</p>
                       <p className="text-2xl font-bold text-foreground mt-1">{computedCustomerHealth.churnRate}%</p>
                     </div>
                     <div className="p-3 rounded-xl bg-muted text-center">
-                      <p className="text-[11px] text-muted-foreground font-medium uppercase tracking-wide">Total Customers</p>
+                      <p className="text-[11px] text-muted-foreground font-medium tracking-wide">Total Customers</p>
                       <p className="text-2xl font-bold text-foreground mt-1">{analytics.totalBookingUsers.toLocaleString()}</p>
                     </div>
                   </div>
                   <div className="mt-4 grid grid-cols-3 gap-4">
-                    <div className="p-3 rounded-xl border border-green-200 bg-green-50/50 dark:border-green-900/30 dark:bg-green-900/10 text-center">
-                      <p className="text-xs text-green-700 dark:text-green-400 font-medium">Active (30d)</p>
+                    <div className="p-3 rounded-xl border border-brand-line bg-brand-tint text-center">
+                      <p className="text-xs text-brand-ink font-medium">Active (30d)</p>
                       <p className="text-lg font-bold text-foreground">{computedCustomerHealth.activeCustomers.toLocaleString()}</p>
                     </div>
-                    <div className="p-3 rounded-xl border border-amber-200 bg-amber-50/50 dark:border-amber-900/30 dark:bg-amber-900/10 text-center">
-                      <p className="text-xs text-amber-700 dark:text-amber-400 font-medium">At Risk</p>
+                    <div className="p-3 rounded-xl border border-brand-line bg-brand-tint text-center">
+                      <p className="text-xs text-brand-ink font-medium">At Risk</p>
                       <p className="text-lg font-bold text-foreground">{computedCustomerHealth.atRiskCustomers.toLocaleString()}</p>
                     </div>
-                    <div className="p-3 rounded-xl border border-red-200 bg-red-50/50 dark:border-red-900/30 dark:bg-red-900/10 text-center">
-                      <p className="text-xs text-red-700 dark:text-red-400 font-medium">Churned (60d+)</p>
+                    <div className="p-3 rounded-xl border border-brand-line bg-brand-tint text-center">
+                      <p className="text-xs text-brand-ink font-medium">Churned (60d+)</p>
                       <p className="text-lg font-bold text-foreground">{computedCustomerHealth.churnedLast30d}</p>
                     </div>
                   </div>
@@ -1430,8 +1430,8 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
             <Card className="border-border">
               <CardHeader>
                 <div className="flex items-center gap-2">
-                  <div className="size-8 rounded-lg bg-tinerary-gold/10 flex items-center justify-center">
-                    <Globe className="size-4 text-tinerary-gold" />
+                  <div className="size-8 rounded-lg bg-brand-tint flex items-center justify-center">
+                    <Globe className="size-4 text-primary" />
                   </div>
                   <div>
                     <CardTitle className="text-base">Geographic Performance</CardTitle>
@@ -1447,7 +1447,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                     {computedGeography.map((geo, i) => (
                       <div key={geo.city} className="flex items-center gap-3">
                         <div className={`size-7 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                          i === 0 ? "bg-yellow-400 text-yellow-900" : i === 1 ? "bg-gray-300 text-gray-700" : i === 2 ? "bg-amber-600 text-white" : "bg-muted text-muted-foreground"
+                          i === 0 ? "bg-brand-ink text-brand-ink" : i === 1 ? "bg-brand-line text-brand-ink" : i === 2 ? "bg-brand-ink text-white" : "bg-muted text-muted-foreground"
                         }`}>
                           {i + 1}
                         </div>
@@ -1457,12 +1457,12 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                             <span className="text-sm font-medium text-foreground">{geo.city}</span>
                             <div className="flex items-center gap-3">
                               <span className="text-xs text-muted-foreground">{geo.views.toLocaleString()} views</span>
-                              <span className="text-xs font-semibold text-tinerary-salmon">{geo.revenue}</span>
+                              <span className="text-xs font-semibold text-primary">{geo.revenue}</span>
                             </div>
                           </div>
                           <div className="h-2 bg-muted rounded-full overflow-hidden">
                             <div
-                              className="h-full bg-gradient-to-r from-primary to-tinerary-salmon rounded-full transition-all"
+                              className="h-full bg-brand-soft rounded-full transition-all"
                               style={{ width: `${geo.percentage}%` }}
                             />
                           </div>
@@ -1475,7 +1475,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                 {isEnterprise && computedGeography.length >= 2 && (
                   <div className="mt-4 p-3 rounded-xl bg-muted">
                     <div className="flex items-center gap-2 mb-1.5">
-                      <Sparkles className="size-3.5 text-purple-500" />
+                      <Sparkles className="size-3.5 text-primary" />
                       <p className="text-xs font-semibold text-foreground">Geographic Insight</p>
                     </div>
                     <p className="text-xs text-muted-foreground leading-relaxed">
@@ -1496,8 +1496,8 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
             <Card className="border-border">
               <CardHeader>
                 <div className="flex items-center gap-2">
-                  <div className="size-8 rounded-lg bg-amber-500/10 flex items-center justify-center">
-                    <Award className="size-4 text-amber-600" />
+                  <div className="size-8 rounded-lg bg-brand-ink flex items-center justify-center">
+                    <Award className="size-4 text-primary" />
                   </div>
                   <div>
                     <CardTitle className="text-base">Competitor Benchmarking & Recommendations</CardTitle>
@@ -1508,7 +1508,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
               <CardContent>
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-tinerary-dark hover:bg-tinerary-dark">
+                    <TableRow className="bg-brand-ink hover:bg-brand-ink">
                       <TableHead className="text-primary-foreground">Metric</TableHead>
                       <TableHead className="text-primary-foreground text-right">Your Business</TableHead>
                       <TableHead className="text-primary-foreground text-right">Category Avg.</TableHead>
@@ -1523,7 +1523,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                         <TableCell className="text-right font-semibold text-foreground">{row.yours}</TableCell>
                         <TableCell className="text-right text-muted-foreground">{row.benchmark}</TableCell>
                         <TableCell className="text-right">
-                          <span className={`text-xs font-medium ${row.status === "above" ? "text-green-600" : "text-red-500"}`}>
+                          <span className={`text-xs font-medium ${row.status === "above" ? "text-primary" : "text-primary"}`}>
                             {row.delta}
                           </span>
                         </TableCell>
@@ -1531,8 +1531,8 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                           <Badge
                             variant="secondary"
                             className={row.status === "above"
-                              ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 border-0 text-[10px]"
-                              : "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 border-0 text-[10px]"
+                              ? "bg-brand-tint text-brand-ink border-0 text-[10px]"
+                              : "bg-brand-tint text-brand-ink border-0 text-[10px]"
                             }
                           >
                             {row.status === "above" ? "Above Avg" : "Below Avg"}
@@ -1552,12 +1552,12 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                   return (
                     <div className={`mt-4 p-3 rounded-xl border ${
                       aboveCount > totalCount / 2
-                        ? "bg-green-50/50 border-green-200 dark:border-green-900/30 dark:bg-green-900/10"
-                        : "bg-amber-50/50 border-amber-200 dark:border-amber-900/30 dark:bg-amber-900/10"
+                        ? "bg-brand-tint border-brand-line"
+                        : "bg-brand-tint border-brand-line"
                     }`}>
                       <div className="flex items-center gap-2 mb-1.5">
-                        <Award className={`size-3.5 ${aboveCount > totalCount / 2 ? "text-green-600" : "text-amber-600"}`} />
-                        <p className={`text-xs font-semibold ${aboveCount > totalCount / 2 ? "text-green-700 dark:text-green-400" : "text-amber-700 dark:text-amber-400"}`}>Performance Summary</p>
+                        <Award className={`size-3.5 ${aboveCount > totalCount / 2 ? "text-primary" : "text-primary"}`} />
+                        <p className={`text-xs font-semibold ${aboveCount > totalCount / 2 ? "text-brand-ink" : "text-brand-ink"}`}>Performance Summary</p>
                       </div>
                       <p className="text-xs text-muted-foreground">
                         You {aboveCount > totalCount / 2 ? "outperform" : "match or trail"} category averages in {aboveCount} of {totalCount} key metrics.
@@ -1569,7 +1569,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
 
                 <div className="mt-3 p-3 rounded-xl bg-muted">
                   <div className="flex items-center gap-2 mb-2">
-                    <Sparkles className="size-3.5 text-purple-500" />
+                    <Sparkles className="size-3.5 text-primary" />
                     <p className="text-xs font-semibold text-foreground">Recommendations</p>
                   </div>
                   <ul className="space-y-2 text-xs text-muted-foreground">
@@ -1604,8 +1604,8 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
             <Card className="border-border">
               <CardHeader>
                 <div className="flex items-center gap-2">
-                  <div className="size-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
-                    <CalendarDays className="size-4 text-blue-600" />
+                  <div className="size-8 rounded-lg bg-brand-ink flex items-center justify-center">
+                    <CalendarDays className="size-4 text-primary" />
                   </div>
                   <div>
                     <CardTitle className="text-base">Cohort Retention Analysis</CardTitle>
@@ -1621,7 +1621,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                     <div className="overflow-x-auto">
                       <Table>
                         <TableHeader>
-                          <TableRow className="bg-tinerary-dark hover:bg-tinerary-dark">
+                          <TableRow className="bg-brand-ink hover:bg-brand-ink">
                             <TableHead className="text-primary-foreground">Cohort</TableHead>
                             <TableHead className="text-primary-foreground text-center">Users</TableHead>
                             <TableHead className="text-primary-foreground text-center">Week 1</TableHead>
@@ -1673,7 +1673,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                               <p className="text-[11px] text-muted-foreground">Retention Trend</p>
                               <p className="text-lg font-bold text-foreground">{trendLabel}</p>
                               {trendDiff !== 0 && (
-                                <span className={`text-[11px] font-medium ${trendDiff > 0 ? "text-green-600" : "text-red-500"}`}>
+                                <span className={`text-[11px] font-medium ${trendDiff > 0 ? "text-primary" : "text-primary"}`}>
                                   {trendDiff > 0 ? "+" : ""}{trendDiff}% avg change
                                 </span>
                               )}
@@ -1681,7 +1681,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                           </div>
                           <div className="mt-4 p-3 rounded-xl bg-muted">
                             <div className="flex items-center gap-2 mb-1.5">
-                              <Brain className="size-3.5 text-purple-500" />
+                              <Brain className="size-3.5 text-primary" />
                               <p className="text-xs font-semibold text-foreground">Retention Insight</p>
                             </div>
                             <p className="text-xs text-muted-foreground leading-relaxed">
@@ -1717,7 +1717,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
 
       {/* ── Premium → Enterprise Upgrade Banner ──────────────────── */}
       {isPremium && (
-        <Card className="border-primary/20 bg-gradient-to-r from-primary/5 to-tinerary-salmon/5">
+        <Card className="border-primary/20 bg-brand-soft">
           <CardContent className="py-5">
             <div className="flex items-start gap-4">
               <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
@@ -1732,7 +1732,7 @@ export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessI
                   and webhook integrations (up to 10).
                 </p>
               </div>
-              <Button size="sm" className="btn-sunset shrink-0 text-xs" asChild>
+              <Button size="sm" className=" shrink-0 text-xs" asChild>
                 <a href="/business">Upgrade</a>
               </Button>
             </div>

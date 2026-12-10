@@ -221,7 +221,7 @@ export function PaywallGate({ gate, children, fallback }: PaywallGateProps) {
     return (
       <>
         {adminSkipped && (
-          <div className="mb-4 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200">
+          <div className="mb-4 flex items-center gap-2 rounded-lg border border-brand-line bg-brand-tint px-4 py-2 text-sm text-brand-ink">
             <Shield className="size-4 shrink-0" />
             <span>Admin bypass active — this gate (<strong>{gateLabel}</strong>) would block normal users.</span>
           </div>
@@ -254,7 +254,7 @@ export function PaywallGate({ gate, children, fallback }: PaywallGateProps) {
           <p className="text-sm text-muted-foreground mb-6 max-w-md mx-auto">
             {upgradeMessage}
           </p>
-          <Button className="btn-sunset" asChild>
+          <Button className="" asChild>
             <Link href={upgradeRoute}>
               <Sparkles className="mr-2 size-4" />
               View Plans
@@ -281,8 +281,8 @@ function AdminSkipBar({
   onSkip: () => void
 }) {
   return (
-    <div className="mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 dark:border-amber-700 dark:bg-amber-950/30">
-      <div className="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-200">
+    <div className="mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-lg border border-brand-line bg-brand-tint px-4 py-3">
+      <div className="flex items-center gap-2 text-sm text-brand-ink">
         <Shield className="size-4 shrink-0" />
         <span>
           Admin testing — <strong>{gateLabel}</strong> paywall is active.
@@ -291,7 +291,7 @@ function AdminSkipBar({
       <Button
         size="sm"
         variant="outline"
-        className="border-amber-400 text-amber-800 hover:bg-amber-100 dark:border-amber-600 dark:text-amber-200 dark:hover:bg-amber-900/40"
+        className="border-brand-ink text-brand-ink hover:bg-brand-tint"
         onClick={onSkip}
       >
         <SkipForward className="mr-1.5 size-3.5" />

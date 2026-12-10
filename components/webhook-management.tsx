@@ -253,7 +253,7 @@ export function WebhookManagement() {
         </CardHeader>
         <CardContent>
           {error && (
-            <div className="flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 dark:bg-red-900/10 dark:border-red-900/30 dark:text-red-400 mb-4">
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-brand-tint border border-brand-line text-brand-ink mb-4">
               <AlertCircle className="size-3.5 shrink-0" />
               <p className="text-xs">{error}</p>
             </div>
@@ -261,25 +261,25 @@ export function WebhookManagement() {
 
           {/* Secret reveal banner (shown once after creation) */}
           {newSecret && (
-            <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 dark:bg-amber-900/10 dark:border-amber-900/30 mb-4">
+            <div className="p-4 rounded-xl bg-brand-tint border border-brand-line mb-4">
               <div className="flex items-start gap-3">
-                <AlertCircle className="size-4 text-amber-600 shrink-0 mt-0.5" />
+                <AlertCircle className="size-4 text-primary shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <p className="text-xs font-semibold text-amber-800 dark:text-amber-400">
+                  <p className="text-xs font-semibold text-brand-ink">
                     Signing secret — save this now, it won&apos;t be shown again
                   </p>
                   <div className="flex items-center gap-2 mt-2">
-                    <code className="flex-1 text-xs bg-white dark:bg-black/20 border rounded px-2 py-1.5 font-mono select-all">
+                    <code className="flex-1 text-xs bg-white border rounded px-2 py-1.5 font-mono select-all">
                       {showSecret ? newSecret : "••••••••••••••••••••••••"}
                     </code>
                     <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setShowSecret(!showSecret)}>
                       {showSecret ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
                     </Button>
                     <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={copySecret}>
-                      {copiedSecret ? <Check className="size-3.5 text-green-600" /> : <Copy className="size-3.5" />}
+                      {copiedSecret ? <Check className="size-3.5 text-primary" /> : <Copy className="size-3.5" />}
                     </Button>
                   </div>
-                  <p className="text-[10px] text-amber-600 dark:text-amber-500 mt-1.5">
+                  <p className="text-[10px] text-primary mt-1.5">
                     Use this secret to verify webhook signatures via the <code className="font-mono">X-Tinerary-Signature</code> header.
                   </p>
                 </div>
@@ -294,7 +294,7 @@ export function WebhookManagement() {
           {webhooks.length > 0 ? (
             <Table>
               <TableHeader>
-                <TableRow className="bg-tinerary-dark hover:bg-tinerary-dark">
+                <TableRow className="bg-brand-ink hover:bg-brand-ink">
                   <TableHead className="text-primary-foreground">Endpoint</TableHead>
                   <TableHead className="text-primary-foreground">Events</TableHead>
                   <TableHead className="text-primary-foreground text-center">Status</TableHead>
@@ -336,7 +336,7 @@ export function WebhookManagement() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="h-7 w-7 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                        className="h-7 w-7 p-0 text-primary hover:text-brand-ink hover:bg-brand-tint"
                         onClick={() => handleDelete(webhook.id)}
                         disabled={deletingId === webhook.id}
                       >
@@ -425,7 +425,7 @@ export function WebhookManagement() {
                 <div className="space-y-3">
                   {Object.entries(EVENT_CATEGORIES).map(([category, events]) => (
                     <div key={category}>
-                      <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1.5">
+                      <p className="text-[10px] font-semibold text-muted-foreground tracking-wider mb-1.5">
                         {category}
                       </p>
                       <div className="flex flex-wrap gap-1.5">
@@ -454,7 +454,7 @@ export function WebhookManagement() {
               <div className="flex items-center gap-2 pt-2">
                 <Button
                   size="sm"
-                  className="btn-sunset text-xs gap-1"
+                  className=" text-xs gap-1"
                   onClick={handleCreate}
                   disabled={!newUrl || newEvents.length === 0 || creating}
                 >
@@ -488,7 +488,7 @@ export function WebhookManagement() {
       <Card className="border-border">
         <CardContent className="py-4">
           <div className="flex items-start gap-3">
-            <AlertCircle className="size-4 text-blue-500 shrink-0 mt-0.5" />
+            <AlertCircle className="size-4 text-primary shrink-0 mt-0.5" />
             <div className="text-xs text-muted-foreground leading-relaxed">
               <p className="font-medium text-foreground mb-1">How webhooks work</p>
               <ul className="space-y-1 list-disc list-inside">

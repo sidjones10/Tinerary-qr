@@ -29,25 +29,25 @@ import {
 import { useToast } from "@/components/ui/use-toast"
 
 const statusConfig: Record<string, { label: string; color: string }> = {
-  new: { label: "New", color: "bg-tinerary-peach text-tinerary-dark" },
+  new: { label: "New", color: "bg-brand-tint text-brand-ink" },
   read: { label: "Read", color: "bg-secondary text-secondary-foreground" },
   replied: { label: "Replied", color: "bg-primary/10 text-primary" },
-  accepted: { label: "Accepted", color: "bg-green-100 text-green-800" },
+  accepted: { label: "Accepted", color: "bg-brand-tint text-brand-ink" },
   declined: { label: "Declined", color: "bg-destructive/10 text-destructive" },
 }
 
 const STAT_ACCENTS = [
-  "stat-accent-purple",
-  "stat-accent-gold",
-  "stat-accent-green",
-  "stat-accent-blue",
+  "",
+  "",
+  "",
+  "",
 ]
 
 const STAT_ICON_COLORS = [
-  { color: "text-[#7C3AED]", bg: "bg-[#7C3AED]/10" },
-  { color: "text-tinerary-gold", bg: "bg-tinerary-gold/10" },
-  { color: "text-green-500", bg: "bg-green-500/10" },
-  { color: "text-blue-500", bg: "bg-blue-500/10" },
+  { color: "text-primary", bg: "bg-brand-ink" },
+  { color: "text-primary", bg: "bg-brand-tint" },
+  { color: "text-primary", bg: "bg-brand-ink" },
+  { color: "text-primary", bg: "bg-brand-ink" },
 ]
 
 export default function CreatorSponsorshipsPage() {
@@ -92,13 +92,13 @@ export default function CreatorSponsorshipsPage() {
   const acceptedCount = messages.filter((m) => m.status === "accepted").length
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="brand-page flex min-h-screen flex-col lowercase">
       <AppHeader />
       <main className="flex-1">
         <div className="container px-4 py-6 md:py-10">
           <Link
             href="/creator"
-            className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6"
+            className="mb-4 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline-offset-4 hover:underline"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Creator Hub
@@ -106,11 +106,11 @@ export default function CreatorSponsorshipsPage() {
 
           <PaywallGate gate="creator_sponsorships">
           <div className="flex items-center gap-3 mb-8">
-            <div className="size-12 rounded-xl bg-[#7C3AED]/10 flex items-center justify-center">
-              <Mail className="size-6 text-[#7C3AED]" />
+            <div className="size-12 rounded-xl bg-brand-ink flex items-center justify-center">
+              <Mail className="size-6 text-primary" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">Sponsorship Inbox</h1>
+              <h1 className="brand-heading brand-text-heading">Sponsorship Inbox</h1>
               <p className="text-sm text-muted-foreground">
                 Brand collaboration opportunities delivered directly to you
               </p>
@@ -141,7 +141,7 @@ export default function CreatorSponsorshipsPage() {
           <Card className="border-border bg-muted mb-8">
             <CardContent className="pt-6">
               <div className="flex items-start gap-3 mb-5">
-                <div className="size-10 rounded-xl bg-[#7C3AED] flex items-center justify-center shrink-0">
+                <div className="size-10 rounded-xl bg-brand-ink flex items-center justify-center shrink-0">
                   <Mail className="size-5 text-white" />
                 </div>
                 <div>
@@ -153,9 +153,9 @@ export default function CreatorSponsorshipsPage() {
               </div>
               <div className="grid sm:grid-cols-3 gap-3">
                 {[
-                  { num: 1, icon: Inbox, color: "text-[#7C3AED]", bg: "bg-[#7C3AED]/10", label: "Receive proposals" },
-                  { num: 2, icon: Eye, color: "text-tinerary-gold", bg: "bg-tinerary-gold/10", label: "Review & negotiate" },
-                  { num: 3, icon: CheckCircle2, color: "text-tinerary-salmon", bg: "bg-tinerary-salmon/10", label: "Accept & collaborate" },
+                  { num: 1, icon: Inbox, color: "text-primary", bg: "bg-brand-ink", label: "Receive proposals" },
+                  { num: 2, icon: Eye, color: "text-primary", bg: "bg-brand-tint", label: "Review & negotiate" },
+                  { num: 3, icon: CheckCircle2, color: "text-primary", bg: "bg-brand-tint", label: "Accept & collaborate" },
                 ].map((step) => (
                   <div key={step.num} className="flex items-center gap-3 p-3 rounded-xl bg-card">
                     <div className={`size-7 rounded-full ${step.bg} flex items-center justify-center text-xs font-bold ${step.color}`}>
@@ -172,9 +172,9 @@ export default function CreatorSponsorshipsPage() {
           <Card className="border-border">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Inbox className="size-5 text-[#7C3AED]" /> Inbox
+                <Inbox className="size-5 text-primary" /> Inbox
                 {newCount > 0 && (
-                  <Badge className="bg-[#7C3AED] text-white border-0 text-xs">
+                  <Badge className="bg-brand-ink text-white border-0 text-xs">
                     {newCount} new
                   </Badge>
                 )}
@@ -185,8 +185,8 @@ export default function CreatorSponsorshipsPage() {
             </CardHeader>
             <CardContent>
               {messages.length === 0 ? (
-                <div className="cute-empty-state">
-                  <div className="cute-empty-icon">
+                <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-tint text-brand-ink">
                     <Mail className="size-10 text-muted-foreground" />
                   </div>
                   <h3 className="text-lg font-semibold mb-2">No Sponsorship Messages Yet</h3>
@@ -201,17 +201,17 @@ export default function CreatorSponsorshipsPage() {
                     const config = statusConfig[msg.status] || statusConfig.new
                     const isExpanded = expandedId === msg.id
                     const borderColor = msg.status === "new"
-                      ? "border-l-[#7C3AED]"
+                      ? "border-l-brand-ink"
                       : msg.status === "accepted"
-                      ? "border-l-green-500"
+                      ? "border-l-brand-ink"
                       : msg.status === "declined"
-                      ? "border-l-red-400"
+                      ? "border-l-brand-ink"
                       : "border-l-transparent"
                     return (
                       <div
                         key={msg.id}
-                        className={`rounded-xl border border-l-4 transition-all hover-lift ${borderColor} ${
-                          msg.status === "new" ? "border-[#7C3AED]/30 bg-[#7C3AED]/5" : "border-border bg-muted"
+                        className={`rounded-xl border border-l-4 transition-all ${borderColor} ${
+                          msg.status === "new" ? "border-brand-line bg-brand-ink" : "border-border bg-muted"
                         }`}
                       >
                         <div
@@ -263,7 +263,7 @@ export default function CreatorSponsorshipsPage() {
                                     {msg.campaignType}
                                   </span>
                                   {msg.budget && (
-                                    <span className="flex items-center gap-0.5 text-xs text-tinerary-salmon font-medium">
+                                    <span className="flex items-center gap-0.5 text-xs text-primary font-medium">
                                       <DollarSign className="size-3" /> {msg.budget}
                                     </span>
                                   )}
@@ -281,7 +281,7 @@ export default function CreatorSponsorshipsPage() {
                               <div className="flex items-center gap-2">
                                 <Button
                                   size="sm"
-                                  className="btn-sunset"
+                                  className=""
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     handleStatusUpdate(msg.id, "accepted")

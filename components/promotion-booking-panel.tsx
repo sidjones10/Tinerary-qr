@@ -123,7 +123,7 @@ export function PromotionBookingPanel({ promotion, userId }: PromotionBookingPan
                     {promotion.currency || "$"}
                     {promotion.original_price}
                   </span>
-                  <Badge variant="outline" className="bg-green-50 text-green-600 border-green-200">
+                  <Badge variant="outline" className="bg-brand-tint text-primary border-brand-line">
                     {promotion.discount}% OFF
                   </Badge>
                 </div>
@@ -139,13 +139,13 @@ export function PromotionBookingPanel({ promotion, userId }: PromotionBookingPan
             )}
           </div>
           <Button
-            variant="ghost"
-            size="icon"
-            className={liked ? "text-red-500" : "text-muted-foreground"}
+            variant="outline"
+            size="sm"
+            aria-pressed={liked}
             onClick={() => setLiked(!liked)}
-            aria-label={liked ? "Unlike" : "Like"}
           >
-            <Heart className={`h-5 w-5 ${liked ? "fill-current" : ""}`} />
+            <Heart className={`mr-1 h-4 w-4 ${liked ? "fill-current" : ""}`} aria-hidden="true" />
+            {liked ? "liked" : "like"}
           </Button>
         </div>
 
@@ -153,7 +153,7 @@ export function PromotionBookingPanel({ promotion, userId }: PromotionBookingPan
           <div>
             <Label className="block text-sm font-medium mb-1">Select Date</Label>
             {promotion.features?.availableDates ? (
-              <select className="w-full p-2 border rounded-md">
+              <select className="brand-field">
                 {promotion.features.availableDates.map((date: { date: string; spots: number }, index: number) => (
                   <option key={index} value={date.date}>
                     {new Date(date.date).toLocaleDateString()} ({date.spots} spots left)
@@ -168,7 +168,7 @@ export function PromotionBookingPanel({ promotion, userId }: PromotionBookingPan
           <div>
             <Label className="block text-sm font-medium mb-1">Number of People</Label>
             <select
-              className="w-full p-2 border rounded-md"
+              className="brand-field"
               value={quantity}
               onChange={(e) => setQuantity(Number.parseInt(e.target.value))}
             >
@@ -202,7 +202,7 @@ export function PromotionBookingPanel({ promotion, userId }: PromotionBookingPan
         </div>
 
         <Button
-          className="w-full mb-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+          className="w-full mb-3 bg-brand-soft"
           onClick={handleBookNow}
           disabled={isBooking}
         >
@@ -221,9 +221,9 @@ export function PromotionBookingPanel({ promotion, userId }: PromotionBookingPan
 
         {/* Minor restriction notice */}
         {isMinor && !canUsePayments && (
-          <Alert className="mt-4 bg-amber-50 border-amber-200">
-            <Shield className="h-4 w-4 text-amber-600" />
-            <AlertDescription className="text-amber-800 text-xs">
+          <Alert className="mt-4 bg-brand-tint border-brand-line">
+            <Shield className="h-4 w-4 text-primary" />
+            <AlertDescription className="text-brand-ink text-xs">
               Minor accounts require parental consent for bookings.
             </AlertDescription>
           </Alert>

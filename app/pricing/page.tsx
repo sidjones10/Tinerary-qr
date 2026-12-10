@@ -11,8 +11,8 @@ import { USER_TIERS } from "@/lib/tiers"
 import { PHASE_2_ENABLED, isPhase2Route } from "@/lib/phase2"
 
 const tierColors: Record<string, string> = {
-  user: "bg-tinerary-dark",
-  creator: "bg-[#7C3AED]",
+  user: "bg-brand-ink",
+  creator: "bg-brand-ink",
   business: "bg-primary",
 }
 
@@ -24,12 +24,12 @@ const tierIcons: Record<string, React.ReactNode> = {
 
 export default function PricingPage() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="brand-page flex min-h-screen flex-col lowercase">
       <AppHeader />
 
       <main className="flex-1">
         <div className="container px-4 py-6 md:py-10">
-          <Link href="/" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6">
+          <Link href="/" className="mb-4 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline-offset-4 hover:underline">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Home
           </Link>
@@ -37,8 +37,8 @@ export default function PricingPage() {
           {/* Hero */}
           <div className="text-center mb-12">
             <div className="inline-flex items-center gap-2 mb-4">
-              <Crown className="size-7 text-tinerary-gold" />
-              <h1 className="text-4xl font-bold tracking-tight">
+              <Crown className="size-7 text-primary" />
+              <h1 className="brand-heading brand-text-title">
                 Plans for every traveler
               </h1>
             </div>
@@ -61,7 +61,7 @@ export default function PricingPage() {
                   <div className={`${tierColors[tier.slug]} px-5 py-5 text-center`}>
                     <div className="flex items-center justify-center gap-2 mb-1">
                       <span className="text-primary-foreground">{tierIcons[tier.slug]}</span>
-                      <p className="text-xs font-bold tracking-widest text-primary-foreground uppercase">
+                      <p className="text-xs font-bold tracking-widest text-primary-foreground ">
                         {tier.name}
                       </p>
                     </div>
@@ -72,7 +72,7 @@ export default function PricingPage() {
                     <p className="text-sm text-muted-foreground mb-2">{tier.description}</p>
                     {tier.features.map((feature) => (
                       <div key={feature} className="flex items-start gap-2">
-                        <Check className="size-4 text-tinerary-salmon shrink-0 mt-0.5" />
+                        <Check className="size-4 text-primary shrink-0 mt-0.5" />
                         <span className="text-xs text-foreground leading-relaxed">{feature}</span>
                       </div>
                     ))}
@@ -83,7 +83,7 @@ export default function PricingPage() {
                         </Button>
                       )}
                       {PHASE_2_ENABLED && tier.slug === "creator" && (
-                        <Button className="w-full btn-sunset" asChild>
+                        <Button className="w-full" asChild>
                           <Link href="/creators">Learn More</Link>
                         </Button>
                       )}
@@ -104,11 +104,11 @@ export default function PricingPage() {
             <h2 className="text-2xl font-bold text-center mb-8">Explore the Platform</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {[
-                { href: "/creator", icon: <Sparkles className="size-5 text-[#7C3AED]" />, title: "Creator Dashboard", desc: "Manage boosts, track benefits" },
+                { href: "/creator", icon: <Sparkles className="size-5 text-primary" />, title: "Creator Dashboard", desc: "Manage boosts, track benefits" },
                 { href: "/business-profile", icon: <Store className="size-5 text-primary" />, title: "Business Profile", desc: "Listings, branding & analytics" },
-                { href: "/mentions", icon: <Megaphone className="size-5 text-tinerary-salmon" />, title: "Mention Highlights", desc: "Highlight organic mentions" },
-                { href: "/transactions", icon: <Crown className="size-5 text-tinerary-gold" />, title: "Transactions", desc: "Bookings & commission tracking" },
-                { href: "/affiliate", icon: <Users className="size-5 text-blue-500" />, title: "Affiliate Marketing", desc: "Referral links & packing commerce" },
+                { href: "/mentions", icon: <Megaphone className="size-5 text-primary" />, title: "Mention Highlights", desc: "Highlight organic mentions" },
+                { href: "/transactions", icon: <Crown className="size-5 text-primary" />, title: "Transactions", desc: "Bookings & commission tracking" },
+                { href: "/affiliate", icon: <Users className="size-5 text-primary" />, title: "Affiliate Marketing", desc: "Referral links & packing commerce" },
               ].filter((item) => PHASE_2_ENABLED || !isPhase2Route(item.href)).map((item) => (
                 <Link key={item.href} href={item.href}>
                   <Card className="border-border hover:shadow-md transition-all duration-200 hover:-translate-y-1 h-full">
@@ -130,7 +130,7 @@ export default function PricingPage() {
           <div className="max-w-4xl mx-auto space-y-6">
             <Card className="overflow-hidden border-border">
               <div className="flex flex-col md:flex-row">
-                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/10 dark:to-indigo-900/10 p-8 md:w-1/3 flex items-center justify-center">
+                <div className="bg-brand-soft p-8 md:w-1/3 flex items-center justify-center">
                   <Megaphone className="h-16 w-16 text-primary" />
                 </div>
                 <div className="p-8 md:w-2/3">
@@ -155,11 +155,11 @@ export default function PricingPage() {
       <footer className="bg-muted/50 py-8 mt-12">
         <div className="container mx-auto px-4 text-center">
           <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 mb-4">
-            <Link href="/terms" className="text-sm text-muted-foreground hover:text-foreground hover:underline">
+            <Link href="/terms" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline underline-offset-4">
               Terms of Service
             </Link>
             <span className="text-muted-foreground/40">|</span>
-            <Link href="/privacy" className="text-sm text-muted-foreground hover:text-foreground hover:underline">
+            <Link href="/privacy" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline underline-offset-4">
               Privacy Policy
             </Link>
           </div>

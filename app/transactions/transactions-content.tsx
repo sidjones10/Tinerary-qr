@@ -44,9 +44,9 @@ const volumeTiers = [
 /* ──────────────── Helpers ──────────────── */
 
 const statusStyles: Record<string, string> = {
-  Completed: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400",
-  Pending: "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400",
-  Refunded: "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400",
+  Completed: "bg-brand-tint text-brand-ink",
+  Pending: "bg-brand-tint text-brand-ink",
+  Refunded: "bg-brand-tint text-brand-ink",
 }
 
 function formatCurrency(n: number) {
@@ -217,14 +217,14 @@ export function TransactionsContent() {
         <Card className="border-border">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-500/20">
-                <DollarSign className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-tint">
+                <DollarSign className="h-5 w-5 text-primary" />
               </div>
               {summary.revenueChange !== 0 && (
                 <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-medium ${
                   summary.revenueChange >= 0
-                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400"
-                    : "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400"
+                    ? "bg-brand-tint text-brand-ink"
+                    : "bg-brand-tint text-brand-ink"
                 }`}>
                   {summary.revenueChange >= 0 ? "+" : ""}{summary.revenueChange}%
                   {summary.revenueChange >= 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
@@ -240,14 +240,14 @@ export function TransactionsContent() {
         <Card className="border-border">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-500/20">
-                <Receipt className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-tint">
+                <Receipt className="h-5 w-5 text-primary" />
               </div>
               {summary.bookingsChange !== 0 && (
                 <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-medium ${
                   summary.bookingsChange >= 0
-                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400"
-                    : "bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-400"
+                    ? "bg-brand-tint text-brand-ink"
+                    : "bg-brand-tint text-brand-ink"
                 }`}>
                   {summary.bookingsChange >= 0 ? "+" : ""}{summary.bookingsChange}%
                   {summary.bookingsChange >= 0 ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
@@ -263,8 +263,8 @@ export function TransactionsContent() {
         <Card className="border-border">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 dark:bg-red-500/20">
-                <Percent className="h-5 w-5 text-red-600 dark:text-red-400" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-tint">
+                <Percent className="h-5 w-5 text-primary" />
               </div>
             </div>
             <p className="mt-3 text-2xl font-bold text-foreground">{summary.avgCommissionRate}%</p>
@@ -276,10 +276,10 @@ export function TransactionsContent() {
         <Card className="border-border">
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-purple-100 dark:bg-purple-500/20">
-                <TrendingUp className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-tint">
+                <TrendingUp className="h-5 w-5 text-primary" />
               </div>
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-700 dark:bg-purple-500/20 dark:text-purple-400">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-brand-tint px-2 py-0.5 text-xs font-medium text-brand-ink">
                 Projected <ArrowUpRight className="h-3 w-3" />
               </span>
             </div>
@@ -308,15 +308,15 @@ export function TransactionsContent() {
                   <AreaChart data={data!.monthlyRevenue} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
                     <defs>
                       <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.02} />
+                        <stop offset="0%" stopColor="var(--brand-muted)" stopOpacity={0.3} />
+                        <stop offset="95%" stopColor="var(--brand-muted)" stopOpacity={0.02} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                     <XAxis dataKey="month" tick={{ fontSize: 12 }} className="text-muted-foreground" tickLine={false} axisLine={false} />
                     <YAxis tick={{ fontSize: 12 }} className="text-muted-foreground" tickLine={false} axisLine={false} tickFormatter={(v: number) => `$${v >= 1000 ? `${v / 1000}k` : v}`} />
                     <Tooltip content={<ChartTooltip />} />
-                    <Area type="monotone" dataKey="revenue" stroke="#3b82f6" strokeWidth={2.5} fill="url(#revenueGradient)" dot={{ r: 4, fill: "#3b82f6", strokeWidth: 2, stroke: "#fff" }} activeDot={{ r: 6 }} />
+                    <Area type="monotone" dataKey="revenue" stroke="var(--brand-muted)" strokeWidth={2.5} fill="url(#revenueGradient)" dot={{ r: 4, fill: "var(--brand-muted)", strokeWidth: 2, stroke: "#fff" }} activeDot={{ r: 6 }} />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
@@ -356,7 +356,7 @@ export function TransactionsContent() {
                     <div className="flex items-center gap-2">
                       <span className="text-xl font-bold text-primary">{tier.rate}</span>
                       {isCurrentTier && (
-                        <Badge className="bg-tinerary-peach text-tinerary-dark border-0 text-[10px] leading-tight">
+                        <Badge className="bg-brand-tint text-brand-ink border-0 text-[10px] leading-tight">
                           Current
                         </Badge>
                       )}
@@ -382,8 +382,8 @@ export function TransactionsContent() {
                 const isRefund = txn.commission.startsWith("-")
                 return (
                   <div key={txn.id} className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-muted/50">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-500/20">
-                      <CreditCard className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-tint">
+                      <CreditCard className="h-5 w-5 text-primary" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
@@ -397,7 +397,7 @@ export function TransactionsContent() {
                       </p>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className={`text-sm font-semibold ${isRefund ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+                      <p className={`text-sm font-semibold ${isRefund ? "text-primary" : "text-primary"}`}>
                         {txn.commission}
                       </p>
                       <p className="text-xs text-muted-foreground">{txn.amount} @ {txn.rate}</p>

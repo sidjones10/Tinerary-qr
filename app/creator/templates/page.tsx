@@ -70,23 +70,23 @@ const categories = [
 ]
 
 const STAT_ACCENTS = [
-  "stat-accent-salmon",
-  "stat-accent-green",
-  "stat-accent-gold",
-  "stat-accent-purple",
+  "",
+  "",
+  "",
+  "",
 ]
 
 const STAT_ICON_COLORS = [
-  { color: "text-tinerary-salmon", bg: "bg-tinerary-salmon/10" },
-  { color: "text-green-500", bg: "bg-green-500/10" },
-  { color: "text-tinerary-gold", bg: "bg-tinerary-gold/10" },
-  { color: "text-[#7C3AED]", bg: "bg-[#7C3AED]/10" },
+  { color: "text-primary", bg: "bg-brand-tint" },
+  { color: "text-primary", bg: "bg-brand-ink" },
+  { color: "text-primary", bg: "bg-brand-tint" },
+  { color: "text-primary", bg: "bg-brand-ink" },
 ]
 
 const STATUS_STYLES: Record<string, string> = {
-  active: "bg-green-100 text-green-700 dark:bg-green-950/40 dark:text-green-400",
-  draft: "bg-yellow-100 text-yellow-700 dark:bg-yellow-950/40 dark:text-yellow-400",
-  archived: "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400",
+  active: "bg-brand-tint text-brand-ink",
+  draft: "bg-brand-tint text-brand-ink",
+  archived: "bg-brand-tint text-brand-muted",
 }
 
 type FormData = {
@@ -432,13 +432,13 @@ export default function CreatorTemplatesPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="brand-page flex min-h-screen flex-col lowercase">
       <AppHeader />
       <main className="flex-1">
         <div className="container px-4 py-6 md:py-10">
           <Link
             href="/creator"
-            className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-6"
+            className="mb-4 inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline-offset-4 hover:underline"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Creator Hub
@@ -447,11 +447,11 @@ export default function CreatorTemplatesPage() {
           <PaywallGate gate="creator_templates">
           <div className="flex items-center justify-between mb-8">
             <div className="flex items-center gap-3">
-              <div className="size-12 rounded-xl bg-tinerary-salmon/10 flex items-center justify-center">
-                <ShoppingBag className="size-6 text-tinerary-salmon" />
+              <div className="size-12 rounded-xl bg-brand-tint flex items-center justify-center">
+                <ShoppingBag className="size-6 text-primary" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold">Sell Templates</h1>
+                <h1 className="brand-heading brand-text-heading">Sell Templates</h1>
                 <p className="text-sm text-muted-foreground">
                   Create and sell premium trip templates
                 </p>
@@ -467,7 +467,7 @@ export default function CreatorTemplatesPage() {
               }
             }}>
               <DialogTrigger asChild>
-                <Button className="btn-sunset">
+                <Button className="">
                   <Plus className="size-4 mr-2" /> New Template
                 </Button>
               </DialogTrigger>
@@ -525,7 +525,7 @@ export default function CreatorTemplatesPage() {
                   <Button
                     onClick={handleCreate}
                     disabled={creating}
-                    className="btn-sunset"
+                    className=""
                   >
                     {creating ? (
                       <>
@@ -592,15 +592,15 @@ export default function CreatorTemplatesPage() {
                   ))}
                 </div>
               ) : templates.length === 0 ? (
-                <div className="cute-empty-state">
-                  <div className="cute-empty-icon">
+                <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-tint text-brand-ink">
                     <ShoppingBag className="size-10 text-muted-foreground" />
                   </div>
                   <h3 className="text-lg font-semibold mb-2">No Templates Yet</h3>
                   <p className="text-sm text-muted-foreground mb-4 max-w-sm mx-auto">
                     Turn your best trips into sellable templates. Share your travel expertise and earn.
                   </p>
-                  <Button onClick={() => setCreateOpen(true)} className="btn-sunset">
+                  <Button onClick={() => setCreateOpen(true)} className="">
                     <Sparkles className="size-4 mr-2" /> Create Your First Template
                   </Button>
                 </div>
@@ -609,10 +609,10 @@ export default function CreatorTemplatesPage() {
                   {templates.map((template) => (
                     <div
                       key={template.id}
-                      className="cute-card rounded-2xl border border-border overflow-hidden group"
+                      className="brand-card-flat rounded-2xl border border-border overflow-hidden group"
                     >
                       {/* Cover */}
-                      <div className="h-32 bg-gradient-to-br from-tinerary-peach via-tinerary-salmon/20 to-[#7C3AED]/10 flex items-center justify-center relative">
+                      <div className="h-32 bg-brand-soft flex items-center justify-center relative">
                         {template.coverImage ? (
                           <img
                             src={template.coverImage}
@@ -620,7 +620,7 @@ export default function CreatorTemplatesPage() {
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <ShoppingBag className="size-8 text-tinerary-salmon/60" />
+                          <ShoppingBag className="size-8 text-primary" />
                         )}
                         {/* Quick status toggle overlay */}
                         <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -678,7 +678,7 @@ export default function CreatorTemplatesPage() {
                             <span>{template.salesCount} sales</span>
                             {template.rating > 0 && (
                               <span className="flex items-center gap-0.5">
-                                <Star className="size-3 fill-tinerary-gold text-tinerary-gold" />
+                                <Star className="size-3 fill-brand-orange text-primary" />
                                 {template.rating.toFixed(1)}
                               </span>
                             )}
@@ -745,7 +745,7 @@ export default function CreatorTemplatesPage() {
                   <span>{editingTemplate.salesCount} sales</span>
                   {editingTemplate.rating > 0 && (
                     <span className="flex items-center gap-0.5">
-                      <Star className="size-3 fill-tinerary-gold text-tinerary-gold" />
+                      <Star className="size-3 fill-brand-orange text-primary" />
                       {editingTemplate.rating.toFixed(1)} ({editingTemplate.reviewCount} reviews)
                     </span>
                   )}
@@ -768,7 +768,7 @@ export default function CreatorTemplatesPage() {
                 <Button
                   onClick={handleEdit}
                   disabled={editing}
-                  className="btn-sunset"
+                  className=""
                 >
                   {editing ? (
                     <>

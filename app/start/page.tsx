@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { pickHref, planHref } from "@/lib/start-flow"
+import { pickHref } from "@/lib/start-flow"
+import { ScratchLink } from "@/components/start/scratch-link"
 import { StartClose } from "@/components/start/start-close"
 
 export const metadata: Metadata = {
@@ -44,7 +45,7 @@ export default function StartPage() {
       <header className="bg-brand rounded-b-[28px] px-5 pb-7 pt-5 md:rounded-none md:px-[5%] md:pb-11 md:pt-7">
         <div className="mx-auto flex max-w-[1040px] flex-col gap-7 md:gap-10">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Link href="/" className="brand-wordmark text-xl no-underline md:text-2xl" aria-label="Tinerary home">
+            <Link href="/" className="brand-wordmark inline-flex min-h-[44px] items-center text-xl no-underline md:text-2xl" aria-label="Tinerary home">
               tinerary
             </Link>
             <span className="flex items-center gap-2">
@@ -97,12 +98,7 @@ export default function StartPage() {
               </Link>
             ))}
           </div>
-          <Link
-            href={planHref("plan")}
-            className="flex min-h-[44px] items-center justify-center self-center px-3 text-[15px] font-semibold text-brand-ink underline underline-offset-[3px] md:text-base"
-          >
-            start from scratch
-          </Link>
+          <ScratchLink />
         </div>
       </main>
     </div>

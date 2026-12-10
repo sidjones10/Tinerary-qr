@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
+import { STARTER_COLUMNS, toStarter } from "@/lib/starters"
 import { useAuth } from "@/providers/auth-provider"
 import { createItinerary } from "@/lib/itinerary-service"
 import { canonicalTripUrl } from "@/lib/trip-share"
@@ -87,17 +88,14 @@ export function PlanEditor() {
     }
     createClient()
       .from("plan_starters")
-      .select("slug, name, description, default_stops")
+      .select(STARTER_COLUMNS)
       .eq("slug", starterSlug)
       .eq("is_active", true)
       .maybeSingle()
       .then(({ data }: { data: any }) => {
         if (cancelled) return
         setDraft(
-          draftFromStarter(
-            kindParam,
-            data ? { slug: data.slug, name: data.name, description: data.description, stops: data.default_stops ?? [] } : null,
-          ),
+          draftFromStarter(kindParam, data ? toStarter(data) : null),
         )
       })
     return () => {

@@ -13,7 +13,7 @@ import {
 } from "@/lib/start-flow"
 import { isTripKind, tripDateLine, tripTypeLabel } from "@/lib/trip-type"
 
-const starter = { slug: "birthday-dinner", name: "birthday dinner", description: "", stops: ["dinner", "drinks", "after"] }
+const starter = { slug: "birthday-dinner", name: "birthday dinner", description: "", stops: ["dinner", "drinks", "after"], kind: "plan" as const }
 
 describe("start flow", () => {
   it("reads the type from the URL, defaulting to plan", () => {

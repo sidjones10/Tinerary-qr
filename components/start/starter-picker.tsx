@@ -1,16 +1,17 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { parseKind, planHref, stopCountText, type Starter } from "@/lib/start-flow"
+import { STARTER_COLUMNS, starterButtonName, starterKindValue, startersHeading, startersOfKind, toStarter } from "@/lib/starters"
 import { BackLink, Spinner, Wordmark } from "@/components/start/start-chrome"
 import { StartClose } from "@/components/start/start-close"
 
 type Phase = "loading" | "ready" | "error"
 
-/** Step 2 of 3: pick a starter. The six come from the plan_starters table. */
+/** Step 2 of 3: pick a starter. They come from the plan_starters table, and only those of the chosen type are shown. */
 export function StarterPicker() {
   const kind = parseKind(useSearchParams()?.get("type"))
   const [phase, setPhase] = useState<Phase>("loading")
@@ -21,8 +22,9 @@ export function StarterPicker() {
     let cancelled = false
     createClient()
       .from("plan_starters")
-      .select("slug, name, description, default_stops")
+      .select(STARTER_COLUMNS)
       .eq("is_active", true)
+      .eq("kind", starterKindValue(kind))
       .order("sort_order", { ascending: true })
       .then(({ data, error }: { data: any[] | null; error: unknown }) => {
         if (cancelled) return
@@ -30,19 +32,26 @@ export function StarterPicker() {
           setPhase("error")
           return
         }
-        setStarters(
-          data.map((row) => ({
-            slug: row.slug,
-            name: row.name,
-            description: row.description,
-            stops: row.default_stops ?? [],
-          })),
-        )
+        setStarters(startersOfKind(data.map(toStarter), kind))
         setPhase("ready")
       })
     return () => {
       cancelled = true
     }
+  }, [kind])
+
+  // "use this" is pinned to the bottom of the window; the page ends with a
+  // spacer of the bar's height so the last card is never under it.
+  const barRef = useRef<HTMLElement>(null)
+  const [barHeight, setBarHeight] = useState(120)
+  useLayoutEffect(() => {
+    const bar = barRef.current
+    if (!bar) return
+    const measure = () => setBarHeight(bar.offsetHeight)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(bar)
+    return () => observer.disconnect()
   }, [])
 
   const pickedStarter = starters.find((s) => s.slug === picked) ?? null
@@ -69,8 +78,7 @@ export function StarterPicker() {
           </div>
           <h1 className="brand-heading text-[32px] leading-[37px] md:text-[2.75rem] md:leading-[1.15]">pick a starter</h1>
           <p className="text-[15px] leading-[22px] text-brand-muted md:text-[17px] md:leading-[26px]">
-            {starters.length === 6 || loading ? "six" : starters.length} ready-made plans. rename, reorder or delete
-            anything after.
+            {startersHeading(kind, phase === "ready" ? starters.length : null)}
           </p>
         </header>
 
@@ -112,7 +120,14 @@ export function StarterPicker() {
           </div>
         )}
 
-        {phase === "ready" && (
+        {phase === "ready" && starters.length === 0 && (
+          <div className="mx-5 rounded-[18px] border-[1.5px] border-dashed border-[var(--brand-field)] px-5 py-6 text-center md:mx-0">
+            <p className="font-display text-lg font-bold">nothing ready-made here yet</p>
+            <p className="mt-1 text-sm text-brand-muted">start from scratch and add your own stops.</p>
+          </div>
+        )}
+
+        {phase === "ready" && starters.length > 0 && (
           <div className="grid grid-cols-2 gap-x-3.5 gap-y-4 px-5 md:grid-cols-3 md:gap-6 md:px-0">
             {starters.map((starter) => {
               const selected = starter.slug === picked
@@ -121,6 +136,8 @@ export function StarterPicker() {
                   key={starter.slug}
                   type="button"
                   aria-pressed={selected}
+                  aria-label={starterButtonName(starter)}
+                  aria-describedby={`starter-${starter.slug}`}
                   onClick={() => setPicked(selected ? null : starter.slug)}
                   className="flex min-h-[272px] appearance-none flex-col overflow-hidden rounded-[22px] border-2 border-brand-ink bg-white p-0 text-left text-brand-ink transition-shadow duration-150 md:min-h-[268px] md:rounded-3xl"
                   style={{
@@ -148,7 +165,7 @@ export function StarterPicker() {
                       {starter.name}
                     </span>
                   </span>
-                  <span className="flex flex-grow flex-col gap-2.5 p-3 md:p-4">
+                  <span id={`starter-${starter.slug}`} className="flex flex-grow flex-col gap-2.5 p-3 md:p-4">
                     <span className="text-[13px] leading-[18px] text-brand-muted md:text-[15px] md:leading-[22px]">
                       {starter.description}
                     </span>
@@ -172,7 +189,24 @@ export function StarterPicker() {
           </div>
         )}
 
-        <footer className="mt-[22px] flex flex-col gap-2.5 border-t border-brand-line px-5 pb-5 pt-4 md:mt-8 md:flex-row md:items-center md:justify-between md:px-0 md:pt-6">
+        {phase !== "loading" && (
+          <Link
+            href={planHref(kind)}
+            className="mt-4 flex min-h-[44px] items-center justify-center self-center px-3 text-[15px] font-semibold text-brand-ink underline underline-offset-[3px] md:mt-6 md:text-base"
+          >
+            start from scratch
+          </Link>
+        )}
+
+        <div aria-hidden="true" style={{ height: barHeight }} />
+      </div>
+
+      <footer
+        ref={barRef}
+        className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-brand-ink bg-white px-5 pt-3 md:px-[5%] md:pt-4"
+        style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}
+      >
+        <div className="mx-auto flex max-w-[1120px] flex-col gap-2 md:flex-row md:items-center md:justify-between md:pb-1">
           {pickedStarter ? (
             <>
               <p className="text-sm leading-5 text-brand-muted md:text-base" aria-live="polite">
@@ -199,8 +233,8 @@ export function StarterPicker() {
               </button>
             </>
           )}
-        </footer>
-      </div>
+        </div>
+      </footer>
     </div>
   )
 }

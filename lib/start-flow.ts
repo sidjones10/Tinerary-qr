@@ -11,6 +11,8 @@ export interface Starter {
   name: string
   description: string
   stops: string[]
+  /** What this starter is for. Step 2 only offers starters of the chosen type. */
+  kind: StartKind
 }
 
 export interface PlanStop {
@@ -35,6 +37,11 @@ export function parseKind(value: string | null | undefined): StartKind {
   return value === "trip" ? "trip" : "plan"
 }
 
+/** The type in the URL, or null when it names none: the screen then has to ask. */
+export function chosenKind(value: string | null | undefined): StartKind | null {
+  return value === "trip" || value === "plan" ? value : null
+}
+
 export function storedKind(kind: StartKind): "trip" | "event" {
   return kind === "trip" ? "trip" : "event"
 }
@@ -45,7 +52,9 @@ export function newStopId(): string {
   return `s${Date.now().toString(36)}${counter}`
 }
 
-export function draftFromStarter(kind: StartKind, starter: Starter | null): PlanDraft {
+export function draftFromStarter(chosen: StartKind, starter: Starter | null): PlanDraft {
+  // A starter knows what it is; from scratch, the type is the one chosen.
+  const kind = starter ? starter.kind : chosen
   return {
     kind,
     title: starter ? starter.name : kind === "trip" ? "untitled trip" : "untitled event",

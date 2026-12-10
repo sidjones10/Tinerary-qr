@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { AppHeader } from "@/components/app-header"
 import { Asterisk, Check, Link2, MapPin, Pencil, Plus, Share } from "lucide-react"
 import { DiscoverCard, DiscoverCardSkeleton } from "@/components/discover/discover-card"
@@ -26,6 +27,7 @@ import {
   type AuteurSeason,
   type ProfileViewer,
 } from "@/lib/profile-page"
+import { leaveFlash } from "@/lib/trip-delete"
 import { publicOrigin } from "@/lib/trip-link"
 import { cn } from "@/lib/utils"
 import { useAuth } from "@/providers/auth-provider"
@@ -334,6 +336,12 @@ function OwnerAction({ userId }: { userId: string }) {
 function Trips({ profile, viewer, viewerId }: { profile: AuthorProfile; viewer: ProfileViewer; viewerId: string | null }) {
   const [tab, setTab] = useState<CardKind>("trip")
   const [all, setAll] = useState(false)
+  const router = useRouter()
+  // Deleting from a card goes home, which says "deleted."
+  const afterDelete = () => {
+    leaveFlash()
+    router.push("/")
+  }
   const byTab = { trip: tabCards(profile.cards, "trip"), event: tabCards(profile.cards, "event") }
   const cards = byTab[tab]
   const top = mostStolenId(cards)
@@ -388,6 +396,7 @@ function Trips({ profile, viewer, viewerId }: { profile: AuthorProfile; viewer: 
                   hideAuthor
                   badge={profile.privateIds.includes(card.id) ? "private" : card.id === top ? "most stolen" : undefined}
                   ownerEdit={viewer === "owner"}
+                  onDeleted={viewer === "owner" ? afterDelete : undefined}
                   className="w-full"
                 />
               </li>

@@ -3,6 +3,7 @@
 import { editHref } from "@/lib/start-flow"
 import { createElement, useEffect, useId, useRef, useState } from "react"
 import Link from "next/link"
+import { DeleteTrip } from "@/components/delete-trip"
 import { ArrowRight, Bookmark, Check, Compass, Copy, Link2, MapPin, Pencil, Share2 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
@@ -51,6 +52,8 @@ export interface DiscoverCardProps {
   badge?: string
   /** The owner looking at their own card gets "edit" where "steal this" would be. */
   ownerEdit?: boolean
+  /** With `ownerEdit`: "delete" beside "edit". Runs once the trip is gone. */
+  onDeleted?: () => void
   /** Extra classes for the cover: its height differs between the grid and the swipe feed. */
   coverClassName?: string
   /** In the phone feed the card gives up its fixed heights so more of it fits on one screen. */
@@ -78,6 +81,7 @@ export function DiscoverCard({
   hideAuthor = false,
   badge,
   ownerEdit = false,
+  onDeleted,
   coverClassName = "h-[104px]",
   compact = false,
   immersive = false,
@@ -251,13 +255,16 @@ export function DiscoverCard({
   const actions = (
     <>
       {ownerEdit ? (
-        <Link
-          href={editHref(card.id)}
-          className="flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-brand-ink bg-white font-display text-base font-bold text-brand-ink hover:bg-brand-tint"
-        >
-          <Pencil className="h-[17px] w-[17px]" strokeWidth={2.5} aria-hidden="true" />
-          edit
-        </Link>
+        <div className={cn("grid flex-none gap-2", onDeleted && "grid-cols-2")}>
+          <Link
+            href={editHref(card.id)}
+            className="flex h-12 items-center justify-center gap-2 rounded-full border-2 border-brand-ink bg-white font-display text-base font-bold text-brand-ink hover:bg-brand-tint"
+          >
+            <Pencil className="h-[17px] w-[17px]" strokeWidth={2.5} aria-hidden="true" />
+            edit
+          </Link>
+          {onDeleted && <DeleteTrip id={card.id} title={card.title} kind={card.kind} variant="action" onDeleted={onDeleted} />}
+        </div>
       ) : (
         <Link
           href={stealHref(card.id)}

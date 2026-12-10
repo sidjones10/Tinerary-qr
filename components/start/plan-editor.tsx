@@ -10,6 +10,8 @@ import { createItinerary } from "@/lib/itinerary-service"
 import { compressImage, uploadImage } from "@/lib/storage-service"
 import { canonicalTripUrl } from "@/lib/trip-share"
 import { LinkReady } from "@/components/start/link-ready"
+import { DeleteTrip } from "@/components/delete-trip"
+import { DANGER_ZONE, leaveFlash } from "@/lib/trip-delete"
 import { markDraftSent, openPlan, saveDraftRow, saveTrip, tripChanges, type EditorSource } from "@/lib/draft-store"
 import { logGrowthEvent } from "@/lib/growth"
 import { viewerTimeZone } from "@/lib/device-defaults"
@@ -897,6 +899,24 @@ export function PlanEditor() {
           {(blocked || "").replace("to send it.", "to save it.") || "your friends see the changes as soon as you save."}
         </p>
       )}
+      <section aria-labelledby="danger-zone" className="mt-5 flex flex-col gap-2.5 border-t border-brand-line pt-5">
+        <h2 id="danger-zone" className="font-display text-lg font-bold leading-6">
+          {DANGER_ZONE}
+        </h2>
+        <p className="text-[13px] leading-[18px] text-brand-muted">
+          deleting removes this {draft?.kind === "trip" ? "trip" : "event"} for good, for everyone.
+        </p>
+        <DeleteTrip
+          id={source.mode === "trip" ? source.id : ""}
+          title={draft?.title ?? ""}
+          kind={draft?.kind === "trip" ? "trip" : "event"}
+          className="w-full"
+          onDeleted={() => {
+            leaveFlash()
+            router.push("/")
+          }}
+        />
+      </section>
     </>
   ) : blocked ? (
     <>

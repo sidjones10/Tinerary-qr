@@ -199,7 +199,6 @@ export const HOME_COPY = {
   noDraftsBody: "anything you start saves here on its own, so you can leave and come back.",
   loadingMine: "loading your drafts, trips and events…",
   loadingFeed: "finding something to steal…",
-  deleteAsk: "delete this draft? this cannot be undone.",
   deleteFailed: "that didn’t delete. check your connection and try again.",
   loadFailed: "we couldn’t load your trips and events.",
 } as const

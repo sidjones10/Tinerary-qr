@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { Bell, Bookmark, ChevronDown, Compass, Home, LogIn, LogOut, Menu, Plus, SlidersHorizontal, User, X } from "lucide-react"
+import { Bell, Bookmark, ChevronDown, Compass, Home, LogIn, LogOut, Menu, Plus, Search, SlidersHorizontal, User, X } from "lucide-react"
 import { StartLink } from "@/components/start/start-link"
 import { requestNotificationPermission, useNotifications } from "@/hooks/use-notifications"
 import {
@@ -11,6 +11,7 @@ import {
   countLabel,
   countText,
   DISCOVER,
+  EXPLORE,
   HEADER_COPY,
   headerName,
   isCurrent,
@@ -29,6 +30,7 @@ import { useAuth } from "@/providers/auth-provider"
 const ICONS: Record<NavIcon, typeof Home> = {
   home: Home,
   discover: Compass,
+  explore: Search,
   saved: Bookmark,
   alerts: Bell,
   profile: User,
@@ -256,7 +258,7 @@ export function AppHeader() {
                 {signOutRow}
               </>
             ) : (
-              <ul className="m-0 flex list-none flex-col p-0">{[DISCOVER, signIn].map(menuRow)}</ul>
+              <ul className="m-0 flex list-none flex-col p-0">{[DISCOVER, EXPLORE, signIn].map(menuRow)}</ul>
             )}
           </div>
           <button
@@ -285,7 +287,7 @@ export function AppHeader() {
             ) : user ? (
               SIGNED_IN_LINKS.map((item) => barLink(item))
             ) : (
-              barLink(DISCOVER)
+              [DISCOVER, EXPLORE].map((item) => barLink(item))
             )}
           </div>
 

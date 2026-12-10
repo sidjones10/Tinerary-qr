@@ -6,7 +6,7 @@
  * accessible to admins (determined by the same admin check used in
  * the admin dashboard: email list + profiles.is_admin / role).
  *
- * Phase 2 features: Explore, Pricing, Mentions, Deals, Business pages
+ * Phase 2 features: Pricing, Mentions, Deals, Business pages
  * & toggles, Creator pages & toggles, Transactions, Affiliate.
  */
 export const PHASE_2_ENABLED = false
@@ -20,7 +20,6 @@ export const PHASE_2_ROUTES = [
   "/business-analytics",
   "/creator",
   "/creators",
-  "/explore",
   "/transactions",
   "/affiliate",
   "/mentions",
@@ -31,3 +30,10 @@ export const PHASE_2_ROUTES = [
 export function isPhase2Route(path: string): boolean {
   return PHASE_2_ROUTES.some((route) => path.startsWith(route))
 }
+
+/**
+ * Deals on the explore page. Off by default. Even when on, the deals section
+ * draws only real, unexpired deals from a real business; with none, it
+ * draws nothing. There are no sample deals.
+ */
+export const DEALS_ENABLED = false

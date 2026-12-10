@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
-import { SiteHeader } from "@/components/site/site-header"
+import { AppHeader } from "@/components/app-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { SETTLED_HEADING, formatPollDate, percent, type PublicPoll } from "@/lib/polls"
 
@@ -39,7 +39,7 @@ export default async function PollPage({ params }: Params) {
 
   return (
     <div className="brand-page flex min-h-screen flex-col">
-      <SiteHeader />
+      <AppHeader />
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-20 pt-10">
         {closed ? (
           <>

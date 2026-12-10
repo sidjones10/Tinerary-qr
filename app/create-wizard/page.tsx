@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/providers/auth-provider"
 import { ProtectedRoute } from "@/components/protected-route"
-import { Navbar } from "@/components/navbar"
+import { AppHeader } from "@/components/app-header"
 import { Wizard, type WizardStep } from "@/components/wizard"
 import { StepBasics } from "@/components/create-wizard/step-basics"
 import { StepLocation } from "@/components/create-wizard/step-location"
@@ -21,7 +21,7 @@ export type { CreateFormData }
 export default function CreateWizardPage() {
   return (
     <ProtectedRoute>
-      <Navbar />
+      <AppHeader />
       <CreateWizardContent />
     </ProtectedRoute>
   )

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
-import { SiteHeader } from "@/components/site/site-header"
+import { AppHeader } from "@/components/app-header"
 import { pollHref, voteMessage, type PublicPoll, type VoteResult } from "@/lib/polls"
 
 type Phase = "loading" | "invalid" | "ready" | "submitting" | "done"
@@ -77,7 +77,7 @@ export function PollBallot({ slug }: { slug: string }) {
 
   return (
     <div className="brand-page flex min-h-screen flex-col">
-      <SiteHeader />
+      <AppHeader />
       <main className="mx-auto w-full max-w-xl flex-1 px-5 pb-20 pt-10">
         {phase === "loading" && (
           <p role="status" className="text-brand-muted">

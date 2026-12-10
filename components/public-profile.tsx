@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
+import { AppHeader } from "@/components/app-header"
 import { Asterisk, Check, Link2, MapPin, Pencil, Plus, Share } from "lucide-react"
 import { DiscoverCard, DiscoverCardSkeleton } from "@/components/discover/discover-card"
 import { StartLink } from "@/components/start/start-link"
@@ -97,15 +98,10 @@ function TopAction({ viewer, userId, name }: { viewer: ProfileViewer; userId: st
   )
 }
 
+/** The row above the profile: only the owner's or visitor's action now that the site header holds the logo. */
 function TopBar({ children }: { children?: ReactNode }) {
-  return (
-    <div className="flex min-h-[44px] items-center justify-between">
-      <Link href="/" className="brand-wordmark inline-flex min-h-[44px] items-center text-xl no-underline" aria-label="Tinerary home">
-        Tinerary
-      </Link>
-      {children}
-    </div>
-  )
+  if (!children) return null
+  return <div className="flex min-h-[44px] items-center justify-end">{children}</div>
 }
 
 function AvatarCircle({ profile, className }: { profile: AuthorProfile; className: string }) {
@@ -178,7 +174,7 @@ function CompactIdentity({ profile }: { profile: AuthorProfile }) {
 /** Direction A's gradient header, for auteurs only. */
 function AuteurHeader({ profile, season, action }: { profile: AuthorProfile; season: AuteurSeason; action: ReactNode }) {
   return (
-    <header className="bg-brand rounded-b-[28px] px-5 pb-[26px] pt-3 lg:px-[5%]">
+    <div className="bg-brand rounded-b-[28px] px-5 pb-[26px] pt-3 lg:px-[5%]">
       <div className="mx-auto flex max-w-[1120px] flex-col gap-5">
         <TopBar>{action}</TopBar>
         <div className="flex flex-wrap items-center gap-x-[18px] gap-y-3.5">
@@ -193,7 +189,7 @@ function AuteurHeader({ profile, season, action }: { profile: AuthorProfile; sea
           </div>
         </div>
       </div>
-    </header>
+    </div>
   )
 }
 
@@ -490,6 +486,7 @@ export function PublicProfile({ userId }: { userId: string }) {
   if (profile === null) {
     return (
       <div className="brand-page min-h-dvh">
+      <AppHeader />
         <div className="mx-auto max-w-[1120px] px-5 py-3 lg:px-[5%]">
           <TopBar />
           <div className="mx-auto mt-10 flex max-w-xl flex-col items-start gap-3 rounded-[22px] border-2 border-dashed border-brand-ink p-6">
@@ -527,6 +524,7 @@ export function PublicProfile({ userId }: { userId: string }) {
 
   return (
     <div className="brand-page min-h-dvh">
+      <AppHeader />
       {profile.auteur && <AuteurHeader profile={profile} season={profile.auteur} action={action} />}
       <main className="mx-auto max-w-[1120px] px-5 pb-10 lg:px-[5%]">
         {profile.auteur ? <div className="h-5" /> : <div className="py-3"><TopBar>{action}</TopBar></div>}

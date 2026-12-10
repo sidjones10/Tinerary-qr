@@ -3,7 +3,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { PageHero } from "@/components/site/page-hero"
-import { SiteHeader } from "@/components/site/site-header"
+import { AppHeader } from "@/components/app-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { ReleasedSeason, UpcomingSeason } from "@/components/season-view"
 import { Term } from "@/components/glossary-link"
@@ -30,7 +30,7 @@ export default async function SeasonPage({ params }: Params) {
 
   return (
     <div className="brand-page min-h-screen">
-      <SiteHeader />
+      <AppHeader />
       <PageHero
         eyebrow={
           <>

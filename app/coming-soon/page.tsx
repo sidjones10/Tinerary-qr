@@ -3,12 +3,12 @@
 import Link from "next/link"
 import { FoundersListSignup } from "@/components/founders-list-signup"
 import { SiteFooter } from "@/components/site/site-footer"
-import { SiteHeader } from "@/components/site/site-header"
+import { AppHeader } from "@/components/app-header"
 
 export default function ComingSoonPage() {
   return (
     <div className="brand-page min-h-screen flex flex-col">
-      <SiteHeader />
+      <AppHeader />
 
       <main className="bg-brand flex-1 flex items-center justify-center px-6 sm:px-10 py-16">
         <div className="w-full max-w-2xl text-center">

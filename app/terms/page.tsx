@@ -1,12 +1,12 @@
 "use client"
 
 import Link from "next/link"
-import { SiteHeader } from "@/components/site/site-header"
+import { AppHeader } from "@/components/app-header"
 
 export default function TermsOfServicePage() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-background">
-      <SiteHeader />
+      <AppHeader />
 
       <main className="container mx-auto px-4 py-8 max-w-4xl">
         <div className="bg-white dark:bg-card rounded-lg shadow-sm p-8 prose prose-gray max-w-none">

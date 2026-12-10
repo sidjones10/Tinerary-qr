@@ -50,9 +50,6 @@ describe("create entry points", () => {
   const ENTRY_FILES = [
     "components/home/signed-in-home.tsx",
     "components/app-header.tsx",
-    "components/mobile-nav.tsx",
-    "components/sidebar.tsx",
-    "components/navbar.tsx",
     "components/hero-section.tsx",
     "components/onboarding-flow.tsx",
     "app/for-you/page.tsx",

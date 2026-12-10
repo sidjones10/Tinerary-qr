@@ -24,6 +24,7 @@ vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: unknown }) => createElement("a", { href, ...rest }, children as never),
 }))
 vi.mock("@/lib/growth", () => ({ logGrowthEvent: vi.fn(), countShare: vi.fn() }))
+vi.mock("@/components/app-header", () => ({ AppHeader: () => null }))
 
 import { TripPageSkeleton, TripPageView, type TripPageTrip } from "@/components/trip-page/trip-page-view"
 import type { TripRsvp } from "@/components/trip-page/use-trip-rsvp"

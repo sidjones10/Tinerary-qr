@@ -44,6 +44,7 @@ import {
 } from "lucide-react"
 import { USER_TIERS, BUSINESS_TIERS } from "@/lib/tiers"
 import { PHASE_2_ENABLED } from "@/lib/phase2"
+import { BusinessComingSoon } from "@/components/business-coming-soon"
 import { STANDARD_PRICES } from "@/lib/paywall"
 import type { BusinessTierSlug } from "@/lib/tiers"
 import type { BusinessSubscription } from "@/lib/business-tier-service"
@@ -129,7 +130,12 @@ const dashboardLinks = [
   },
 ]
 
+/** Until paid plans exist the tab is only the coming-soon note and the opt-in. */
 export function BusinessSettings() {
+  return PHASE_2_ENABLED ? <BusinessPlans /> : <BusinessComingSoon />
+}
+
+function BusinessPlans() {
   const { user } = useAuth()
   const { toast } = useToast()
   const searchParams = useSearchParams()
@@ -590,19 +596,6 @@ export function BusinessSettings() {
 
   return (
     <div className="space-y-6">
-      {/* Coming Soon banner when Phase 2 is disabled */}
-      {!PHASE_2_ENABLED && (
-        <div className="flex items-center gap-3 p-4 rounded-xl border border-brand-line bg-brand-tint">
-          <Lock className="size-5 text-primary shrink-0" />
-          <div>
-            <p className="text-sm font-semibold text-brand-ink">Coming Soon</p>
-            <p className="text-xs text-primary">
-              Professional accounts are not yet available. Everyone is on a Personal account for now.
-            </p>
-          </div>
-        </div>
-      )}
-
       {/* Switch to Professional Account */}
       <Card className={!PHASE_2_ENABLED ? "opacity-60 pointer-events-none select-none" : ""}>
         <CardHeader>

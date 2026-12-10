@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { OnboardingFlow } from "@/components/onboarding-flow"
-import { createClient } from "@/lib/supabase/client"
+import { fetchProfileName } from "@/lib/profile-name"
 import { useAuth } from "@/providers/auth-provider"
 
 interface OnboardingWrapperProps {
@@ -22,15 +22,10 @@ export function OnboardingWrapper({ children }: OnboardingWrapperProps) {
         return
       }
 
-      const supabase = createClient()
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("name, username")
-        .eq("id", user.id)
-        .single()
-
-      if (profile) {
-        setUserName(profile.name || profile.username || "")
+      try {
+        setUserName(await fetchProfileName(user.id))
+      } catch {
+        // No name is fine: the flow greets them without one.
       }
 
       setLoading(false)

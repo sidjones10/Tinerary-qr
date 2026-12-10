@@ -1,7 +1,13 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 
-export async function createClient(request: NextRequest) {
+/**
+ * `verify: true` asks Supabase who the visitor is, for a page that turns
+ * people away. `verify: false` is for pages anyone may open: the session is
+ * read from the cookie, and Supabase is only called when the token has run
+ * out and needs renewing, so the page is not held up behind a round trip.
+ */
+export async function createClient(request: NextRequest, { verify = true }: { verify?: boolean } = {}) {
   // Create an unmodified response
   let supabaseResponse = NextResponse.next({
     request,
@@ -40,6 +46,12 @@ export async function createClient(request: NextRequest) {
 
   // IMPORTANT: Refresh session if expired - this prevents auth issues
   // Using getUser() instead of getSession() to validate the JWT token
+  if (!verify) {
+    // Still renews an expired session and writes the new cookies.
+    await supabase.auth.getSession()
+    return { supabase, response: supabaseResponse, user: null }
+  }
+
   const {
     data: { user },
   } = await supabase.auth.getUser()

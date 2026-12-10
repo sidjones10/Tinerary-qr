@@ -304,18 +304,18 @@ export function SignedInHome({ userId }: { userId: string }) {
     setPlans(null)
     setDrafts(null)
     setFailed(false)
-    Promise.all([fetchHomePlans(), fetchHomeDrafts(userId).catch(() => [] as HomeDraft[])])
-      .then(([p, d]) => {
-        if (cancelled) return
-        setPlans(p)
-        setDrafts(d)
-      })
+    // What is next up shows as soon as it is known; it does not wait for drafts.
+    fetchHomePlans()
+      .then((p) => !cancelled && setPlans(p))
       .catch(() => {
         if (cancelled) return
         setFailed(true)
         setPlans([])
         setDrafts([])
       })
+    fetchHomeDrafts(userId)
+      .catch(() => [] as HomeDraft[])
+      .then((d) => !cancelled && setDrafts((now) => now ?? d))
     fetchHomeName(userId)
       .then((n) => !cancelled && setName(n))
       .catch(() => {})
@@ -384,7 +384,7 @@ export function SignedInHome({ userId }: { userId: string }) {
     <div className="brand-page min-h-screen">
       <div className="bg-brand rounded-b-[28px] px-[max(20px,5%)] pb-6 pt-5">
         <div className="mx-auto flex max-w-[1040px] flex-col gap-2.5">
-          {loading ? (
+          {plans === null ? (
             <div aria-hidden="true" className="flex animate-pulse flex-col gap-2.5 motion-reduce:animate-none">
               <span className="h-[26px] w-[150px] rounded-full bg-white/60" />
               <span className="h-9 w-[260px] max-w-full rounded-[10px] bg-white/60" />

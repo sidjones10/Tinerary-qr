@@ -470,3 +470,120 @@ export function createRedirectsToStart(pathname: string, draftId: string | null 
   const path = pathname.replace(/\/+$/, "")
   return path === "/create" && !draftId
 }
+
+// ── Link ready ──────────────────────────────────────────────────────────────
+
+/** What the "ready to share" card shows. It outlives the draft, which is cleared once sent. */
+export interface ShareCard {
+  kind: StartKind
+  title: string
+  /** "fri, mar 5 to sun, mar 7", "fri, mar 5" or "no date yet". */
+  dateLine: string
+  /** "3 days · 7 stops" */
+  countLine: string
+  visibility: Visibility
+}
+
+/** A sent trip or event: its card, and where it lives. */
+export interface SentPlan extends ShareCard {
+  id: string
+  /** The full link, with https://. */
+  url: string
+}
+
+export type SendFailure = "photo" | "words" | "other"
+
+export function cardDateLine(draft: Pick<PlanDraft, "kind" | "date" | "days">): string {
+  const start = dayDateText(draft.date)
+  if (!start) return "no date yet"
+  const end = draft.kind === "trip" ? dayDateText(endDateIso(draft)) : ""
+  return end && end !== start ? `${start} to ${end}` : start
+}
+
+/** Named stops only: the card counts what friends will see. */
+export function shareCard(draft: PlanDraft): ShareCard {
+  const days = draft.days.map((d) => ({ ...d, stops: d.stops.filter((s) => s.name.trim()) }))
+  return {
+    kind: draft.kind,
+    title: draft.title.trim(),
+    dateLine: cardDateLine(draft),
+    countLine: countLine({ kind: draft.kind, days }),
+    visibility: draft.visibility,
+  }
+}
+
+/** The link as people read it: no "https://". */
+export function linkText(url: string): string {
+  return url.replace(/^https?:\/\//, "")
+}
+
+/** The same link as a path inside the app. */
+export function linkPath(url: string): string {
+  return url.replace(/^https?:\/\/[^/]+/, "") || "/"
+}
+
+export function kindNoun(kind: StartKind): "trip" | "event" {
+  return kind === "trip" ? "trip" : "event"
+}
+
+export function visibilityNote(visibility: Visibility): string {
+  return visibility === "discover" ? "it’s on discover. anyone on tinerary can find it." : "only people with the link can see this."
+}
+
+/** The two lines of the "that didn’t send" screen: what happened, and what to do. */
+export function failureText(failure: SendFailure, kind: StartKind): { body: string; hint: string } {
+  const noun = kindNoun(kind)
+  if (failure === "photo") {
+    return {
+      body: `your cover photo didn’t upload. your ${noun} is still here, nothing’s lost.`,
+      hint: `still stuck? go back to your ${noun} and remove the photo, then send.`,
+    }
+  }
+  if (failure === "words") {
+    return {
+      body: `some of the words break our community guidelines. your ${noun} is still here, nothing’s lost.`,
+      hint: `go back to your ${noun}, change them, then send.`,
+    }
+  }
+  return {
+    body: `we couldn’t make your link. your ${noun} is still here, nothing’s lost.`,
+    hint: "still stuck? check your connection, then try again.",
+  }
+}
+
+export const SENT_STORAGE_KEY = "tinerary.start.sent"
+
+export function isSentPlan(value: unknown): value is SentPlan {
+  if (!value || typeof value !== "object") return false
+  const s = value as Record<string, unknown>
+  return (
+    (s.kind === "trip" || s.kind === "plan") &&
+    (s.visibility === "link" || s.visibility === "discover") &&
+    ["id", "url", "title", "dateLine", "countLine"].every((key) => typeof s[key] === "string") &&
+    /^https?:\/\//.test(s.url as string)
+  )
+}
+
+/** Remembered for this tab only, so coming back from the group chat still shows the link. */
+export function saveSent(sent: SentPlan): void {
+  if (typeof window === "undefined") return
+  try {
+    window.sessionStorage.setItem(SENT_STORAGE_KEY, JSON.stringify(sent))
+  } catch {
+    // the screen still works until the tab reloads
+  }
+}
+
+export function loadSent(id: string | null | undefined): SentPlan | null {
+  if (typeof window === "undefined" || !id) return null
+  try {
+    const value = JSON.parse(window.sessionStorage.getItem(SENT_STORAGE_KEY) || "null")
+    return isSentPlan(value) && value.id === id ? value : null
+  } catch {
+    return null
+  }
+}
+
+export function sentHref(kind: StartKind, id: string): string {
+  return `/start/plan?type=${kind}&sent=${encodeURIComponent(id)}`
+}

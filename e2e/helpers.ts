@@ -1,0 +1,47 @@
+import type { BrowserContext, Page } from "@playwright/test"
+import { MOCK_URL, TEST_USER, sessionCookie } from "./mock-supabase.mjs"
+
+export const USER_ID: string = TEST_USER.id
+
+interface MockState {
+  tables: Record<string, any[]>
+  log: { method: string; table: string; body: any }[]
+}
+
+/** Read or change the stand-in backend. */
+export async function mock(body?: { reset?: boolean; delayMs?: number; seed?: Record<string, any[]> }): Promise<MockState> {
+  const res = await fetch(`${MOCK_URL}/__control`, body ? { method: "POST", body: JSON.stringify(body) } : undefined)
+  return res.json()
+}
+
+/** A clean backend with the test account in it, answering after `delayMs`. */
+export async function resetMock(delayMs = 0, seed: Record<string, any[]> = {}): Promise<void> {
+  await mock({
+    reset: true,
+    delayMs,
+    seed: {
+      profiles: [{ id: USER_ID, name: "tester", username: "tester" }],
+      my_profile: [
+        { id: USER_ID, tos_accepted_at: "2026-01-01", privacy_policy_accepted_at: "2026-01-01", date_of_birth: "1999-01-01", account_type: "standard" },
+      ],
+      ...seed,
+    },
+  })
+}
+
+export async function signIn(context: BrowserContext, baseURL: string): Promise<void> {
+  await context.addCookies([{ ...sessionCookie(), url: baseURL }])
+}
+
+/** A slow phone connection: 400 ms each way and about 50 kB/s. */
+export async function throttle(page: Page): Promise<void> {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send("Network.enable")
+  await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 400, downloadThroughput: 50_000, uploadThroughput: 50_000 })
+}
+
+/** The note the server holds for the first stop of the only draft. */
+export async function savedDraft(): Promise<any | null> {
+  const { tables } = await mock()
+  return tables.drafts?.[0] ?? null
+}

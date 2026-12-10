@@ -12,7 +12,9 @@ import { canonicalTripUrl } from "@/lib/trip-share"
 import { LinkReady } from "@/components/start/link-ready"
 import { DeleteTrip } from "@/components/delete-trip"
 import { DANGER_ZONE, leaveFlash } from "@/lib/trip-delete"
-import { markDraftSent, openPlan, saveDraftRow, saveTrip, tripChanges, type EditorSource } from "@/lib/draft-store"
+import { draftSaveRequest, markDraftSent, openPlan, saveDraftRow, saveTrip, tripChanges, type EditorSource } from "@/lib/draft-store"
+import { createAutosaver, type Autosaver } from "@/lib/autosave"
+import { getEnv } from "@/lib/env-validation"
 import { logGrowthEvent } from "@/lib/growth"
 import { viewerTimeZone } from "@/lib/device-defaults"
 import {
@@ -45,7 +47,16 @@ import {
   readySummary,
   removeDay,
   saveDraft,
-  setEndDate,
+  changeEndDate,
+  changeStartDate,
+  clearUnsaved,
+  forgetPendingRowId,
+  pendingRowId,
+  dateProblem,
+  endFieldValue,
+  loadUnsaved,
+  saveUnsaved,
+  typedDate,
   shiftStop,
   stopAfterEnter,
   stopCountText,
@@ -111,13 +122,21 @@ const PIN = (
 )
 const CHECK = <path d="M5 12.5l4.5 4.5L19 7.5" />
 
-/** Reads as its placeholder until touched, then becomes the browser's own date or time picker. */
+/**
+ * Reads as its placeholder until touched, then becomes the browser's own date
+ * or time picker.
+ *
+ * While the cursor is in it, the field itself is the truth: it shows what is
+ * being typed and nothing outside writes into it. A value is handed on only
+ * once it is complete, so a half-typed date ("03/08/2", which the browser
+ * reports as the year 2, or as nothing at all) never clears or changes
+ * anything else.
+ */
 function PickerField({
   id,
   type,
   value,
   placeholder,
-  min,
   className,
   onChange,
 }: {
@@ -125,23 +144,46 @@ function PickerField({
   type: "date" | "time"
   value: string
   placeholder: string
-  min?: string
   className: string
   onChange: (value: string) => void
 }) {
   const [focused, setFocused] = useState(false)
+  const [typing, setTyping] = useState(value)
+  const shown = focused ? typing : value
+  // Always the browser's own date or time field, so tabbing in and typing
+  // works. Its "mm/dd/yyyy" is hidden behind the placeholder until it is used.
+  const resting = !focused && !shown
   return (
-    <input
-      id={id}
-      type={focused || value ? type : "text"}
-      placeholder={placeholder}
-      value={value}
-      min={min}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      onChange={(e) => onChange(e.target.value)}
-      className={className}
-    />
+    <span className="relative block w-full min-w-0">
+      <input
+        id={id}
+        type={type}
+        value={shown}
+        onFocus={() => {
+          setTyping(value)
+          setFocused(true)
+        }}
+        onBlur={(e) => {
+          setFocused(false)
+          // Left empty on purpose (not half-typed): that clears this one value.
+          if (!typing && value && !e.target.validity.badInput) onChange("")
+        }}
+        onChange={(e) => {
+          const next = e.target.value
+          setTyping(next)
+          const complete = type === "date" ? typedDate(next) : next
+          if (complete) onChange(complete)
+          // A picker's own "clear", on a browser that never gave the field the cursor.
+          else if (!next && value && document.activeElement !== e.target && !e.target.validity.badInput) onChange("")
+        }}
+        className={`${className} ${resting ? "!text-transparent" : ""}`}
+      />
+      {resting && (
+        <span aria-hidden="true" className={`pointer-events-none absolute inset-y-0 left-0 flex items-center text-base text-brand-muted ${className.includes("brand-field") ? "pl-[15.5px]" : "pl-[13.5px]"}`}>
+          {placeholder}
+        </span>
+      )}
+    </span>
   )
 }
 
@@ -489,7 +531,7 @@ function Skeleton({ label }: { label: string }) {
 export function PlanEditor() {
   const params = useSearchParams()
   const router = useRouter()
-  const { user, isLoading: authLoading } = useAuth()
+  const { user, session, isLoading: authLoading } = useAuth()
   const kindParam = parseKind(params?.get("type"))
   const starterSlug = params?.get("starter") || null
   const sendOnArrival = params?.get("send") === "1"
@@ -517,8 +559,13 @@ export function PlanEditor() {
   const [savingEdits, setSavingEdits] = useState(false)
   const [editError, setEditError] = useState("")
   const opened = useRef(false)
-  const saveBusy = useRef(false)
-  const saveAgain = useRef(false)
+  const saver = useRef<Autosaver<PlanDraft> | null>(null)
+  const mounted = useRef(true)
+  // Who is signed in right now, for saves that run outside a render.
+  const account = useRef({ userId: "", accessToken: "" })
+  // The draft as it is on the screen, and the last one sent on the way out.
+  const onScreen = useRef<PlanDraft | null>(null)
+  const handedOver = useRef<PlanDraft | null>(null)
   // What the row held when it was opened, so saving writes back no less.
   const store = useRef({ draftId: null as string | null, baseContent: null as unknown, extras: {} as Record<string, unknown>, stopIds: [] as string[], date: "", wasPrivate: false })
   // True once the plan holds work that has not been sent: edits made here, or
@@ -543,6 +590,8 @@ export function PlanEditor() {
       setEdited(true)
       return
     }
+    // Not the draft this browser was holding: it gets a row of its own.
+    forgetPendingRowId()
     if (!starterSlug) {
       setDraft(draftFromStarter(kindParam, null))
       return
@@ -584,8 +633,16 @@ export function PlanEditor() {
         }
         setSource(plan.source)
         setIsPrivate(plan.isPrivate)
-        setDraft(plan.draft)
-        if (plan.source.mode === "draft") setSaveState("saved")
+        // Typing from this browser that never reached the server (the page was
+        // closed or reloaded first) is newer than the row: open that, and save it.
+        const unsaved = plan.source.mode === "draft" ? loadUnsaved(plan.source.id) : null
+        if (unsaved) {
+          setDraft(unsaved.hasCover ? unsaved.draft : { ...unsaved.draft, cover: plan.draft.cover })
+          setEdited(true)
+        } else {
+          setDraft(plan.draft)
+          if (plan.source.mode === "draft") setSaveState("saved")
+        }
         if (params?.get("stolen") === "1") setMessage("this is your copy. change anything; the original stays the same.")
       })
       .catch(() => setMissing(true))
@@ -596,8 +653,10 @@ export function PlanEditor() {
     setDraft((current) => {
       if (!current) return current
       const next = { ...current, ...patch }
-      // Kept in this browser only until it has a row of its own.
-      if (!opening && !store.current.draftId) saveDraft(next)
+      // Kept in this browser until the server has it: the whole draft while it
+      // has no row of its own, and after that whatever no save has confirmed yet.
+      if (store.current.draftId) saveUnsaved(store.current.draftId, next)
+      else if (!opening) saveDraft(next)
       return next
     })
     setMessage(note)
@@ -611,53 +670,99 @@ export function PlanEditor() {
     focusStop.current = null
   })
 
+  account.current = { userId: user?.id ?? "", accessToken: session?.access_token ?? "" }
+  onScreen.current = draft
+
+  // One save of the draft as it stood when the save started. It never writes
+  // anything back into what is being typed.
+  const saveNow = useCallback(async (snapshot: PlanDraft, signal: AbortSignal) => {
+    const userId = account.current.userId
+    if (!userId) throw new Error("signed out")
+    let current = snapshot
+    if (current.kind === "trip" && current.cover.startsWith("data:")) {
+      const file = coverFile(current.cover)
+      const uploaded = file ? await uploadImage(file, "itinerary-images", "covers").catch(() => null) : null
+      if (uploaded?.success && uploaded.url) {
+        const url = uploaded.url
+        const before = current.cover
+        current = { ...current, cover: url }
+        // Only the photo, and only if it is still the one that was uploaded.
+        if (mounted.current) setDraft((d) => (d && d.cover === before ? { ...d, cover: url } : d))
+      }
+    }
+    const id = await saveDraftRow(createClient(), userId, store.current.draftId, current, store.current.baseContent, signal, store.current.draftId ? undefined : pendingRowId())
+    if (!store.current.draftId) {
+      store.current.draftId = id
+      // It is already open here: the new address must not load it over what is being typed.
+      opened.current = true
+      clearDraft()
+      // Typed while the first save was on its way: keep it in this browser until its own save lands.
+      if (onScreen.current && onScreen.current !== snapshot) saveUnsaved(id, onScreen.current)
+      if (!mounted.current) return
+      setSource({ mode: "draft", id })
+      // The address is the draft now, so a reload or another device opens the same one.
+      window.history.replaceState(null, "", draftHref(id))
+    }
+  }, [])
+
+  if (!saver.current) {
+    saver.current = createAutosaver<PlanDraft>({
+      save: saveNow,
+      onState: (state) => {
+        // Everything typed is on the server: the copy kept in this browser is no longer needed.
+        if (state === "saved" && store.current.draftId) clearUnsaved(store.current.draftId)
+        if (mounted.current) setSaveState(state)
+      },
+    })
+  }
+
   // Signed in, a draft saves itself: a new row on the first change, the same row after.
   useEffect(() => {
-    if (!draft || !user || !edited || phase !== "idle" || source.mode === "trip" || sendOnArrival) return
-    setSaveState("saving")
-    const timer = setTimeout(async () => {
-      if (saveBusy.current) {
-        saveAgain.current = true
-        return
-      }
-      saveBusy.current = true
-      try {
-        let current = draft
-        if (current.kind === "trip" && current.cover.startsWith("data:")) {
-          const file = coverFile(current.cover)
-          const uploaded = file ? await uploadImage(file, "itinerary-images", "covers").catch(() => null) : null
-          if (uploaded?.success && uploaded.url) {
-            const url = uploaded.url
-            const before = current.cover
-            current = { ...current, cover: url }
-            setDraft((d) => (d && d.cover === before ? { ...d, cover: url } : d))
-          }
-        }
-        const id = await saveDraftRow(createClient(), user.id, store.current.draftId, current, store.current.baseContent)
-        if (!store.current.draftId) {
-          store.current.draftId = id
-          // It is already open here: the new address must not load it over what is being typed.
-          opened.current = true
-          clearDraft()
-          setSource({ mode: "draft", id })
-          // The address is the draft now, so a reload or another device opens the same one.
-          window.history.replaceState(null, "", draftHref(id))
-        }
-        setSaveState("saved")
-      } catch {
-        setSaveState("failed")
-        saveAgain.current = true
-      } finally {
-        saveBusy.current = false
-        if (saveAgain.current) {
-          saveAgain.current = false
-          setTimeout(() => setSaveTick((n) => n + 1), 4000)
-        }
-      }
-    }, 1200)
-    return () => clearTimeout(timer)
+    if (!draft || !user || !edited || phase !== "idle" || source.mode === "trip" || sendOnArrival) {
+      saver.current?.cancel()
+      return
+    }
+    saver.current?.changed(draft)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [draft, user, edited, phase, source.mode, saveTick])
+  }, [draft, user, edited, phase, source.mode])
+
+  // Leaving must not cost the last thing typed. The autosave waits for a pause
+  // in typing, so on the way out whatever it has not sent yet is sent at once,
+  // in a request the browser finishes after the page is gone.
+  useEffect(() => {
+    mounted.current = true
+    const leave = () => {
+      const { userId, accessToken } = account.current
+      const id = store.current.draftId
+      // No row yet: the whole draft is in this browser and opens again from there.
+      if (!id || !userId || !accessToken) return
+      const unsaved = saver.current?.handOver()
+      // Hiding and unloading both fire on the way out: send it once.
+      if (!unsaved || unsaved === handedOver.current) return
+      handedOver.current = unsaved
+      const env = getEnv()
+      const { url, init } = draftSaveRequest(
+        { url: env.NEXT_PUBLIC_SUPABASE_URL, anonKey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY, accessToken },
+        userId,
+        id,
+        unsaved,
+        store.current.baseContent,
+      )
+      fetch(url, init).catch(() => {})
+    }
+    const hidden = () => {
+      if (document.visibilityState === "hidden") leave()
+    }
+    window.addEventListener("pagehide", leave)
+    document.addEventListener("visibilitychange", hidden)
+    return () => {
+      window.removeEventListener("pagehide", leave)
+      document.removeEventListener("visibilitychange", hidden)
+      // Going to another page of the site: the app keeps running, so an ordinary save finishes.
+      mounted.current = false
+      saver.current?.flush()
+    }
+  }, [])
 
   const send = useCallback(async () => {
     if (!draft || phase === "sending" || phase === "sent" || !canSend(draft) || source.mode === "trip") return
@@ -710,7 +815,10 @@ export function PlanEditor() {
     }
     saveSent(made)
     setSent(made)
-    if (store.current.draftId) await markDraftSent(createClient(), user.id, store.current.draftId).catch(() => {})
+    if (store.current.draftId) {
+      clearUnsaved(store.current.draftId)
+      await markDraftSent(createClient(), user.id, store.current.draftId).catch(() => {})
+    }
     clearDraft()
     setEdited(false)
     setPhase("sent")
@@ -852,7 +960,7 @@ export function PlanEditor() {
             <button
               type="button"
               aria-label={`remove day ${dayIndex + 1}`}
-              onClick={() => update({ days: removeDay(days, day.id) })}
+              onClick={() => update({ days: removeDay(days, day.id), end: "" })}
               className={`flex h-12 items-center justify-center gap-1.5 border-0 bg-transparent px-4 text-[15px] font-semibold text-brand-ink underline underline-offset-[3px] ${FOCUS}`}
             >
               <Icon size={15} width={2.5}>
@@ -1091,7 +1199,7 @@ export function PlanEditor() {
                             <Icon>{CALENDAR}</Icon>
                             start date
                           </label>
-                          <PickerField id="plan-date" type="date" placeholder="add a date" value={draft.date} onChange={(date) => update({ date })} className="brand-field" />
+                          <PickerField id="plan-date" type="date" placeholder="add a date" value={draft.date} onChange={(date) => update(changeStartDate(draft, date))} className="brand-field" />
                         </div>
                         <div className="flex min-w-0 flex-[1_1_150px] flex-col gap-1.5">
                           <label htmlFor="plan-end" className={FIELD_LABEL}>
@@ -1102,17 +1210,17 @@ export function PlanEditor() {
                             id="plan-end"
                             type="date"
                             placeholder="add a date"
-                            value={endDateIso(draft)}
-                            min={draft.date || undefined}
-                            onChange={(end) => {
-                              if (!end) return update({ date: "" })
-                              const change = setEndDate(draft, end)
-                              update({ date: change.date, days: change.days }, change.message)
-                            }}
+                            value={endFieldValue(draft)}
+                            onChange={(end) => update(changeEndDate(draft, end))}
                             className="brand-field"
                           />
                         </div>
                       </div>
+                      {dateProblem(draft) && (
+                        <p role="status" className="rounded-xl bg-brand-tint px-3.5 py-2.5 text-sm font-semibold leading-5">
+                          {dateProblem(draft)}
+                        </p>
+                      )}
                       <div className="flex flex-col gap-1.5">
                         <label htmlFor="plan-place" className={FIELD_LABEL}>
                           <Icon>{PIN}</Icon>
@@ -1178,7 +1286,7 @@ export function PlanEditor() {
                       <div className="flex">
                         <button
                           type="button"
-                          onClick={() => update({ days: addDay(days) })}
+                          onClick={() => update({ days: addDay(days), end: "" })}
                           className={`${OUTLINE_PILL} w-full md:w-auto`}
                         >
                           <Icon width={2.5}>{PLUS}</Icon>

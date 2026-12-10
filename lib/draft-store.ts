@@ -324,20 +324,55 @@ export async function openPlan(
 }
 
 /** Save a draft: a new row the first time, the same row after. Returns the row's id. */
-export async function saveDraftRow(supabase: SupabaseClient, userId: string, id: string | null, draft: PlanDraft, baseContent: unknown): Promise<string> {
+export async function saveDraftRow(
+  supabase: SupabaseClient,
+  userId: string,
+  id: string | null,
+  draft: PlanDraft,
+  baseContent: unknown,
+  signal?: AbortSignal,
+  /** For a first save: the id the new row should have, so a repeat of that save lands on the same row. */
+  newId?: string,
+): Promise<string> {
   const values = rowFromDraft(draft, baseContent)
   if (id) {
-    const { error } = await supabase.from("drafts").update(values).eq("id", id).eq("user_id", userId)
+    const query = supabase.from("drafts").update(values).eq("id", id).eq("user_id", userId)
+    const { error } = await (signal ? query.abortSignal(signal) : query)
     if (error) throw error
     return id
   }
-  const { data, error } = await supabase
-    .from("drafts")
-    .insert({ ...values, user_id: userId, is_public: true })
-    .select("id")
-    .single()
+  const fresh = { ...values, user_id: userId, is_public: true }
+  const query = (newId ? supabase.from("drafts").upsert({ ...fresh, id: newId }, { onConflict: "id" }) : supabase.from("drafts").insert(fresh)).select("id")
+  const { data, error } = await (signal ? query.abortSignal(signal) : query).single()
   if (error || !data) throw error || new Error("draft not saved")
   return data.id
+}
+
+/** A request body the browser will still deliver after the page is gone. */
+const KEEPALIVE_LIMIT = 60_000
+
+/**
+ * The same save as `saveDraftRow` for a draft that already has a row, as a
+ * plain request the browser finishes even though the page is closing. The
+ * Supabase client cannot do this: its requests die with the page.
+ */
+export function draftSaveRequest(
+  api: { url: string; anonKey: string; accessToken: string },
+  userId: string,
+  id: string,
+  draft: PlanDraft,
+  baseContent: unknown,
+): { url: string; init: RequestInit } {
+  const body = JSON.stringify(rowFromDraft(draft, baseContent))
+  return {
+    url: `${api.url}/rest/v1/drafts?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(userId)}`,
+    init: {
+      method: "PATCH",
+      headers: { apikey: api.anonKey, Authorization: `Bearer ${api.accessToken}`, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body,
+      keepalive: body.length <= KEEPALIVE_LIMIT,
+    },
+  }
 }
 
 /** A sent draft is kept, marked as published, and leaves the drafts list. */

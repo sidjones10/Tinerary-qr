@@ -221,7 +221,7 @@ describe("Drafts – Create Page Auto-Save", () => {
       "utf-8"
     )
     expect(editorSrc).toContain("saveDraftRow")
-    expect(editorSrc).toMatch(/setTimeout/)
+    expect(editorSrc).toMatch(/createAutosaver/)
   })
 
   it("create page supports loading existing drafts", () => {

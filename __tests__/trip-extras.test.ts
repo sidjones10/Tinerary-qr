@@ -9,7 +9,10 @@ import {
   myBalance,
   openSection,
   packedLine,
-  pairDebts,
+  settleUp,
+  netBalances,
+  everyoneBalances,
+  paymentText,
   photosLine,
   sectionIsPublic,
   sectionsOnText,
@@ -23,6 +26,7 @@ import {
 } from "@/lib/trip-extras"
 
 const base = (over: Partial<TripExtras> = {}): TripExtras => ({
+  canAddExpense: true,
   role: "owner",
   you: "maya",
   onDiscover: false,
@@ -40,11 +44,12 @@ const people = [
 
 const split = (ids: string[], amount: number, paidBy: string) =>
   ids.map((id) => ({ user_id: id, amount, paid: id === paidBy }))
+const E = { currency: "USD", canEdit: true }
 
 const expenses: TripExpense[] = [
-  { id: "1", title: "hotel deposit", amount: 240, currency: "USD", date: "2026-03-01", category: "accommodation", paid_by: "maya", splits: split(["maya", "jo", "priya", "sam"], 60, "maya") },
-  { id: "2", title: "pizza", amount: 84, currency: "USD", date: "2026-03-12", category: "food", paid_by: "jo", splits: split(["maya", "jo", "priya", "sam"], 21, "jo") },
-  { id: "3", title: "karaoke room", amount: 96, currency: "USD", date: "2026-03-13", category: "activities", paid_by: "maya", splits: split(["maya", "jo", "priya", "sam"], 24, "maya") },
+  { id: "1", title: "hotel deposit", amount: 240, ...E, date: "2026-03-01", category: "accommodation", paid_by: "maya", splits: split(["maya", "jo", "priya", "sam"], 60, "maya") },
+  { id: "2", title: "pizza", amount: 84, ...E, date: "2026-03-12", category: "food", paid_by: "jo", splits: split(["maya", "jo", "priya", "sam"], 21, "jo") },
+  { id: "3", title: "karaoke room", amount: 96, ...E, date: "2026-03-13", category: "activities", paid_by: "maya", splits: split(["maya", "jo", "priya", "sam"], 24, "maya") },
 ]
 
 describe("who sees which section", () => {
@@ -82,7 +87,7 @@ describe("who sees which section", () => {
   it("reads the database answer and refuses a stranger", () => {
     expect(toTripExtras(null)).toBeNull()
     expect(toTripExtras({ role: "nobody" })).toBeNull()
-    const got = toTripExtras({ role: "visitor", on_discover: true, on: { photos: true }, photos: [{ id: 1, url: "u", by: "Maya" }] })
+    const got = toTripExtras({ role: "visitor", on_discover: true, on: { photos: true }, photos: [{ id: 1, url: "u", by: "Maya", can_remove: true }] })
     expect(got?.on).toEqual({ photos: true, packing: false, expenses: false, comments: false })
     expect(got?.photos?.[0].by).toBe("Maya")
     expect(got?.expenses).toBeUndefined()
@@ -91,14 +96,14 @@ describe("who sees which section", () => {
 
 describe("words", () => {
   it("says who the photos are from", () => {
-    const p = (by: string, id: string) => ({ id, url: "", by })
+    const p = (by: string, id: string) => ({ id, url: "", by, canRemove: false })
     expect(photosLine([p("Maya", "1")])).toBe("1 photo from maya")
     expect(photosLine([p("Maya", "1"), p("Jo", "2"), p("Priya", "3"), p("Maya", "4")])).toBe("4 photos from maya, jo and priya")
     expect(photosLine([p("a", "1"), p("b", "2"), p("c", "3"), p("d", "4")])).toBe("4 photos from a, b and 2 others")
   })
 
   it("counts what is packed", () => {
-    expect(packedLine([{ id: "1", name: "x", quantity: 1, ticked: true }, { id: "2", name: "y", quantity: 1, ticked: false }])).toBe("1 of 2 packed")
+    expect(packedLine([{ id: "1", name: "x", quantity: 1, ticked: true, canRemove: false }, { id: "2", name: "y", quantity: 1, ticked: false, canRemove: false }])).toBe("1 of 2 packed")
   })
 
   it("says how long ago", () => {
@@ -126,20 +131,49 @@ describe("expenses", () => {
     expect(buildSplits(90, "equal", []).error).toMatch(/one person/)
   })
 
-  it("works out who owes whom, netting both directions", () => {
-    const debts = pairDebts(expenses)
-    // jo owes maya 60 + 24, maya owes jo 21 → jo owes maya 63
-    expect(debts).toContainEqual({ from: "jo", to: "maya", amount: 63 })
-    expect(debts).toContainEqual({ from: "priya", to: "maya", amount: 84 })
-    expect(debts).toContainEqual({ from: "priya", to: "jo", amount: 21 })
-    expect(debtText({ from: "jo", to: "maya", amount: 63 }, people, "maya")).toBe("jo owes you")
-    expect(debtText({ from: "jo", to: "maya", amount: 63 }, people, "jo")).toBe("you owe maya")
-    expect(debtText({ from: "jo", to: "maya", amount: 63 }, people, "sam")).toBe("jo owes maya")
+  it("settles everything in the fewest payments", () => {
+    // maya +231, jo -21, priya -105, sam -105
+    expect(Object.fromEntries(netBalances(expenses))).toEqual({ maya: 23100, jo: -2100, priya: -10500, sam: -10500 })
+    const debts = settleUp(expenses)
+    expect(debts).toEqual([
+      { from: "priya", to: "maya", amount: 105 },
+      { from: "sam", to: "maya", amount: 105 },
+      { from: "jo", to: "maya", amount: 21 },
+    ])
+    expect(debtText(debts[2], people, "maya")).toBe("jo owes you")
+    expect(debtText(debts[2], people, "jo")).toBe("you owe maya")
+    expect(debtText(debts[2], people, "sam")).toBe("jo owes maya")
   })
 
-  it("leaves out what is already marked paid", () => {
+  it("never needs more payments than people minus one", () => {
+    const tangle: TripExpense[] = [
+      { id: "a", title: "a", amount: 90, ...E, date: "", category: "other", paid_by: "maya", splits: split(["maya", "jo", "priya"], 30, "maya") },
+      { id: "b", title: "b", amount: 90, ...E, date: "", category: "other", paid_by: "jo", splits: split(["maya", "jo", "priya"], 30, "jo") },
+      { id: "c", title: "c", amount: 30, ...E, date: "", category: "other", paid_by: "priya", splits: split(["maya", "jo", "priya"], 10, "priya") },
+    ]
+    const debts = settleUp(tangle)
+    expect(debts.length).toBeLessThanOrEqual(2)
+    expect(debts).toEqual([
+      { from: "priya", to: "jo", amount: 20 },
+      { from: "priya", to: "maya", amount: 20 },
+    ])
+  })
+
+  it("takes a payment marked as paid off what is owed", () => {
+    const pay = [{ id: "p", from: "jo", to: "maya", amount: 21, at: "", canUndo: true }]
+    expect(settleUp(expenses, pay).some((d) => d.from === "jo")).toBe(false)
+    expect(myBalance(expenses, "maya", pay).net).toBe(210)
+    expect(paymentText(pay[0], people, "maya")).toBe("jo paid you")
+    expect(paymentText(pay[0], people, "jo")).toBe("you paid maya")
+    const rows = everyoneBalances(expenses, pay, people, "maya", "USD")
+    expect(rows[0]).toEqual({ id: "maya", name: "maya (you)", detail: "paid $336.00 · share $105.00", net: "+$210.00" })
+    expect(rows.find((r) => r.id === "jo")?.net).toBe("settled")
+    expect(rows.find((r) => r.id === "sam")?.net).toBe("-$105.00")
+  })
+
+  it("leaves out shares already settled the old way", () => {
     const settled = expenses.map((e) => ({ ...e, splits: e.splits.map((s) => ({ ...s, paid: true })) }))
-    expect(pairDebts(settled)).toEqual([])
+    expect(settleUp(settled)).toEqual([])
     expect(balanceHeadline(myBalance(settled, "maya"), "USD")).toBe("you’re settled up")
   })
 

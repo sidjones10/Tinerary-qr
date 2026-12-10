@@ -24,10 +24,12 @@ import {
   addPackingItem,
   addPhotos,
   fetchTripExtras,
+  removeExtra,
   switchSection,
   tickPackingItem,
 } from "@/lib/trip-extras-data"
 import { EXTRAS_DASHED, EXTRAS_ERROR, EXTRAS_FIELD, EXTRAS_FOCUS, EXTRAS_PILL } from "./extras-styles"
+import { RemoveButton } from "./remove-button"
 import { TripExpenses } from "./trip-expenses"
 
 const ICONS: Record<ExtraSection, typeof ImageIcon> = {
@@ -158,6 +160,15 @@ function Photos({ tripId, extras, userId, reload }: PanelProps) {
                     className="h-full w-full object-cover"
                   />
                 </a>
+                {p.canRemove && userId && (
+                  <RemoveButton
+                    what={`photo from ${p.by.toLowerCase()}`}
+                    onRemove={async () => {
+                      await removeExtra("photo", p.id)
+                      await reload()
+                    }}
+                  />
+                )}
               </li>
             ))}
           </ul>
@@ -250,9 +261,12 @@ function Packing({ tripId, extras, userId, reload }: PanelProps) {
           {canWrite && <p className="text-[13px] leading-[18px] text-brand-muted">{packedLine(shown)}</p>}
           <ul className="flex flex-col" aria-label="packing list">
             {shown.map((item) => (
-              <li key={item.id} className="border-t-[1.5px] border-brand-line last:border-b-[1.5px]">
+              <li
+                key={item.id}
+                className="flex flex-wrap items-center justify-between gap-x-3 border-t-[1.5px] border-brand-line last:border-b-[1.5px]"
+              >
                 {canWrite ? (
-                  <label className="flex min-h-[48px] cursor-pointer items-center gap-3 py-2 text-[15px] font-medium">
+                  <label className="flex min-h-[48px] min-w-0 flex-1 cursor-pointer items-center gap-3 py-2 text-[15px] font-medium">
                     <input
                       type="checkbox"
                       checked={item.ticked}
@@ -265,6 +279,15 @@ function Packing({ tripId, extras, userId, reload }: PanelProps) {
                   <span className="flex min-h-[48px] items-center py-2 text-[15px] font-medium">
                     <span className="min-w-0 break-words">{packingItemText(item)}</span>
                   </span>
+                )}
+                {canWrite && item.canRemove && (
+                  <RemoveButton
+                    what={item.name}
+                    onRemove={async () => {
+                      await removeExtra("packing", item.id)
+                      await reload()
+                    }}
+                  />
                 )}
               </li>
             ))}
@@ -336,6 +359,15 @@ function Comments({ tripId, extras, userId, reload }: PanelProps) {
                   <span className="text-[13px] text-brand-muted">{timeAgo(c.at)}</span>
                 </p>
                 <p className="whitespace-pre-wrap break-words text-[15px] leading-[22px] normal-case">{c.text}</p>
+                {c.canRemove && userId && (
+                  <RemoveButton
+                    what={`comment from ${c.name.toLowerCase()}`}
+                    onRemove={async () => {
+                      await removeExtra("comment", c.id)
+                      await reload()
+                    }}
+                  />
+                )}
               </div>
             </li>
           ))}

@@ -18,6 +18,8 @@ export interface SharedTrip {
   location: string | null
   imageUrl: string | null
   dateRange: string | null
+  /** The first few stops, in order, for the preview's description. */
+  stops?: string[]
 }
 
 function publicClient() {
@@ -56,6 +58,9 @@ export async function resolveTripSlug(slug: string): Promise<string | null> {
   return typeof data === "string" ? data : null
 }
 
+/** How many stops a link preview names. */
+export const PREVIEW_STOPS = 3
+
 export async function getPublicTripForSharing(id: string): Promise<SharedTrip | null> {
   if (!UUID.test(id)) return null
 
@@ -71,6 +76,16 @@ export async function getPublicTripForSharing(id: string): Promise<SharedTrip | 
 
   if (!data) return null
 
+  // The first stops, in the order the page lists them. Optional: a failed
+  // read just leaves them out of the description.
+  const { data: stopRows } = await supabase
+    .from("activities")
+    .select("title, start_time")
+    .eq("itinerary_id", id)
+    .order("start_time", { ascending: true })
+    .limit(PREVIEW_STOPS)
+  const stops = (stopRows ?? []).map((row) => (row.title || "").trim()).filter(Boolean)
+
   return {
     id: data.id,
     slug: data.slug ?? null,
@@ -79,5 +94,6 @@ export async function getPublicTripForSharing(id: string): Promise<SharedTrip | 
     location: data.location?.trim() || null,
     imageUrl: data.image_url || null,
     dateRange: formatTripDates(data.start_date, data.end_date) || null,
+    stops,
   }
 }

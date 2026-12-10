@@ -1,5 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Put the title, description and og/twitter tags in <head> of the first
+  // HTML for every fetcher, not only the link-preview bots Next recognises.
+  // Otherwise an unrecognised crawler gets them streamed into <body>.
+  htmlLimitedBots: /.*/,
   images: {
     unoptimized: true,
   },

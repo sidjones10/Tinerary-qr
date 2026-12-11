@@ -15,7 +15,11 @@
  * bulk email steps, so new copy can be checked in a real inbox while paused.
  */
 import { escapeHtml } from "@/lib/sanitize"
-import { APP_URL, FROM_EMAIL, getResendClient, logEmail, postcardEmail } from "@/lib/email-notifications"
+import { FROM_EMAIL, logEmail, sendEmail } from "@/lib/email-notifications"
+import { emailLayout } from "@/lib/email/layout"
+import { emailCopy } from "@/lib/email/subjects"
+import { START_URL } from "@/lib/email/links"
+import { suppressedAmong } from "@/lib/email-suppression"
 import { oneClickUnsubscribeUrl, unsubscribeUrl } from "@/lib/marketing-unsubscribe"
 
 /** Lift only when Sid has approved the new copy. */
@@ -33,8 +37,6 @@ export function postalAddress(): string | null {
   const a = process.env.MARKETING_POSTAL_ADDRESS?.trim()
   return a ? a : null
 }
-
-const SUPPRESSED_STATUSES = ["bounced", "complained"]
 
 // ── templates ─────────────────────────────────────────────────────────
 
@@ -64,13 +66,13 @@ export function seasonFor(date: Date): Season {
 }
 
 interface Copy {
-  subject: string
-  preheader: string
   /** Paragraphs, plain text. Escaped when turned into html. */
   paragraphs: string[]
   /** Optional plain list under the paragraphs. */
   list?: string[]
-  button: { label: string; path: string }
+  button: { label: string; url: string }
+  /** Fills the season into the subject and preheader (lib/email/subjects.ts). */
+  when?: string
 }
 
 function greeting(name?: string | null): string {
@@ -78,12 +80,10 @@ function greeting(name?: string | null): string {
   return first ? `hi ${first},` : "hi,"
 }
 
-const START = { label: "start something", path: "/start" }
+const START = { label: "start something", url: START_URL }
 
 const COPY: Record<MarketingTemplate, (now: Date) => Copy> = {
   whats_new: () => ({
-    subject: "what's new on tinerary",
-    preheader: "start something, send one link, see who's in.",
     paragraphs: ["here's what you can do on tinerary now."],
     list: [
       "start a trip or an event. a trip is going somewhere, an event is staying in town.",
@@ -93,8 +93,6 @@ const COPY: Record<MarketingTemplate, (now: Date) => Copy> = {
     button: START,
   }),
   event_planning: () => ({
-    subject: "got something coming up?",
-    preheader: "put it on tinerary and see who's in.",
     paragraphs: [
       "a birthday dinner, a game night, a weekend away. put it on tinerary, send the link, and see who's in.",
       "friends answer with a first name. nobody has to sign up.",
@@ -104,8 +102,7 @@ const COPY: Record<MarketingTemplate, (now: Date) => Copy> = {
   season_planning: (now) => {
     const season = seasonFor(now)
     return {
-      subject: `what are you planning this ${season}?`,
-      preheader: `${season} plans start with one link.`,
+      when: season,
       paragraphs: [
         `${season} plans start with one link. start a trip or an event, send it to your people, and see who's in.`,
         "short on ideas? steal a plan from discover and make it yours.",
@@ -139,44 +136,25 @@ function footerText(input: MarketingRenderInput): string {
 
 function render(template: MarketingTemplate, input: MarketingRenderInput): RenderedMarketingEmail {
   const copy = COPY[template](input.now ?? new Date())
-  const hello = greeting(input.name)
-  const buttonUrl = `${APP_URL}${copy.button.path}`
-
-  const p = (t: string) =>
-    `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;">${escapeHtml(t)}</p>`
+  const { subject, preheader } = emailCopy(template, { when: copy.when })
   const list = copy.list
-    ? `<ul style="margin:0 0 20px;padding-left:20px;font-size:16px;line-height:1.6;">${copy.list
-        .map((li) => `<li style="margin-bottom:8px;">${escapeHtml(li)}</li>`)
-        .join("")}</ul>`
+    ? `<ul>${copy.list.map((li) => `<li>${escapeHtml(li)}</li>`).join("")}</ul>`
     : ""
+  const body = [greeting(input.name), ...copy.paragraphs]
+    .map((t) => `<p>${escapeHtml(t)}</p>`)
+    .join("") + list
 
-  const html = postcardEmail(
-    `
-      <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(copy.preheader)}</div>
-      <div class="body-content">
-        ${p(hello)}
-        ${copy.paragraphs.map(p).join("")}
-        ${list}
-        <p style="margin:24px 0 8px;text-align:center;">
-          <a href="${buttonUrl}" class="cta-btn" style="display:inline-block;min-height:44px;line-height:44px;padding:0 32px;">${escapeHtml(copy.button.label)}</a>
-        </p>
-      </div>
-    `,
-    footerHtml(input),
-  )
-
-  const text = [
-    hello,
-    "",
-    ...copy.paragraphs.flatMap((t) => [t, ""]),
-    ...(copy.list ? [...copy.list.map((li) => `- ${li}`), ""] : []),
-    `${copy.button.label}: ${buttonUrl}`,
-    "",
-    "--",
-    footerText(input),
-  ].join("\n")
-
-  return { subject: copy.subject, preheader: copy.preheader, html, text }
+  // story 41's one layout; the compliance footer goes in its footer slot.
+  const { html, text } = emailLayout({
+    preheader,
+    body,
+    button: copy.button,
+    footerNote: footerHtml(input),
+  })
+  // The layout's text part turns the footer link into "unsubscribe (url)";
+  // spell the footer out so the address and link read plainly.
+  const plain = text.includes(input.unsubscribeUrl) ? text : `${text}\n\n${footerText(input)}`
+  return { subject, preheader, html, text: plain }
 }
 
 export const MARKETING_TEMPLATES: Record<
@@ -184,7 +162,7 @@ export const MARKETING_TEMPLATES: Record<
   { label: string; render: (input: MarketingRenderInput) => RenderedMarketingEmail }
 > = {
   whats_new: { label: "what's new", render: (i) => render("whats_new", i) },
-  event_planning: { label: "got something coming up?", render: (i) => render("event_planning", i) },
+  event_planning: { label: "got an event coming up", render: (i) => render("event_planning", i) },
   season_planning: { label: "season planning", render: (i) => render("season_planning", i) },
 }
 
@@ -242,13 +220,14 @@ export async function sendMarketingEmail(
     if (person.marketing_consent !== true) {
       return { success: false, error: "this person has marketing emails off" }
     }
-    const { data: bad } = await db
-      .from("email_logs")
-      .select("recipient_email")
-      .ilike("recipient_email", person.email)
-      .in("status", SUPPRESSED_STATUSES)
-      .limit(1)
-    if (Array.isArray(bad) && bad.length > 0) {
+    // Story 50's suppression list: hard bounces, complaints, repeated bounces.
+    let blocked: Set<string>
+    try {
+      blocked = await suppressedAmong(db, [person.email])
+    } catch {
+      return { success: false, error: "couldn't check the suppression list, so nothing was sent" }
+    }
+    if (blocked.size > 0) {
       return { success: false, error: "this address bounced or complained before" }
     }
     email = person.email
@@ -262,7 +241,8 @@ export async function sendMarketingEmail(
   })
 
   try {
-    const { data } = await getResendClient().emails.send({
+    // sendEmail checks the suppression list again, for tests too.
+    const { data } = await sendEmail(template, {
       from: FROM_EMAIL,
       to: email,
       subject,

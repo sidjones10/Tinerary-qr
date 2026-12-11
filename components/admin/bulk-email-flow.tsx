@@ -14,7 +14,7 @@ import { bulkSendReady } from "@/lib/bulk-email-gate"
 
 const TEMPLATES = [
   { value: "whats_new", label: "what's new" },
-  { value: "event_planning", label: "got something coming up?" },
+  { value: "event_planning", label: "got an event coming up" },
   { value: "season_planning", label: "season planning (season from the send date)" },
 ]
 

@@ -9,13 +9,24 @@ import path from "path"
 
 // ── mocks ─────────────────────────────────────────────────────────────
 const resendSend = vi.fn(async (_msg: Record<string, unknown>) => ({ data: { id: "re_1" } }))
+const sendEmailTypes: string[] = []
 const logEmail = vi.fn(async (_e: Record<string, unknown>) => {})
 vi.mock("@/lib/email-notifications", () => ({
   APP_URL: "https://www.tinerary.com",
   FROM_EMAIL: "Tinerary <noreply@tinerary.com>",
-  getResendClient: () => ({ emails: { send: resendSend } }),
+  // story 50's wrapper: the suppression check happens in there too
+  sendEmail: (type: string, msg: Record<string, unknown>) => {
+    sendEmailTypes.push(type)
+    return resendSend(msg)
+  },
   logEmail: (e: Record<string, unknown>) => logEmail(e),
-  postcardEmail: (body: string, note?: string) => `<html><body>${body}${note ?? ""}</body></html>`,
+}))
+
+// story 50's suppression list
+let suppressed = new Set<string>()
+vi.mock("@/lib/email-suppression", () => ({
+  suppressedAmong: async (_db: unknown, emails: string[]) =>
+    new Set(emails.map((e) => e.toLowerCase()).filter((e) => suppressed.has(e))),
 }))
 
 let people: Array<{ id: string; email: string | null; name: string | null; marketing_consent: boolean }>
@@ -95,7 +106,9 @@ beforeEach(() => {
     { id: "u2", email: "ben@example.com", name: "ben", marketing_consent: false },
     { id: "u3", email: "cam@example.com", name: "cam", marketing_consent: true },
   ]
-  emailLogs = [{ recipient_email: "CAM@example.com", status: "bounced" }]
+  emailLogs = []
+  suppressed = new Set(["cam@example.com"])
+  sendEmailTypes.length = 0
 })
 
 afterEach(() => {
@@ -141,7 +154,7 @@ describe("a real send (pause lifted)", () => {
     expect(resendSend).not.toHaveBeenCalled()
   })
 
-  it("never goes to an address that bounced or complained", async () => {
+  it("never goes to an address on the suppression list", async () => {
     const res = await send("u3")
     expect(res.success).toBe(false)
     expect(res.error).toMatch(/bounced or complained/)
@@ -171,6 +184,10 @@ describe("a real send (pause lifted)", () => {
     expect(typeof msg.text).toBe("string")
     expect(msg.text).toContain(unsubscribeUrl("u1"))
     expect(msg.text).toContain(ADDRESS)
+    expect(sendEmailTypes).toEqual(["whats_new"])
+    // story 41's one layout
+    expect(msg.html).toContain("data-email-layout")
+    expect(msg.html).toMatch(/data-preheader[^>]*>[^<\s][^<]*</)
     expect(logEmail).toHaveBeenCalledWith(
       expect.objectContaining({ emailType: "whats_new", status: "sent", userId: "u1" }),
     )
@@ -204,7 +221,11 @@ describe("the templates", () => {
         now: new Date("2026-06-15T12:00:00Z"),
       })
       // strip the html shell before looking for "!" (doctype)
-      const visible = html.replace(/<!DOCTYPE[^>]*>/i, "").replace(/<[^>]+>/g, " ")
+      const visible = html
+        .replace(/<!DOCTYPE[^>]*>/i, "")
+        .replace(/<!--[\s\S]*?-->/g, "")
+        .replace(/<style[\s\S]*?<\/style>/gi, "")
+        .replace(/<[^>]+>/g, " ")
       for (const bad of BANNED) {
         expect(subject, `subject: ${bad}`).not.toMatch(bad)
         expect(preheader, `preheader: ${bad}`).not.toMatch(bad)

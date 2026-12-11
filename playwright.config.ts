@@ -42,6 +42,9 @@ export default defineConfig({
         NEXT_PUBLIC_SUPABASE_URL: MOCK,
         NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key",
         SUPABASE_SERVICE_ROLE_KEY: "service-role-key",
+        // Emails go to the stand-in, which keeps them for the tests to read.
+        RESEND_API_KEY: "re_test",
+        RESEND_BASE_URL: MOCK,
         NEXT_PUBLIC_APP_URL: BASE,
         CRON_SECRET: "cron-secret",
       },

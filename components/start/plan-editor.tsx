@@ -10,6 +10,7 @@ import { createItinerary } from "@/lib/itinerary-service"
 import { compressImage, uploadImage } from "@/lib/storage-service"
 import { canonicalTripUrl } from "@/lib/trip-share"
 import { LinkReady } from "@/components/start/link-ready"
+import { SendGate } from "@/components/start/send-gate"
 import { DeleteTrip } from "@/components/delete-trip"
 import { DANGER_ZONE, leaveFlash } from "@/lib/trip-delete"
 import { draftSaveRequest, markDraftSent, openPlan, saveDraftRow, saveTrip, tripChanges, type EditorSource } from "@/lib/draft-store"
@@ -40,6 +41,7 @@ import {
   shareCard,
   endDateIso,
   loadDraft,
+  normalizeDraft,
   movedText,
   moveStopToDay,
   parseKind,
@@ -543,6 +545,8 @@ export function PlanEditor() {
   const [phase, setPhase] = useState<Phase>("idle")
   const [sent, setSent] = useState<SentPlan | null>(null)
   const [failure, setFailure] = useState<SendFailure>("other")
+  // Signed out and "send the link" was tapped: the one question is on the screen.
+  const [asking, setAsking] = useState(false)
   const [message, setMessage] = useState("")
   const [openStop, setOpenStop] = useState<string | null>(null)
   const [coverError, setCoverError] = useState("")
@@ -584,6 +588,26 @@ export function PlanEditor() {
       return
     }
     if (opening) return
+    // Back from an emailed link, maybe on another device: the plan that was
+    // being sent is waiting on the server. It is the one to send, whatever
+    // else this browser was holding.
+    const claim = params?.get("claim")
+    if (claim && sendOnArrival) {
+      const use = (waiting: PlanDraft | null) => {
+        if (cancelled) return
+        const found = waiting ?? loadDraft() ?? draftFromStarter(kindParam, null)
+        if (waiting) saveDraft(waiting)
+        setDraft(found)
+        setEdited(true)
+      }
+      fetch(`/api/start/pending?token=${encodeURIComponent(claim)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((body) => use(body?.draft ? normalizeDraft(body.draft) : null))
+        .catch(() => use(null))
+      return () => {
+        cancelled = true
+      }
+    }
     const saved = loadDraft()
     if (saved && (sendOnArrival || (saved.starter === starterSlug && saved.kind === kindParam))) {
       setDraft(saved)
@@ -769,8 +793,8 @@ export function PlanEditor() {
     if (!draft || phase === "sending" || phase === "sent" || !canSend(draft) || source.mode === "trip") return
     if (!store.current.draftId) saveDraft(draft)
     if (!user) {
-      const back = `/start/plan?type=${draft.kind}&send=1`
-      router.push(`/auth?tab=signup&redirectTo=${encodeURIComponent(back)}`)
+      // One question, right here: an email address. The plan stays on the screen.
+      setAsking(true)
       return
     }
     setPhase("sending")
@@ -1034,6 +1058,8 @@ export function PlanEditor() {
       </button>
       <p className="text-center text-[13px] leading-[18px] text-brand-muted">{blocked}</p>
     </>
+  ) : asking && !user && draft ? (
+    <SendGate draft={draft} backPath={`/start/plan?type=${draft.kind}&send=1`} onClose={() => setAsking(false)} />
   ) : (
     <>
       <button
@@ -1048,7 +1074,7 @@ export function PlanEditor() {
       </button>
       <p className="text-center text-[13px] leading-[18px] text-brand-muted">
         you get one link to drop in the group chat.
-        {!authLoading && !user && " you’ll make a free account first."}
+        {!authLoading && !user && " we’ll ask for your email, nothing else."}
       </p>
     </>
   )

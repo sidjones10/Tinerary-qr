@@ -767,6 +767,68 @@ export async function sendPasswordResetEmail(email: string, resetToken: string) 
 }
 
 /**
+ * The link that signs someone in without a password. Sent from "send the
+ * link": to a new account as its way back in, and to an address that already
+ * has an account as the way to finish sending the plan it just made.
+ * Copy is lowercase, like the rest of the interface.
+ */
+export async function sendSignInLinkEmail(params: { email: string; tokenHash: string; next: string; reason: "first-plan" | "finish-plan" | "sign-in" }) {
+  const copy = {
+    "first-plan": {
+      subject: "your tinerary sign-in link",
+      heading: "your plan is saved",
+      body: "your link is ready to share. this button signs you back in to tinerary, on this device or any other. no password needed.",
+      button: "sign in to tinerary",
+    },
+    "finish-plan": {
+      subject: "finish sending your plan",
+      heading: "your plan is waiting",
+      body: "open this on any device to sign in. the plan you just made will be there, ready to send.",
+      button: "sign in and send my plan",
+    },
+    "sign-in": {
+      subject: "your tinerary sign-in link",
+      heading: "sign in to tinerary",
+      body: "this button signs you in, on this device or any other. no password needed.",
+      button: "sign in to tinerary",
+    },
+  }[params.reason]
+  const subject = copy.subject
+  try {
+    const url = `${APP_URL}/auth/confirm?token_hash=${encodeURIComponent(params.tokenHash)}&next=${encodeURIComponent(params.next)}`
+    const resend = getResendClient()
+    const { data: resendData } = await resend.emails.send({
+      from: FROM_EMAIL,
+      to: params.email,
+      subject,
+      html: postcardEmail(`
+        <div class="masthead" style="background:#1A1A1A;">
+          <h1 style="text-transform:lowercase;">${copy.heading}</h1>
+        </div>
+        <div class="body-content" style="text-transform:lowercase;">
+          <p>${copy.body}</p>
+
+          <p style="text-align:center;margin:28px 0;">
+            <a href="${url}" class="cta-btn" style="background:#1A1A1A;border-radius:28px;text-transform:lowercase;">${copy.button}</a>
+          </p>
+
+          <div class="info-card info-card-alert" style="border-radius:0 8px 8px 0;">
+            <strong>this link works once and expires in 1 hour.</strong><br>
+            if you didn&rsquo;t ask for it, ignore this email. nothing changes.
+          </div>
+        </div>
+      `),
+    })
+    await logEmail({ recipientEmail: params.email, emailType: "sign_in_link", subject, status: "sent", resendId: resendData?.id })
+    return { success: true as const }
+  } catch (error: any) {
+    console.error("Error sending sign-in link email:", error)
+    await logEmail({ recipientEmail: params.email, emailType: "sign_in_link", subject, status: "failed", errorMessage: error.message })
+    return { success: false as const, error: error.message as string }
+  }
+}
+
+/**
  * Send countdown reminder email
  */
 export async function sendCountdownReminderEmail(params: {

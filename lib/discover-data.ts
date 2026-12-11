@@ -42,8 +42,9 @@ export async function fetchFollowingCards(
     if (hiddenColumn) q = q.eq("hidden_from_discover", false)
     return q.order("created_at", { ascending: false }).limit(60)
   }
-  let { data: rows, error } = await read(true)
-  if (error && isMissingColumn(error)) ({ data: rows } = await read(false))
+  const first = await read(true)
+  // Before migration 120 the column doesn't exist yet: read without it.
+  const rows = first.error && isMissingColumn(first.error) ? (await read(false)).data : first.data
   const cards = await fetchCardsByIds((rows ?? []).map((r: any) => r.id))
   return { following: authors.length, authors, cards: upcomingFirst(cards) }
 }

@@ -75,6 +75,8 @@ export function displayAlertText(text: string | null | undefined, part: "title" 
   const clean = (text ?? "")
     .replace(EMOJI, "")
     .replace(/\s*have an amazing time[.!]*/gi, "")
+    .replace(/\s*get ready[.!]*/gi, "")
+    .replace(/^your activity in /i, "a stop in ")
     .replace(/!+/g, part === "title" ? "" : ".")
     .replace(/\.{2,}(?!\.)/g, (dots) => (dots.length === 3 ? dots : "."))
     .replace(/\s+/g, " ")
@@ -167,6 +169,68 @@ export function mentionAlert(input: { business: string; title: string; by?: stri
 export const WELCOME_ALERT: AlertText = {
   title: "welcome to tinerary",
   message: "start a trip or an event, then send the link to your friends.",
+}
+
+export interface StoredAlert extends AlertLike {
+  title?: string | null
+  message?: string | null
+}
+
+const OLD_SENT_TITLE = /^(?:(?:trip|event|itinerary) published|congratulations on your first post)\W*$/i
+const OLD_SENT_MESSAGE = /^your (?:trip|event|itinerary) "([\s\S]*)" (?:has been successfully published|is now live)/i
+const OLD_COVER_TITLE = /^update your (?:trip|event) cover\W*$/i
+const OLD_COVER_MESSAGE = /^your (trip|event) "([\s\S]*)" has ended/i
+const OLD_DAY_BEFORE_TITLE = /^1 day until your (trip|event)\W*$/i
+const OLD_DAY_BEFORE_MESSAGE = /^"([\s\S]*)" starts in 1 day/
+const OLD_ANSWER_TITLE = /^rsvp: (.+) (accepted|tentative|maybe|declined)$/i
+const LAST_QUOTED = /"([\s\S]*)"\s*$/
+const OLD_INVITE_TITLE = /^(?:trip|event|itinerary) invitation$/i
+const OLD_INVITE_MESSAGE = /^([\s\S]*) invited you to join "([\s\S]*)"$/
+const OLD_LIKE_TITLE = /^new like on your (?:trip|event|itinerary)$/i
+const OLD_LIKE_MESSAGE = /^([\s\S]*) liked "([\s\S]*)"$/
+
+/**
+ * What an alert says on screen. Alerts written before story 22 are shown
+ * through today's templates ("your link is ready", "add a cover photo",
+ * "dani is in" ...); the stored rows are never rewritten. Anything else is
+ * cleaned by displayAlertText. Titles and names inside old rows are kept
+ * exactly as typed.
+ */
+export function alertText(alert: StoredAlert): AlertText {
+  const rawTitle = alert.title ?? ""
+  const rawMessage = alert.message ?? ""
+  const title = rawTitle.replace(EMOJI, "").replace(/\s+/g, " ").trim()
+  const message = rawMessage.trim()
+  const reminderType =
+    alert.metadata && typeof alert.metadata === "object" ? (alert.metadata as Record<string, unknown>).reminderType : undefined
+
+  let m: RegExpMatchArray | null
+
+  if (OLD_SENT_TITLE.test(title) && (m = message.match(OLD_SENT_MESSAGE))) {
+    return sentAlert({ title: m[1], isPublic: false, showOnDiscover: false })
+  }
+  if (OLD_COVER_TITLE.test(title) && (m = message.match(OLD_COVER_MESSAGE))) {
+    return coverPromptAlert({ title: m[2], kind: m[1].toLowerCase() })
+  }
+  if ((reminderType === undefined || reminderType === "1_day") && (m = title.match(OLD_DAY_BEFORE_TITLE))) {
+    const kind = m[1].toLowerCase()
+    if ((m = message.match(OLD_DAY_BEFORE_MESSAGE))) return dayBeforeAlert({ title: m[1], kind })
+  }
+  if ((m = title.match(OLD_ANSWER_TITLE))) {
+    const name = m[1]
+    const word = m[2].toLowerCase()
+    const status = word === "accepted" ? "accepted" : word === "declined" ? "declined" : "maybe"
+    const quotedTitle = message.match(LAST_QUOTED)
+    if (quotedTitle) return answerAlert({ name, status, title: quotedTitle[1] })
+  }
+  if (OLD_INVITE_TITLE.test(title) && (m = message.match(OLD_INVITE_MESSAGE))) {
+    return inviteAlert({ sender: m[1], title: m[2] })
+  }
+  if (OLD_LIKE_TITLE.test(title) && (m = message.match(OLD_LIKE_MESSAGE))) {
+    return likeAlert({ name: m[1], title: m[2] })
+  }
+
+  return { title: displayAlertText(rawTitle, "title"), message: displayAlertText(rawMessage) }
 }
 
 /** "just now", "5m ago", "3h ago", "2d ago", then the date. */

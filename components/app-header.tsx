@@ -24,7 +24,7 @@ import {
 } from "@/lib/app-nav"
 import { fetchProfileName } from "@/lib/profile-name"
 import { cn } from "@/lib/utils"
-import { displayAlertText } from "@/lib/alerts"
+import { alertText } from "@/lib/alerts"
 import { useAuth } from "@/providers/auth-provider"
 
 const ICONS: Record<NavIcon, typeof Home> = {
@@ -377,9 +377,9 @@ export function AppHeader() {
                                 <span className="as-typed min-w-0">
                                   <span className="block text-sm font-semibold leading-5">
                                     {alert.is_read ? "" : <span className="sr-only">new: </span>}
-                                    {displayAlertText(alert.title, "title")}
+                                    {alertText(alert).title}
                                   </span>
-                                  <span className="line-clamp-2 block text-[13px] leading-[18px] text-brand-muted">{displayAlertText(alert.message)}</span>
+                                  <span className="line-clamp-2 block text-[13px] leading-[18px] text-brand-muted">{alertText(alert).message}</span>
                                 </span>
                               </button>
                             </li>

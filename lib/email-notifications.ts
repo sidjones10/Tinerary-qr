@@ -1,11 +1,17 @@
 import { Resend } from "resend"
+import { createClient as createServiceClient } from "@supabase/supabase-js"
 import { escapeHtml } from "@/lib/sanitize"
 import { BILLING_EMAILS_ENABLED } from "@/lib/billing-emails"
+import { BRAND_INK, BRAND_MUTED, BRAND_TINT } from "@/lib/brand"
+import { emailLayout, htmlToText, EMAIL_FONT_STACK, EMAIL_HEADING_STACK } from "@/lib/email/layout"
+import { emailCopy } from "@/lib/email/subjects"
+import { EMAIL_ORIGIN, START_URL, planLink } from "@/lib/email/links"
+import { EmailSuppressedError, SUPPRESSED_ERROR, isSuppressionExempt, suppressedAmong } from "@/lib/email-suppression"
 
 // Lazy-load Resend client to avoid build-time API key requirement
 let resendClient: Resend | null = null
 
-function getResendClient(): Resend {
+export function getResendClient(): Resend {
   if (!resendClient) {
     if (!process.env.RESEND_API_KEY) {
       throw new Error("RESEND_API_KEY is not set")
@@ -17,6 +23,11 @@ function getResendClient(): Resend {
     // sender's catch block logs the email as failed rather than sent.
     const send = client.emails.send.bind(client.emails)
     client.emails.send = (async (...args: Parameters<typeof send>) => {
+      // Story 41: every email carries a plain-text part, not HTML only.
+      const payload = args[0] as unknown as { html?: unknown; text?: unknown }
+      if (payload && typeof payload.html === "string" && !payload.text) {
+        payload.text = htmlToText(payload.html)
+      }
       const result = await send(...args)
       if (result.error) {
         throw new Error(result.error.message)
@@ -29,22 +40,48 @@ function getResendClient(): Resend {
   return resendClient
 }
 
-// The from-domain must be verified in Resend, or every send is rejected.
-const FROM_EMAIL = "Tinerary <noreply@tinerary.com>"
-// www is the canonical host; the bare domain redirects to it.
-export const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://www.tinerary.com"
+type SendPayload = Parameters<Resend["emails"]["send"]>[0]
 
-// ─── Shared email shell ───────────────────────────────────────────────
-// Clean modern layout with Nohemi headings and warm cream + orange + black brand palette.
+/**
+ * Story 50: every email goes through here. An address on the suppression
+ * list (it bounced for good, bounced repeatedly, or marked us as spam) gets
+ * nothing except password resets, sign-in links and security alerts. When
+ * the list can't be read, only those exempt emails go.
+ */
+export async function sendEmail(emailType: string, payload: SendPayload) {
+  if (!isSuppressionExempt(emailType)) {
+    const recipients = [payload.to, payload.cc, payload.bcc].flat().filter(Boolean) as string[]
+    const blocked = await suppressedAmong(serviceClient(), recipients)
+    if (blocked.size > 0) throw new EmailSuppressedError()
+  }
+  return getResendClient().emails.send(payload)
+}
+
+let serviceDb: ReturnType<typeof createServiceClient> | null = null
+function serviceClient() {
+  if (!serviceDb) {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!url || !key) throw new Error("couldn't check the suppression list: supabase env vars not set")
+    serviceDb = createServiceClient(url, key)
+  }
+  return serviceDb
+}
+
+// The from-domain must be verified in Resend, or every send is rejected.
+export const FROM_EMAIL = "Tinerary <noreply@tinerary.com>"
+// www is the canonical host; the bare domain redirects to it.
+export const APP_URL = EMAIL_ORIGIN
+
 // ─── Email logging ─────────────────────────────────────────────────
 // Logs every outbound email to the email_logs table for the admin
 // communications dashboard. Uses dynamic import to avoid circular deps.
 
-async function logEmail(params: {
+export async function logEmail(params: {
   recipientEmail: string
   emailType: string
   subject: string
-  status: "sent" | "failed"
+  status: "sent" | "failed" | "suppressed"
   resendId?: string
   errorMessage?: string
   userId?: string
@@ -61,7 +98,8 @@ async function logEmail(params: {
       recipient_email: params.recipientEmail,
       email_type: params.emailType,
       subject: params.subject,
-      status: params.status,
+      // A send held back by the suppression list is not a failure.
+      status: params.status === "failed" && params.errorMessage === SUPPRESSED_ERROR ? "suppressed" : params.status,
       resend_id: params.resendId || null,
       error_message: params.errorMessage || null,
       user_id: params.userId || null,
@@ -73,182 +111,49 @@ async function logEmail(params: {
   }
 }
 
-// ─── Shared postcard-style email shell ────────────────────────────────
-// Warm cream + orange + black palette matching the Tinerary brand logo.
-// Uses Google Fonts @import for the editorial serif "Playfair Display".
-// Every email wraps its unique body content with postcardEmail().
+// ─── Email layout (story 41) ─────────────────────────────────────────
+// Every email is built with emailLayout() from lib/email/layout.ts. The
+// subjects and preheaders live in lib/email/subjects.ts, links come from
+// lib/email/links.ts (tinerary.com, /p/ for plans, /start to start one).
 
-export function postcardEmail(body: string, footerNote?: string): string {
-  return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <style>
-        @import url('https://db.onlinewebfonts.com/c/29ddb4605533a38e086b48fa105e0d12?family=Nohemi');
-        @import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700&display=swap');
+/**
+ * @deprecated Build new emails with emailLayout() from lib/email/layout.
+ * Kept while stories 42-50 move each template onto it: puts an old-style
+ * body inside the new layout, mapping the retired palette and fonts to the
+ * site's tokens and lifting small type to 16px.
+ */
+export function postcardEmail(body: string, footerNote?: string, preheader = ""): string {
+  return emailLayout({ preheader, body: legacyBody(body), footerNote }).html
+}
 
-        body {
-          margin: 0;
-          padding: 0;
-          background-color: #F8F3EF;
-          font-family: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-          color: #2B2B2B;
-          -webkit-font-smoothing: antialiased;
-        }
-        .outer-wrap {
-          max-width: 600px;
-          margin: 0 auto;
-          padding: 0;
-        }
-        .email-body {
-          background: #FCFAF8;
-          overflow: hidden;
-        }
-        /* ── masthead ── */
-        .masthead {
-          background: #D4792C;
-          padding: 32px 36px 28px;
-          text-align: center;
-        }
-        .masthead h1 {
-          margin: 0;
-          font-family: 'Nohemi', 'Nunito Sans', 'Trebuchet MS', sans-serif;
-          font-weight: 700;
-          font-size: 30px;
-          color: #FCFAF8;
-          letter-spacing: 0.5px;
-        }
-        .masthead .subtitle {
-          margin: 8px 0 0;
-          font-size: 15px;
-          color: rgba(252,250,248,0.85);
-          letter-spacing: 0.5px;
-        }
-        /* ── tag pill (replaces old stamp) ── */
-        .stamp {
-          display: inline-block;
-          background: rgba(252,250,248,0.2);
-          border-radius: 20px;
-          padding: 5px 16px;
-          margin-bottom: 12px;
-          font-family: 'Nohemi', 'Nunito Sans', sans-serif;
-          font-size: 11px;
-          font-weight: 700;
-          text-transform: uppercase;
-          letter-spacing: 2px;
-          color: rgba(252,250,248,0.9);
-        }
-        /* ── body content ── */
-        .body-content {
-          padding: 32px 36px;
-          font-size: 15px;
-          line-height: 1.7;
-          color: #2B2B2B;
-        }
-        .body-content h2 {
-          font-family: 'Nohemi', 'Nunito Sans', 'Trebuchet MS', sans-serif;
-          font-weight: 700;
-          font-size: 22px;
-          color: #D4792C;
-          margin: 0 0 12px;
-        }
-        .body-content h3 {
-          font-family: 'Nohemi', 'Nunito Sans', 'Trebuchet MS', sans-serif;
-          font-weight: 700;
-          font-size: 18px;
-          color: #D4792C;
-          margin: 0 0 6px;
-        }
-        .body-content p {
-          margin: 0 0 14px;
-        }
-        .body-content a {
-          color: #D4792C;
-        }
-        /* ── divider ── */
-        .divider {
-          border: none;
-          border-top: 1px solid #E8DDD4;
-          margin: 28px 0;
-        }
-        /* ── CTA button ── */
-        .cta-btn {
-          display: inline-block;
-          background: #D4792C;
-          color: #FCFAF8 !important;
-          padding: 14px 36px;
-          text-decoration: none;
-          border-radius: 28px;
-          font-family: 'Nohemi', 'Nunito Sans', sans-serif;
-          font-weight: 600;
-          font-size: 15px;
-          letter-spacing: 0.3px;
-        }
-        .cta-btn-warm {
-          background: #D4792C;
-        }
-        .cta-btn-dark {
-          background: #1A1A1A;
-        }
-        /* ── info card ── */
-        .info-card {
-          background: #F8F3EF;
-          border-left: 4px solid #D4792C;
-          padding: 16px 20px;
-          border-radius: 0 8px 8px 0;
-          margin: 18px 0;
-        }
-        .info-card-warm {
-          border-left-color: #D4792C;
-        }
-        .info-card-alert {
-          background: #FEF0EC;
-          border-left-color: #D4792C;
-        }
-        /* ── detail row ── */
-        .detail-row {
-          margin: 8px 0;
-          font-size: 15px;
-        }
-        .detail-label {
-          font-weight: 600;
-          color: #D4792C;
-        }
-        /* ── footer ── */
-        .email-footer {
-          border-top: 1px solid #E8DDD4;
-          padding: 24px 36px;
-          text-align: center;
-          font-size: 13px;
-          color: #9B8E7E;
-        }
-        .email-footer .brand {
-          font-family: 'Nohemi', 'Nunito Sans', sans-serif;
-          font-weight: 700;
-          font-size: 20px;
-          color: #D4792C;
-          margin-bottom: 4px;
-          letter-spacing: 2px;
-          text-transform: uppercase;
-        }
-      </style>
-    </head>
-    <body>
-      <div class="outer-wrap">
-        <div class="email-body">
-          ${body}
-          <div class="email-footer">
-            <div class="brand">Tinerary</div>
-            <p style="margin: 4px 0 0;">The world is waiting for you.</p>
-            ${footerNote ? `<p style="margin: 10px 0 0; font-size: 12px; color: #B8A99A;">${footerNote}</p>` : ''}
-          </div>
-        </div>
-      </div>
-    </body>
-    </html>
-  `
+// Old bands (orange, brown, black) become the pale tint with ink text, so
+// the layout's gradient header stays the only band.
+const LEGACY_BACKGROUNDS = new Set(["#d4792c", "#1a1a1a", "#2c2420", "#2b2b2b", "#f8f3ef", "#fef0ec", "#fcfaf8"])
+const LEGACY_TEXT: Record<string, string> = {
+  "#d4792c": "#db1f6b", // old orange -> --brand-pink-text
+  "#fcfaf8": BRAND_INK,
+  "#1a1a1a": BRAND_INK,
+  "#2b2b2b": BRAND_INK,
+  "#2c2420": BRAND_INK,
+  "#9b8e7e": BRAND_MUTED,
+  "#b8a99a": BRAND_MUTED,
+}
+const LEGACY_LINE = "#e8dde3"
+
+function legacyBody(body: string): string {
+  return body
+    .replace(/'Nohemi'[^;"]*/g, EMAIL_HEADING_STACK)
+    .replace(/'Nunito Sans'[^;"]*/g, EMAIL_FONT_STACK)
+    .replace(/background(-image)?:\s*linear-gradient\([^)]*\)/gi, `background-color:${BRAND_TINT}`)
+    .replace(/background(-color)?:\s*(#[0-9a-f]{6})\b/gi, (m, _c, hex: string) =>
+      LEGACY_BACKGROUNDS.has(hex.toLowerCase()) ? `background-color:${BRAND_TINT}` : m,
+    )
+    .replace(/(^|[;"\s])color:\s*(#[0-9a-f]{6}|rgba\(252,\s*250,\s*248,[^)]*\))/gi, (m, lead: string, value: string) => {
+      const mapped = value.startsWith("rgba") ? BRAND_INK : LEGACY_TEXT[value.toLowerCase()]
+      return mapped ? `${lead}color:${mapped}` : m
+    })
+    .replace(/border(-top|-left|-bottom)?:\s*([0-9]+px solid )(#[0-9a-f]{6})\b/gi, (_m, side = "", width: string) => `border${side}:${width}${LEGACY_LINE}`)
+    .replace(/font-size:\s*(?:1[0-5]|[0-9])px/g, "font-size:16px")
 }
 
 /**
@@ -257,28 +162,18 @@ export function postcardEmail(body: string, footerNote?: string): string {
 export async function sendWelcomeEmail(email: string, name?: string | null) {
   try {
     const safeName = escapeHtml(name || "there")
-    const resend = getResendClient()
-    const subject = "Welcome aboard, traveler!"
-    const { data: resendData } = await resend.emails.send({
+    const { subject, preheader } = emailCopy("welcome")
+    const { data: resendData } = await sendEmail("welcome", {
       from: FROM_EMAIL,
       to: email,
       subject,
       html: postcardEmail(`
-        <!-- Logo header -->
-        <div style="background:#F8F3EF;padding:36px 36px 20px;text-align:center;">
-          <img src="${APP_URL}/email/tinerary-logo.png" alt="Tinerary" style="width:220px;height:auto;" width="220">
-        </div>
 
         <!-- Welcome heading -->
         <div style="padding:40px 36px 0;text-align:center;">
           <h1 style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:36px;color:#D4792C;margin:0 0 10px;line-height:1.2;">Welcome to Tinerary</h1>
-          <p style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:14px;color:#D4792C;letter-spacing:3px;text-transform:uppercase;margin:0 0 28px;font-weight:600;">The world is waiting for you</p>
         </div>
 
-        <!-- Hero travel image -->
-        <div style="padding:0;">
-          <img src="${APP_URL}/email/welcome-hero.jpg" alt="Your next adventure awaits" style="display:block;width:100%;height:auto;" width="600">
-        </div>
 
         <!-- Body -->
         <div class="body-content" style="padding-top:0;">
@@ -312,13 +207,13 @@ export async function sendWelcomeEmail(email: string, name?: string | null) {
             <a href="${APP_URL}/" class="cta-btn" style="display:inline-block;background:#D4792C;color:#FCFAF8;padding:14px 44px;text-decoration:none;border-radius:28px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:600;font-size:16px;">Start Exploring</a>
           </div>
         </div>
-      `, 'Happy travels from the Tinerary crew.'),
+      `, 'Happy travels from the Tinerary crew.', preheader),
     })
     await logEmail({ recipientEmail: email, emailType: "welcome", subject, status: "sent", resendId: resendData?.id })
     return { success: true }
   } catch (error: any) {
     console.error("Error sending welcome email:", error)
-    await logEmail({ recipientEmail: email, emailType: "welcome", subject: "Welcome aboard, traveler!", status: "failed", errorMessage: error.message })
+    await logEmail({ recipientEmail: email, emailType: "welcome", subject: emailCopy("welcome").subject, status: "failed", errorMessage: error.message })
     return { success: false, error: error.message }
   }
 }
@@ -336,23 +231,18 @@ export async function sendEventInviteEmail(
   eventId: string
 ) {
   try {
-    const eventUrl = `${APP_URL}/event/${eventId}`
+    const eventUrl = await planLink(eventId)
     const safeEventTitle = escapeHtml(eventTitle)
     const safeEventDate = escapeHtml(eventDate)
     const safeEventLocation = escapeHtml(eventLocation)
     const safeInviterName = escapeHtml(inviterName)
 
-    const subject = `You're invited to ${eventTitle}`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { subject, preheader } = emailCopy("event_invite", { inviter: inviterName, title: eventTitle })
+    const { data: resendData } = await sendEmail("event_invite", {
       from: FROM_EMAIL,
       to: recipientEmail,
       subject,
       html: postcardEmail(`
-        <!-- Logo banner -->
-        <div style="background:#F8F3EF;padding:28px 36px;text-align:center;">
-          <img src="${APP_URL}/email/tinerary-logo.png" alt="Tinerary" style="width:180px;height:auto;" width="180">
-        </div>
 
         <!-- Divider -->
         <div style="border-top:3px solid #2c2420;margin:0;"></div>
@@ -420,7 +310,7 @@ export async function sendEventInviteEmail(
 
         <!-- Divider -->
         <div style="border-top:3px solid #2c2420;margin:0;"></div>
-      `, 'See you there!'),
+      `, undefined, preheader),
     })
     await logEmail({ recipientEmail, emailType: "event_invite", subject, status: "sent", resendId: resendData?.id, metadata: { eventId } })
     return { success: true }
@@ -444,16 +334,15 @@ export async function sendEventReminderEmail(
   hoursUntil: number
 ) {
   try {
-    const eventUrl = `${APP_URL}/event/${eventId}`
+    const eventUrl = await planLink(eventId)
     const timeText = hoursUntil < 24 ? `in ${hoursUntil} hours` : `tomorrow`
     const safeEventTitle = escapeHtml(eventTitle)
     const safeRecipientName = escapeHtml(recipientName)
     const safeEventDate = escapeHtml(eventDate)
     const safeEventLocation = escapeHtml(eventLocation)
 
-    const subject = `Reminder: ${eventTitle} is ${timeText}`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { subject, preheader } = emailCopy("event_reminder", { title: eventTitle, when: timeText })
+    const { data: resendData } = await sendEmail("event_reminder", {
       from: FROM_EMAIL,
       to: recipientEmail,
       subject,
@@ -490,7 +379,7 @@ export async function sendEventReminderEmail(
             <a href="${eventUrl}" class="cta-btn cta-btn-warm">View Event Details</a>
           </p>
         </div>
-      `),
+      `, undefined, preheader),
     })
     await logEmail({ recipientEmail, emailType: "event_reminder", subject, status: "sent", resendId: resendData?.id, metadata: { eventId } })
     return { success: true }
@@ -502,240 +391,14 @@ export async function sendEventReminderEmail(
 }
 
 /**
- * Send new follower notification email
- */
-export async function sendNewFollowerEmail(
-  recipientEmail: string,
-  recipientName: string,
-  followerName: string,
-  followerUsername: string,
-  followerAvatarUrl: string | null
-) {
-  try {
-    const profileUrl = `${APP_URL}/user/${encodeURIComponent(followerUsername)}`
-    const safeFollowerName = escapeHtml(followerName)
-    const safeFollowerUsername = escapeHtml(followerUsername)
-
-    const avatarHtml = followerAvatarUrl
-      ? `<img src="${escapeHtml(followerAvatarUrl)}" alt="${safeFollowerName}" style="width:80px;height:80px;border-radius:50%;border:3px solid #D4792C;margin:0 auto 16px;display:block;">`
-      : `<div style="width:80px;height:80px;border-radius:50%;background:#F8F3EF;border:3px solid #D4792C;margin:0 auto 16px;line-height:80px;font-family:'Nohemi','Nunito Sans',sans-serif;font-size:32px;color:#D4792C;font-weight:700;text-align:center;">${escapeHtml((followerName || '?')[0].toUpperCase())}</div>`
-
-    const subject = `${followerName} is now following your travels`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
-      from: FROM_EMAIL,
-      to: recipientEmail,
-      subject,
-      html: postcardEmail(`
-        <!-- Logo banner -->
-        <div style="background:#F8F3EF;padding:28px 36px;text-align:center;">
-          <img src="${APP_URL}/email/tinerary-logo.png" alt="Tinerary" style="width:180px;height:auto;" width="180">
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-
-        <!-- Hero block -->
-        <div style="background:#D4792C;padding:48px 36px;text-align:center;">
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:3px;color:rgba(252,250,248,0.7);margin-bottom:16px;">New Travel Buddy</div>
-          <h1 style="margin:0;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:40px;color:#FCFAF8;line-height:1.1;">You've Got a New Follower!</h1>
-        </div>
-
-        <!-- Profile block -->
-        <div style="background:#2c2420;padding:40px 36px;text-align:center;">
-          ${avatarHtml}
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:26px;color:#FCFAF8;margin-bottom:4px;">${safeFollowerName}</div>
-          <div style="font-family:'Nunito Sans',sans-serif;font-size:15px;color:#D4792C;">@${safeFollowerUsername}</div>
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-
-        <!-- Message block -->
-        <div style="background:#F8F3EF;padding:32px 36px;text-align:center;">
-          <div style="display:inline-block;background:#D4792C;border-radius:20px;padding:8px 28px;">
-            <span style="font-family:'Nunito Sans',sans-serif;color:#FCFAF8;font-weight:600;font-size:14px;">is now following your adventures</span>
-          </div>
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-
-        <!-- CTA block -->
-        <div style="background:#D4792C;padding:40px 36px;text-align:center;">
-          <p style="margin:0 0 24px;font-family:'Nunito Sans',sans-serif;font-size:17px;font-weight:600;color:#FCFAF8;line-height:1.5;">Check out their profile and say hello</p>
-          <a href="${profileUrl}" style="display:inline-block;background:#FCFAF8;color:#D4792C;padding:16px 48px;text-decoration:none;border-radius:28px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:16px;letter-spacing:0.5px;">Say Hello</a>
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-      `),
-    })
-    await logEmail({ recipientEmail, emailType: "new_follower", subject, status: "sent", resendId: resendData?.id })
-    return { success: true }
-  } catch (error: any) {
-    console.error("Error sending new follower email:", error)
-    await logEmail({ recipientEmail, emailType: "new_follower", subject: `${followerName} is now following your travels`, status: "failed", errorMessage: error.message })
-    return { success: false, error: error.message }
-  }
-}
-
-/**
- * Send new like notification email
- */
-export async function sendNewLikeEmail(
-  recipientEmail: string,
-  recipientName: string,
-  likerName: string,
-  eventTitle: string,
-  eventId: string
-) {
-  try {
-    const eventUrl = `${APP_URL}/event/${eventId}`
-    const safeLikerName = escapeHtml(likerName)
-    const safeEventTitle = escapeHtml(eventTitle)
-
-    const subject = `${likerName} liked "${eventTitle}"`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
-      from: FROM_EMAIL,
-      to: recipientEmail,
-      subject,
-      html: postcardEmail(`
-        <!-- Logo banner -->
-        <div style="background:#F8F3EF;padding:28px 36px;text-align:center;">
-          <img src="${APP_URL}/email/tinerary-logo.png" alt="Tinerary" style="width:180px;height:auto;" width="180">
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-
-        <!-- Hero block -->
-        <div style="background:#D4792C;padding:48px 36px;text-align:center;">
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:3px;color:rgba(252,250,248,0.7);margin-bottom:16px;">Someone Loves It</div>
-          <h1 style="margin:0;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:36px;color:#FCFAF8;line-height:1.1;">${safeEventTitle}</h1>
-        </div>
-
-        <!-- Like block -->
-        <div style="background:#2c2420;padding:40px 36px;text-align:center;">
-          <div style="font-size:48px;line-height:1;margin-bottom:16px;">&#10084;</div>
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:22px;color:#FCFAF8;margin-bottom:8px;">${safeLikerName}</div>
-          <div style="display:inline-block;background:#D4792C;border-radius:20px;padding:8px 28px;">
-            <span style="font-family:'Nunito Sans',sans-serif;color:#FCFAF8;font-weight:600;font-size:14px;">liked this</span>
-          </div>
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-
-        <!-- CTA block -->
-        <div style="background:#D4792C;padding:40px 36px;text-align:center;">
-          <p style="margin:0 0 24px;font-family:'Nunito Sans',sans-serif;font-size:17px;font-weight:600;color:#FCFAF8;line-height:1.5;">Your travels are inspiring others</p>
-          <a href="${eventUrl}" style="display:inline-block;background:#FCFAF8;color:#D4792C;padding:16px 48px;text-decoration:none;border-radius:28px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:16px;letter-spacing:0.5px;">View Trip</a>
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-      `),
-    })
-    await logEmail({ recipientEmail, emailType: "new_like", subject, status: "sent", resendId: resendData?.id, metadata: { eventId } })
-    return { success: true }
-  } catch (error: any) {
-    console.error("Error sending like notification email:", error)
-    await logEmail({ recipientEmail, emailType: "new_like", subject: `${likerName} liked "${eventTitle}"`, status: "failed", errorMessage: error.message })
-    return { success: false, error: error.message }
-  }
-}
-
-/**
- * Send new comment notification email
- */
-export async function sendNewCommentEmail(
-  recipientEmail: string,
-  recipientName: string,
-  commenterName: string,
-  commentText: string,
-  eventTitle: string,
-  eventId: string
-) {
-  try {
-    const eventUrl = `${APP_URL}/event/${eventId}`
-    const safeCommenterName = escapeHtml(commenterName)
-    const safeCommentText = escapeHtml(commentText)
-    const safeEventTitle = escapeHtml(eventTitle)
-
-    const subject = `${commenterName} left a note on ${eventTitle}`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
-      from: FROM_EMAIL,
-      to: recipientEmail,
-      subject,
-      html: postcardEmail(`
-        <!-- Logo banner -->
-        <div style="background:#F8F3EF;padding:28px 36px;text-align:center;">
-          <img src="${APP_URL}/email/tinerary-logo.png" alt="Tinerary" style="width:180px;height:auto;" width="180">
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-
-        <!-- Hero block -->
-        <div style="background:#D4792C;padding:48px 36px;text-align:center;">
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:3px;color:rgba(252,250,248,0.7);margin-bottom:16px;">New Comment</div>
-          <h1 style="margin:0;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:36px;color:#FCFAF8;line-height:1.1;">${safeEventTitle}</h1>
-        </div>
-
-        <!-- Comment block -->
-        <div style="background:#2c2420;padding:40px 36px;text-align:center;">
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:11px;text-transform:uppercase;letter-spacing:3px;color:#D4792C;margin-bottom:20px;"><span style="text-transform:none;letter-spacing:0;">${safeCommenterName}</span> says</div>
-          <div style="background:rgba(252,250,248,0.08);border-radius:12px;padding:28px 24px;margin:0 auto;max-width:460px;">
-            <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:36px;color:#D4792C;line-height:1;margin-bottom:8px;">&ldquo;</div>
-            <div style="font-family:'Nunito Sans',sans-serif;font-style:italic;font-size:17px;color:#FCFAF8;line-height:1.7;padding:0 8px;">${safeCommentText}</div>
-            <div style="text-align:right;font-family:'Nunito Sans',sans-serif;font-size:14px;color:rgba(252,250,248,0.5);margin-top:12px;">&mdash; ${safeCommenterName}</div>
-          </div>
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-
-        <!-- Event context block -->
-        <div style="background:#F8F3EF;padding:28px 36px;text-align:center;">
-          <div style="font-family:'Nunito Sans',sans-serif;font-size:14px;color:#5C4F42;margin-bottom:4px;">On your event</div>
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:20px;color:#2c2420;">${safeEventTitle}</div>
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-
-        <!-- CTA block -->
-        <div style="background:#D4792C;padding:40px 36px;text-align:center;">
-          <p style="margin:0 0 24px;font-family:'Nunito Sans',sans-serif;font-size:17px;font-weight:600;color:#FCFAF8;line-height:1.5;">Don't leave them hanging</p>
-          <a href="${eventUrl}" style="display:inline-block;background:#FCFAF8;color:#D4792C;padding:16px 48px;text-decoration:none;border-radius:28px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:16px;letter-spacing:0.5px;">Join the Conversation</a>
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-      `),
-    })
-    await logEmail({ recipientEmail, emailType: "new_comment", subject, status: "sent", resendId: resendData?.id, metadata: { eventId } })
-    return { success: true }
-  } catch (error: any) {
-    console.error("Error sending comment notification email:", error)
-    await logEmail({ recipientEmail, emailType: "new_comment", subject: `${commenterName} left a note on ${eventTitle}`, status: "failed", errorMessage: error.message })
-    return { success: false, error: error.message }
-  }
-}
-
-/**
  * Send password reset email
  */
 export async function sendPasswordResetEmail(email: string, resetToken: string) {
   try {
     const resetUrl = `${APP_URL}/auth/reset-password?token=${resetToken}`
 
-    const subject = "Reset your Tinerary password"
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { subject, preheader } = emailCopy("password_reset")
+    const { data: resendData } = await sendEmail("password_reset", {
       from: FROM_EMAIL,
       to: email,
       subject,
@@ -756,7 +419,7 @@ export async function sendPasswordResetEmail(email: string, resetToken: string) 
             If you didn't request this, you can safely ignore this email &mdash; your password won't change.
           </div>
         </div>
-      `),
+      `, undefined, preheader),
     })
     await logEmail({ recipientEmail: email, emailType: "password_reset", subject, status: "sent", resendId: resendData?.id })
     return { success: true }
@@ -776,49 +439,39 @@ export async function sendPasswordResetEmail(email: string, resetToken: string) 
 export async function sendSignInLinkEmail(params: { email: string; tokenHash: string; next: string; reason: "first-plan" | "finish-plan" | "sign-in" }) {
   const copy = {
     "first-plan": {
-      subject: "your tinerary sign-in link",
       heading: "your plan is saved",
       body: "your link is ready to share. this button signs you back in to tinerary, on this device or any other. no password needed.",
       button: "sign in to tinerary",
     },
     "finish-plan": {
-      subject: "finish sending your plan",
       heading: "your plan is waiting",
       body: "open this on any device to sign in. the plan you just made will be there, ready to send.",
       button: "sign in and send my plan",
     },
     "sign-in": {
-      subject: "your tinerary sign-in link",
       heading: "sign in to tinerary",
       body: "this button signs you in, on this device or any other. no password needed.",
       button: "sign in to tinerary",
     },
   }[params.reason]
-  const subject = copy.subject
+  const { subject, preheader } = emailCopy(
+    params.reason === "first-plan" ? "sign_in_link_first_plan" : params.reason === "finish-plan" ? "sign_in_link_finish_plan" : "sign_in_link",
+  )
   try {
     const url = `${APP_URL}/auth/confirm?token_hash=${encodeURIComponent(params.tokenHash)}&next=${encodeURIComponent(params.next)}`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { html, text } = emailLayout({
+      preheader,
+      heading: copy.heading,
+      body: `<p>${copy.body}</p>`,
+      button: { label: copy.button, url },
+      footerNote: "this link works once and expires in 1 hour. if you didn&rsquo;t ask for it, ignore this email. nothing changes.",
+    })
+    const { data: resendData } = await sendEmail("sign_in_link", {
       from: FROM_EMAIL,
       to: params.email,
       subject,
-      html: postcardEmail(`
-        <div class="masthead" style="background:#1A1A1A;">
-          <h1 style="text-transform:lowercase;">${copy.heading}</h1>
-        </div>
-        <div class="body-content" style="text-transform:lowercase;">
-          <p>${copy.body}</p>
-
-          <p style="text-align:center;margin:28px 0;">
-            <a href="${url}" class="cta-btn" style="background:#1A1A1A;border-radius:28px;text-transform:lowercase;">${copy.button}</a>
-          </p>
-
-          <div class="info-card info-card-alert" style="border-radius:0 8px 8px 0;">
-            <strong>this link works once and expires in 1 hour.</strong><br>
-            if you didn&rsquo;t ask for it, ignore this email. nothing changes.
-          </div>
-        </div>
-      `),
+      html,
+      text,
     })
     await logEmail({ recipientEmail: params.email, emailType: "sign_in_link", subject, status: "sent", resendId: resendData?.id })
     return { success: true as const }
@@ -846,15 +499,14 @@ export async function sendCountdownReminderEmail(params: {
 }) {
   const { email, name, itineraryTitle, itineraryId, timeRemaining, eventDate, timeZone, location, eventType = "event" } = params
   try {
-    const eventUrl = `${APP_URL}/event/${itineraryId}`
+    const eventUrl = await planLink(itineraryId)
     const typeLabel = eventType === "trip" ? "trip" : "event"
     const safeTitle = escapeHtml(itineraryTitle)
     const safeName = escapeHtml(name || "there")
     const safeLocation = location ? escapeHtml(location) : null
 
-    const subject = `${timeRemaining} until ${itineraryTitle}!`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { subject, preheader } = emailCopy("countdown_reminder", { title: itineraryTitle, when: timeRemaining === "1 day" ? "tomorrow" : `in ${timeRemaining}` })
+    const { data: resendData } = await sendEmail("countdown_reminder", {
       from: FROM_EMAIL,
       to: email,
       subject,
@@ -888,7 +540,7 @@ export async function sendCountdownReminderEmail(params: {
             <a href="${eventUrl}" class="cta-btn cta-btn-warm">View ${eventType === "trip" ? "Trip" : "Event"} Details</a>
           </p>
         </div>
-      `),
+      `, undefined, preheader),
     })
     await logEmail({ recipientEmail: email, emailType: "countdown_reminder", subject, status: "sent", resendId: resendData?.id, metadata: { itineraryId } })
     return { success: true }
@@ -912,14 +564,13 @@ export async function sendEventStartedEmail(params: {
 }) {
   const { email, name, itineraryTitle, itineraryId, location, eventType = "event" } = params
   try {
-    const eventUrl = `${APP_URL}/event/${itineraryId}`
+    const eventUrl = await planLink(itineraryId)
     const safeTitle = escapeHtml(itineraryTitle)
     const safeName = escapeHtml(name || "there")
     const safeLocation = location ? escapeHtml(location) : null
 
-    const subject = `${itineraryTitle} is happening now!`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { subject, preheader } = emailCopy("event_started", { title: itineraryTitle })
+    const { data: resendData } = await sendEmail("event_started", {
       from: FROM_EMAIL,
       to: email,
       subject,
@@ -946,7 +597,7 @@ export async function sendEventStartedEmail(params: {
           <hr class="divider">
           <a href="${eventUrl}" class="cta-btn">View ${eventType === "trip" ? "Trip" : "Event"}</a>
         </div>
-      `),
+      `, undefined, preheader),
     })
     await logEmail({ recipientEmail: email, emailType: "event_started", subject, status: "sent", resendId: resendData?.id, metadata: { itineraryId } })
     return { success: true }
@@ -964,7 +615,7 @@ export async function sendEventStartedEmail(params: {
 export function renderWhatsNewEmail(name?: string): { subject: string; html: string } {
   const safeName = escapeHtml(name || "there")
 
-  const subject = "Postcards from the team: what's new on Tinerary"
+  const { subject, preheader } = emailCopy("whats_new")
   return {
     subject,
     html: postcardEmail(`
@@ -1058,7 +709,7 @@ export function renderWhatsNewEmail(name?: string): { subject: string; html: str
             <a href="${APP_URL}/" class="cta-btn">Explore Tinerary</a>
           </div>
         </div>
-      `, 'You received this because you signed up for Tinerary.'),
+      `, 'You received this because you signed up for Tinerary.', preheader),
   }
 }
 
@@ -1072,8 +723,7 @@ export async function sendWhatsNewEmail(params: {
   const { email, name } = params
   try {
     const { subject, html } = renderWhatsNewEmail(name)
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("whats_new", {
       from: FROM_EMAIL,
       to: email,
       subject,
@@ -1107,17 +757,12 @@ export async function sendInvitationEmail(params: {
     const safeEventDate = eventDate ? escapeHtml(eventDate) : null
     const safeEventLocation = eventLocation ? escapeHtml(eventLocation) : null
 
-    const subject = `${inviterName} invited you to join "${itineraryTitle}" on Tinerary`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { subject, preheader } = emailCopy("invitation", { inviter: inviterName, title: itineraryTitle })
+    const { data: resendData } = await sendEmail("invitation", {
       from: FROM_EMAIL,
       to: recipientEmail,
       subject,
       html: postcardEmail(`
-        <!-- Logo banner -->
-        <div style="background:#F8F3EF;padding:28px 36px;text-align:center;">
-          <img src="${APP_URL}/email/tinerary-logo.png" alt="Tinerary" style="width:180px;height:auto;" width="180">
-        </div>
 
         <!-- Divider -->
         <div style="border-top:3px solid #2c2420;margin:0;"></div>
@@ -1163,7 +808,7 @@ export async function sendInvitationEmail(params: {
 
         <!-- Divider -->
         <div style="border-top:3px solid #2c2420;margin:0;"></div>
-      `, 'See you there!'),
+      `, undefined, preheader),
     })
     await logEmail({ recipientEmail, emailType: "invitation", subject, status: "sent", resendId: resendData?.id, metadata: { itineraryId } })
     return { success: true }
@@ -1211,9 +856,8 @@ export async function sendSignInAlertEmail(params: {
       else deviceDisplay = "Web browser"
     }
 
-    const subject = "New sign-in to your Tinerary account"
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { subject, preheader } = emailCopy("signin_alert")
+    const { data: resendData } = await sendEmail("signin_alert", {
       from: FROM_EMAIL,
       to: email,
       subject,
@@ -1250,7 +894,7 @@ export async function sendSignInAlertEmail(params: {
 
           <p style="color:#9B8E7E;font-size:13px;">After signing out all devices, we recommend changing your password right away.</p>
         </div>
-      `),
+      `, undefined, preheader),
     })
     await logEmail({ recipientEmail: email, emailType: "signin_alert", subject, status: "sent", resendId: resendData?.id })
     return { success: true }
@@ -1275,9 +919,8 @@ export async function sendAccountDeletionWarningEmail(params: {
   try {
     const reactivateUrl = `${APP_URL}/settings?section=account`
 
-    const subject = `Your Tinerary account will be deleted in ${daysRemaining} days`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { subject, preheader } = emailCopy("account_deletion_warning", { days: daysRemaining })
+    const { data: resendData } = await sendEmail("account_deletion_warning", {
       from: FROM_EMAIL,
       to: email,
       subject,
@@ -1318,7 +961,7 @@ export async function sendAccountDeletionWarningEmail(params: {
 
           <p style="color:#9B8E7E;font-size:13px;margin-top:24px;">If you intended to delete your account, no action is needed. Your data will be permanently removed on the date above.</p>
         </div>
-      `),
+      `, undefined, preheader),
     })
     await logEmail({ recipientEmail: email, emailType: "account_deletion_warning", subject, status: "sent", resendId: resendData?.id })
     return { success: true }
@@ -1351,17 +994,14 @@ export async function sendPlanChangeReceiptEmail(
   const newPrice = TIER_PRICES[toTier] || 0
   const isUpgrade = changeType === "upgrade"
 
-  const subject = isUpgrade
-    ? `Plan upgraded to ${toName} — receipt`
-    : `Downgrade to ${toName} scheduled`
+  const { subject, preheader } = emailCopy(isUpgrade ? "plan_upgrade" : "plan_downgrade")
 
   const effectDate = periodEnd
     ? new Date(periodEnd).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
     : "the start of your next billing period"
 
   try {
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("plan_change_receipt", {
       from: FROM_EMAIL,
       to: email,
       subject,
@@ -1412,7 +1052,7 @@ export async function sendPlanChangeReceiptEmail(
             </p>
           `}
         </div>
-      `, "This is a confirmation of your plan change. If you did not make this change, please contact support."),
+      `, "This is a confirmation of your plan change. If you did not make this change, please contact support.", preheader),
     })
 
     await logEmail({
@@ -1438,111 +1078,19 @@ export async function sendPlanChangeReceiptEmail(
 }
 
 /**
- * Send RSVP notification email to the event host when an invitee responds
- */
-export async function sendRsvpNotificationEmail(
-  hostEmail: string,
-  hostName: string,
-  inviteeName: string,
-  rsvpStatus: string,
-  eventTitle: string,
-  eventId: string,
-) {
-  try {
-    const eventUrl = `${APP_URL}/event/${eventId}`
-    const safeHostName = escapeHtml(hostName)
-    const safeInviteeName = escapeHtml(inviteeName)
-    const safeEventTitle = escapeHtml(eventTitle)
-
-    const statusEmoji: Record<string, string> = {
-      accepted: "🎉",
-      declined: "😔",
-      tentative: "🤔",
-    }
-    const statusLabel: Record<string, string> = {
-      accepted: "is going",
-      declined: "can't make it",
-      tentative: "might be going",
-    }
-    const statusColor: Record<string, string> = {
-      accepted: "#16a34a",
-      declined: "#dc2626",
-      tentative: "#d97706",
-    }
-
-    const emoji = statusEmoji[rsvpStatus] || ""
-    const label = statusLabel[rsvpStatus] || rsvpStatus
-    const color = statusColor[rsvpStatus] || "#D4792C"
-
-    const subject = `${emoji} ${inviteeName} ${label} to "${eventTitle}"`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
-      from: FROM_EMAIL,
-      to: hostEmail,
-      subject,
-      html: postcardEmail(`
-        <!-- Logo banner -->
-        <div style="background:#F8F3EF;padding:28px 36px;text-align:center;">
-          <img src="${APP_URL}/email/tinerary-logo.png" alt="Tinerary" style="width:180px;height:auto;" width="180">
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-
-        <!-- Hero block -->
-        <div style="background:#2c2420;padding:40px 36px;text-align:center;">
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:3px;color:#D4792C;margin-bottom:16px;">RSVP Update</div>
-          <h1 style="margin:0;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:36px;color:#FCFAF8;line-height:1.1;">${safeEventTitle}</h1>
-        </div>
-
-        <!-- Status block -->
-        <div style="background:${color};padding:32px 36px;text-align:center;">
-          <div style="font-size:48px;margin-bottom:12px;">${emoji}</div>
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:24px;color:#FCFAF8;margin-bottom:8px;">${safeInviteeName}</div>
-          <div style="font-family:'Nunito Sans',sans-serif;font-size:16px;color:rgba(252,250,248,0.9);text-transform:uppercase;letter-spacing:2px;">${label}</div>
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-
-        <!-- CTA block -->
-        <div style="background:#F8F3EF;padding:32px 36px;text-align:center;">
-          <p style="margin:0 0 20px;font-family:'Nunito Sans',sans-serif;font-size:15px;color:#5C4F42;">View your event to see the full guest list.</p>
-          <a href="${eventUrl}" style="display:inline-block;background:#D4792C;color:#FCFAF8;padding:14px 40px;text-decoration:none;border-radius:28px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:15px;letter-spacing:0.5px;">View Event</a>
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-      `),
-    })
-    await logEmail({ recipientEmail: hostEmail, emailType: "rsvp_notification", subject, status: "sent", resendId: resendData?.id, metadata: { eventId, rsvpStatus } })
-    return { success: true }
-  } catch (error: any) {
-    console.error("Error sending RSVP notification email:", error)
-    await logEmail({ recipientEmail: hostEmail, emailType: "rsvp_notification", subject: `RSVP update for "${eventTitle}"`, status: "failed", errorMessage: error.message })
-    return { success: false, error: error.message }
-  }
-}
-
-/**
  * Build the subject and HTML for SummerPlanning. The send function and the
  * admin preview both use this, so the preview is exactly what recipients get.
  */
 export function renderSummerPlanningEmail(name?: string): { subject: string; html: string } {
   const safeName = escapeHtml(name || "traveler")
 
-  const subject = "What will your summer 2026 look like?"
+  const { subject, preheader } = emailCopy("summer_planning")
   return {
     subject,
     html: postcardEmail(`
-        <!-- Logo banner -->
-        <div style="background:#F8F3EF;padding:28px 36px;text-align:center;">
-          <img src="${APP_URL}/email/tinerary-logo.png" alt="Tinerary" style="width:180px;height:auto;" width="180">
-        </div>
 
         <!-- Hero image section -->
         <div style="position:relative;background:#2c2420;">
-          <img src="${APP_URL}/email/summer-planning-hero.jpg" alt="Experience your best travel moments" style="width:100%;height:auto;display:block;" width="600">
           <div style="background:#2c2420;padding:0;">
             <div style="border-top:3px solid #D4792C;margin:0;"></div>
           </div>
@@ -1627,10 +1175,10 @@ export function renderSummerPlanningEmail(name?: string): { subject: string; htm
           <div style="background:#F8F3EF;border:2px solid #1A1A1A;border-radius:16px;padding:28px;text-align:center;margin:28px 0;">
             <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:22px;font-weight:700;color:#1A1A1A;margin-bottom:8px;">Start planning your summer</div>
             <p style="margin:0 0 20px;font-size:15px;color:#5C4F42;">Create your first summer trip in minutes. It's free.</p>
-            <a href="${APP_URL}/create" class="cta-btn">Plan Your Trip</a>
+            <a href="${START_URL}" class="cta-btn">Plan Your Trip</a>
           </div>
         </div>
-      `, 'You received this because you signed up for Tinerary. Ready to see the world.'),
+      `, 'You received this because you signed up for Tinerary. Ready to see the world.', preheader),
   }
 }
 
@@ -1644,8 +1192,7 @@ export async function sendSummerPlanningEmail(params: {
   const { email, name } = params
   try {
     const { subject, html } = renderSummerPlanningEmail(name)
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("summer_planning", {
       from: FROM_EMAIL,
       to: email,
       subject,
@@ -1667,22 +1214,14 @@ export async function sendSummerPlanningEmail(params: {
 export function renderEventPlanningEmail(name?: string): { subject: string; html: string } {
   const safeName = escapeHtml(name || "traveler")
 
-  const subject = "Do you have a new event coming up?"
+  const { subject, preheader } = emailCopy("event_planning")
   return {
     subject,
     html: postcardEmail(`
-        <!-- Logo banner -->
-        <div style="background:#F8F3EF;padding:28px 36px;text-align:center;">
-          <img src="${APP_URL}/email/tinerary-logo.png" alt="Tinerary" style="width:180px;height:auto;" width="180">
-        </div>
 
         <!-- Divider -->
         <div style="border-top:3px solid #2c2420;margin:0;"></div>
 
-        <!-- Santorini hero image -->
-        <div style="background:#2c2420;position:relative;">
-          <img src="${APP_URL}/email/welcome-hero.jpg" alt="Santorini, Greece" style="width:100%;height:auto;display:block;max-height:320px;object-fit:cover;" width="600">
-        </div>
 
         <!-- Heading block with orange top accent -->
         <div style="background:#D4792C;height:4px;"></div>
@@ -1795,10 +1334,10 @@ export function renderEventPlanningEmail(name?: string): { subject: string; html
           <div style="background:#F8F3EF;border:2px solid #1A1A1A;border-radius:16px;padding:28px;text-align:center;margin:28px 0;">
             <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:22px;font-weight:700;color:#1A1A1A;margin-bottom:8px;">Ready to get started?</div>
             <p style="margin:0 0 20px;font-size:15px;color:#5C4F42;">Create your event in under a minute. Your friends will thank you.</p>
-            <a href="${APP_URL}/create" class="cta-btn">Create an Event</a>
+            <a href="${START_URL}" class="cta-btn">Create an Event</a>
           </div>
         </div>
-      `, 'You received this because you signed up for Tinerary.'),
+      `, 'You received this because you signed up for Tinerary.', preheader),
   }
 }
 
@@ -1812,8 +1351,7 @@ export async function sendEventPlanningEmail(params: {
   const { email, name } = params
   try {
     const { subject, html } = renderEventPlanningEmail(name)
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("event_planning", {
       from: FROM_EMAIL,
       to: email,
       subject,

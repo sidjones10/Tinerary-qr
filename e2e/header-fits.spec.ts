@@ -115,10 +115,18 @@ async function checkEveryPage(page: Page, prepare?: (page: Page) => Promise<void
   const wrong: string[] = []
   for (const path of PAGES) {
     await page.goto(path)
-    await settled(page).catch(() => {})
-    if (prepare) await prepare(page)
-    await page.waitForTimeout(150)
-    const problems = await headerProblems(page)
+    // A page that sends the visitor elsewhere (a signed-out /messages goes to
+    // sign in) can be caught between the two pages, with no header yet. Look
+    // again once it has landed; a page that really has no header still fails.
+    let problems: string[] = []
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await settled(page).catch(() => {})
+      if (prepare) await prepare(page).catch(() => {})
+      await page.waitForTimeout(150)
+      problems = await headerProblems(page).catch(() => ["no header"])
+      if (!problems.includes("no header")) break
+      await page.waitForLoadState("networkidle").catch(() => {})
+    }
     if (needsMenu && !(await page.locator('header button[aria-controls]:visible', { hasText: "menu" }).count())) problems.push(`no "menu" button`)
     for (const p of problems) wrong.push(`${path}: ${p}`)
   }

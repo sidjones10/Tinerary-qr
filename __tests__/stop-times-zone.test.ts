@@ -103,8 +103,8 @@ describe("a stop's time is the same for everyone", () => {
   it("the trip page is the same on the server and in every browser", () => {
     const days = everywhere(() => buildTripDays(stops, true, row.start_date, tripTimeZone(row)).map((d) => ({ day: d.day, date: d.date, times: d.activities.map((a: any) => a.time) })))
     expect(days).toEqual([
-      { day: 1, date: "Fri Mar 05 2027", times: ["9:00 AM", "7:30 PM", "11:45 PM"] },
-      { day: 2, date: "Sat Mar 06 2027", times: ["11:00 AM"] },
+      { day: 1, date: "2027-03-05", times: ["9:00 AM", "7:30 PM", "11:45 PM"] },
+      { day: 2, date: "2027-03-06", times: ["11:00 AM"] },
     ])
     // What the server puts in the first HTML is the same thing.
     const first = everywhere(() => toPublicTripPage(row, stops).days.map((d: any) => d.activities.map((a: any) => a.time)))

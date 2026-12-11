@@ -673,6 +673,7 @@ export function EventDetail({ event }: EventDetailProps) {
           itineraryTitle: event.title,
           senderName: user.user_metadata?.name || NO_NAME,
           eventDate: event.start_date || undefined,
+          eventEndDate: event.end_date || undefined,
           eventLocation: event.location || undefined,
         }),
       })

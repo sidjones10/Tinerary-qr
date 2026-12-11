@@ -212,7 +212,12 @@ export function buildCards(
   const dated = hasTripDate(trip.start_date, trip.date_tbd)
   const start = dated ? parseDay(trip.start_date) : null
   const span = dated ? tripDayCount(trip.start_date, trip.end_date) || 1 : 1
-  const groups = groupStopsByDay(activities.filter((a) => (a.title || "").trim()), tripTimeZone(trip))
+  // A trip's named days are counted from its start date, as on the trip page (story 84).
+  const groups = groupStopsByDay(
+    activities.filter((a) => (a.title || "").trim()),
+    tripTimeZone(trip),
+    dated && span > 1 ? trip.start_date : null,
+  )
 
   // Where each day falls in the trip's own dates: "day 2 of 5" even when only
   // some days have stops. Days outside the dates fall back to counting cards.

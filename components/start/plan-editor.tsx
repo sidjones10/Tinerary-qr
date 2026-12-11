@@ -567,7 +567,7 @@ export function PlanEditor() {
   const onScreen = useRef<PlanDraft | null>(null)
   const handedOver = useRef<PlanDraft | null>(null)
   // What the row held when it was opened, so saving writes back no less.
-  const store = useRef({ draftId: null as string | null, baseContent: null as unknown, extras: {} as Record<string, unknown>, stopIds: [] as string[], date: "", wasPrivate: false })
+  const store = useRef({ draftId: null as string | null, baseContent: null as unknown, extras: {} as Record<string, unknown>, stopIds: [] as string[], date: "", wasPrivate: false, timeZone: null as string | null })
   // True once the plan holds work that has not been sent: edits made here, or
   // an earlier unsent plan picked back up.
   const [edited, setEdited] = useState(false)
@@ -629,6 +629,7 @@ export function PlanEditor() {
           extras: plan.extras,
           stopIds: plan.stopIds,
           date: plan.draft.date,
+          timeZone: plan.timeZone,
           wasPrivate: plan.isPrivate,
         }
         setSource(plan.source)
@@ -841,8 +842,8 @@ export function PlanEditor() {
       }
       const changes = tripChanges(current, store.current.stopIds, {
         makePublic: store.current.wasPrivate && !isPrivate,
-        dateChanged: current.date !== store.current.date,
-        timezone: viewerTimeZone() || undefined,
+        tripTimeZone: store.current.timeZone,
+        viewerTimeZone: viewerTimeZone() || undefined,
       })
       await saveTrip(createClient(), user.id, source.id, changes)
       setEdited(false)

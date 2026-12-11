@@ -3,7 +3,7 @@
  * answers the handful of auth and PostgREST calls the app makes, after a
  * delay the test sets, so a slow connection can be played back exactly.
  *
- *   POST /__control {delayMs?, reset?, seed?: {table: rows[]}}
+ *   POST /__control {delayMs?, reset?, seed?: {table: rows[]}, rpc?: {name: answer}}
  *   GET  /__control                → { tables, log }
  */
 import http from "node:http"
@@ -55,6 +55,7 @@ export function startMock() {
   let tables = {}
   let delayMs = 0
   let log = []
+  let rpcs = {}
   const table = (name) => (tables[name] ||= [])
 
   const server = http.createServer(async (req, res) => {
@@ -80,11 +81,13 @@ export function startMock() {
       if (req.method === "POST") {
         if (body.reset) {
           tables = {}
+          rpcs = {}
           log = []
           delayMs = 0
         }
         if (typeof body.delayMs === "number") delayMs = body.delayMs
         for (const [name, rows] of Object.entries(body.seed || {})) table(name).push(...rows)
+        Object.assign(rpcs, body.rpc || {})
       }
       return send(200, { tables, log, delayMs })
     }
@@ -97,7 +100,7 @@ export function startMock() {
       return send(200, {})
     }
     if (url.pathname.startsWith("/storage/v1/")) return send(200, { Key: "x" })
-    if (url.pathname.startsWith("/rest/v1/rpc/")) return send(200, null)
+    if (url.pathname.startsWith("/rest/v1/rpc/")) return send(200, rpcs[url.pathname.slice("/rest/v1/rpc/".length)] ?? null)
 
     if (url.pathname.startsWith("/rest/v1/")) {
       const name = url.pathname.slice("/rest/v1/".length)

@@ -31,7 +31,7 @@ import {
   stopsToSend,
   type PlanDraft,
 } from "@/lib/start-flow"
-import { dayNumber, groupStopsByDay } from "@/lib/stop-times"
+import { dayNumber, groupStopsByDay, stopStartTime } from "@/lib/stop-times"
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("type=trip&starter=weekend-away"),
@@ -257,7 +257,8 @@ describe("step 3: what is sent", () => {
 })
 
 describe("days on the trip page", () => {
-  const at = (day: number, hour: number) => new Date(2027, 2, day, hour).toISOString()
+  const TZ = "America/Chicago"
+  const at = (day: number, hour: number) => stopStartTime(`2027-03-0${day}`, `${hour}:00`, TZ)
 
   it("reads the organiser's day number", () => {
     expect(dayNumber("Day 2")).toBe(2)
@@ -273,7 +274,7 @@ describe("days on the trip page", () => {
       { title: "dinner", day: "Day 1", start_time: at(5, 19), order_index: 1 },
       { title: "hike", day: "Day 2", start_time: null, order_index: 2 },
       { title: "brunch", day: "Day 3", start_time: at(7, 11), order_index: 3 },
-    ])
+    ], TZ)
     expect(days.map((d) => d.number)).toEqual([1, 2, 3])
     expect(days.map((d) => d.stops.map((s) => s.title))).toEqual([["check in", "dinner"], ["hike"], ["brunch"]])
     expect(days[0].date?.getDate()).toBe(5)
@@ -284,7 +285,7 @@ describe("days on the trip page", () => {
     const days = groupStopsByDay([
       { title: "b", day: "Day 2", start_time: null, order_index: 1 },
       { title: "a", day: "Day 1", start_time: null, order_index: 0 },
-    ])
+    ], TZ)
     expect(days.map((d) => d.stops[0].title)).toEqual(["a", "b"])
   })
 
@@ -293,7 +294,7 @@ describe("days on the trip page", () => {
       { title: "loose", start_time: null, order_index: 0 },
       { title: "late", start_time: at(6, 9), order_index: 1 },
       { title: "early", start_time: at(5, 9), order_index: 2 },
-    ])
+    ], TZ)
     expect(days.map((d) => d.stops[0].title)).toEqual(["early", "late", "loose"])
     expect(days.map((d) => d.number)).toEqual([null, null, null])
   })

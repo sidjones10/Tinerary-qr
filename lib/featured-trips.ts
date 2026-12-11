@@ -1,3 +1,4 @@
+import { formatStopTime, tripTimeZone } from "@/lib/stop-times"
 import { createClient } from "@/lib/supabase/client"
 import { isTripKind, tripDateLine } from "@/lib/trip-type"
 import { generalizeLocation } from "@/lib/location-utils"
@@ -33,7 +34,7 @@ export async function getFeaturedTrips(limit = 6): Promise<FeaturedTrip[]> {
   const { data, error } = await supabase
     .from("itineraries")
     .select(
-      `id, slug, title, description, location, start_date, end_date, kind, date_tbd, image_url, share_precise_location,
+      `id, slug, title, description, location, start_date, end_date, kind, date_tbd, image_url, share_precise_location, timezone,
        profiles:user_id(id, name, username, avatar_url),
        activities(id, title, location, start_time, description)`,
     )
@@ -55,7 +56,7 @@ export async function getFeaturedTrips(limit = 6): Promise<FeaturedTrip[]> {
         id: activity.id,
         title: activity.title,
         time: activity.start_time
-          ? new Date(activity.start_time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+          ? formatStopTime(activity.start_time, tripTimeZone(row))
           : null,
         location: place(activity.location),
         description: activity.description,

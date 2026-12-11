@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js"
 import type { TripPageTrip } from "@/components/trip-page/trip-page-view"
 import { censorText } from "@/lib/content-moderation"
 import { generalizeLocation } from "@/lib/location-utils"
+import { tripTimeZone } from "@/lib/stop-times"
 import { buildTripDays } from "@/lib/trip-days"
 import { fetchTripOwner, type TripOwner } from "@/lib/trip-owner"
 import { isTripKind } from "@/lib/trip-type"
@@ -33,7 +34,7 @@ export const loadPublicTripPage = cache(async (id: string): Promise<TripPageTrip
       supabase
         .from("itineraries")
         .select(
-          "id, slug, title, kind, location, start_date, end_date, date_tbd, user_id, share_precise_location",
+          "id, slug, title, kind, location, start_date, end_date, date_tbd, user_id, share_precise_location, timezone",
         )
         .eq("id", id)
         .eq("is_public", true)
@@ -58,7 +59,7 @@ export function toPublicTripPage(row: any, activities: any[], owner: TripOwner |
   const place = (value: string | null | undefined) =>
     value && row.share_precise_location === false ? generalizeLocation(value) : (value ?? null)
 
-  const days = buildTripDays(activities, isTrip, row.start_date).map((day) => ({
+  const days = buildTripDays(activities, isTrip, row.start_date, tripTimeZone(row)).map((day) => ({
     ...day,
     activities: day.activities.map((stop) => ({ ...stop, location: place(stop.location) })),
   }))

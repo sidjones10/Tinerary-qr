@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { isTripKind } from "@/lib/trip-type"
-import { dayNumber, groupStopsByDay, sortStops, stopStartTime, stopTimeInputValue } from "@/lib/stop-times"
+import { dayNumber, groupStopsByDay, sortStops, stopStartTime, stopTimeInputValue, tripTimeZone } from "@/lib/stop-times"
 import {
   dayDateIso,
   endDateIso,
@@ -175,8 +175,8 @@ export function draftExtras(row: any): Record<string, unknown> {
 
 // ── Trips that are already made ─────────────────────────────────────────────
 
-function stopFromActivity(a: any): PlanStop {
-  return { id: a.id, name: text(a.title), time: stopTimeInputValue(a.start_time), address: text(a.location), note: text(a.description) }
+function stopFromActivity(a: any, timeZone: string): PlanStop {
+  return { id: a.id, name: text(a.title), time: stopTimeInputValue(a.start_time, timeZone), address: text(a.location), note: text(a.description) }
 }
 
 /** A made trip or event as a step 3 draft. Stops keep their ids, and sit on the day the trip page shows them on. */
@@ -184,11 +184,14 @@ export function draftFromTrip(trip: any, activities: any[]): PlanDraft {
   const date = trip?.date_tbd ? "" : isoDay(trip?.start_date)
   const end = date ? isoDay(trip?.end_date) : ""
   const isTrip = isTripKind(trip?.kind, date || null, end || null)
+  // Times and days are read on the trip's own clock, not the editor's.
+  const zone = tripTimeZone(trip)
+  const stopFrom = (a: any) => stopFromActivity(a, zone)
   let lists: PlanStop[][]
   if (!isTrip) {
-    lists = [sortStops(activities).map(stopFromActivity)]
+    lists = [sortStops(activities).map(stopFrom)]
   } else {
-    const groups = groupStopsByDay(activities).map((g) => {
+    const groups = groupStopsByDay(activities, zone).map((g) => {
       let index = 0
       if (g.date && date) {
         const day = `${g.date.getFullYear()}-${String(g.date.getMonth() + 1).padStart(2, "0")}-${String(g.date.getDate()).padStart(2, "0")}`
@@ -200,7 +203,7 @@ export function draftFromTrip(trip: any, activities: any[]): PlanDraft {
     })
     const span = date && end ? daysBetween(date, end) + 1 : 1
     lists = emptyDays(Math.max(span, ...groups.map((g) => g.index + 1), 1))
-    for (const g of groups) lists[g.index].push(...g.stops.map(stopFromActivity))
+    for (const g of groups) lists[g.index].push(...g.stops.map(stopFrom))
   }
   return {
     kind: isTrip ? "trip" : "plan",
@@ -228,7 +231,16 @@ export interface TripChanges {
  * id; new ones are added; only stops the person deleted are removed. A stop
  * whose name was cleared is left as it was.
  */
-export function tripChanges(draft: PlanDraft, originalStopIds: string[], opts: { makePublic: boolean; dateChanged: boolean; timezone?: string }): TripChanges {
+export function tripChanges(draft: PlanDraft, originalStopIds: string[], opts: {
+    makePublic: boolean
+    /** The zone saved on the trip, or null for a trip from before zones were saved. */
+    tripTimeZone: string | null
+    /** The editor's own zone, given to a trip that has none. */
+    viewerTimeZone?: string
+  },): TripChanges {
+  // A trip keeps its zone: every stop is written on that one clock.
+  const savedZone = opts.tripTimeZone || opts.viewerTimeZone || null
+  const zone = tripTimeZone({ timezone: savedZone })
   const kept = new Set<string>()
   const update: TripChanges["update"] = []
   const insert: TripChanges["insert"] = []
@@ -245,7 +257,7 @@ export function tripChanges(draft: PlanDraft, originalStopIds: string[], opts: {
         title: stop.name.trim(),
         location: stop.address.trim() || null,
         description: stop.note.trim() || null,
-        start_time: stop.time && date ? stopStartTime(date, stop.time) : null,
+        start_time: stop.time && date ? stopStartTime(date, stop.time, zone) : null,
         day: draft.kind === "trip" ? `Day ${index + 1}` : null,
         order_index: position,
       }
@@ -264,7 +276,7 @@ export function tripChanges(draft: PlanDraft, originalStopIds: string[], opts: {
       show_on_discover: draft.visibility === "public",
       ...(opts.makePublic ? { is_public: true } : {}),
       ...(draft.kind === "trip" ? { image_url: /^https?:\/\//.test(draft.cover) ? draft.cover : null } : {}),
-      ...(opts.dateChanged && opts.timezone ? { timezone: opts.timezone } : {}),
+      ...(!opts.tripTimeZone && savedZone ? { timezone: savedZone } : {}),
       updated_at: new Date().toISOString(),
     },
     update,
@@ -282,6 +294,8 @@ export interface OpenedPlan extends LoadedPlan {
   extras: Record<string, unknown>
   /** The ids of the stops a made trip had when it was opened. */
   stopIds: string[]
+  /** The time zone saved on a made trip, or null. */
+  timeZone: string | null
 }
 
 /** Open a draft, a made trip, or (for old /create addresses) whichever the id turns out to be. Null when it is not theirs or not there. */
@@ -301,6 +315,7 @@ export async function openPlan(
         baseContent: row.content,
         extras: draftExtras(row),
         stopIds: [],
+        timeZone: null,
       }
     }
   }
@@ -317,6 +332,7 @@ export async function openPlan(
         baseContent: null,
         extras: {},
         stopIds: list.map((a: any) => a.id),
+        timeZone: typeof trip.timezone === "string" && trip.timezone ? trip.timezone : null,
       }
     }
   }

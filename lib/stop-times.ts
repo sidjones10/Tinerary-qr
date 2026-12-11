@@ -3,6 +3,8 @@
  * ever falls back to "now" or to midnight.
  */
 
+import { resolveTimeZone, zonedTimeToUtc } from "@/lib/timezone"
+
 /** Parse "19:30", "7:30 PM" or "7:30pm" into hours and minutes. */
 export function parseClockTime(value?: string | null): { hours: number; minutes: number } | null {
   if (!value) return null
@@ -18,31 +20,81 @@ export function parseClockTime(value?: string | null): { hours: number; minutes:
 }
 
 /**
- * The instant to store for a stop: the trip's day at the typed time, in the
- * organiser's own clock. Null when there is no time, or no day to put it on.
+ * A stop's time is a wall-clock time where the trip is: "7:30 pm" means
+ * 7:30 pm there, for every viewer. It is stored as the instant that clock
+ * reads in the trip's own time zone, and read back in that same zone. The
+ * zone of whoever is looking, or of the machine running this code, never
+ * comes into it, so the server and every browser show the same thing.
  */
-export function stopStartTime(tripDate?: string | null, time?: string | null): string | null {
+
+/** The trip's time zone: the one saved on it, or the app default for rows from before it was saved. */
+export function tripTimeZone(trip?: { timezone?: string | null } | null): string {
+  return resolveTimeZone(trip?.timezone)
+}
+
+/**
+ * The instant to store for a stop: the trip's day at the typed time, on the
+ * trip's own clock. Null when there is no time, or no day to put it on.
+ */
+export function stopStartTime(tripDate: string | null | undefined, time: string | null | undefined, timeZone: string): string | null {
   const clock = parseClockTime(time)
   const day = tripDate ? /^(\d{4})-(\d{2})-(\d{2})/.exec(tripDate) : null
   if (!clock || !day) return null
-  const instant = new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]), clock.hours, clock.minutes, 0, 0)
+  const instant = zonedTimeToUtc(day[0], `${clock.hours}:${String(clock.minutes).padStart(2, "0")}`, resolveTimeZone(timeZone))
   return Number.isNaN(instant.getTime()) ? null : instant.toISOString()
 }
 
-/** "7:30 PM", or "" for a stop without a time. */
-export function formatStopTime(startTime?: string | null): string {
-  if (!startTime) return ""
-  const instant = new Date(startTime)
-  if (Number.isNaN(instant.getTime())) return ""
-  return instant.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+interface ZonedParts {
+  year: number
+  month: number
+  day: number
+  hours: number
+  minutes: number
 }
 
-/** "19:30" for a time input, or "" for a stop without a time. */
-export function stopTimeInputValue(startTime?: string | null): string {
-  if (!startTime) return ""
+const partsFormats = new Map<string, Intl.DateTimeFormat>()
+
+/** What the trip's clock and calendar read at `startTime`, or null when it is not a time. */
+function zonedParts(startTime: string | null | undefined, timeZone: string): ZonedParts | null {
+  if (!startTime) return null
   const instant = new Date(startTime)
-  if (Number.isNaN(instant.getTime())) return ""
-  return `${String(instant.getHours()).padStart(2, "0")}:${String(instant.getMinutes()).padStart(2, "0")}`
+  if (Number.isNaN(instant.getTime())) return null
+  const zone = resolveTimeZone(timeZone)
+  let format = partsFormats.get(zone)
+  if (!format) {
+    format = new Intl.DateTimeFormat("en-US", {
+      timeZone: zone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    })
+    partsFormats.set(zone, format)
+  }
+  const parts = format.formatToParts(instant)
+  const get = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find((part) => part.type === type)?.value)
+  return { year: get("year"), month: get("month"), day: get("day"), hours: get("hour"), minutes: get("minute") }
+}
+
+/** "7:30 PM" on the trip's clock, or "" for a stop without a time. Written out by hand so every runtime gives the same text. */
+export function formatStopTime(startTime: string | null | undefined, timeZone: string): string {
+  const at = zonedParts(startTime, timeZone)
+  if (!at) return ""
+  return `${at.hours % 12 || 12}:${String(at.minutes).padStart(2, "0")} ${at.hours < 12 ? "AM" : "PM"}`
+}
+
+/** "19:30" on the trip's clock for a time input, or "" for a stop without a time. */
+export function stopTimeInputValue(startTime: string | null | undefined, timeZone: string): string {
+  const at = zonedParts(startTime, timeZone)
+  return at ? `${String(at.hours).padStart(2, "0")}:${String(at.minutes).padStart(2, "0")}` : ""
+}
+
+/** The calendar day ("YYYY-MM-DD") a stop falls on where the trip is, or "" without a time. */
+export function stopDay(startTime: string | null | undefined, timeZone: string): string {
+  const at = zonedParts(startTime, timeZone)
+  return at ? `${at.year}-${String(at.month).padStart(2, "0")}-${String(at.day).padStart(2, "0")}` : ""
 }
 
 interface StopLike {
@@ -77,7 +129,11 @@ export function sortStops<T extends StopLike>(stops: T[]): T[] {
 }
 
 export interface StopDay<T> {
-  /** The calendar day the stops fall on, or null when none of them has a time. */
+  /**
+   * The calendar day the stops fall on where the trip is, or null when none
+   * of them has a time. A plain date: its year, month and day are the trip's
+   * own, whatever zone this code runs in.
+   */
   date: Date | null
   /** The day the organiser put them on ("Day 2" is 2), or null when they named none. */
   number: number | null
@@ -98,18 +154,19 @@ const dayName = (stop: StopLike) => (stop.day || "").trim().toLowerCase()
  * without a time has no day of its own: it joins the day the organiser named
  * for it, alongside that day's timed stops, and otherwise sits in one undated
  * group. Days come out in the organiser's numbering when every day has one,
- * otherwise in date order with the undated last.
+ * otherwise in date order with the undated last. "Calendar day" is the day
+ * where the trip is: a stop at 11:45 pm stays on its own day for a viewer
+ * eight hours ahead.
  */
-export function groupStopsByDay<T extends StopLike>(stops: T[]): StopDay<T>[] {
+export function groupStopsByDay<T extends StopLike>(stops: T[], timeZone: string): StopDay<T>[] {
   const sorted = sortStops(stops)
   const place = new Map<T, number>(sorted.map((stop, i) => [stop, i]))
   const groups = new Map<string, { date: Date | null; stops: T[] }>()
   for (const stop of sorted) {
-    const t = timeValue(stop)
-    const date = t === null ? null : new Date(t)
-    const key = date ? `d:${date.getFullYear()}-${date.getMonth()}-${date.getDate()}` : `n:${dayName(stop)}`
+    const at = zonedParts(stop.start_time, timeZone)
+    const key = at ? `d:${at.year}-${at.month}-${at.day}` : `n:${dayName(stop)}`
     if (!groups.has(key)) {
-      groups.set(key, { date: date ? new Date(date.getFullYear(), date.getMonth(), date.getDate()) : null, stops: [] })
+      groups.set(key, { date: at ? new Date(at.year, at.month - 1, at.day) : null, stops: [] })
     }
     groups.get(key)!.stops.push(stop)
   }

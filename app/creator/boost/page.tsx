@@ -162,7 +162,7 @@ export default function CreatorBoostPage() {
                       <SelectContent>
                         {itineraries.map((it) => (
                           <SelectItem key={it.id} value={it.id}>
-                            {it.title}
+                            <span className="as-typed">{it.title}</span>
                           </SelectItem>
                         ))}
                       </SelectContent>

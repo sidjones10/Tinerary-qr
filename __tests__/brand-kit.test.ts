@@ -89,7 +89,7 @@ describe("shared components", () => {
     expect(out).toContain("the pearl")
     expect(out.indexOf("tacos")).toBeLessThan(out.indexOf("dinner"))
     expect(out.match(/whitespace-nowrap/g)).toHaveLength(1) // "dinner" has no time
-    expect(out.match(/normal-case/g)).toHaveLength(1) // and no line under it
+    expect(out.match(/as-typed break-words text-sm/g)).toHaveLength(1) // and no line under it
     expect(html(createElement(DayCard, { heading: "day 2", stops: [] }))).toContain("nothing planned yet")
   })
 

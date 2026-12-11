@@ -85,6 +85,32 @@ export function formatStopTime(startTime: string | null | undefined, timeZone: s
   return `${at.hours % 12 || 12}:${String(at.minutes).padStart(2, "0")} ${at.hours < 12 ? "AM" : "PM"}`
 }
 
+/** "7:30 pm": a clock time the way the page writes one. */
+export function clockText(hours: number, minutes: number): string {
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${hours < 12 ? "am" : "pm"}`
+}
+
+/**
+ * When an event starts, for its card and its link preview: "sat, feb 7 · 7:30 pm",
+ * read on the trip's own clock. The time is the earliest one anyone typed; an
+ * event whose stops have no times is just its day. "" without a day or a time.
+ */
+export function eventWhenText(startDate: string | null | undefined, stopTimes: (string | null | undefined)[], timeZone: string): string {
+  const first = stopTimes
+    .filter((t): t is string => Boolean(t) && !Number.isNaN(new Date(t as string).getTime()))
+    .sort((a, b) => new Date(a).getTime() - new Date(b).getTime())[0]
+  const at = first ? zonedParts(first, timeZone) : null
+  const day = startDate ? /^(\d{4})-(\d{2})-(\d{2})/.exec(startDate) : null
+  const y = day ? Number(day[1]) : at?.year
+  const m = day ? Number(day[2]) : at?.month
+  const d = day ? Number(day[3]) : at?.day
+  if (!y || !m || !d) return ""
+  const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
+  const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+  const dayText = `${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${MONTHS[m - 1]} ${d}`
+  return at ? `${dayText} · ${clockText(at.hours, at.minutes)}` : dayText
+}
+
 /** "19:30" on the trip's clock for a time input, or "" for a stop without a time. */
 export function stopTimeInputValue(startTime: string | null | undefined, timeZone: string): string {
   const at = zonedParts(startTime, timeZone)

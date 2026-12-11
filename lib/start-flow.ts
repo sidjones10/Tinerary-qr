@@ -3,6 +3,8 @@
  * Pure helpers live here so the screens stay thin and the rules are testable.
  */
 
+import { clockText, parseClockTime } from "@/lib/stop-times"
+
 /** What the person is starting. "plan" is the internal name for an event and is stored as the existing `event` type. */
 export type StartKind = "trip" | "plan"
 
@@ -639,7 +641,7 @@ export function createRedirectsToStart(pathname: string, draftId: string | null 
 export interface ShareCard {
   kind: StartKind
   title: string
-  /** "fri, mar 5 to sun, mar 7", "fri, mar 5" or "no date yet". */
+  /** A trip: "fri, mar 5 to sun, mar 7". An event: "sat, feb 7 · 7:30 pm". Or "no date yet". */
   dateLine: string
   /** "3 days · 7 stops" */
   countLine: string
@@ -655,10 +657,27 @@ export interface SentPlan extends ShareCard {
 
 export type SendFailure = "photo" | "words" | "other"
 
+/** The earliest time typed on an event's stops, as "7:30 pm", or "" when none has a time. */
+export function eventTimeText(draft: Pick<PlanDraft, "kind" | "days">): string {
+  if (draft.kind === "trip") return ""
+  const times = draft.days
+    .flatMap((d) => d.stops)
+    .filter((s) => s.name.trim())
+    .map((s) => parseClockTime(s.time))
+    .filter((t): t is { hours: number; minutes: number } => t !== null)
+    .sort((a, b) => a.hours * 60 + a.minutes - (b.hours * 60 + b.minutes))
+  return times[0] ? clockText(times[0].hours, times[0].minutes) : ""
+}
+
+/**
+ * When it is: a trip's date range ("fri, mar 5 to sun, mar 7"), an event's
+ * day and time ("sat, feb 7 · 7:30 pm").
+ */
 export function cardDateLine(draft: Pick<PlanDraft, "kind" | "date" | "days">): string {
   const start = dayDateText(draft.date)
   if (!start) return "no date yet"
-  const end = draft.kind === "trip" ? dayDateText(endDateIso(draft)) : ""
+  if (draft.kind !== "trip") return [start, eventTimeText(draft)].filter(Boolean).join(" · ")
+  const end = dayDateText(endDateIso(draft))
   return end && end !== start ? `${start} to ${end}` : start
 }
 

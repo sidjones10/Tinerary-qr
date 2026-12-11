@@ -236,7 +236,7 @@ export default function ManageDealsPage() {
                           <div className="flex items-center justify-between">
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2">
-                                <p className="text-sm font-semibold text-foreground truncate">{deal.title}</p>
+                                <p className="text-sm font-semibold text-foreground truncate"><span className="as-typed">{deal.title}</span></p>
                                 {isEnt && enterpriseFeatures.hasPriorityBookingPlacement && (
                                   <Badge variant="outline" className="text-[10px] border-brand-line text-primary">
                                     <Crown className="size-2.5 mr-0.5" /> Priority
@@ -247,7 +247,7 @@ export default function ManageDealsPage() {
                                 </Badge>
                               </div>
                               <p className="text-xs text-muted-foreground mt-1">
-                                {deal.type} &middot; {deal.category} &middot; {deal.location}
+                                {deal.type} &middot; {deal.category} &middot; <span className="as-typed">{deal.location}</span>
                               </p>
                               <p className="text-xs text-muted-foreground mt-0.5">
                                 {new Date(deal.start_date).toLocaleDateString()} – {new Date(deal.end_date).toLocaleDateString()}

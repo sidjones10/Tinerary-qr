@@ -23,7 +23,11 @@ export function OnboardingFlow({ userId, userName, onComplete }: OnboardingFlowP
 
   const steps = [
     {
-      title: `Welcome to Tinerary, ${userName || "traveler"}! 🎉`,
+      title: (
+        <>
+          Welcome to Tinerary, <span className="as-typed">{userName || "traveler"}</span>! 🎉
+        </>
+      ),
       description: "Plan trips and events, share them, and discover amazing destinations with friends.",
       content: (
         <div className="space-y-6 py-6">

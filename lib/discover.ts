@@ -81,13 +81,13 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
 
 /**
- * The town from "Lisbon, Portugal": the first part, lowercase. A street
+ * The town from "Lisbon, Portugal": the first part, as typed. A street
  * address in front ("500 Main St, Marfa, TX") is skipped.
  */
 export function placeWord(location: string | null): string {
   const parts = (location ?? "").split(",").map((part) => part.trim()).filter(Boolean)
   const town = parts.find((part) => !/^\d/.test(part)) ?? parts[0] ?? ""
-  return town.toLowerCase()
+  return town
 }
 
 /**

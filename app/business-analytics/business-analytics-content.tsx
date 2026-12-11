@@ -308,8 +308,8 @@ export function BusinessAnalyticsContent() {
                       <TableRow key={promo.id} className={`hover:bg-muted/50 transition-colors ${i % 2 === 0 ? "bg-muted/30" : ""}`}>
                         <TableCell>
                           <div>
-                            <p className="font-medium text-foreground text-sm">{promo.title}</p>
-                            <p className="text-xs text-muted-foreground">{promo.category} &middot; {promo.location}</p>
+                            <p className="font-medium text-foreground text-sm"><span className="as-typed">{promo.title}</span></p>
+                            <p className="text-xs text-muted-foreground">{promo.category} &middot; <span className="as-typed">{promo.location}</span></p>
                           </div>
                         </TableCell>
                         <TableCell className="text-right text-foreground">{promo.views.toLocaleString()}</TableCell>

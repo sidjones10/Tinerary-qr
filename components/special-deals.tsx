@@ -238,16 +238,16 @@ function DealCard({ deal }: { deal: Deal }) {
       </div>
 
       <CardHeader className="p-4 pb-0">
-        <CardTitle className="text-lg">{deal.title}</CardTitle>
+        <CardTitle className="text-lg"><span className="as-typed">{deal.title}</span></CardTitle>
         <CardDescription className="flex items-center mt-1">
           <MapPin className="mr-1 h-4 w-4" />
-          {deal.location}
+          <span className="as-typed">{deal.location}</span>
         </CardDescription>
       </CardHeader>
 
       <CardContent className="p-4">
         {deal.description && (
-          <p className="text-sm text-muted-foreground mb-3 line-clamp-2">{deal.description}</p>
+          <p className="text-sm text-muted-foreground mb-3 line-clamp-2"><span className="as-typed">{deal.description}</span></p>
         )}
 
         <div className="flex items-center justify-between">
@@ -276,7 +276,7 @@ function DealCard({ deal }: { deal: Deal }) {
                 </div>
               )}
               {deal.business_name && (
-                <p className="text-xs text-muted-foreground">By {deal.business_name}</p>
+                <p className="text-xs text-muted-foreground">By <span className="as-typed">{deal.business_name}</span></p>
               )}
             </div>
           )}

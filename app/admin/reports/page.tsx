@@ -391,7 +391,7 @@ export default function AdminReportsPage() {
                   <p className="text-xs font-medium text-[#2c2420]/40 uppercase">Trip</p>
                   <div className="flex items-center gap-2 mt-1">
                     <p className="text-sm font-semibold text-[#2c2420]">
-                      {selectedReport.itinerary?.title || "Deleted"}
+                      <span className="as-typed">{selectedReport.itinerary?.title || "deleted"}</span>
                     </p>
                     {selectedReport.itinerary && (
                       <Link
@@ -405,7 +405,7 @@ export default function AdminReportsPage() {
                     )}
                   </div>
                   <p className="text-xs text-[#2c2420]/50 mt-0.5">
-                    by {selectedReport.itinerary?.owner?.name || "Unknown"}
+                    by <span className="as-typed">{selectedReport.itinerary?.owner?.name || "unknown"}</span>
                   </p>
                 </div>
 
@@ -419,14 +419,14 @@ export default function AdminReportsPage() {
                 {selectedReport.description && (
                   <div>
                     <p className="text-xs font-medium text-[#2c2420]/40 uppercase">Details</p>
-                    <p className="text-sm text-[#2c2420]/70 mt-0.5">{selectedReport.description}</p>
+                    <p className="text-sm text-[#2c2420]/70 mt-0.5"><span className="as-typed">{selectedReport.description}</span></p>
                   </div>
                 )}
 
                 <div>
                   <p className="text-xs font-medium text-[#2c2420]/40 uppercase">Reported by</p>
                   <p className="text-sm text-[#2c2420]/70 mt-0.5">
-                    {selectedReport.reporter?.name || selectedReport.reporter?.email || "Unknown"} · {formatDate(selectedReport.created_at)}
+                    <span className="as-typed">{selectedReport.reporter?.name || selectedReport.reporter?.email || "unknown"}</span> · {formatDate(selectedReport.created_at)}
                   </p>
                 </div>
 
@@ -434,7 +434,7 @@ export default function AdminReportsPage() {
                   <div>
                     <p className="text-xs font-medium text-[#2c2420]/40 uppercase">Previously reviewed by</p>
                     <p className="text-sm text-[#2c2420]/70 mt-0.5">
-                      {selectedReport.reviewer.name || selectedReport.reviewer.username} · {selectedReport.reviewed_at ? formatDate(selectedReport.reviewed_at) : ""}
+                      <span className="as-typed">{selectedReport.reviewer.name || selectedReport.reviewer.username}</span> · {selectedReport.reviewed_at ? formatDate(selectedReport.reviewed_at) : ""}
                     </p>
                   </div>
                 )}

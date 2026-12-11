@@ -1,11 +1,15 @@
 import type { CSSProperties } from "react"
 import { QRCodeSVG } from "qrcode.react"
 import {
+  ADDRESS_LINES,
   BLEED,
   CARD,
+  cardNameSize,
+  DETAIL_SIZE,
+  NAME_LINES,
+  NOTE_LINES,
   PAPERS,
   sheetLayout,
-  stopNameSize,
   titleSize,
   type Paper,
   type PerPage,
@@ -167,6 +171,29 @@ function NoStops() {
   )
 }
 
+/** A stop's name with, under it, its address and its note when it has them. All as typed. */
+function StopText({ stop, nameSize }: { stop: Card["stops"][number]; nameSize: number }) {
+  const detail: CSSProperties = { fontWeight: 600, fontSize: DETAIL_SIZE, lineHeight: 1.25, overflowWrap: "anywhere" }
+  return (
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <div data-stop-name style={{ fontWeight: 700, fontSize: nameSize, lineHeight: 1.2, overflowWrap: "anywhere", ...clamp(NAME_LINES) }}>{stop.name}</div>
+      {stop.address && (
+        <div data-stop-address style={{ ...detail, ...clamp(ADDRESS_LINES) }}>
+          {stop.address}
+        </div>
+      )}
+      {stop.note && (
+        <div data-stop-note style={{ ...detail, fontWeight: 500, whiteSpace: "pre-line", ...clamp(NOTE_LINES) }}>
+          {stop.note}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Rows share spare room evenly, and a row with an address or a note keeps the height its text needs. */
+const ROW: CSSProperties = { flex: "1 0 auto", boxSizing: "border-box", padding: "5px 0" }
+
 const FRAME: CSSProperties = {
   width: CARD.w,
   height: CARD.h,
@@ -183,7 +210,6 @@ const TITLE: CSSProperties = {
   fontWeight: 600,
   lineHeight: 1.08,
   letterSpacing: -0.3,
-  textTransform: "lowercase",
   textWrap: "balance",
   overflowWrap: "anywhere",
   ...clamp(3),
@@ -192,7 +218,7 @@ const TITLE: CSSProperties = {
 /** Gradient and ink saver share one layout; only the colours differ. */
 function ListCard({ card, template }: { card: Card; template: "gradient" | "ink" }) {
   const p = PALETTES[template]
-  const nameSize = stopNameSize(card.stops.length)
+  const nameSize = cardNameSize(card.stops)
   return (
     <div style={{ ...FRAME, padding: 16, background: p.background, color: p.ink }}>
       <TopRow card={card} ink={p.ink} mark={p.mark} />
@@ -206,6 +232,7 @@ function ListCard({ card, template }: { card: Card; template: "gradient" | "ink"
         )}
       </div>
       <div
+        data-stops
         style={{
           flex: 1,
           minHeight: 0,
@@ -215,6 +242,7 @@ function ListCard({ card, template }: { card: Card; template: "gradient" | "ink"
           padding: "4px 12px",
           display: "flex",
           flexDirection: "column",
+          overflow: "hidden",
           background: "#FFFFFF",
           border: `2px solid ${p.ink}`,
           borderRadius: 16,
@@ -225,9 +253,9 @@ function ListCard({ card, template }: { card: Card; template: "gradient" | "ink"
         {card.stops.map((s, i) => (
           <div
             key={s.n}
+            data-stop
             style={{
-              flex: 1,
-              minHeight: 0,
+              ...ROW,
               display: "flex",
               alignItems: "center",
               gap: 9,
@@ -255,9 +283,7 @@ function ListCard({ card, template }: { card: Card; template: "gradient" | "ink"
             >
               {s.n}
             </div>
-            <div style={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: nameSize, lineHeight: 1.2, overflowWrap: "anywhere", ...clamp(2) }}>
-              {s.name}
-            </div>
+            <StopText stop={s} nameSize={nameSize} />
             {s.time && (
               <div style={{ flex: "none", fontFamily: DISPLAY, fontWeight: 500, fontSize: 11, whiteSpace: "nowrap" }}>{s.time}</div>
             )}
@@ -274,7 +300,7 @@ function ListCard({ card, template }: { card: Card; template: "gradient" | "ink"
 /** The wildcard: a ticket, with the stops on a line and a tear-off foot. */
 function TicketCard({ card }: { card: Card }) {
   const ink = "#1D1326"
-  const nameSize = stopNameSize(card.stops.length)
+  const nameSize = cardNameSize(card.stops)
   const hasTimes = card.stops.some((s) => s.time)
   const meta = card.place ? `${card.date} · ${card.place}` : card.date
   return (
@@ -310,10 +336,10 @@ function TicketCard({ card }: { card: Card }) {
           </div>
         </div>
       </div>
-      <div style={{ flex: 1, minHeight: 0, boxSizing: "border-box", padding: "8px 16px", display: "flex", flexDirection: "column" }}>
+      <div data-stops style={{ flex: 1, minHeight: 0, boxSizing: "border-box", padding: "8px 16px", display: "flex", flexDirection: "column", overflow: "hidden" }}>
         {card.stops.length === 0 && <NoStops />}
         {card.stops.map((s, i) => (
-          <div key={s.n} style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "stretch", gap: 10 }}>
+          <div key={s.n} data-stop style={{ flex: "1 0 auto", display: "flex", alignItems: "stretch", gap: 10 }}>
             {hasTimes && (
               <div
                 style={{
@@ -358,8 +384,8 @@ function TicketCard({ card }: { card: Card }) {
                 {s.n}
               </div>
             </div>
-            <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center" }}>
-              <div style={{ fontWeight: 700, fontSize: nameSize, lineHeight: 1.2, overflowWrap: "anywhere", ...clamp(2) }}>{s.name}</div>
+            <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", boxSizing: "border-box", padding: "5px 0" }}>
+              <StopText stop={s} nameSize={nameSize} />
             </div>
           </div>
         ))}

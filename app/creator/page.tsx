@@ -381,7 +381,7 @@ export default function CreatorHubPage() {
                               </div>
                             </TableCell>
                             <TableCell className="font-medium text-foreground max-w-[160px] truncate">
-                              {it.title}
+                              <span className="as-typed">{it.title}</span>
                             </TableCell>
                             <TableCell className="text-right text-foreground">
                               {it.views.toLocaleString()}

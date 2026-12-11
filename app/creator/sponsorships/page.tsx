@@ -240,7 +240,7 @@ export default function CreatorSponsorshipsPage() {
                               </div>
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2">
-                                  <p className="text-sm font-bold text-foreground">{msg.brandName}</p>
+                                  <p className="text-sm font-bold text-foreground"><span className="as-typed">{msg.brandName}</span></p>
                                   {msg.senderIsVerifiedBusiness && (
                                     <Badge className="bg-primary/10 text-primary border-0 text-[10px] gap-0.5 px-1.5 py-0">
                                       <CheckCircle2 className="size-2.5" />
@@ -254,7 +254,7 @@ export default function CreatorSponsorshipsPage() {
                                     {config.label}
                                   </Badge>
                                 </div>
-                                <p className="text-sm text-foreground mt-0.5 truncate">{msg.subject}</p>
+                                <p className="text-sm text-foreground mt-0.5 truncate"><span className="as-typed">{msg.subject}</span></p>
                                 <div className="flex items-center gap-3 mt-1">
                                   <span className="text-xs text-muted-foreground">
                                     {new Date(msg.createdAt).toLocaleDateString()}
@@ -275,7 +275,7 @@ export default function CreatorSponsorshipsPage() {
                         {isExpanded && (
                           <div className="px-4 pb-4 border-t border-border/50 pt-3">
                             <p className="text-sm text-foreground leading-relaxed mb-4">
-                              {msg.message}
+                              <span className="as-typed">{msg.message}</span>
                             </p>
                             {msg.status !== "accepted" && msg.status !== "declined" && (
                               <div className="flex items-center gap-2">

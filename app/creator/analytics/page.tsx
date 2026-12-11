@@ -175,7 +175,7 @@ export default function CreatorAnalyticsPage() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-semibold text-foreground truncate">
-                            {it.title}
+                            <span className="as-typed">{it.title}</span>
                           </p>
                           <div className="flex items-center gap-3 mt-1">
                             <span className="flex items-center gap-1 text-xs text-muted-foreground">

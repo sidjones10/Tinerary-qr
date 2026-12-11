@@ -51,11 +51,11 @@ export function countLabel(label: string, unread: number): string {
   return `${label}, ${n} new ${label === "alerts" ? "" : unread === 1 ? "alert" : "alerts"}`.trim()
 }
 
-/** The lowercase first name on the profile button; "me" when there is none. */
+/** The first name, as typed, on the profile button; "me" when there is none. */
 export function headerName(name: string | null | undefined, email?: string | null): string {
   const cleaned = (name ?? "").trim().split("@")[0].trim().split(/\s+/)[0]
   const fromEmail = (email ?? "").split("@")[0].split(/[._+]/)[0]
-  return (cleaned || fromEmail || "me").toLowerCase()
+  return cleaned || fromEmail || "me"
 }
 
 export const HEADER_COPY = {

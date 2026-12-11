@@ -549,15 +549,15 @@ export default function AdminUserReportsPage() {
                     </Avatar>
                     <div>
                       <p className="text-sm font-semibold text-[#2c2420]">
-                        {selectedReport.reported_user?.name || "Unknown"}
+                        <span className="as-typed">{selectedReport.reported_user?.name || "unknown"}</span>
                       </p>
                       <p className="text-xs text-[#2c2420]/50">
                         @
-                        {selectedReport.reported_user?.username ||
-                          selectedReport.reported_user?.email?.split(
-                            "@"
-                          )[0] ||
-                          "unknown"}
+                        <span className="as-typed">
+                          {selectedReport.reported_user?.username ||
+                            selectedReport.reported_user?.email?.split("@")[0] ||
+                            "unknown"}
+                        </span>
                       </p>
                     </div>
                     <Link
@@ -608,7 +608,7 @@ export default function AdminUserReportsPage() {
                       Details
                     </p>
                     <p className="text-sm text-[#2c2420]/70 mt-0.5">
-                      {selectedReport.description}
+                      <span className="as-typed">{selectedReport.description}</span>
                     </p>
                   </div>
                 )}
@@ -618,9 +618,9 @@ export default function AdminUserReportsPage() {
                     Reported by
                   </p>
                   <p className="text-sm text-[#2c2420]/70 mt-0.5">
-                    {selectedReport.reporter?.name ||
-                      selectedReport.reporter?.email ||
-                      "Unknown"}{" "}
+                    <span className="as-typed">
+                      {selectedReport.reporter?.name || selectedReport.reporter?.email || "unknown"}
+                    </span>{" "}
                     &middot; {formatDate(selectedReport.created_at)}
                   </p>
                 </div>
@@ -631,8 +631,9 @@ export default function AdminUserReportsPage() {
                       Previously reviewed by
                     </p>
                     <p className="text-sm text-[#2c2420]/70 mt-0.5">
-                      {selectedReport.reviewer.name ||
-                        selectedReport.reviewer.username}{" "}
+                      <span className="as-typed">
+                        {selectedReport.reviewer.name || selectedReport.reviewer.username}
+                      </span>{" "}
                       &middot;{" "}
                       {selectedReport.reviewed_at
                         ? formatDate(selectedReport.reviewed_at)

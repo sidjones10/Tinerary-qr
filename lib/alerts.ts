@@ -63,7 +63,13 @@ const EMOJI = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}\u{2
 /**
  * Text of an alert as the page shows it. Older rows were written with emoji
  * and exclamation marks; they are kept as they are in the database and
- * cleaned here. (Lowercase is applied by the page's style.)
+ * cleaned here.
+ *
+ * The page no longer lowercases alerts, because they carry titles and names
+ * people typed. Alerts written today are already lowercase copy around those
+ * names. Older ones open with capitalised copy ("New like on your trip",
+ * "Your trip ..."): their wording is lowercased here, and a title in quotes
+ * inside them is left exactly as typed.
  */
 export function displayAlertText(text: string | null | undefined, part: "title" | "message" = "message"): string {
   const clean = (text ?? "")
@@ -73,7 +79,19 @@ export function displayAlertText(text: string | null | undefined, part: "title" 
     .replace(/\.{2,}(?!\.)/g, (dots) => (dots.length === 3 ? dots : "."))
     .replace(/\s+/g, " ")
     .trim()
-  return part === "title" ? clean.replace(/[.\s]+$/, "") : clean
+  return lowerOldCopy(part === "title" ? clean.replace(/[.\s]+$/, "") : clean)
+}
+
+// How alerts written before the copy went lowercase begin.
+const OLD_OPENING = /^(New|Your|You|You're|Someone|Welcome|Reminder|Don't|Trip|Event|Itinerary|Invitation|Upcoming|Thanks|Congratulations|A|An|The|It's|Time|Get|Check|Ready|Have)\b/
+const IN_QUOTES = /("[^"]*"|“[^”]*”)/
+
+function lowerOldCopy(text: string): string {
+  if (!OLD_OPENING.test(text)) return text
+  return text
+    .split(IN_QUOTES)
+    .map((piece, i) => (i % 2 === 1 ? piece : piece.toLowerCase()))
+    .join("")
 }
 
 const noun = (kind?: string | null) => (kind === "event" ? "event" : "trip")

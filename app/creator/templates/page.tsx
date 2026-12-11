@@ -494,8 +494,8 @@ export default function CreatorTemplatesPage() {
                       <SelectContent>
                         {itineraries.map((it) => (
                           <SelectItem key={it.id} value={it.id}>
-                            {it.title}
-                            {it.location ? ` — ${it.location}` : ""}
+                            <span className="as-typed">{it.title}</span>
+                            {it.location ? <> — <span className="as-typed">{it.location}</span></> : ""}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -643,7 +643,7 @@ export default function CreatorTemplatesPage() {
                       <div className="p-4">
                         <div className="flex items-center justify-between mb-1">
                           <h3 className="text-sm font-bold text-foreground truncate pr-2">
-                            {template.title}
+                            <span className="as-typed">{template.title}</span>
                           </h3>
                           <Badge
                             variant="secondary"
@@ -653,12 +653,12 @@ export default function CreatorTemplatesPage() {
                           </Badge>
                         </div>
                         <p className="text-xs text-muted-foreground line-clamp-2 mb-3">
-                          {template.description}
+                          <span className="as-typed">{template.description}</span>
                         </p>
                         <div className="flex items-center gap-3 text-xs text-muted-foreground mb-3">
                           {template.location && (
                             <span className="flex items-center gap-1">
-                              <MapPin className="size-3" /> {template.location}
+                              <MapPin className="size-3" /> <span className="as-typed">{template.location}</span>
                             </span>
                           )}
                           {template.duration > 0 && (
@@ -794,7 +794,7 @@ export default function CreatorTemplatesPage() {
                 <DialogDescription>
                   Are you sure you want to permanently delete{" "}
                   <span className="font-semibold text-foreground">
-                    &ldquo;{deletingTemplate?.title}&rdquo;
+                    &ldquo;<span className="as-typed">{deletingTemplate?.title}</span>&rdquo;
                   </span>
                   ? This action cannot be undone.
                 </DialogDescription>

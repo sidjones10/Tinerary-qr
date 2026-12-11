@@ -191,7 +191,7 @@ describe("the admin email preview", () => {
     const { templates } = await (await previewReq()).json()
     const ids = templates.map((t: { id: string }) => t.id)
     expect(ids).toEqual(expect.arrayContaining(["welcome", "countdownReminder", "passwordReset", "accountDeletion"]))
-    expect(ids.join(" ")).not.toMatch(/plan|billing|upgrade|downgrade/i)
+    expect(ids.join(" ")).not.toMatch(/planchange|billing|upgrade|downgrade|receipt/i)
     for (const t of templates) expect(t.subject).toBeTruthy()
   })
 

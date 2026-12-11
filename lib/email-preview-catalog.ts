@@ -1,0 +1,138 @@
+/**
+ * Story 48: every email the admin preview can show, rendered by calling the
+ * real send function with sample data inside captureEmails(). Nothing is sent
+ * or logged, and the preview can never drift from what users receive: when a
+ * template changes (story 41's new layout, 42–47, 49), the preview changes
+ * with it.
+ *
+ * If you rename, merge or remove a send function, update its entry here.
+ * Billing emails are left out on purpose (story 46): paid plans don't exist.
+ */
+import * as email from "@/lib/email-notifications"
+
+/** Sample recipient. Previews never leave the server, and a test send replaces it. */
+const TO = "preview@example.com"
+
+const SAMPLE = {
+  name: "alex",
+  inviter: "jordan",
+  title: "weekend in barcelona",
+  date: "2027-03-14",
+  dateLabel: "sat, mar 14",
+  place: "barcelona",
+  itineraryId: "00000000-0000-4000-8000-000000000000",
+  comment: "count me in for the market on saturday.",
+}
+
+export interface PreviewTemplate {
+  label: string
+  send: (to: string) => Promise<unknown>
+}
+
+export const PREVIEW_TEMPLATES: Record<string, PreviewTemplate> = {
+  welcome: { label: "welcome", send: (to) => email.sendWelcomeEmail(to, SAMPLE.name) },
+  eventInvite: {
+    label: "invite (has an account)",
+    send: (to) =>
+      email.sendEventInviteEmail(to, SAMPLE.name, SAMPLE.title, SAMPLE.dateLabel, SAMPLE.place, SAMPLE.inviter, SAMPLE.itineraryId),
+  },
+  invitation: {
+    label: "invite (no account)",
+    send: (to) =>
+      email.sendInvitationEmail({
+        recipientEmail: to,
+        inviterName: SAMPLE.inviter,
+        itineraryTitle: SAMPLE.title,
+        itineraryId: SAMPLE.itineraryId,
+        eventDate: SAMPLE.dateLabel,
+        eventLocation: SAMPLE.place,
+      }),
+  },
+  countdownReminder: {
+    label: "reminder (day before)",
+    send: (to) =>
+      email.sendCountdownReminderEmail({
+        email: to,
+        name: SAMPLE.name,
+        itineraryTitle: SAMPLE.title,
+        itineraryId: SAMPLE.itineraryId,
+        timeRemaining: "1 day",
+        eventDate: SAMPLE.date,
+        location: SAMPLE.place,
+        eventType: "trip",
+      }),
+  },
+  eventReminder: {
+    label: "reminder (old)",
+    send: (to) =>
+      email.sendEventReminderEmail(to, SAMPLE.name, SAMPLE.title, SAMPLE.dateLabel, SAMPLE.place, SAMPLE.itineraryId, 24),
+  },
+  eventStarted: {
+    label: "happening now (old)",
+    send: (to) =>
+      email.sendEventStartedEmail({
+        email: to,
+        name: SAMPLE.name,
+        itineraryTitle: SAMPLE.title,
+        itineraryId: SAMPLE.itineraryId,
+        location: SAMPLE.place,
+        eventType: "trip",
+      }),
+  },
+  rsvpNotification: {
+    label: "someone answered",
+    send: (to) => email.sendRsvpNotificationEmail(to, SAMPLE.name, SAMPLE.inviter, "accepted", SAMPLE.title, SAMPLE.itineraryId),
+  },
+  newComment: {
+    label: "new comment",
+    send: (to) => email.sendNewCommentEmail(to, SAMPLE.name, SAMPLE.inviter, SAMPLE.comment, SAMPLE.title, SAMPLE.itineraryId),
+  },
+  newLike: {
+    label: "new like",
+    send: (to) => email.sendNewLikeEmail(to, SAMPLE.name, SAMPLE.inviter, SAMPLE.title, SAMPLE.itineraryId),
+  },
+  newFollower: {
+    label: "new follower",
+    send: (to) => email.sendNewFollowerEmail(to, SAMPLE.name, SAMPLE.inviter, SAMPLE.inviter, null),
+  },
+  passwordReset: { label: "password reset", send: (to) => email.sendPasswordResetEmail(to, "sample-token") },
+  signInLink: {
+    label: "sign-in link",
+    send: (to) => email.sendSignInLinkEmail({ email: to, tokenHash: "sample-token", next: "/", reason: "sign-in" }),
+  },
+  signInAlert: {
+    label: "new sign-in",
+    send: (to) =>
+      email.sendSignInAlertEmail({
+        email: to,
+        name: SAMPLE.name,
+        userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1",
+        revokeToken: "sample-token",
+        signInTime: "2027-03-10T18:30:00Z",
+      }),
+  },
+  accountDeletion: {
+    label: "account deletion",
+    send: (to) =>
+      email.sendAccountDeletionWarningEmail({
+        email: to,
+        name: SAMPLE.name,
+        deletionDate: "2027-03-23",
+        daysRemaining: 7,
+      }),
+  },
+  whatsNew: { label: "what's new", send: (to) => email.sendWhatsNewEmail({ email: to, name: SAMPLE.name }) },
+  eventPlanning: {
+    label: "new event coming up?",
+    send: (to) => email.sendEventPlanningEmail({ email: to, name: SAMPLE.name }),
+  },
+  summerPlanning: { label: "seasonal", send: (to) => email.sendSummerPlanningEmail({ email: to, name: SAMPLE.name }) },
+}
+
+/** Render one template as it would be sent, without sending or logging it. */
+export async function renderPreview(id: string): Promise<email.CapturedEmail | null> {
+  const entry = Object.prototype.hasOwnProperty.call(PREVIEW_TEMPLATES, id) ? PREVIEW_TEMPLATES[id] : null
+  if (!entry) return null
+  const [captured] = await email.captureEmails(() => entry.send(TO))
+  return captured ?? null
+}

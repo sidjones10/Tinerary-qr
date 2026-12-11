@@ -77,3 +77,45 @@ for (const [name, viewport] of SIZES) {
     await context.close()
   })
 }
+
+// Checked live 11 Dec on a Windows computer with a touch screen and a mouse:
+// Chrome said the only pointer was a finger (no hover, no fine pointer, not
+// even "any"), so the swipe hint showed while a mouse was in use. What the
+// screen says it is can be wrong; what the person actually does is not.
+// Playwright's touch screen without phone mode reports exactly what that
+// computer reported: pointer coarse, no hover, no fine pointer at all.
+const TOUCH_COMPUTER = { viewport: { width: 1243, height: 900 }, hasTouch: true }
+
+test("a computer that says it is touch-only but is used with a mouse gets the arrow-key hint", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, ...TOUCH_COMPUTER })
+  const page = await context.newPage()
+  await page.goto("/discover")
+  await expect(page.getByText("trip number 1").first()).toBeVisible()
+  // The mouse moves over the page.
+  await page.mouse.move(400, 400)
+  await page.mouse.move(420, 430)
+  await expect(page.getByText("scroll or press ↓ for the next one").first()).toBeVisible()
+  await expect(page.locator('[data-hint="swipe"]').filter({ visible: true })).toHaveCount(0)
+  await context.close()
+})
+
+test("the same computer shows the arrow-key hint once a key is pressed", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, ...TOUCH_COMPUTER })
+  const page = await context.newPage()
+  await page.goto("/discover")
+  await expect(page.getByText("trip number 1").first()).toBeVisible()
+  await page.keyboard.press("ArrowDown")
+  await expect(page.getByText("scroll or press ↓ for the next one").first()).toBeVisible()
+  await context.close()
+})
+
+test("a phone that is tapped keeps the swipe hint", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 375, height: 800 }, hasTouch: true, isMobile: true })
+  const page = await context.newPage()
+  await page.goto("/discover")
+  await expect(page.getByText("trip number 1").first()).toBeVisible()
+  await page.getByRole("heading", { name: "discover", level: 1 }).tap()
+  await expect(page.getByText("swipe up for the next one").first()).toBeVisible()
+  await expect(page.locator('[data-hint="keys"]').filter({ visible: true })).toHaveCount(0)
+  await context.close()
+})

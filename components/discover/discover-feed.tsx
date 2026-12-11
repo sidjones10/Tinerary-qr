@@ -10,6 +10,7 @@ import { DISCOVER_FILTERS, emptyTitle, filterCards, moveSelection, type Discover
 import { rememberFeedPosition, takeFeedPosition } from "@/lib/feed-position"
 import { tripPath } from "@/lib/trip-link"
 import { cn } from "@/lib/utils"
+import { useInputKind } from "@/hooks/use-input-kind"
 
 /** The grid is for the saved, liked and profile lists only; discover itself is one card at a time. */
 export const CARD_GRID = "grid list-none grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-7 p-0"
@@ -26,11 +27,21 @@ function typing(target: EventTarget | null): boolean {
 
 // Which hint to show is about how the person points, not how wide the screen
 // is: a phone on its side and a tablet are wide and still have no arrow keys.
-// A mouse or trackpad (a pointer that can hover) is taken to mean a keyboard
-// is there too; a touch screen on its own gets the swipe hint.
-const KEYS_BLOCK = "[@media(hover:hover)_and_(pointer:fine)]:block"
-const KEYS_INLINE = "[@media(hover:hover)_and_(pointer:fine)]:inline"
-const KEYS_HIDDEN = "[@media(hover:hover)_and_(pointer:fine)]:hidden"
+// Until they do anything, the screen's own report decides: a mouse or trackpad
+// (a pointer that can hover) is taken to mean a keyboard is there too, and a
+// touch screen on its own gets the swipe hint. Once they move a mouse, scroll
+// a wheel, press an arrow key or touch the screen, that decides instead,
+// because some touch-screen computers report no mouse while one is in use.
+const BY_SCREEN = {
+  keysBlock: "hidden [@media(hover:hover)_and_(pointer:fine)]:block",
+  keysInline: "hidden [@media(hover:hover)_and_(pointer:fine)]:inline",
+  swipe: "[@media(hover:hover)_and_(pointer:fine)]:hidden",
+}
+function hintClasses(input: "keys" | "touch" | null) {
+  if (input === "keys") return { keysBlock: "block", keysInline: "inline", swipe: "hidden" }
+  if (input === "touch") return { keysBlock: "hidden", keysInline: "hidden", swipe: "" }
+  return BY_SCREEN
+}
 
 /**
  * The one discover feed: public trips and events, newest first.
@@ -48,6 +59,7 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
   const [filter, setFilter] = useState<DiscoverFilter>("all")
   const [selected, setSelected] = useState(0)
   const [height, setHeight] = useState<number | null>(null)
+  const hint = hintClasses(useInputKind())
 
   const load = useCallback(() => {
     let cancelled = false
@@ -177,7 +189,7 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
             </button>
           ))}
         </div>
-        <p data-hint="keys" className={cn("hidden text-sm font-semibold leading-5", (loading || shown.length > 0) && KEYS_BLOCK)}>
+        <p data-hint="keys" className={cn("text-sm font-semibold leading-5", loading || shown.length > 0 ? hint.keysBlock : "hidden")}>
           one at a time. scroll, or use the <kbd className={KBD}>↑</kbd> <kbd className={KBD}>↓</kbd> arrow keys.{" "}
           <kbd className={KBD}>enter</kbd> opens one.
         </p>
@@ -243,12 +255,12 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
               <p className="flex h-11 flex-none items-center justify-center gap-1.5 text-sm font-semibold">
                 {index < shown.length - 1 ? (
                   <>
-                    <ChevronUp className={cn("h-4 w-4", KEYS_HIDDEN)} strokeWidth={2.5} aria-hidden="true" />
-                    <span data-hint="swipe" className={KEYS_HIDDEN}>
+                    <ChevronUp className={cn("h-4 w-4", hint.swipe)} strokeWidth={2.5} aria-hidden="true" />
+                    <span data-hint="swipe" className={hint.swipe}>
                       swipe up for the next one
                     </span>
-                    <ChevronDown className={cn("hidden h-4 w-4", KEYS_BLOCK)} strokeWidth={2.5} aria-hidden="true" />
-                    <span data-hint="keys" className={cn("hidden", KEYS_INLINE)}>
+                    <ChevronDown className={cn("h-4 w-4", hint.keysBlock)} strokeWidth={2.5} aria-hidden="true" />
+                    <span data-hint="keys" className={hint.keysInline}>
                       scroll or press ↓ for the next one
                     </span>
                   </>

@@ -38,6 +38,7 @@ import { emailLayout, htmlToText, EMAIL_FONT_STACK } from "@/lib/email/layout"
 import { EMAIL_COPY, emailCopy, type EmailType } from "@/lib/email/subjects"
 import * as mail from "@/lib/email-notifications"
 import { BRAND_PINK, BRAND_ORANGE } from "@/lib/brand"
+import { EMAIL_ORIGIN } from "@/lib/email/links"
 
 const RETIRED = [
   /@import/i,
@@ -176,8 +177,9 @@ describe("every sender uses the new layout", () => {
       // trip links are the short /p/ link, marketing buttons go to /start
       expect(arg.html).not.toMatch(/\/event\/[0-9a-f-]{36}/)
       expect(arg.html).not.toMatch(/href="[^"]*\/create"/)
-      for (const href of arg.html.match(/href="([^"]+)"/g) ?? []) {
-        expect(href).toMatch(/href="(https:\/\/www\.tinerary\.com|mailto:)/)
+      // tinerary.com in production; CI sets NEXT_PUBLIC_APP_URL to another host
+      for (const [, url] of arg.html.matchAll(/href="([^"]+)"/g)) {
+        expect(url.startsWith(`${EMAIL_ORIGIN}/`) || url === "https://www.tinerary.com" || url.startsWith("mailto:"), url).toBe(true)
       }
     })
   }

@@ -261,6 +261,9 @@ describe("one discover feed", () => {
     const feed = read("components/discover/discover-feed.tsx")
     expect(feed).toContain("swipe up for the next one")
     expect(feed).toContain("arrow keys.")
+    // Which hint shows follows how the person points, never the screen's width.
+    expect(feed).toContain('"[@media(hover:hover)_and_(pointer:fine)]:hidden"')
+    expect(feed).not.toMatch(/md:(hidden|block|inline)/)
     expect(feed).toContain("scroll or press ↓ for the next one")
     expect(feed).toContain("snap-y snap-mandatory")
     expect(feed).toContain("max-w-[480px]")

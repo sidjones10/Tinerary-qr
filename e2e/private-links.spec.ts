@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { resetMock, signIn, USER_ID } from "./helpers"
+import { mock, resetMock, signIn, USER_ID } from "./helpers"
 
 /**
  * Story 53: private links cannot be guessed.
@@ -121,4 +121,34 @@ test("the organiser's copy of the link is the random one", async ({ context, bas
   await expect(page.getByText("secret dinner").first()).toBeVisible()
   const html = await page.content()
   expect(html).not.toContain("/p/weekend-away")
+})
+
+test.describe("story 72", () => {
+  test("someone on the plan holding its old readable link is sent on to the random one", async ({ context, baseURL, page }) => {
+    await seed()
+    await signIn(context, baseURL!)
+    await mock({ rpc: { resolve_old_trip_link: TOKEN } })
+    await page.goto("/p/weekend-away")
+    await expect(page.getByText("secret dinner").first()).toBeVisible()
+    expect(new URL(page.url()).pathname).toBe(`/p/${TOKEN}`)
+  })
+
+  test("stealing a plan you already stole offers your copy first", async ({ context, baseURL, page }) => {
+    const COPY_ID = "88888888-8888-4888-8888-888888888888"
+    await resetMock(
+      0,
+      {
+        itineraries: [
+          { id: PUBLIC_ID, slug: "austin-weekend", title: "austin weekend", user_id: OWNER_ID, is_public: true, show_on_discover: true, kind: "event" },
+          { id: COPY_ID, slug: TOKEN, link_token: TOKEN, title: "austin weekend", user_id: USER_ID, is_public: false, show_on_discover: false, stolen_from_id: PUBLIC_ID, created_at: "2026-12-01T00:00:00Z", kind: "event" },
+        ],
+      },
+      { steal_itinerary: "99999999-9999-4999-8999-999999999999" },
+    )
+    await signIn(context, baseURL!)
+    await page.goto(`/steal/${PUBLIC_ID}`)
+    await expect(page.getByRole("heading", { name: "you already have a copy" })).toBeVisible()
+    await expect(page.getByRole("link", { name: "open my copy" })).toHaveAttribute("href", `/event/${COPY_ID}`)
+    await expect(page.getByRole("link", { name: "make another copy" })).toHaveAttribute("href", `/steal/${PUBLIC_ID}?again=1`)
+  })
 })

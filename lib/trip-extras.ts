@@ -569,3 +569,25 @@ export function expensesCsv(expenses: TripExpense[], people: ExpensePerson[]): s
   ]
   return rows.map((row) => row.map(csvCell).join(",")).join("\n")
 }
+
+export const NOTHING_SPLIT_WITH_YOU = "nothing has been split with you yet"
+
+/**
+ * Story 73: the one line about money a guest sees. Their share of everything
+ * split so far, whoever paid it and whatever has been paid back since, or
+ * that nothing has been split with them yet. Null for someone who has not
+ * said "i'm in": they see no money at all. Someone who already has a share
+ * (and has since left) is still told it.
+ */
+export function guestShareLine(
+  expenses: TripExpense[],
+  you: string | null,
+  isIn: boolean,
+  currency: string,
+): string | null {
+  const share = you
+    ? expenses.reduce((n, e) => n + (e.paid_by ? cents(e.splits.find((s) => s.user_id === you)?.amount ?? 0) : 0), 0)
+    : 0
+  if (!isIn && share === 0) return null
+  return share > 0 ? `your share so far: ${money(share / 100, currency)}` : NOTHING_SPLIT_WITH_YOU
+}

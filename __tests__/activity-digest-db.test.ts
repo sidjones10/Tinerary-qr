@@ -1,6 +1,6 @@
 /**
  * Story 44: answers and comments go out as one digest per plan per day, and a
- * direct reply is emailed at most once an hour per thread. Runs migration 121
+ * direct reply is emailed at most once an hour per thread. Runs migration 122
  * in a real Postgres (PGlite).
  */
 import { readFileSync } from "node:fs"
@@ -47,7 +47,7 @@ async function items(until = NOW) {
 beforeAll(async () => {
   db = new PGlite()
   await db.exec(SCHEMA)
-  await db.exec(readFileSync("supabase/migrations/121_activity_digest.sql", "utf8"))
+  await db.exec(readFileSync("supabase/migrations/122_activity_digest.sql", "utf8"))
   await db.query(
     `INSERT INTO itineraries (id, user_id, title, slug) VALUES ($1, $2, 'austin weekend', 'austin-weekend'), ($3, $2, 'quiet one', null)`,
     [PLAN, OWNER, QUIET],
@@ -161,7 +161,7 @@ describe("claim_comment_reply_email", () => {
 
 describe("who can call it", () => {
   it("is not open to the browser", () => {
-    const sql = readFileSync("supabase/migrations/121_activity_digest.sql", "utf8")
+    const sql = readFileSync("supabase/migrations/122_activity_digest.sql", "utf8")
     for (const fn of ["activity_digest_items", "claim_activity_digest", "release_activity_digest", "claim_comment_reply_email"]) {
       expect(sql).toMatch(new RegExp(`revoke all on function public\\.${fn}\\([^)]*\\) from public, anon, authenticated`))
     }

@@ -1,7 +1,7 @@
 // Story 44: answers and comments on a plan go out as one evening email per
 // plan per day, not one email each. Likes and follows send no email at all.
 // A direct reply to someone's comment may be emailed at once, at most once an
-// hour per thread (claim_comment_reply_email, migration 121).
+// hour per thread (claim_comment_reply_email, migration 122).
 //
 // The pure parts live here so they can be tested without a database or a mail
 // provider. lib/server/activity-digest.ts wires them to Supabase and Resend.

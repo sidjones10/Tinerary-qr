@@ -1,4 +1,4 @@
-// Story 44: the evening digest, wired to Supabase (migration 121) and Resend.
+// Story 44: the evening digest, wired to Supabase (migration 122) and Resend.
 // Server only: everything here uses the service-role client.
 
 import type { SupabaseClient } from "@supabase/supabase-js"

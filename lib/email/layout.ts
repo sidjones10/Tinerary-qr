@@ -19,7 +19,6 @@
  */
 import {
   BRAND_PINK,
-  BRAND_ORANGE,
   BRAND_INK,
   BRAND_MUTED,
   BRAND_TINT,

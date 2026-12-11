@@ -231,7 +231,7 @@ export const EMAIL_HELP: Record<keyof EmailCounts, string> = {
   bounced: "the receiving server refused it for good, or gave up.",
   complained: "the recipient marked it as spam.",
   failed: "resend refused to send it at all.",
-  suppressed: "held back: the address is on the suppression list (it bounced for good, bounced 3 times, or marked us as spam).",
+  suppressed: "not handed to resend: the address is on the suppression list (it bounced for good, bounced 3 times, or marked us as spam).",
 }
 
 /**

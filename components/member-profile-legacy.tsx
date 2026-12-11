@@ -1,4 +1,5 @@
 "use client"
+import { NO_NAME } from "@/lib/display-name"
 
 import { draftHref } from "@/lib/start-flow"
 import { StartLink } from "@/components/start/start-link"
@@ -313,7 +314,7 @@ export function MemberProfileLegacy() {
     })
   }
 
-  const displayName = profile?.name || profile?.display_name || "Anonymous"
+  const displayName = profile?.name || profile?.display_name || NO_NAME
 
   if (loading) {
     return (

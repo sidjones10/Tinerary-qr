@@ -1,4 +1,5 @@
 "use client"
+import { shownName } from "@/lib/display-name"
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
@@ -137,12 +138,12 @@ const getEventById = async (id: string) => {
       theme: itineraryData.theme,
       font: itineraryData.font,
       cover_update_prompted: itineraryData.cover_update_prompted,
-      host_name: owner?.name || owner?.username || "Anonymous",
+      host_name: shownName(owner),
       host_username: owner?.username ? `@${owner.username}` : null,
       host_avatar: owner?.avatar_url,
       host_profile_open: owner?.profile_open ?? true,
       organizer: {
-        name: owner?.name || owner?.username || "Anonymous",
+        name: shownName(owner),
         username: owner?.username ? `@${owner.username}` : "@anonymous",
         avatar: owner?.avatar_url || "/placeholder.svg?height=40&width=40",
       },
@@ -207,7 +208,7 @@ const getEventById = async (id: string) => {
         const profile = Array.isArray(attendee.profiles) ? attendee.profiles[0] : attendee.profiles
         return {
           id: profile?.id || attendee.user_id,
-          name: profile?.name || profile?.username || "Unknown",
+          name: shownName(profile),
           avatar_url: profile?.avatar_url,
           role: attendee.role || 'member'
         }
@@ -260,12 +261,12 @@ const getEventByInviteLink = async (id: string): Promise<any> => {
     theme: itineraryData.theme,
     font: itineraryData.font,
     cover_update_prompted: itineraryData.cover_update_prompted,
-    host_name: owner?.name || owner?.username || "Anonymous",
+    host_name: shownName(owner),
     host_username: owner?.username ? `@${owner.username}` : null,
     host_avatar: owner?.avatar_url,
     host_profile_open: owner?.profile_open ?? true,
     organizer: {
-      name: owner?.name || owner?.username || "Anonymous",
+      name: shownName(owner),
       username: owner?.username ? `@${owner.username}` : "@anonymous",
       avatar: owner?.avatar_url || "/placeholder.svg?height=40&width=40",
     },
@@ -306,7 +307,7 @@ const getEventByInviteLink = async (id: string): Promise<any> => {
       const profile = Array.isArray(attendee.profiles) ? attendee.profiles[0] : attendee.profiles
       return {
         id: profile?.id || attendee.user_id,
-        name: profile?.name || profile?.username || "Unknown",
+        name: shownName(profile),
         avatar_url: profile?.avatar_url,
         role: attendee.role || 'member'
       }

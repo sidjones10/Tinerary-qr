@@ -296,7 +296,7 @@ export default function AdminReportsPage() {
                             {itinerary?.title || "Deleted Trip"}
                           </h3>
                           <p className="text-xs text-[#2c2420]/40">
-                            by {owner?.name || owner?.username || owner?.email?.split("@")[0] || "Unknown"}
+                            by {owner?.name || owner?.username || owner?.email || "Unknown"}
                             {itinerary?.location && ` · ${itinerary.location}`}
                           </p>
                         </div>
@@ -331,7 +331,7 @@ export default function AdminReportsPage() {
                           </AvatarFallback>
                         </Avatar>
                         <span className="text-xs text-[#2c2420]/50">
-                          Reported by {reporter?.name || reporter?.username || reporter?.email?.split("@")[0] || "Unknown"}
+                          Reported by {reporter?.name || reporter?.username || reporter?.email || "Unknown"}
                         </span>
                       </div>
                     </div>

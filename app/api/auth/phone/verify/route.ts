@@ -119,7 +119,7 @@ export async function POST(request: NextRequest) {
     // Send welcome email if user has an email address
     if (user.email) {
       try {
-        await sendWelcomeEmail(user.email, user.name || user.email.split("@")[0])
+        await sendWelcomeEmail(user.email, user.name || "")
       } catch (emailError) {
         console.error("Failed to send welcome email:", emailError)
       }

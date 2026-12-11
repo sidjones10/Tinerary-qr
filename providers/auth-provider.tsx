@@ -109,7 +109,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         password,
         options: {
           data: {
-            username: username || email.split("@")[0],
+            ...(username ? { username } : {}),
             full_name: fullName
           },  // This gets passed to the trigger via raw_user_meta_data
           emailRedirectTo: `${window.location.origin}/auth/callback`,

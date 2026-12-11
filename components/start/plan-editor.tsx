@@ -10,6 +10,8 @@ import { createItinerary } from "@/lib/itinerary-service"
 import { compressImage, uploadImage } from "@/lib/storage-service"
 import { canonicalTripUrl } from "@/lib/trip-share"
 import { LinkReady } from "@/components/start/link-ready"
+import { NameStep } from "@/components/name-step"
+import { useOwnName } from "@/hooks/use-own-name"
 import { SendGate } from "@/components/start/send-gate"
 import { DeleteTrip } from "@/components/delete-trip"
 import { DANGER_ZONE, leaveFlash } from "@/lib/trip-delete"
@@ -543,6 +545,7 @@ export function PlanEditor() {
 
   const [draft, setDraft] = useState<PlanDraft | null>(null)
   const [phase, setPhase] = useState<Phase>("idle")
+  const ownName = useOwnName(phase === "sent")
   const [sent, setSent] = useState<SentPlan | null>(null)
   const [failure, setFailure] = useState<SendFailure>("other")
   // Signed out and "send the link" was tapped: the one question is on the screen.
@@ -1096,6 +1099,23 @@ export function PlanEditor() {
     )
   }
 
+  if (phase === "sent" && sent && ownName.status === "checking") {
+    // Not shown until we know they have a name.
+    return <LinkReady state="sending" card={sent} />
+  }
+  if (phase === "sent" && sent && ownName.status === "needed") {
+    // Story 70: no plan is shared without a name. Asked before the link is shown.
+    return (
+      <div className="brand-page flex min-h-screen flex-col px-5 pb-10 pt-3 md:px-[5%] md:pt-6">
+        <div className="mx-auto flex w-full max-w-[1120px] min-h-[44px] items-center">
+          <Wordmark />
+        </div>
+        <main className="mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center gap-3 py-10">
+          <NameStep onSave={ownName.save} />
+        </main>
+      </div>
+    )
+  }
   if (phase === "sent" && sent) {
     return <LinkReady state="ready" card={sent} url={sent.url} id={sent.id} onShared={() => {
           // One share per link made, however many times it is copied.

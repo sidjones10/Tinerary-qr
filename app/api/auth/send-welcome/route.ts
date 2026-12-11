@@ -25,7 +25,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const result = await sendWelcomeEmail(email, name || email.split("@")[0])
+    const result = await sendWelcomeEmail(email, name || "")
 
     return NextResponse.json({ success: result.success })
   } catch {

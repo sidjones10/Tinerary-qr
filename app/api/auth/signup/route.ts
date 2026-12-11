@@ -82,7 +82,7 @@ export async function POST(request: Request) {
       password,
       options: {
         data: {
-          username: username || email.split("@")[0],
+          ...(username ? { username } : {}),
         },
         emailRedirectTo: `${getSiteUrl()}/auth/callback`,
       },
@@ -179,7 +179,7 @@ export async function POST(request: Request) {
 
       // Send welcome email via Resend
       try {
-        const displayName = username || email.split("@")[0]
+        const displayName = username || ""
         await sendWelcomeEmail(email, displayName)
       } catch (emailError) {
         console.error("Failed to send welcome email:", emailError)

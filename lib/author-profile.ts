@@ -1,3 +1,4 @@
+import { shownName } from "@/lib/display-name"
 import { createClient } from "@/lib/supabase/client"
 import { fetchCardsByIds } from "@/lib/discover-data"
 import type { DiscoverCardData } from "@/lib/discover"
@@ -35,7 +36,7 @@ export interface AuthorProfile {
 }
 
 export function authorDisplayName(profile: { name?: string | null; username?: string | null }): string {
-  return (profile.name || "").trim() || (profile.username || "").trim() || "Tinerary traveler"
+  return shownName(profile)
 }
 
 /**

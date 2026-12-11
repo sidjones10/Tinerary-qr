@@ -1,4 +1,5 @@
 "use client"
+import { shownName } from "@/lib/display-name"
 
 import { useState, useEffect } from "react"
 import { Send, X, Loader2, Trash2 } from "lucide-react"
@@ -177,7 +178,7 @@ export function InlineComments({ itineraryId, open, onOpenChange, initialComment
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex-1">
                           <p className="text-sm font-semibold">
-                            {comment.user?.name || comment.user?.username || "Anonymous"}
+                            {shownName(comment.user)}
                             <span className="text-xs text-gray-500 dark:text-gray-400 font-normal ml-2">
                               {formatTimeAgo(comment.created_at)}
                             </span>

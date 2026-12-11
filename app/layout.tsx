@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/toaster"
 import { AuthProvider } from "@/providers/auth-provider"
 import { ConsentProvider } from "@/providers/consent-provider"
 import { OnboardingWrapper } from "@/components/onboarding-wrapper"
+import { NameGate } from "@/components/name-gate"
 import { GlobalErrorHandler } from "@/components/global-error-handler"
 import { I18nProvider } from "@/providers/i18n-provider"
 import { PWARegister } from "@/components/pwa-register"
@@ -83,6 +84,7 @@ export default function RootLayout({
                   <OnboardingWrapper>
                     {children}
                   </OnboardingWrapper>
+                  <NameGate />
                 </ConsentProvider>
               </GlobalErrorHandler>
               <Toaster />

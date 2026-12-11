@@ -1,4 +1,5 @@
 "use client"
+import { shownName } from "@/lib/display-name"
 
 import { useEffect, useState, useTransition } from "react"
 import { Crown, Loader2, Search, UserPlus, X } from "lucide-react"
@@ -145,7 +146,7 @@ export function CohostManager({ itineraryId, isOwner }: CohostManagerProps) {
                       <AvatarFallback>{initialsOf(u.name || u.username)}</AvatarFallback>
                     </Avatar>
                     <div className="text-sm">
-                      <p className="font-medium leading-tight">{u.name || u.username || "Unknown"}</p>
+                      <p className="font-medium leading-tight">{shownName(u)}</p>
                       {u.username && <p className="text-xs text-muted-foreground">@{u.username}</p>}
                     </div>
                   </div>

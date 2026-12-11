@@ -1,4 +1,5 @@
 "use client"
+import { NO_NAME } from "@/lib/display-name"
 
 import { formatTripDates } from "@/lib/trip-dates"
 import { useState, useEffect } from "react"
@@ -185,7 +186,7 @@ export function MutualsSection({ eventId, limit = 8, showSeeAll = true, classNam
 
               {/* Name */}
               <h3 className="text-white font-semibold text-sm mb-1 text-center line-clamp-1">
-                {mutual.name || "Unknown"}
+                {mutual.name || NO_NAME}
               </h3>
 
               {/* Shared events count */}

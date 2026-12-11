@@ -58,7 +58,7 @@ export async function POST(request: Request) {
         .single()
 
       if (userData?.email) {
-        await sendWelcomeEmail(userData.email, userData.name || userData.email.split("@")[0])
+        await sendWelcomeEmail(userData.email, userData.name || "")
       }
     } catch (emailError) {
       console.error("Failed to send welcome email:", emailError)

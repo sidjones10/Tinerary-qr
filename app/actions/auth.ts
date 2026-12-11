@@ -28,7 +28,7 @@ export async function signUp(email: string, password: string, username?: string)
     password,
     options: {
       data: {
-        username: username || email.split("@")[0],
+        ...(username ? { username } : {}),
       },
     },
   })
@@ -43,7 +43,7 @@ export async function signUp(email: string, password: string, username?: string)
       {
         id: data.user.id,
         email,
-        name: username || email.split("@")[0],
+        name: username || null,
         created_at: new Date().toISOString(),
       },
     ])

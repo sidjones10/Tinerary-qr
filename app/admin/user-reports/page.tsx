@@ -416,7 +416,7 @@ export default function AdminUserReportsPage() {
                           <p className="text-xs text-[#2c2420]/40">
                             @
                             {reportedUser?.username ||
-                              reportedUser?.email?.split("@")[0] ||
+                              reportedUser?.email ||
                               "unknown"}
                           </p>
                         </div>
@@ -470,7 +470,7 @@ export default function AdminUserReportsPage() {
                           Reported by{" "}
                           {reporter?.name ||
                             reporter?.username ||
-                            reporter?.email?.split("@")[0] ||
+                            reporter?.email ||
                             "Unknown"}
                         </span>
                       </div>
@@ -555,7 +555,7 @@ export default function AdminUserReportsPage() {
                         @
                         <span className="as-typed">
                           {selectedReport.reported_user?.username ||
-                            selectedReport.reported_user?.email?.split("@")[0] ||
+                            selectedReport.reported_user?.email ||
                             "unknown"}
                         </span>
                       </p>

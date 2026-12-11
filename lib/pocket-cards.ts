@@ -7,6 +7,7 @@
  * that lands slightly off still leaves no white edge.
  */
 import { authorDisplayName } from "@/lib/author-profile"
+import { NO_NAME } from "@/lib/display-name"
 import { printQrUrl, printShortUrl } from "@/lib/print-link"
 import { formatStopTime, groupStopsByDay, tripTimeZone } from "@/lib/stop-times"
 import { formatTripDates, hasTripDate, PRINT_NO_DATE_LABEL } from "@/lib/trip-dates"
@@ -147,11 +148,11 @@ export function cardDayText(date: Date): string {
   return `${dayLabel(date)}, ${date.getFullYear()}`
 }
 
-/** "made by Maya": first name only, as they wrote it. "" when there is no name. */
+/** "made by Maya": first name only, as they wrote it. "made by someone" until they give one. */
 export function madeBy(owner?: { name?: string | null; username?: string | null } | null): string {
-  if (!owner || (!owner.name?.trim() && !owner.username?.trim())) return ""
-  const first = firstName(authorDisplayName(owner))
-  return first ? `made by ${first}` : ""
+  // No owner to read: say nothing. An owner with no name yet: "someone".
+  if (!owner) return ""
+  return `made by ${firstName(authorDisplayName(owner)) || NO_NAME}`
 }
 
 /** How many lines some text takes at `perLine` characters, up to `most`. */

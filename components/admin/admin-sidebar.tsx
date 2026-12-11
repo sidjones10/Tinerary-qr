@@ -118,7 +118,7 @@ export function AdminSidebar() {
           </Avatar>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-[#2c2420] truncate">
-              {user?.user_metadata?.name || user?.email?.split("@")[0] || "Admin"}
+              {user?.user_metadata?.name || user?.email || "Admin"}
             </p>
             <p className="text-xs text-[#2c2420]/40 truncate">{user?.email}</p>
           </div>

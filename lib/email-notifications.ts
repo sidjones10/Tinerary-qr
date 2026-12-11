@@ -253,9 +253,9 @@ export function postcardEmail(body: string, footerNote?: string): string {
 /**
  * Send welcome email to new users
  */
-export async function sendWelcomeEmail(email: string, name: string) {
+export async function sendWelcomeEmail(email: string, name?: string | null) {
   try {
-    const safeName = escapeHtml(name)
+    const safeName = escapeHtml(name || "there")
     const resend = getResendClient()
     const subject = "Welcome aboard, traveler!"
     const { data: resendData } = await resend.emails.send({

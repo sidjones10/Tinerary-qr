@@ -1,3 +1,4 @@
+import { shownName } from "@/lib/display-name"
 import { createClient } from "@/lib/supabase/server"
 import { isTripKind, tripDateLine } from "@/lib/trip-type"
 import type { TripCardData } from "@/components/trip-card"
@@ -58,7 +59,7 @@ export async function getSeasonItineraries(seasonId: string): Promise<TripCardDa
       author: owner
         ? {
             id: owner.id,
-            name: owner.name || owner.username || "Tinerary traveler",
+            name: shownName(owner),
             username: owner.username || null,
             avatarUrl: owner.avatar_url || null,
           }

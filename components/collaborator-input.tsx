@@ -26,7 +26,7 @@ export function CollaboratorInput() {
         ...collaborators,
         {
           email,
-          name: email.split("@")[0],
+          name: email,
           status: "pending",
           role: "viewer",
         },

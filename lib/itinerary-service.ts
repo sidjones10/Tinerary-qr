@@ -30,7 +30,7 @@ async function ensureUserProfile(userId: string, supabase: any) {
           id: userId,
           email: user?.email || null,
           name: user?.user_metadata?.name || user?.user_metadata?.full_name || null,
-          username: user?.user_metadata?.username || user?.email?.split('@')[0] || null,
+          username: user?.user_metadata?.username || null,
           avatar_url: user?.user_metadata?.avatar_url || null,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),

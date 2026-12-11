@@ -1,0 +1,164 @@
+/**
+ * Bulk email (story 77): the rules that keep a send to everyone from
+ * happening by accident. Shared by /api/admin/bulk-email and the admin page.
+ *
+ * Only marketing templates can go to everyone, and only to people with
+ * marketing emails on, minus any address that has bounced or marked us as
+ * spam. A real send needs a test to the admin first and the recipient count
+ * typed back exactly.
+ */
+
+import {
+  renderWhatsNewEmail,
+  renderSummerPlanningEmail,
+  renderEventPlanningEmail,
+  sendWhatsNewEmail,
+  sendSummerPlanningEmail,
+  sendEventPlanningEmail,
+} from "@/lib/email-notifications"
+import { confirmationMatches, bulkSendReady } from "@/lib/bulk-email-gate"
+
+export { confirmationMatches, bulkSendReady }
+
+export const BULK_TEMPLATES = {
+  whats_new: { label: "what's new", render: renderWhatsNewEmail, send: sendWhatsNewEmail },
+  summer_planning: {
+    label: "summer planning",
+    render: renderSummerPlanningEmail,
+    send: sendSummerPlanningEmail,
+  },
+  event_planning: {
+    label: "event planning",
+    render: renderEventPlanningEmail,
+    send: sendEventPlanningEmail,
+  },
+} as const
+
+export type BulkTemplate = keyof typeof BULK_TEMPLATES
+
+export function isBulkTemplate(value: unknown): value is BulkTemplate {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(BULK_TEMPLATES, value)
+}
+
+/** Email statuses that mean an address must never be mailed in bulk again. */
+export const SUPPRESSED_STATUSES = ["bounced", "complained"] as const
+
+/** A test to the admin's own inbox must have happened within this window. */
+export const TEST_SEND_WINDOW_MS = 2 * 60 * 60 * 1000
+
+/** Refuse to send if the audience is bigger than we can load in one go. */
+export const MAX_BULK_RECIPIENTS = 5000
+
+export interface BulkRecipient {
+  id: string
+  email: string
+  name: string | null
+}
+
+interface ProfileRow {
+  id: string
+  email: string | null
+  name: string | null
+  username: string | null
+}
+
+/**
+ * Drop rows with no email, suppressed addresses and duplicate addresses
+ * (compared case-insensitively). Keeps the first row for each address.
+ */
+export function filterRecipients(rows: ProfileRow[], suppressed: Set<string>): BulkRecipient[] {
+  const seen = new Set<string>()
+  const out: BulkRecipient[] = []
+  for (const r of rows) {
+    if (!r.email) continue
+    const key = r.email.trim().toLowerCase()
+    if (!key || suppressed.has(key) || seen.has(key)) continue
+    seen.add(key)
+    out.push({ id: r.id, email: r.email, name: r.name || r.username || null })
+  }
+  return out
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Db = any
+
+/**
+ * Everyone a bulk send would reach right now: marketing emails on, has an
+ * email, not suppressed. Returns how many were left out as suppressed.
+ */
+const PAGE = 1000
+
+/**
+ * Read every row of a query, a page at a time. Supabase caps a single read
+ * (1000 rows by default), so one read could silently miss people.
+ */
+async function readAll<T>(
+  build: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>,
+  cap: number,
+): Promise<T[]> {
+  const out: T[] = []
+  for (let from = 0; from <= cap; from += PAGE) {
+    const { data, error } = await build(from, from + PAGE - 1)
+    if (error) throw new Error(error.message)
+    const rows = data || []
+    out.push(...rows)
+    if (rows.length < PAGE) break
+  }
+  return out
+}
+
+export async function loadBulkRecipients(
+  db: Db,
+): Promise<{ recipients: BulkRecipient[]; suppressed: number; tooMany: boolean }> {
+  const all = await readAll<ProfileRow>(
+    (from, to) =>
+      db
+        .from("admin_profiles")
+        .select("id, email, name, username")
+        .eq("marketing_consent", true)
+        .not("email", "is", null)
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    MAX_BULK_RECIPIENTS,
+  )
+
+  const bad = await readAll<{ recipient_email: string }>(
+    (from, to) =>
+      db
+        .from("email_logs")
+        .select("recipient_email")
+        .in("status", SUPPRESSED_STATUSES as unknown as string[])
+        .order("created_at", { ascending: true })
+        .range(from, to),
+    1_000_000,
+  )
+
+  const suppressed = new Set<string>(bad.map((r) => String(r.recipient_email).trim().toLowerCase()))
+  const recipients = filterRecipients(all, suppressed)
+  const withEmail = new Set(all.filter((r) => r.email).map((r) => r.email!.trim().toLowerCase()))
+  const suppressedCount = [...withEmail].filter((e) => suppressed.has(e)).length
+  return { recipients, suppressed: suppressedCount, tooMany: all.length > MAX_BULK_RECIPIENTS }
+}
+
+/** Has this admin sent themselves a test of this template recently? */
+export async function hasRecentTest(
+  db: Db,
+  actorId: string,
+  template: BulkTemplate,
+): Promise<boolean> {
+  const since = new Date(Date.now() - TEST_SEND_WINDOW_MS).toISOString()
+  const { data, error } = await db
+    .from("admin_audit_logs")
+    .select("id")
+    .eq("actor_id", actorId)
+    .eq("action", "bulk_email_test")
+    .eq("metadata->>template", template)
+    .gte("created_at", since)
+    .limit(1)
+  if (error) return false
+  return Array.isArray(data) && data.length > 0
+}

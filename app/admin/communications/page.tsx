@@ -18,13 +18,13 @@ import {
   Ban,
   Inbox,
   Search,
-  Users,
   X,
   ChevronDown,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { createClient } from "@/lib/supabase/client"
+import { BulkEmailFlow } from "@/components/admin/bulk-email-flow"
 
 interface EmailLog {
   id: string
@@ -131,7 +131,6 @@ export default function AdminCommunicationsPage() {
 
   // Send email panel state
   const [selectedEmailType, setSelectedEmailType] = useState<string>("welcome")
-  const [sendToAll, setSendToAll] = useState(false)
   const [selectedUsers, setSelectedUsers] = useState<UserProfile[]>([])
   const [userSearch, setUserSearch] = useState("")
   const [userSearchResults, setUserSearchResults] = useState<UserProfile[]>([])
@@ -208,8 +207,7 @@ export default function AdminCommunicationsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           emailType: selectedEmailType,
-          sendToAll,
-          recipientIds: sendToAll ? undefined : selectedUsers.map(u => u.id),
+          recipientIds: selectedUsers.map(u => u.id),
         }),
       })
       const data = await res.json()
@@ -350,7 +348,10 @@ export default function AdminCommunicationsPage() {
         </Button>
       </div>
 
-      {/* Send Email Panel */}
+      {/* Email everyone: preview, test, dry run, typed count (story 77) */}
+      <BulkEmailFlow onSent={fetchLogs} />
+
+      {/* Send Email Panel: to people you pick */}
       <div className="bg-white/70 dark:bg-card/70 backdrop-blur rounded-2xl border border-[#2c2420]/5 p-5 mb-6">
         <h3 className="text-sm font-semibold text-[#2c2420] flex items-center gap-2 mb-4">
           <Mail className="h-4 w-4 text-[#D4792C]" />
@@ -382,23 +383,8 @@ export default function AdminCommunicationsPage() {
           <div>
             <label className="block text-xs font-medium text-[#2c2420]/60 mb-1.5">Recipients</label>
 
-            {/* Send to All toggle */}
-            <label className="flex items-center gap-2 mb-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={sendToAll}
-                onChange={(e) => setSendToAll(e.target.checked)}
-                className="rounded border-[#2c2420]/20 text-[#D4792C] focus:ring-[#D4792C]/30"
-              />
-              <span className="text-sm text-[#2c2420]/70 flex items-center gap-1">
-                <Users className="h-3.5 w-3.5" />
-                Send to all users
-              </span>
-            </label>
-
-            {/* User search (hidden when send to all) */}
-            {!sendToAll && (
-              <div className="relative" ref={dropdownRef}>
+            {/* User search: emailing everyone is the separate panel above */}
+            <div className="relative" ref={dropdownRef}>
                 <div className="relative">
                   <Search className="h-4 w-4 text-[#2c2420]/30 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
@@ -441,10 +427,9 @@ export default function AdminCommunicationsPage() {
                   </div>
                 )}
               </div>
-            )}
 
             {/* Selected users chips */}
-            {!sendToAll && selectedUsers.length > 0 && (
+            {selectedUsers.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mt-2">
                 {selectedUsers.map((user) => (
                   <span
@@ -470,7 +455,7 @@ export default function AdminCommunicationsPage() {
           <Button
             size="sm"
             onClick={handleSendEmail}
-            disabled={isSending || (!sendToAll && selectedUsers.length === 0)}
+            disabled={isSending || selectedUsers.length === 0}
             className="bg-[#D4792C] hover:bg-[#c06a20] text-white"
           >
             {isSending ? (
@@ -480,8 +465,6 @@ export default function AdminCommunicationsPage() {
             )}
             {isSending
               ? "Sending..."
-              : sendToAll
-              ? `Send ${sendableEmailTypes.find(t => t.value === selectedEmailType)?.label} to All Users`
               : `Send to ${selectedUsers.length} User${selectedUsers.length !== 1 ? "s" : ""}`}
           </Button>
 

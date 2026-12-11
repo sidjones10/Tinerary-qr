@@ -18,6 +18,8 @@ export interface ExploreTrip {
   stops: string[]
   /** Categories stored on the trip, if any. */
   categories: string[]
+  /** The plan's last day is before today. It still shows, after the rest. */
+  over?: boolean
 }
 
 export interface Interest {
@@ -100,19 +102,20 @@ export function toExploreTrip(row: any, stops: string[] = [], categories: string
     location: raw && row.share_precise_location === false ? generalizeLocation(raw) : raw,
     stops: stops.map((s) => (s || "").trim()).filter(Boolean),
     categories: categories.map((c) => (c || "").trim().toLowerCase()).filter(Boolean),
+    over: !!row.over,
   }
 }
 
 /**
- * Database rows for plans that are not over (ending today or later, or no
- * date). Applied before anything is searched or counted, so interests and
- * popular places count only plans someone could still steal and go on.
+ * Database rows with plans that are over after the rest, each group in the
+ * order it came in, and marked so search can keep them after the rest too.
  */
-export function stillOnRows<T extends { start_date?: string | null; end_date?: string | null; date_tbd?: boolean | null }>(
+export function upcomingRowsFirst<T extends { start_date?: string | null; end_date?: string | null; date_tbd?: boolean | null }>(
   rows: T[],
   today: string = localToday(),
-): T[] {
-  return rows.filter((row) => !isOver(row.start_date, row.end_date, row.date_tbd, today))
+): (T & { over: boolean })[] {
+  const marked = rows.map((row) => ({ ...row, over: isOver(row.start_date, row.end_date, row.date_tbd, today) }))
+  return [...marked.filter((r) => !r.over), ...marked.filter((r) => r.over)]
 }
 
 /**
@@ -133,7 +136,8 @@ export function searchTrips(trips: ExploreTrip[], query: string): ExploreTrip[] 
     scored.push({ trip, score })
   }
   // Array.sort is stable, so equal scores keep the newest-first order they came in.
-  return scored.sort((a, b) => b.score - a.score).map((s) => s.trip)
+  // Plans that are over come after the rest, however well they match.
+  return scored.sort((a, b) => Number(!!a.trip.over) - Number(!!b.trip.over) || b.score - a.score).map((s) => s.trip)
 }
 
 function hasWord(text: string, word: string): boolean {

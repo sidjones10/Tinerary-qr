@@ -40,6 +40,8 @@ export function readyMadeText(kind: StartKind, count = 2): string {
 export function startersHeading(kind: StartKind, count: number | null): string {
   if (count === null) return `${readyMadeText(kind)}. rename, reorder or delete anything after.`
   if (count === 0) return `no ${readyMadeText(kind)} yet.`
+  // One card on its own isn't a choice worth counting (story 25).
+  if (count === 1) return "start from this, or from scratch."
   const number = NUMBER_WORDS[count] ?? String(count)
   return `${number} ${readyMadeText(kind, count)}. rename, reorder or delete anything after.`
 }

@@ -63,10 +63,15 @@ describe("the heading", () => {
     expect(readyMadeText("trip")).toBe("ready-made trips")
     expect(readyMadeText("plan")).toBe("ready-made events")
     expect(startersHeading("plan", 5)).toBe("five ready-made events. rename, reorder or delete anything after.")
-    expect(startersHeading("trip", 1)).toBe("one ready-made trip. rename, reorder or delete anything after.")
     expect(startersHeading("trip", 12)).toBe("12 ready-made trips. rename, reorder or delete anything after.")
     expect(startersHeading("trip", null)).toBe("ready-made trips. rename, reorder or delete anything after.")
     expect(startersHeading("trip", 0)).toBe("no ready-made trips yet.")
+  })
+
+  it("with a single starter, offers it or scratch instead of counting one (story 25)", () => {
+    expect(startersHeading("trip", 1)).toBe("start from this, or from scratch.")
+    expect(startersHeading("plan", 1)).toBe("start from this, or from scratch.")
+    expect(startersHeading("trip", 1)).not.toContain("one ready-made")
   })
 
   it("never counts six before it has counted", () => {

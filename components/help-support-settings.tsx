@@ -10,9 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label"
 import { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useToast } from "@/components/ui/use-toast"
 import { Loader2, Crown, Headphones, Zap, Clock, Phone, Mail } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
+import { SUPPORT_SUBJECTS, sendSupportRequest } from "@/lib/support-request"
 import {
   getBusinessSubscriptionByUserId,
   getEffectiveTier,
@@ -23,10 +23,11 @@ import type { BusinessTierSlug } from "@/lib/tiers"
 export function HelpSupportSettings() {
   const { t } = useTranslation()
   const [isLoading, setIsLoading] = useState(false)
-  const { toast } = useToast()
 
   const [subject, setSubject] = useState("")
   const [message, setMessage] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  const [sent, setSent] = useState(false)
   const [supportLevel, setSupportLevel] = useState<"email" | "priority" | "dedicated">("email")
   const [tier, setTier] = useState<BusinessTierSlug>("basic")
 
@@ -45,43 +46,19 @@ export function HelpSupportSettings() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setError(null)
     setIsLoading(true)
-
     try {
-      // Validate form fields
-      if (!subject) {
-        throw new Error("Please select a subject")
+      const result = await sendSupportRequest(createClient(), subject, message)
+      if (!result.ok) {
+        setError(result.error)
+        return
       }
-
-      if (!message || message.trim().length === 0) {
-        throw new Error("Please enter a message")
-      }
-
-      if (message.trim().length < 10) {
-        throw new Error("Message must be at least 10 characters long")
-      }
-
-      // Submit support request logic would go here
-      // In a real implementation, this would send to a backend API or support system
-      // Priority/dedicated requests would be routed to a faster queue
-
-      toast({
-        title: t("settings.help.requestSubmitted"),
-        description: supportLevel === "dedicated"
-          ? "Your dedicated account manager has been notified and will respond shortly."
-          : supportLevel === "priority"
-            ? "Your priority request has been submitted. Expect a response within 4 hours."
-            : t("settings.help.requestSubmittedDesc"),
-      })
-
+      setSent(true)
       setSubject("")
       setMessage("")
-    } catch (error: any) {
-      toast({
-        title: t("common.error"),
-        description: error.message || "Failed to submit your request. Please try again.",
-        variant: "destructive",
-      })
+    } catch {
+      setError("that didn’t send. try again in a minute.")
     } finally {
       setIsLoading(false)
     }
@@ -169,7 +146,7 @@ export function HelpSupportSettings() {
 
             <div className="space-y-3">
               {faqs.map((faq, index) => (
-                <div key={index} className="border rounded-md p-4">
+                <div key={index} className="border rounded-md p-3 sm:p-4">
                   <h4 className="font-medium mb-2">{faq.question}</h4>
                   <p className="text-sm text-muted-foreground">{faq.answer}</p>
                 </div>
@@ -188,53 +165,75 @@ export function HelpSupportSettings() {
               )}
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="subject">{t("settings.help.subject")}</Label>
-                <Select value={subject} onValueChange={setSubject}>
-                  <SelectTrigger id="subject">
-                    <SelectValue placeholder={t("settings.help.selectSubject")} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="general-inquiry">{t("settings.help.subjects.general-inquiry")}</SelectItem>
-                    <SelectItem value="account-issue">{t("settings.help.subjects.account-issue")}</SelectItem>
-                    <SelectItem value="payment-problem">{t("settings.help.subjects.payment-problem")}</SelectItem>
-                    <SelectItem value="feature-request">{t("settings.help.subjects.feature-request")}</SelectItem>
-                    <SelectItem value="bug-report">{t("settings.help.subjects.bug-report")}</SelectItem>
-                    {supportLevel !== "email" && (
-                      <SelectItem value="priority-escalation">Priority Escalation</SelectItem>
-                    )}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="message">{t("settings.help.message")}</Label>
-                <Textarea
-                  id="message"
-                  placeholder={t("settings.help.messagePlaceholder")}
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  rows={5}
-                />
-              </div>
-
-              <div className="flex justify-end">
-                <Button type="submit" disabled={isLoading}>
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      {t("common.submitting")}
-                    </>
-                  ) : (
-                    <>
-                      {supportLevel !== "email" && <Zap className="mr-2 h-4 w-4" />}
-                      {t("settings.help.submitRequest")}
-                    </>
-                  )}
+            {sent ? (
+              <div role="status" className="space-y-3 rounded-md border p-4">
+                <p className="font-medium">{t("settings.help.requestSubmitted")}</p>
+                <p className="text-sm text-muted-foreground">{t("settings.help.requestSubmittedDesc")}</p>
+                <Button type="button" variant="outline" onClick={() => setSent(false)}>
+                  {t("settings.help.sendAnother", "send another")}
                 </Button>
               </div>
-            </form>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="subject">{t("settings.help.subject")}</Label>
+                  <Select
+                    value={subject}
+                    onValueChange={(v) => {
+                      setSubject(v)
+                      setError(null)
+                    }}
+                  >
+                    <SelectTrigger id="subject">
+                      <SelectValue placeholder={t("settings.help.selectSubject")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SUPPORT_SUBJECTS.map((s) => (
+                        <SelectItem key={s.value} value={s.value}>
+                          {t(`settings.help.subjects.${s.value}`, s.label)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="message">{t("settings.help.message")}</Label>
+                  <Textarea
+                    id="message"
+                    placeholder={t("settings.help.messagePlaceholder")}
+                    value={message}
+                    onChange={(e) => {
+                      setMessage(e.target.value)
+                      setError(null)
+                    }}
+                    rows={5}
+                  />
+                </div>
+
+                {error && (
+                  <p role="alert" className="text-sm font-semibold text-destructive">
+                    {error}
+                  </p>
+                )}
+
+                <div className="flex justify-end">
+                  <Button type="submit" disabled={isLoading}>
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        {t("common.submitting")}
+                      </>
+                    ) : (
+                      <>
+                        {supportLevel !== "email" && <Zap className="mr-2 h-4 w-4" />}
+                        {t("settings.help.submitRequest")}
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </form>
+            )}
           </div>
         </CardContent>
       </Card>

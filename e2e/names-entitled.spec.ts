@@ -103,13 +103,17 @@ test.describe("signed out", () => {
     })
   }
 
-  for (const size of ["as it is", "with all text at twice its size"]) {
+  for (const [size, height] of [["as it is", 568], ["as it is, on a shorter screen", 520], ["with all text at twice its size", 568]] as const) {
     test(`the open answer panel says who made it, ${size}`, async ({ page }) => {
       await seed(OTHER_OWNER)
       // A short phone (iPhone SE height): where the open panel reaches the "made by" card.
-      await page.setViewportSize({ width: page.viewportSize()!.width, height: 568 })
+      await page.setViewportSize({ width: page.viewportSize()!.width, height })
       await page.goto(`/p/${SLUG}?share=1`)
-      if (size !== "as it is") await page.evaluate(() => { document.documentElement.style.fontSize = "200%" })
+      if (size.startsWith("with all text")) await page.evaluate(() => { document.documentElement.style.fontSize = "200%" })
+      // Story 74: when the answers don't fit a quarter of the screen, the bar is one line that opens them.
+      await page.waitForTimeout(250)
+      const opener = page.locator("[data-pinned-bar]").getByRole("button", { name: "answer" })
+      if (await opener.count()) await opener.click()
       await page.getByRole("button", { name: "i’m in", exact: true }).filter({ visible: true }).click()
       const box = page.getByLabel("your first name").filter({ visible: true })
       await expect(box).toBeVisible()
@@ -129,7 +133,10 @@ test.describe("signed out", () => {
       }, HOST)
       const clear = seen.filter((s) => !s.covered && s.left >= 0 && s.right <= page.viewportSize()!.width + 1)
       expect(clear.length, `"${HOST}" is not readable while the answer panel is open: ${JSON.stringify(seen)}`).toBeGreaterThan(0)
-      const question = await page.getByText("are you in?").filter({ visible: true }).first().boundingBox()
+      // The question itself (not the bar's one-line summary of it, which the open panel covers).
+      const asked = page.locator("[data-question]").filter({ visible: true })
+      await expect(asked).toHaveCount(1)
+      const question = await asked.boundingBox()
       expect(clear.some((s) => s.bottom <= question!.y + 1), "who made it should come before the question").toBe(true)
       // The three answers keep their whole label.
       for (const label of ["i’m in", "maybe", "can’t"]) {

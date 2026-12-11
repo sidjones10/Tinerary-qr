@@ -10,7 +10,6 @@ import { Loader2, Info, Download } from "lucide-react"
 import { useAuth } from "@/providers/auth-provider"
 import { createClient } from "@/lib/supabase/client"
 import { Separator } from "@/components/ui/separator"
-import { DeleteAccountDialog } from "@/components/delete-account-dialog"
 
 export function PrivacySettings() {
   const { t } = useTranslation()
@@ -297,19 +296,6 @@ export function PrivacySettings() {
                   </>
                 )}
               </Button>
-            </div>
-
-            {/* Delete Account */}
-            <div className="flex flex-col items-start gap-3 rounded-[18px] border border-brand-line bg-brand-tint p-4 sm:flex-row sm:justify-between">
-              <div className="space-y-1 flex-1">
-                <h4 className="font-medium text-brand-ink">{t("dataPrivacy.deleteAccount")}</h4>
-                <p className="text-sm text-brand-ink">
-                  {t("dataPrivacy.deleteAccountDesc")}
-                </p>
-              </div>
-              <div className="ml-4 shrink-0">
-                {user && <DeleteAccountDialog userId={user.id} userEmail={user.email} />}
-              </div>
             </div>
           </div>
         </div>

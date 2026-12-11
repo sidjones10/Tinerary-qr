@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 import Link from "next/link"
+import { reportAdminAction } from "@/lib/admin-audit-client"
 import {
   ArrowLeft,
   Search,
@@ -419,7 +420,10 @@ export default function AdminUsersPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48">
                           <DropdownMenuItem asChild>
-                            <Link href={`/user/${user.id}`}>
+                            <Link
+                              href={`/user/${user.id}`}
+                              onClick={() => reportAdminAction("user_viewed", { type: "user", id: user.id, label: user.username || user.name })}
+                            >
                               <User className="h-4 w-4 mr-2" />
                               View Profile
                             </Link>

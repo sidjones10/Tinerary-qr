@@ -1,11 +1,8 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Mail, Loader2, Menu } from "lucide-react"
+import { Mail, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { AdminSidebar } from "@/components/admin/admin-sidebar"
 
 interface TemplateInfo {
   id: string
@@ -66,24 +63,6 @@ export default function EmailPreviewPage() {
 
   return (
     <div className="p-4 lg:p-8 max-w-[1400px] mx-auto">
-      {/* Mobile header */}
-      <div className="lg:hidden flex items-center justify-between mb-6">
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="outline" size="icon" className="bg-white/70 dark:bg-card/70" aria-label="Open menu">
-              <Menu className="h-5 w-5" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="p-0 w-[240px]">
-            <AdminSidebar />
-          </SheetContent>
-        </Sheet>
-        <span className="font-bold text-lg text-[#2c2420]">Email Preview</span>
-        <Avatar className="h-8 w-8">
-          <AvatarFallback className="bg-[#ffb88c]/30 text-[#d97a4a] text-xs">AD</AvatarFallback>
-        </Avatar>
-      </div>
-
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-2xl lg:text-3xl font-bold text-[#2c2420] tracking-tight">

@@ -8,7 +8,6 @@ import {
   Share2,
   ArrowUpRight,
   Clock,
-  Menu,
   Loader2,
   AlertCircle,
 } from "lucide-react"
@@ -23,11 +22,9 @@ import {
 } from "recharts"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { CountingSwitch, MetricTile, useIncludeExcluded } from "@/components/admin/admin-numbers"
 import { TOTAL_METRICS, WEEKLY_METRICS } from "@/lib/admin-metrics"
-import { AdminSidebar } from "@/components/admin/admin-sidebar"
 import { useAdminStats } from "@/hooks/use-admin-stats"
 
 function formatNumber(num: number): string {
@@ -80,24 +77,6 @@ function Dashboard() {
 
   return (
     <div className="p-4 lg:p-8 max-w-[1400px] mx-auto">
-      {/* Mobile header */}
-      <div className="lg:hidden flex items-center justify-between mb-6">
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button variant="outline" size="icon" className="bg-white/70 dark:bg-card/70" aria-label="Open menu">
-              <Menu className="h-5 w-5" />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="p-0 w-[240px]">
-            <AdminSidebar />
-          </SheetContent>
-        </Sheet>
-        <span className="font-bold text-lg text-[#2c2420]">Dashboard</span>
-        <Avatar className="h-8 w-8">
-          <AvatarFallback className="bg-[#ffb88c]/30 text-[#d97a4a] text-xs">AD</AvatarFallback>
-        </Avatar>
-      </div>
-
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
         <div>

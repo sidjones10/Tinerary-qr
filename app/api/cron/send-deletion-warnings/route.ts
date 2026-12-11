@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { createClient } from "@/utils/supabase/server"
+import { adminClient } from "@/lib/server/admin-client"
 import { sendAccountDeletionWarningEmail } from "@/lib/email-notifications"
 import { requireCron } from "@/lib/auth/require-cron"
 
@@ -16,7 +16,9 @@ export async function POST(request: Request) {
     const unauthorized = requireCron(request)
     if (unauthorized) return unauthorized
 
-    const supabase = await createClient()
+    // Migration 116 limits these functions to the server key.
+    const supabase = adminClient()
+    if (!supabase) return NextResponse.json({ error: "server key not configured" }, { status: 500 })
 
     // Get accounts that need deletion warnings
     const { data: accountsNeedingWarnings, error: fetchError } = await supabase.rpc(
@@ -112,7 +114,9 @@ export async function GET(request: Request) {
     const unauthorized = requireCron(request)
     if (unauthorized) return unauthorized
 
-    const supabase = await createClient()
+    // Migration 116 limits these functions to the server key.
+    const supabase = adminClient()
+    if (!supabase) return NextResponse.json({ error: "server key not configured" }, { status: 500 })
 
     // Just return the list of accounts that would get warnings
     const { data: accountsNeedingWarnings, error } = await supabase.rpc("get_accounts_needing_deletion_warning")

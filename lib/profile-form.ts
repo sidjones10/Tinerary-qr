@@ -1,3 +1,5 @@
+import { NO_NAME, isFromEmail } from "@/lib/display-name"
+
 /**
  * Edit profile: what the form shows, what counts as a change, and what a
  * save is allowed to write. Pure, so the "never wipe a saved value" rule can
@@ -83,4 +85,21 @@ export function saveButton(state: SaveState, loaded: boolean, dirty: boolean): {
   if (state === "saving") return { label: "saving…", disabled: true }
   if (state === "saved" && !dirty) return { label: "saved", disabled: true }
   return { label: "save changes", disabled: !loaded || !dirty }
+}
+
+/**
+ * The name and handle on the card beside the form. Never the email, and never
+ * a handle the old sign-up code made out of it (story 70): no name reads
+ * "someone", and no handle shows no "@" line at all.
+ */
+export function settingsCard(
+  user?: { email?: string | null; user_metadata?: Record<string, unknown> | null } | null,
+): { name: string; handle: string | null } {
+  const email = user?.email ?? null
+  const name = text(user?.user_metadata?.name).trim()
+  const username = text(user?.user_metadata?.username).trim()
+  return {
+    name: name && !isFromEmail(name, email) ? name : NO_NAME,
+    handle: username && !isFromEmail(username, email) ? `@${username}` : null,
+  }
 }

@@ -124,6 +124,20 @@ export function tripStatus(
   return "upcoming"
 }
 
+/**
+ * Whether a plan is over: its last day (the end date, or the start date when
+ * it has no end) is before today, compared as calendar days. A plan with no
+ * date is never over. Story 85: this is what keeps a plan off discover.
+ */
+export function isOver(
+  start: string | null | undefined,
+  end: string | null | undefined,
+  dateTbd?: boolean | null,
+  today: string = localToday(),
+): boolean {
+  return tripStatus(start, end, today, dateTbd) === "past"
+}
+
 /** A sortable number for a trip's start day; undated trips sort as `undated`. */
 export function tripStartSortValue(
   start?: string | null,

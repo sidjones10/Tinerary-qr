@@ -6,7 +6,7 @@
  */
 import { shownName } from "@/lib/display-name"
 import { generalizeLocation } from "@/lib/location-utils"
-import { hasTripDate } from "@/lib/trip-dates"
+import { hasTripDate, isOver, localToday } from "@/lib/trip-dates"
 import { lengthLine, tripDayCount } from "@/lib/trip-page"
 
 export type CardKind = "trip" | "event"
@@ -69,6 +69,24 @@ export function toDiscoverCard(row: any): DiscoverCardData {
 
 export function filterCards(cards: DiscoverCardData[], filter: DiscoverFilter): DiscoverCardData[] {
   return filter === "all" ? cards : cards.filter((card) => card.kind === filter)
+}
+
+type Dated = Pick<DiscoverCardData, "startDate" | "endDate" | "dateTbd">
+
+/**
+ * The plans that are not over: ending today or later, or with no date.
+ * Discover and "steal something next" show only these. Order is kept.
+ */
+export function stillOn<T extends Dated>(cards: T[], today: string = localToday()): T[] {
+  return cards.filter((card) => !isOver(card.startDate, card.endDate, card.dateTbd, today))
+}
+
+/** A list split into plans still to come and plans that are over. Nothing is dropped. */
+export function splitPast<T extends Dated>(cards: T[], today: string = localToday()): { current: T[]; past: T[] } {
+  const current: T[] = []
+  const past: T[] = []
+  for (const card of cards) (isOver(card.startDate, card.endDate, card.dateTbd, today) ? past : current).push(card)
+  return { current, past }
 }
 
 function day(value: string | null): Date | null {

@@ -248,7 +248,14 @@ export function startMock() {
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const name = url.pathname.slice("/rest/v1/rpc/".length)
       // A canned {__error: {code, message}} answers the way the API does when a function raises.
-      if (name in rpcs) return rpcs[name]?.__error ? send(400, rpcs[name].__error) : send(200, rpcs[name])
+      if (name in rpcs) {
+        if (rpcs[name]?.__error) return send(400, rpcs[name].__error)
+        // discover_cards(p_ids) answers only for the ids asked for, in that order, as the real function does.
+        if (name === "discover_cards" && Array.isArray(rpcs[name]) && Array.isArray(body?.p_ids)) {
+          return send(200, body.p_ids.map((id) => rpcs[name].find((row) => row.id === id)).filter(Boolean))
+        }
+        return send(200, rpcs[name])
+      }
       const result = builtIn[name] ? builtIn[name](body, tokenSub(req)) : null
       return result?.__error ? send(400, result.__error) : send(200, result)
     }

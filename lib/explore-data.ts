@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/client"
-import { toExploreTrip, type ExploreTrip } from "@/lib/explore"
+import { stillOnRows, toExploreTrip, type ExploreTrip } from "@/lib/explore"
 
 /** How many shared trips explore reads at once. Past this it needs a search on the server. */
 export const EXPLORE_LIMIT = 500
@@ -7,19 +7,19 @@ export const EXPLORE_LIMIT = 500
 /**
  * Every trip and event on discover, newest first, with its stop names and
  * categories: the same set the discover feed draws from (public, shown on
- * discover, not a template, at least one stop).
+ * discover, not a template, at least one stop, not over).
  */
 export async function fetchExploreTrips(): Promise<ExploreTrip[]> {
   const supabase = createClient()
   const { data: rows, error } = await supabase
     .from("itineraries")
-    .select("id, title, kind, start_date, end_date, location, share_precise_location, is_template")
+    .select("id, title, kind, start_date, end_date, date_tbd, location, share_precise_location, is_template")
     .eq("is_public", true)
     .eq("show_on_discover", true)
     .order("created_at", { ascending: false })
     .limit(EXPLORE_LIMIT)
   if (error) throw error
-  const trips = (rows ?? []).filter((row: any) => !row.is_template)
+  const trips = stillOnRows((rows ?? []) as any[]).filter((row: any) => !row.is_template)
   if (trips.length === 0) return []
 
   const ids = trips.map((row: any) => row.id)

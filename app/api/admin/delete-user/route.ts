@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/utils/supabase/server"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
-import { writeAuditLog } from "@/lib/audit-log"
+import { typedMatches, userConfirmWord, userLabel } from "@/lib/admin-actions"
+import { countUserData } from "@/lib/admin-action-counts"
+import { loadUserTarget, logAdminAction } from "@/lib/admin-action-server"
 import { getClientIp } from "@/lib/rate-limit"
 
 export async function POST(request: Request) {
@@ -31,7 +33,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const { userId } = await request.json()
+    const { userId, confirm } = await request.json()
 
     if (!userId) {
       return NextResponse.json(
@@ -84,6 +86,20 @@ export async function POST(request: Request) {
       }
     )
 
+    // Story 78: a delete only goes ahead with the person's username (or
+    // name) typed out, checked here as well as on the page.
+    const target = await loadUserTarget(adminClient, userId)
+    if (!target) {
+      return NextResponse.json({ success: false, error: "User not found" }, { status: 404 })
+    }
+    if (!typedMatches(confirm, userConfirmWord(target))) {
+      return NextResponse.json(
+        { success: false, error: `type ${userConfirmWord(target)} to confirm` },
+        { status: 400 }
+      )
+    }
+    const removed = await countUserData(adminClient, userId)
+
     // 1. Delete ALL storage objects owned by this user (any bucket, any depth).
     //    This hits the storage.objects table directly instead of trying to
     //    list/remove from each bucket, which misses nested folders.
@@ -130,11 +146,15 @@ export async function POST(request: Request) {
     }
 
     // Audit log the deletion
-    await writeAuditLog({
-      actor_id: user.id,
-      action: "delete_user",
-      target_id: userId,
-      ip_address: getClientIp(request),
+    await logAdminAction({
+      actorId: user.id,
+      action: "user_deleted",
+      targetType: "user",
+      targetId: userId,
+      targetLabel: userLabel(target),
+      before: { name: target.name ?? null, username: target.username ?? null, is_admin: target.is_admin ?? false },
+      details: { removed },
+      ip: getClientIp(request),
     })
 
     return NextResponse.json({

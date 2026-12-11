@@ -31,6 +31,8 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { useToast } from "@/components/ui/use-toast"
+import { AdminConfirmDialog } from "@/components/admin/admin-confirm-dialog"
+import { useAdminTripActions } from "@/components/admin/use-admin-trip-actions"
 
 type ReportStatus = "pending" | "reviewed" | "resolved" | "dismissed" | "all"
 
@@ -184,6 +186,31 @@ export default function AdminReportsPage() {
     } finally {
       setIsUpdating(false)
     }
+  }
+
+  // Story 78: hiding or deleting the reported plan opens the shared confirm.
+  // Once it's done, the report is marked resolved with the notes written.
+  const [actionReport, setActionReport] = useState<{ report: Report; notes: string } | null>(null)
+  const tripActions = useAdminTripActions(async () => {
+    if (actionReport) {
+      await fetch("/api/admin/reports", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reportId: actionReport.report.id, status: "resolved", adminNotes: actionReport.notes || undefined }),
+      }).catch(() => {})
+    }
+    setActionReport(null)
+    setSelectedReport(null)
+    setAdminNotes("")
+    fetchReports()
+  })
+
+  const actOnReported = (kind: "hide" | "delete") => {
+    const report = selectedReport
+    if (!report?.itinerary) return
+    setActionReport({ report, notes: adminNotes.trim() })
+    setReviewModalOpen(false)
+    tripActions.open({ id: report.itinerary.id, title: report.itinerary.title }, kind, report.id)
   }
 
   const openReview = (report: Report) => {
@@ -485,26 +512,22 @@ export default function AdminReportsPage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => handleReview("resolved", "make_private")}
-                    disabled={isUpdating}
+                    onClick={() => actOnReported("hide")}
+                    disabled={isUpdating || !selectedReport?.itinerary}
                     className="text-amber-600 hover:text-amber-800 hover:bg-amber-50"
                   >
                     <EyeOff className="h-4 w-4 mr-1.5" />
-                    Make Private
+                    hide from discover…
                   </Button>
 
                   <Button
                     variant="destructive"
                     size="sm"
-                    onClick={() => {
-                      if (confirm("Are you sure you want to delete this trip or event? This cannot be undone.")) {
-                        handleReview("resolved", "delete_itinerary")
-                      }
-                    }}
-                    disabled={isUpdating}
+                    onClick={() => actOnReported("delete")}
+                    disabled={isUpdating || !selectedReport?.itinerary}
                   >
                     <Trash2 className="h-4 w-4 mr-1.5" />
-                    Delete Trip
+                    delete…
                   </Button>
                 </div>
               </div>
@@ -519,6 +542,7 @@ export default function AdminReportsPage() {
           )}
         </DialogContent>
       </Dialog>
+      <AdminConfirmDialog {...tripActions.dialog} />
     </div>
   )
 }

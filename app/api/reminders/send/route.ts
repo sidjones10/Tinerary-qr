@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import {
   getItinerariesNeedingReminders,
+  getActivitiesNeedingReminders,
+  sendActivityReminder,
   getItinerariesNeedingCoverPrompt,
   markCoverUpdatePrompted,
   sendCountdownReminder,
@@ -31,11 +33,7 @@ export async function POST(request: NextRequest) {
           reminder.title,
           reminder.reminderType,
           reminder.kind,
-          {
-            eventDate: reminder.startDate.toISOString(),
-            timeZone: reminder.timeZone,
-            location: reminder.location || undefined,
-          }
+          { plan: reminder.plan }
         )
         if (result.success) {
           results.countdownReminders.sent++
@@ -51,9 +49,29 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Stops get no reminders of their own: one reminder per trip or event,
-    // the day before, is sent above. activityReminders stays in the result
-    // so the cron's log keeps its shape.
+    // Stops: one push each, 20 minutes before, to people who are in (story 43).
+    const stopPushes = await getActivitiesNeedingReminders()
+    for (const push of stopPushes) {
+      try {
+        const result = await sendActivityReminder(
+          push.userId,
+          push.itineraryId,
+          push.activityId,
+          push.activityTitle,
+          push.itineraryTitle,
+          push.reminderType,
+        )
+        if (result.success) {
+          results.activityReminders.sent++
+        } else {
+          results.activityReminders.failed++
+          if (result.error) results.activityReminders.errors.push(result.error)
+        }
+      } catch (error: any) {
+        results.activityReminders.failed++
+        results.activityReminders.errors.push(error.message || "Unknown error")
+      }
+    }
 
     const coverPromptsNeeded = await getItinerariesNeedingCoverPrompt()
     for (const prompt of coverPromptsNeeded) {

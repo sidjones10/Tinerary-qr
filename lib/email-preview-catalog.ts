@@ -50,34 +50,22 @@ export const PREVIEW_TEMPLATES: Record<string, PreviewTemplate> = {
       }),
   },
   countdownReminder: {
-    label: "reminder (day before)",
+    label: "day-before reminder",
     send: (to) =>
       email.sendCountdownReminderEmail({
         email: to,
-        name: SAMPLE.name,
-        itineraryTitle: SAMPLE.title,
         itineraryId: SAMPLE.itineraryId,
-        timeRemaining: "1 day",
-        eventDate: SAMPLE.date,
-        location: SAMPLE.place,
-        eventType: "trip",
-      }),
-  },
-  eventReminder: {
-    label: "reminder (old)",
-    send: (to) =>
-      email.sendEventReminderEmail(to, SAMPLE.name, SAMPLE.title, SAMPLE.dateLabel, SAMPLE.place, SAMPLE.itineraryId, 24),
-  },
-  eventStarted: {
-    label: "happening now (old)",
-    send: (to) =>
-      email.sendEventStartedEmail({
-        email: to,
         name: SAMPLE.name,
-        itineraryTitle: SAMPLE.title,
-        itineraryId: SAMPLE.itineraryId,
-        location: SAMPLE.place,
-        eventType: "trip",
+        title: SAMPLE.title,
+        kind: "trip",
+        date: "saturday, march 14",
+        place: SAMPLE.place,
+        stops: [
+          { title: "breakfast at the market", time: "9:00 am", location: "la boqueria" },
+          { title: "sagrada familia", time: "11:30 am", location: null },
+        ],
+        planUrl: `${email.APP_URL}/p/sample`,
+        printUrl: `${email.APP_URL}/itinerary/${SAMPLE.itineraryId}/print`,
       }),
   },
   activityDigest: {

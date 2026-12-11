@@ -21,7 +21,10 @@ export function bulkSendReady(state: {
   dryRunCount: number | null
   typed: string
   sending: boolean
+  /** Anything the server says still stops a send: the pause, no postal address (story 47). */
+  blocked?: boolean
 }): boolean {
+  if (state.blocked) return false
   if (state.sending || !state.previewed || !state.testSent) return false
   if (state.dryRunCount == null) return false
   return confirmationMatches(state.typed, state.dryRunCount)

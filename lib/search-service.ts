@@ -247,7 +247,7 @@ export async function getPopularSearches(limit: number = 10): Promise<string[]> 
 }
 
 /**
- * Save a search query to user's history and optionally queue marketing email
+ * Save a search query to user's history
  * @param userId - User ID
  * @param query - Search query
  * @param searchType - Type of search (general, location, user)
@@ -274,14 +274,9 @@ export async function saveSearchHistory(
       created_at: new Date().toISOString(),
     })
 
-    // If a location was extracted, queue a marketing email
-    if (locationExtracted) {
-      await supabase.rpc("queue_location_marketing_email", {
-        p_user_id: userId,
-        p_location: locationExtracted,
-        p_search_query: query.trim(),
-      })
-    }
+    // Searches no longer queue location marketing emails: nothing sent that
+    // queue, and marketing emails go only through the paused, consent-checked
+    // bulk email steps (story 47).
   } catch (error) {
     console.error("Error saving search history:", error)
   }

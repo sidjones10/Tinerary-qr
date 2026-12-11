@@ -11,18 +11,33 @@ import { existsSync } from "fs"
 import path from "path"
 
 // ── mocks ─────────────────────────────────────────────────────────────
-const sendWhatsNewEmail = vi.fn(async () => ({ success: true }))
-const sendSummerPlanningEmail = vi.fn(async () => ({ success: true }))
-const sendEventPlanningEmail = vi.fn(async () => ({ success: true }))
-
-vi.mock("@/lib/email-notifications", () => ({
-  sendWhatsNewEmail: (...a: unknown[]) => sendWhatsNewEmail(...(a as [])),
-  sendSummerPlanningEmail: (...a: unknown[]) => sendSummerPlanningEmail(...(a as [])),
-  sendEventPlanningEmail: (...a: unknown[]) => sendEventPlanningEmail(...(a as [])),
-  renderWhatsNewEmail: (name?: string) => ({ subject: "what's new", html: `<p>hi ${name}</p>` }),
-  renderSummerPlanningEmail: (name?: string) => ({ subject: "summer", html: `<p>hi ${name}</p>` }),
-  renderEventPlanningEmail: (name?: string) => ({ subject: "events", html: `<p>hi ${name}</p>` }),
-}))
+// lib/marketing-emails is mocked: the pause and the postal address are
+// switched per test, and sendMarketingEmail records who it was asked to mail.
+const sendMarketingEmail = vi.fn(async (_p: Record<string, any>) => ({ success: true }))
+let paused = false
+let address: string | null = "po box 1, san antonio, tx"
+vi.mock("@/lib/marketing-emails", () => {
+  const render = (subject: string) => (i: { name?: string }) => ({
+    subject,
+    preheader: "",
+    html: `<p>hi ${i.name}</p>`,
+    text: `hi ${i.name}`,
+  })
+  return {
+    MARKETING_TEMPLATES: {
+      whats_new: { label: "what's new", render: render("what's new") },
+      season_planning: { label: "season", render: render("season") },
+      event_planning: { label: "events", render: render("events") },
+    },
+    isMarketingTemplate: (v: unknown) =>
+      typeof v === "string" && ["whats_new", "season_planning", "event_planning"].includes(v),
+    isMarketingPaused: () => paused,
+    MARKETING_PAUSED_MESSAGE: "marketing emails are paused",
+    postalAddress: () => address,
+    sendMarketingEmail: (p: Record<string, any>) => sendMarketingEmail(p),
+  }
+})
+vi.mock("@/lib/marketing-unsubscribe", () => ({ unsubscribeUrl: (id: string) => `https://x/unsubscribe?u=${id}` }))
 
 const audit: Array<Record<string, unknown>> = []
 let auditWorks = true
@@ -119,16 +134,13 @@ function post(body: unknown) {
   )
 }
 
-const totalSends = () =>
-  sendWhatsNewEmail.mock.calls.length +
-  sendSummerPlanningEmail.mock.calls.length +
-  sendEventPlanningEmail.mock.calls.length
+const totalSends = () => sendMarketingEmail.mock.calls.length
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {})
-  sendWhatsNewEmail.mockClear()
-  sendSummerPlanningEmail.mockClear()
-  sendEventPlanningEmail.mockClear()
+  sendMarketingEmail.mockClear()
+  paused = false
+  address = "po box 1, san antonio, tx"
   audit.length = 0
   auditWorks = true
   isAdmin = true
@@ -195,12 +207,13 @@ describe("dry run", () => {
 
 describe("test to me", () => {
   it("sends one email, to the admin only, and audits it", async () => {
-    const res = await post({ action: "test", template: "summer_planning" })
+    const res = await post({ action: "test", template: "season_planning" })
     expect(res.status).toBe(200)
     expect(totalSends()).toBe(1)
-    expect(sendSummerPlanningEmail).toHaveBeenCalledWith({
-      email: ADMIN.email,
-      name: expect.anything(),
+    expect(sendMarketingEmail).toHaveBeenCalledWith({
+      template: "season_planning",
+      userId: ADMIN.id,
+      test: { email: ADMIN.email, name: expect.anything() },
     })
     expect(audit.find((a) => a.action === "bulk_email_test")).toBeTruthy()
   })
@@ -263,13 +276,55 @@ describe("send", () => {
     passedTest()
     const res = await post({ action: "send", template: "whats_new", confirmCount: " 2 " })
     expect(res.status).toBe(200)
-    expect(sendWhatsNewEmail.mock.calls.map((c: any) => c[0].email).sort()).toEqual([
-      "ana@example.com",
-      "ben@example.com",
-    ])
+    expect(sendMarketingEmail.mock.calls.map((c: any) => c[0].userId).sort()).toEqual(["u1", "u2"])
     const row = audit.find((a) => a.action === "bulk_email_send")
     expect(row).toMatchObject({ actor_id: ADMIN.id })
     expect(row!.metadata).toMatchObject({ template: "whats_new", subject: "what's new", count: 2 })
+  })
+})
+
+describe("story 47: the pause and the postal address", () => {
+  const passedTest = () =>
+    recentTests.push({
+      actor_id: ADMIN.id,
+      action: "bulk_email_test",
+      template: "whats_new",
+      created_at: new Date().toISOString(),
+    })
+
+  it("a real send is refused while marketing emails are paused", async () => {
+    paused = true
+    passedTest()
+    const res = await post({ action: "send", template: "whats_new", confirmCount: "2" })
+    const data = await res.json()
+    expect(res.status).toBe(423)
+    expect(data.error).toMatch(/paused/)
+    expect(totalSends()).toBe(0)
+    expect(audit.find((a) => a.action === "bulk_email_send")).toBeFalsy()
+  })
+
+  it("a real send is refused with no postal address, and says so", async () => {
+    address = null
+    passedTest()
+    const res = await post({ action: "send", template: "whats_new", confirmCount: "2" })
+    const data = await res.json()
+    expect(res.status).toBe(423)
+    expect(data.error).toMatch(/postal address/)
+    expect(totalSends()).toBe(0)
+  })
+
+  it("preview, dry run and a test to yourself still work while paused, and list what blocks a send", async () => {
+    paused = true
+    address = null
+    const preview = await (await post({ action: "preview", template: "whats_new" })).json()
+    expect(preview.success).toBe(true)
+    expect(preview.blockers).toHaveLength(2)
+    const dry = await (await post({ action: "dry_run", template: "whats_new" })).json()
+    expect(dry.count).toBe(2)
+    expect(dry.blockers).toHaveLength(2)
+    const test = await post({ action: "test", template: "whats_new" })
+    expect(test.status).toBe(200)
+    expect(totalSends()).toBe(1)
   })
 })
 
@@ -318,6 +373,7 @@ describe("send button gate", () => {
     ["nobody to send to", { dryRunCount: 0, typed: "0" }],
     ["wrong number typed", { typed: "11" }],
     ["already sending", { sending: true }],
+    ["paused or no postal address (story 47)", { blocked: true }],
   ])("is disabled when %s", (_label, patch) => {
     expect(bulkSendReady({ ...done, ...patch })).toBe(false)
   })

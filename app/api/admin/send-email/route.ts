@@ -2,18 +2,16 @@ import { NextResponse } from "next/server"
 import { createClient, createServiceRoleClient } from "@/utils/supabase/server"
 import {
   sendWelcomeEmail,
-  sendWhatsNewEmail,
   sendCountdownReminderEmail,
   sendSignInAlertEmail,
   sendAccountDeletionWarningEmail,
   sendEventInviteEmail,
-  sendSummerPlanningEmail,
-  sendEventPlanningEmail,
   APP_URL,
 } from "@/lib/email-notifications"
 import { sendActivityDigestEmail, sendCommentReplyEmail } from "@/lib/activity-emails"
 import { rateLimit, getClientIp } from "@/lib/rate-limit"
 import { writeAuditLog } from "@/lib/audit-log"
+import { isMarketingTemplate } from "@/lib/marketing-emails"
 
 const RATE_LIMIT = { maxRequests: 10, windowSeconds: 60 * 60 }
 const MAX_BATCH_SIZE = 500
@@ -21,15 +19,12 @@ const MAX_BATCH_SIZE = 500
 // Each email type and the sample data used when sending from admin
 type EmailType =
   | "welcome"
-  | "whats_new"
   | "event_invite"
   | "countdown_reminder"
   | "activity_digest"
   | "comment_reply"
   | "signin_alert"
   | "account_deletion_warning"
-  | "summer_planning"
-  | "event_planning"
 
 async function sendEmailByType(
   emailType: EmailType,
@@ -39,9 +34,6 @@ async function sendEmailByType(
   switch (emailType) {
     case "welcome":
       return sendWelcomeEmail(recipientEmail, recipientName || null)
-
-    case "whats_new":
-      return sendWhatsNewEmail({ email: recipientEmail, name: recipientName })
 
     case "event_invite":
       return sendEventInviteEmail(
@@ -119,12 +111,6 @@ async function sendEmailByType(
         daysRemaining: 7,
       })
 
-    case "summer_planning":
-      return sendSummerPlanningEmail({ email: recipientEmail, name: recipientName })
-
-    case "event_planning":
-      return sendEventPlanningEmail({ email: recipientEmail, name: recipientName })
-
     default:
       return { success: false, error: `Unknown email type: ${emailType}` }
   }
@@ -189,6 +175,18 @@ export async function POST(request: Request) {
     if (!emailType) {
       return NextResponse.json(
         { success: false, error: "emailType is required" },
+        { status: 400 }
+      )
+    }
+
+    // Marketing emails never go out one by one from here: that skipped the
+    // marketing-emails-on check and the unsubscribe footer (story 47).
+    if (isMarketingTemplate(emailType) || (emailType as string) === "summer_planning") {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "marketing emails go through the bulk email steps only, and they're paused for now",
+        },
         { status: 400 }
       )
     }

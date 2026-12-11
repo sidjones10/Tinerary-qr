@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAdminClient } from "@/lib/auth/require-admin"
+import { maskEmailsDeep } from "@/lib/mask-email"
 
 
 export async function GET(request: NextRequest) {
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
     const successCount = webhookLogs.filter((l: any) => l.status === "success" || l.status_code === 200).length
     const failureCount = webhookLogs.filter((l: any) => l.status === "failed" || (l.status_code && l.status_code >= 400)).length
 
-    return NextResponse.json({
+    return NextResponse.json(maskEmailsDeep({
       webhookLogs,
       emailWebhookEvents: emailEvents || [],
       stats: {
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest) {
         failureCount,
         successRate: webhookLogs.length > 0 ? Math.round((successCount / webhookLogs.length) * 100) : 100,
       },
-    })
+    }))
   } catch (error: any) {
     console.error("Admin webhooks error:", error)
     return NextResponse.json({ error: "An unexpected error occurred" }, { status: 500 })

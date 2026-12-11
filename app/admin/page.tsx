@@ -31,6 +31,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { StatCard } from "@/components/admin/stat-card"
 import { AdminSidebar } from "@/components/admin/admin-sidebar"
+import { RevealEmail } from "@/components/admin/reveal-email"
 import { useAdminStats } from "@/hooks/use-admin-stats"
 
 function formatNumber(num: number): string {
@@ -244,7 +245,7 @@ export default function AdminDashboard() {
                 </Avatar>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-[#2c2420] truncate">{user.name}</p>
-                  <p className="text-xs text-[#2c2420]/40 truncate">{user.email}</p>
+                  <p className="text-xs text-[#2c2420]/40 truncate"><RevealEmail userId={user.id} masked={user.email} /></p>
                 </div>
                 <div className="text-right shrink-0">
                   <div className="flex items-center gap-1 text-xs text-[#2c2420]/40">

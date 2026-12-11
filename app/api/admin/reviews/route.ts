@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAdminClient } from "@/lib/auth/require-admin"
+import { maskEmailsDeep } from "@/lib/mask-email"
 
 
 export async function GET(request: NextRequest) {
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
       ? reviews.reduce((sum: number, r: any) => sum + (r.rating || 0), 0) / reviews.length
       : 0
 
-    return NextResponse.json({
+    return NextResponse.json(maskEmailsDeep({
       reviews,
       comments: commentsResult.data || [],
       stats: {
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
         totalComments: totalComments.count || 0,
         averageRating: Math.round(avgRating * 10) / 10,
       },
-    })
+    }))
   } catch (error: any) {
     console.error("Admin reviews error:", error)
     return NextResponse.json({ error: "An unexpected error occurred" }, { status: 500 })

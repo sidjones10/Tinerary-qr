@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAdminClient } from "@/lib/auth/require-admin"
+import { maskEmailsDeep } from "@/lib/mask-email"
 
 
 export async function GET(request: NextRequest) {
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
       adminClient.from("businesses").select("*", { count: "exact", head: true }).eq("is_verified", true),
     ])
 
-    return NextResponse.json({
+    return NextResponse.json(maskEmailsDeep({
       businesses: businessesResult.data || [],
       creators: creatorsResult.data || [],
       stats: {
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest) {
         verifiedBusinesses: verifiedCount.count || 0,
         totalCreators: creatorsResult.data?.length || 0,
       },
-    })
+    }))
   } catch (error: any) {
     console.error("Admin businesses error:", error)
     return NextResponse.json({ error: "An unexpected error occurred" }, { status: 500 })

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
+import { maskEmailsDeep } from "@/lib/mask-email"
 
 export async function GET(request: NextRequest) {
   try {
@@ -68,7 +69,7 @@ export async function GET(request: NextRequest) {
       adminClient.from("itinerary_metrics").select("view_count, like_count, share_count"),
       adminClient.from("user_interactions").select("*", { count: "exact", head: true }).gte("created_at", startDate.toISOString()),
       adminClient.from("profiles").select("created_at").order("created_at", { ascending: true }),
-      adminClient.from("profiles").select("id, name, email, avatar_url, created_at").order("created_at", { ascending: false }).limit(5),
+      adminClient.from("profiles").select("id, name, username, email, avatar_url, created_at").order("created_at", { ascending: false }).limit(5),
       adminClient.from("itineraries").select(`
         id, title, user_id,
         profiles!itineraries_user_id_fkey (name, username),
@@ -119,7 +120,7 @@ export async function GET(request: NextRequest) {
 
         return {
           id: u.id,
-          name: u.name || u.email || "Unknown",
+          name: u.name || u.username || "someone",
           email: u.email || "",
           avatar_url: u.avatar_url,
           joined: formatRelativeTime(u.created_at),
@@ -165,7 +166,7 @@ export async function GET(request: NextRequest) {
       .sort((a: any, b: any) => b.views - a.views)
       .slice(0, 4)
 
-    return NextResponse.json({
+    return NextResponse.json(maskEmailsDeep({
       totalUsers,
       totalItineraries,
       totalViews,
@@ -178,7 +179,7 @@ export async function GET(request: NextRequest) {
       userTrend,
       itineraryTrend,
       viewsTrend: 0,
-    })
+    }))
   } catch (error: any) {
     console.error("Admin stats error:", error)
     return NextResponse.json({ error: "An unexpected error occurred" }, { status: 500 })

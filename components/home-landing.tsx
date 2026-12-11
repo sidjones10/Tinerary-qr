@@ -12,7 +12,6 @@ import { FoundersListSignup } from "@/components/founders-list-signup"
 import { getFeaturedTrips, type FeaturedTrip } from "@/lib/featured-trips"
 import { tripPath } from "@/lib/trip-link"
 import { WhyTinerary } from "@/components/why-tinerary"
-import { StartLink } from "@/components/start/start-link"
 
 /**
  * Homepage for logged-out visitors. The product is on the first screen (a
@@ -48,16 +47,18 @@ export function HomeLanding() {
           <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-6 py-12 sm:py-16 lg:grid-cols-[1.1fr_1fr] lg:gap-14 lg:py-20">
             <div>
               <h1 className="brand-heading text-4xl sm:text-5xl lg:text-6xl">
-                get the plan out of the group chat.
+                Get the trip out of the group chat.
               </h1>
               <p className="mt-5 max-w-xl text-lg sm:text-xl">
-                trips and nights out: one link, everyone&apos;s plans, who&apos;s actually in.
+                One link, everyone&apos;s plans, who&apos;s actually in.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <StartLink className="btn-on-brand">start something</StartLink>
-                <Link href="/browse" className="btn-on-brand-outline">
-                  browse trips and events
+                <Link href="/browse" className="btn-on-brand">
+                  Browse trips
                 </Link>
+                <a href="#early-access" className="btn-on-brand-outline">
+                  Get early access
+                </a>
               </div>
             </div>
 
@@ -71,16 +72,16 @@ export function HomeLanding() {
             How it works
           </h2>
           <ol className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3">
-            <Step number={1} title="start something" text="a trip or a night out: give it a name, a place and a date. that's enough to begin.">
+            <Step number={1} title="Start a trip" text="Give it a name, a place and dates. That's enough to begin.">
               <StartTripCrop trip={lead} />
             </Step>
-            <Step number={2} title="send the link" text="one link for the whole group. nobody needs an account to open it.">
+            <Step number={2} title="Send the link" text="One link for the whole group. Nobody needs an account to open it.">
               <SendLinkCrop trip={lead} />
             </Step>
             <Step
               number={3}
-              title="everyone answers"
-              text="each person says i'm in, maybe or can't, and adds their plans."
+              title="Everyone adds and RSVPs"
+              text="Plans go on the trip, and each person says whether they're in."
             >
               <RsvpCrop trip={lead} />
             </Step>
@@ -116,20 +117,19 @@ export function HomeLanding() {
         {/* ── Why Tinerary: below the product sections; copy comes from site_content ── */}
         <WhyTinerary />
 
-        {/* ── Updates: the site is open; this list is only for news ───── */}
-        <section id="updates" aria-labelledby="updates-heading" className="scroll-mt-20 bg-brand">
+        {/* ── Early access ─────────────────────────────────────────────── */}
+        <section id="early-access" aria-labelledby="early-heading" className="scroll-mt-20 bg-brand">
           <div className="mx-auto max-w-3xl px-6 py-16 text-center sm:py-20">
-            <h2 id="updates-heading" className="brand-heading text-3xl sm:text-4xl">
-              hear what&apos;s new
+            <h2 id="early-heading" className="brand-heading text-3xl sm:text-4xl">
+              Get early access
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-lg">
-              leave your email and we&apos;ll tell you when new features and trips go live. nothing else.
+              Join and we&apos;ll email you when new features and trips go live. Nothing else.
             </p>
             <FoundersListSignup
               source="homepage"
               tone="brand"
               placeholder="you@example.com"
-              buttonLabel="keep me posted"
               className="mt-8"
             />
           </div>
@@ -156,7 +156,7 @@ function HeroTrip({ trip, loading }: { trip: FeaturedTrip | null; loading: boole
         <p className="brand-eyebrow text-brand-muted">Featured trips</p>
         <p className="brand-heading mt-2 text-2xl">We&apos;re picking the first trips to feature.</p>
         <p className="mt-2 text-brand-muted">
-          leave your email below and we&apos;ll tell you when they&apos;re up.
+          Get early access below and we&apos;ll email you when they&apos;re up.
         </p>
       </div>
     )
@@ -206,7 +206,7 @@ function Step({
         >
           {number}
         </span>
-        <h3 className="brand-heading min-w-0 text-2xl">{title}</h3>
+        <h3 className="brand-heading text-2xl">{title}</h3>
       </div>
       <p className="mt-3 text-brand-muted">{text}</p>
       <div className="mt-5 min-w-0 flex-1 rounded-3xl bg-brand-tint p-4 pb-5 pr-5">{children}</div>
@@ -245,7 +245,7 @@ function SendLinkCrop({ trip }: { trip: FeaturedTrip | null }) {
     return (
       <div aria-hidden="true" className="brand-card p-4">
         <p className="truncate rounded-full border-2 border-brand-line bg-white px-4 py-2 text-sm text-brand-muted">
-          tinerary.com/p/your-trip
+          tinerary.com/event/your-trip
         </p>
       </div>
     )
@@ -268,11 +268,11 @@ function RsvpCrop({ trip }: { trip: FeaturedTrip | null }) {
     <div aria-hidden="true" className="space-y-3">
       {first.length > 0 && <TripActivityList activities={first} compact />}
       <div className="brand-card p-4">
-        <p className="brand-heading text-lg">are you in?</p>
+        <p className="brand-heading text-lg">Are you in?</p>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm font-semibold lowercase">
-          <span className="bg-brand rounded-full px-2 py-2">i&apos;m in</span>
-          <span className="rounded-full border-2 border-brand-ink px-2 py-1.5">maybe</span>
-          <span className="rounded-full border-2 border-brand-ink px-2 py-1.5">can&apos;t</span>
+          <span className="bg-brand rounded-full px-2 py-2">Going</span>
+          <span className="rounded-full border-2 border-brand-ink px-2 py-1.5">Maybe</span>
+          <span className="rounded-full border-2 border-brand-ink px-2 py-1.5">Can&apos;t go</span>
         </div>
       </div>
     </div>

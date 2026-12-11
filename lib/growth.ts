@@ -16,7 +16,7 @@ export function logGrowthEvent(eventType: ClientGrowthEvent, tripId: string, opt
     const args = typeof options.viaShareLink === "boolean" ? { ...base, p_via_share_link: options.viaShareLink } : base
     void supabase.rpc("log_growth_event", args).then(
       ({ error }) => {
-        // Before migration 116 reaches the database the function has no
+        // Before migration 119 reaches the database the function has no
         // p_via_share_link. Log the open without the mark rather than lose it.
         if (error && args !== base && (error.code === "PGRST202" || /p_via_share_link|function/i.test(error.message ?? ""))) {
           void supabase.rpc("log_growth_event", base).then(

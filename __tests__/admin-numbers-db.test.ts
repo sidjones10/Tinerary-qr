@@ -1,5 +1,5 @@
 /**
- * Story 80: every admin number comes from admin_metrics() (migration 116).
+ * Story 80: every admin number comes from admin_metrics() (migration 119).
  * Runs the migration in a real Postgres (PGlite) and checks the counts.
  */
 import { readFileSync } from "node:fs"
@@ -71,7 +71,7 @@ beforeAll(async () => {
   await db.query(`INSERT INTO itineraries (id, user_id, title, is_public, show_on_discover, created_at) VALUES ($1, $2, 'sid trip', true, true, $3)`, [id(300), ADMIN, LAST_WEEK])
   await db.query(`INSERT INTO itineraries (id, user_id, title, is_public, show_on_discover, stolen_from_id, created_at) VALUES ($1, $2, 'jo copy', false, false, $3, $4)`, [id(400), NEW_REAL, id(200), NOW])
 
-  await db.exec(readFileSync("supabase/migrations/116_admin_numbers.sql", "utf8"))
+  await db.exec(readFileSync("supabase/migrations/119_admin_numbers.sql", "utf8"))
 
   // Growth events, after the migration so via_share_link exists.
   const ev = (type: string, trip: string, user: string | null, at: string, via: boolean | null = null) =>
@@ -90,7 +90,7 @@ beforeAll(async () => {
   await ev("share_tapped", id(200), REAL, TWO_WEEKS_AGO)
 })
 
-describe("migration 116 flags test accounts", () => {
+describe("migration 119 flags test accounts", () => {
   it("marks the QA addresses as test accounts", async () => {
     const rows = (await db.query<{ id: string }>(`SELECT id FROM profiles WHERE is_test_account`)).rows
     expect(rows.map((r) => r.id)).toEqual([QA])

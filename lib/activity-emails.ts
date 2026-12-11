@@ -4,13 +4,15 @@
 //   * the evening digest: one per plan per day with answers or comments;
 //   * a direct reply to your comment, at most once an hour per thread.
 //
-// Both use the shared shell (postcardEmail), so story 41's new layout reaches
-// them with every other email. Copy follows the email voice rules: lowercase,
-// no exclamation marks, no emoji, first name only, anything a person typed
-// shown exactly as typed.
+// Both are built on the one email layout (story 41, lib/email/layout.ts),
+// with their subject and preheader in lib/email/subjects.ts. Copy follows
+// the email voice rules: lowercase, no exclamation marks, no emoji, first
+// name only, anything a person typed shown exactly as typed.
 
 import { escapeHtml } from "@/lib/sanitize"
-import { APP_URL, sendEmail, logEmail, postcardEmail, FROM_EMAIL } from "@/lib/email-notifications"
+import { APP_URL, sendEmail, logEmail, FROM_EMAIL } from "@/lib/email-notifications"
+import { emailLayout } from "@/lib/email/layout"
+import { emailCopy } from "@/lib/email/subjects"
 
 /** Where the switches for these emails live. */
 export const notificationSettingsUrl = () => `${APP_URL}/settings?section=notifications`
@@ -24,11 +26,8 @@ export interface RenderedEmail {
 const firstName = (name: string | null | undefined) => (name || "").trim().split(/\s+/)[0] || ""
 const greeting = (name: string | null | undefined) => (firstName(name) ? `hi ${firstName(name)},` : "hi,")
 
-const BUTTON =
-  "display:inline-block;background:#D4792C;color:#FCFAF8;padding:14px 32px;min-height:16px;text-decoration:none;border-radius:28px;font-weight:700;font-size:16px;"
-
-function footer(settingsUrl: string, what: string) {
-  return `<p style="margin:28px 0 0;font-size:13px;color:#8a7d70;line-height:1.6;">${escapeHtml(what)} <a href="${escapeHtml(settingsUrl)}" style="color:#8a7d70;">change this in settings</a>.</p>`
+function footerNote(settingsUrl: string, why: string) {
+  return `${escapeHtml(why)} <a href="${escapeHtml(settingsUrl)}">change this in settings</a>.`
 }
 
 export function renderActivityDigestEmail(p: {
@@ -39,26 +38,14 @@ export function renderActivityDigestEmail(p: {
   settingsUrl?: string
 }): RenderedEmail {
   const settingsUrl = p.settingsUrl || notificationSettingsUrl()
-  const subject = `today on ${p.title}`
-  const html = postcardEmail(`
-    <div class="body-content" style="font-size:16px;line-height:1.6;">
-      <p style="margin:0 0 16px;">${escapeHtml(greeting(p.name))}</p>
-      <p style="margin:0 0 8px;color:#5C4F42;">today on ${escapeHtml(p.title)}:</p>
-      <p style="margin:0 0 28px;font-size:20px;font-weight:700;color:#2B2B2B;">${escapeHtml(p.line)}</p>
-      <p style="margin:0;"><a href="${escapeHtml(p.url)}" style="${BUTTON}">open the plan</a></p>
-      ${footer(settingsUrl, "you get one of these a day, only on days something happens.")}
-    </div>
-  `)
-  const text = [
-    greeting(p.name),
-    "",
-    `today on ${p.title}:`,
-    p.line,
-    "",
-    `open the plan: ${p.url}`,
-    "",
-    `you get one of these a day, only on days something happens. change this in settings: ${settingsUrl}`,
-  ].join("\n")
+  const { subject, preheader } = emailCopy("activity_digest", { title: p.title })
+  const { html, text } = emailLayout({
+    preheader,
+    heading: `today on ${p.title}`,
+    body: `<p>${escapeHtml(greeting(p.name))}</p><p><strong>${escapeHtml(p.line)}</strong></p>`,
+    button: { label: "open the plan", url: p.url },
+    footerNote: footerNote(settingsUrl, "you get one of these a day, only on days something happens."),
+  })
   return { subject, html, text }
 }
 
@@ -71,26 +58,14 @@ export function renderCommentReplyEmail(p: {
   settingsUrl?: string
 }): RenderedEmail {
   const settingsUrl = p.settingsUrl || notificationSettingsUrl()
-  const subject = `${p.replierName} replied to your comment on ${p.title}`
-  const html = postcardEmail(`
-    <div class="body-content" style="font-size:16px;line-height:1.6;">
-      <p style="margin:0 0 16px;">${escapeHtml(greeting(p.name))}</p>
-      <p style="margin:0 0 12px;">${escapeHtml(p.replierName)} replied to your comment on ${escapeHtml(p.title)}:</p>
-      <p style="margin:0 0 28px;padding:12px 16px;border-left:3px solid #D4792C;white-space:pre-wrap;">${escapeHtml(p.reply)}</p>
-      <p style="margin:0;"><a href="${escapeHtml(p.url)}" style="${BUTTON}">reply</a></p>
-      ${footer(settingsUrl, "you get at most one of these an hour for each conversation.")}
-    </div>
-  `)
-  const text = [
-    greeting(p.name),
-    "",
-    `${p.replierName} replied to your comment on ${p.title}:`,
-    p.reply,
-    "",
-    `reply: ${p.url}`,
-    "",
-    `you get at most one of these an hour for each conversation. change this in settings: ${settingsUrl}`,
-  ].join("\n")
+  const { subject, preheader } = emailCopy("comment_reply", { name: p.replierName, title: p.title })
+  const { html, text } = emailLayout({
+    preheader,
+    heading: `${p.replierName} replied to you`,
+    body: `<p>${escapeHtml(greeting(p.name))}</p><p>${escapeHtml(p.replierName)} replied to your comment on ${escapeHtml(p.title)}:</p><p style="white-space:pre-wrap;">${escapeHtml(p.reply)}</p>`,
+    button: { label: "reply", url: p.url },
+    footerNote: footerNote(settingsUrl, "you get at most one of these an hour for each conversation."),
+  })
   return { subject, html, text }
 }
 

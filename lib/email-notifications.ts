@@ -1,6 +1,8 @@
+import { AsyncLocalStorage } from "node:async_hooks"
 import { Resend } from "resend"
 import { createClient as createServiceClient } from "@supabase/supabase-js"
 import { escapeHtml } from "@/lib/sanitize"
+import { BILLING_EMAILS_ENABLED } from "@/lib/billing-emails"
 import { BRAND_INK, BRAND_MUTED, BRAND_TINT } from "@/lib/brand"
 import { emailCard, emailLayout, htmlToText, EMAIL_FONT_STACK, EMAIL_HEADING_STACK } from "@/lib/email/layout"
 import { emailCopy } from "@/lib/email/subjects"
@@ -8,10 +10,42 @@ import { EMAIL_ORIGIN, START_URL, planLink } from "@/lib/email/links"
 import { EmailSuppressedError, SUPPRESSED_ERROR, isSuppressionExempt, suppressedAmong } from "@/lib/email-suppression"
 import { buildInviteEmail, type InviteTrip } from "@/lib/invite-email"
 
+// ─── Preview capture (story 48) ───────────────────────────────────────
+// The admin email preview renders each template by calling the real send
+// function inside captureEmails(). While a capture is running, nothing goes
+// to Resend and nothing is written to email_logs: the message is handed back
+// instead. So the preview always shows exactly what the app sends.
+// Keep every send going through sendEmail()/getResendClient() and logEmail().
+
+export interface CapturedEmail {
+  to: unknown
+  subject: string
+  html: string
+  text?: string
+}
+
+const captureSink = new AsyncLocalStorage<CapturedEmail[]>()
+
+export async function captureEmails(run: () => Promise<unknown>): Promise<CapturedEmail[]> {
+  const sink: CapturedEmail[] = []
+  await captureSink.run(sink, run)
+  return sink
+}
+
+const capturingClient = {
+  emails: {
+    send: async (msg: { to: unknown; subject: string; html?: string; text?: string }) => {
+      captureSink.getStore()?.push({ to: msg.to, subject: msg.subject, html: msg.html ?? "", text: msg.text })
+      return { data: { id: "preview" }, error: null }
+    },
+  },
+} as unknown as Resend
+
 // Lazy-load Resend client to avoid build-time API key requirement
 let resendClient: Resend | null = null
 
 export function getResendClient(): Resend {
+  if (captureSink.getStore()) return capturingClient
   if (!resendClient) {
     if (!process.env.RESEND_API_KEY) {
       throw new Error("RESEND_API_KEY is not set")
@@ -49,7 +83,8 @@ type SendPayload = Parameters<Resend["emails"]["send"]>[0]
  * the list can't be read, only those exempt emails go.
  */
 export async function sendEmail(emailType: string, payload: SendPayload) {
-  if (!isSuppressionExempt(emailType)) {
+  // A preview capture sends nothing, so it has no suppression list to check.
+  if (!captureSink.getStore() && !isSuppressionExempt(emailType)) {
     const recipients = [payload.to, payload.cc, payload.bcc].flat().filter(Boolean) as string[]
     const blocked = await suppressedAmong(serviceClient(), recipients)
     if (blocked.size > 0) throw new EmailSuppressedError()
@@ -87,6 +122,7 @@ export async function logEmail(params: {
   userId?: string
   metadata?: Record<string, unknown>
 }) {
+  if (captureSink.getStore()) return
   try {
     const { createClient } = await import("@supabase/supabase-js")
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
@@ -715,7 +751,10 @@ export async function sendPlanChangeReceiptEmail(
   toTier: string,
   chargeAmount: number,
   periodEnd: string | null
-) {
+): Promise<{ success: boolean; error?: string }> {
+  // Story 46: paid plans do not exist, so this email never sends (and is not logged).
+  if (!BILLING_EMAILS_ENABLED) return { success: false, error: "billing emails are off" }
+
   const TIER_NAMES: Record<string, string> = { basic: "Basic", premium: "Premium", enterprise: "Enterprise" }
   const TIER_PRICES: Record<string, number> = { basic: 49, premium: 149, enterprise: 399 }
 

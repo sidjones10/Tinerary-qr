@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
-import { createClient } from "@/utils/supabase/server"
+import { createClient, createServiceRoleClient } from "@/utils/supabase/server"
 import { Resend } from "resend"
+import { SUPPRESSED_ERROR, suppressedAmong } from "@/lib/email-suppression"
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
 
@@ -49,6 +50,12 @@ export async function POST(request: Request) {
         diagnostics,
         fix: "Add RESEND_API_KEY=re_xxxx to your .env.local file. Get your API key from https://resend.com/api-keys"
       }, { status: 500 })
+    }
+
+    // Story 50: the suppression list applies to test sends too.
+    const blocked = await suppressedAmong(createServiceRoleClient(), [recipientEmail])
+    if (blocked.size > 0) {
+      return NextResponse.json({ success: false, error: SUPPRESSED_ERROR, diagnostics }, { status: 409 })
     }
 
     // Initialize Resend client

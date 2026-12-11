@@ -5,11 +5,11 @@ import {
   deletionWarningEmail,
   passwordResetEmail,
   signInAlertEmail,
-  type RenderedEmail,
+  type BuiltEmail,
 } from "@/lib/emails/account-security"
 
 // Story 45's emails render from the same functions that send them.
-const render = (mail: RenderedEmail) => ({ subject: mail.subject, html: postcardEmail(mail.body) })
+const render = (mail: BuiltEmail) => ({ subject: mail.subject, html: mail.html })
 
 // Sample data used across previews
 const SAMPLE = {

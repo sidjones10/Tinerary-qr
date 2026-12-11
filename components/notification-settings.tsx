@@ -32,14 +32,14 @@ export function NotificationSettings() {
     sms: true,
     tripReminders: true,
     itineraryChanges: true,
-    newFollowers: true,
     likesComments: true,
-    mentions: true,
+    // Story 44: the only activity emails. Both on until switched off.
+    dailyDigest: true,
+    commentReplies: true,
   })
 
-  // Email consent flags (stored on profiles table)
+  // Email consent flag (stored on profiles table)
   const [marketingConsent, setMarketingConsent] = useState(false)
-  const [activityDigestConsent, setActivityDigestConsent] = useState(true)
 
   useEffect(() => {
     const loadPreferences = async () => {
@@ -66,10 +66,10 @@ export function NotificationSettings() {
           }))
         }
 
-        // Load marketing & activity digest consent from profiles
+        // Load marketing consent from profiles
         const { data: profile, error: profileError } = await supabase
           .from("my_profile")
-          .select("marketing_consent, activity_digest_consent")
+          .select("marketing_consent")
           .eq("id", user.id)
           .single()
 
@@ -79,7 +79,6 @@ export function NotificationSettings() {
 
         if (profile) {
           setMarketingConsent(profile.marketing_consent ?? false)
-          setActivityDigestConsent(profile.activity_digest_consent ?? true)
         }
       } catch (error) {
         console.error("Error loading preferences:", error)
@@ -128,14 +127,13 @@ export function NotificationSettings() {
       if (upsertError) throw upsertError
       if (!savedPrefs) throw new Error("Failed to save notification preferences")
 
-      // 2. Save marketing & activity digest consent to profiles (independent of step 1)
+      // 2. Save marketing consent to profiles (independent of step 1)
       // No .select() here: these columns are not readable through `profiles`
       // from the browser, and returning them would make the update fail.
       const { error: profileError } = await supabase
         .from("profiles")
         .update({
           marketing_consent: marketingConsent,
-          activity_digest_consent: activityDigestConsent,
         })
         .eq("id", user.id)
 
@@ -144,7 +142,6 @@ export function NotificationSettings() {
       // 3. Record consent changes in audit log
       await supabase.from("consent_records").insert([
         { user_id: user.id, consent_type: "marketing", consent_version: "1.0.0", consent_given: marketingConsent },
-        { user_id: user.id, consent_type: "activity_digest", consent_version: "1.0.0", consent_given: activityDigestConsent },
       ])
 
       toast({
@@ -288,26 +285,10 @@ export function NotificationSettings() {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-medium">{t("settings.notifications.newFollowers")}</p>
-                <p className="text-sm text-muted-foreground">{t("settings.notifications.newFollowersDesc")}</p>
-              </div>
-              <Switch checked={notifications.newFollowers} onCheckedChange={() => handleToggle("newFollowers")} />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div>
                 <p className="font-medium">{t("settings.notifications.likesComments")}</p>
                 <p className="text-sm text-muted-foreground">{t("settings.notifications.likesCommentsDesc")}</p>
               </div>
               <Switch checked={notifications.likesComments} onCheckedChange={() => handleToggle("likesComments")} />
-            </div>
-
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">{t("settings.notifications.mentions")}</p>
-                <p className="text-sm text-muted-foreground">{t("settings.notifications.mentionsDesc")}</p>
-              </div>
-              <Switch checked={notifications.mentions} onCheckedChange={() => handleToggle("mentions")} />
             </div>
           </div>
         </div>
@@ -328,16 +309,34 @@ export function NotificationSettings() {
         </div>
 
         <div className="space-y-4 pt-4 border-t">
-          <h3 className="text-sm font-medium text-muted-foreground">{t("settings.notifications.activityDigest")}</h3>
-          <p className="text-xs text-muted-foreground -mt-2">{t("settings.notifications.activityDigestDesc")}</p>
+          <h3 className="text-sm font-medium text-muted-foreground">{t("settings.notifications.activityEmails")}</h3>
+          <p className="text-xs text-muted-foreground -mt-2">{t("settings.notifications.activityEmailsDesc")}</p>
 
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-medium">{t("settings.notifications.personalizedRecs")}</p>
-                <p className="text-sm text-muted-foreground">{t("settings.notifications.personalizedRecsDesc")}</p>
+                <p className="font-medium">{t("settings.notifications.dailyDigest")}</p>
+                <p className="text-sm text-muted-foreground">{t("settings.notifications.dailyDigestDesc")}</p>
               </div>
-              <Switch checked={activityDigestConsent} onCheckedChange={() => setActivityDigestConsent(!activityDigestConsent)} />
+              <Switch
+                checked={notifications.dailyDigest}
+                disabled={!notifications.email}
+                aria-label={t("settings.notifications.dailyDigest")}
+                onCheckedChange={() => handleToggle("dailyDigest")}
+              />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-medium">{t("settings.notifications.commentReplies")}</p>
+                <p className="text-sm text-muted-foreground">{t("settings.notifications.commentRepliesDesc")}</p>
+              </div>
+              <Switch
+                checked={notifications.commentReplies}
+                disabled={!notifications.email}
+                aria-label={t("settings.notifications.commentReplies")}
+                onCheckedChange={() => handleToggle("commentReplies")}
+              />
             </div>
           </div>
         </div>

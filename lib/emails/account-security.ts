@@ -1,9 +1,9 @@
 /**
  * Story 45: the account and security emails.
  *
- * Each function returns the subject, the inner html (wrapped by the shared
- * email shell in lib/email-notifications.ts, so story 41's base layout
- * restyles them with everything else) and a plain-text part.
+ * Each function returns the subject, preheader, html and plain text, built on
+ * story 41's one layout (lib/email/layout.ts). Subjects and preheaders live
+ * with every other email's in lib/email/subjects.ts.
  *
  * Copy is lowercase, with no exclamation marks. Anything a person typed (a trip
  * title) is shown exactly as typed, and escaped.
@@ -13,10 +13,11 @@ import { escapeHtml } from "@/lib/sanitize"
 import { timeZoneName } from "@/lib/device-defaults"
 import { isValidTimeZone } from "@/lib/timezone"
 import { deletionDateText, KEEP_BUTTON } from "@/lib/account-deletion"
+import { emailCard, emailLayout } from "@/lib/email/layout"
+import { emailCopy } from "@/lib/email/subjects"
+import { EMAIL_ORIGIN } from "@/lib/email/links"
 
-export type RenderedEmail = { subject: string; preheader: string; body: string; text: string }
-
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://www.tinerary.com"
+export type BuiltEmail = { subject: string; preheader: string; html: string; text: string }
 
 /** How long the "that wasn't me" link in a sign-in email keeps working. */
 export const REVOKE_LINK_DAYS = 30
@@ -39,7 +40,7 @@ export function emailFirstName(name: string | null | undefined): string | null {
 
 const hi = (name: string | null | undefined) => {
   const first = emailFirstName(name)
-  return first ? `hi ${first},` : "hi,"
+  return first ? `<p>hi ${escapeHtml(first)},</p>` : ""
 }
 
 /** "friday, december 11, 2026 at 3:05 pm central time", in the given zone, or utc said out loud. */
@@ -52,40 +53,24 @@ export function signInTimeText(when: Date | string, timeZone: string | null | un
   return `${day} at ${time} ${zoneText}`.toLowerCase().replace(/ /g, " ")
 }
 
-const button = (href: string, label: string) =>
-  `<p style="text-align:center;margin:28px 0;"><a href="${escapeHtml(href)}" class="cta-btn" style="background:#1A1A1A;">${escapeHtml(label)}</a></p>`
-
-const heading = (text: string) => `<div class="masthead" style="background:#1A1A1A;"><h1>${escapeHtml(text)}</h1></div>`
-
 // ─── password reset ───────────────────────────────────────────────────
 
-export function passwordResetEmail(resetUrl: string): RenderedEmail {
-  return {
-    subject: "reset your password",
-    preheader: "this link expires in 1 hour.",
+export function passwordResetEmail(resetUrl: string): BuiltEmail {
+  const { subject, preheader } = emailCopy("password_reset")
+  const { html, text } = emailLayout({
+    preheader,
+    heading: "reset your password",
     body: `
-      ${heading("reset your password")}
-      <div class="body-content">
-        <p>someone asked to reset the password on your tinerary account. press the button to pick a new one.</p>
-        ${button(resetUrl, "pick a new password")}
-        <div class="info-card info-card-alert">
-          <strong>this link expires in 1 hour.</strong><br>
-          if you didn&rsquo;t ask for this, ignore it. your password stays the same.
-        </div>
-      </div>`,
-    text: [
-      "reset your password",
-      "",
-      "someone asked to reset the password on your tinerary account. open this link to pick a new one:",
-      resetUrl,
-      "",
-      "this link expires in 1 hour.",
-      "if you didn't ask for this, ignore it. your password stays the same.",
-    ].join("\n"),
-  }
+      <p>someone asked to reset the password on your tinerary account. press the button to pick a new one.</p>
+      ${emailCard("<strong>this link expires in 1 hour.</strong><br>if you didn't ask for this, ignore it. your password stays the same.")}`,
+    button: { label: "pick a new password", url: resetUrl },
+  })
+  return { subject, preheader, html, text }
 }
 
 // ─── new sign-in ──────────────────────────────────────────────────────
+
+export const NOT_ME = "that wasn't me, sign out everywhere"
 
 export function signInAlertEmail(params: {
   name?: string | null
@@ -95,50 +80,37 @@ export function signInAlertEmail(params: {
   timeZone: string | null | undefined
   /** The "that wasn't me" page. Null when no sign-in record could be saved. */
   notMeUrl: string | null
-}): RenderedEmail {
+}): BuiltEmail {
+  const copy = emailCopy("signin_alert")
+  const subject = copy.subject
+  const preheader = params.notMeUrl ? copy.preheader : "if that wasn't you, reset your password."
   const when = signInTimeText(params.when, params.timeZone)
   const device = params.device.toLowerCase()
   const ip = params.ipAddress && params.ipAddress !== "Unknown" ? params.ipAddress : null
-  const resetUrl = `${APP_URL}/auth/forgot-password`
-  const notMe = "that wasn't me, sign out everywhere"
+  const resetUrl = `${EMAIL_ORIGIN}/auth/forgot-password`
+
+  const details = [
+    `<strong>when:</strong> ${escapeHtml(when)}`,
+    `<strong>device:</strong> ${escapeHtml(device)}`,
+    ...(ip ? [`<strong>ip address:</strong> ${escapeHtml(ip)}`] : []),
+  ].join("<br>")
 
   const action = params.notMeUrl
-    ? `
-        <p>if this wasn&rsquo;t you, press the button. it signs your account out on every device and sends you an email to pick a new password.</p>
-        ${button(params.notMeUrl, notMe)}`
-    : `
-        <p>if this wasn&rsquo;t you, <a href="${escapeHtml(resetUrl)}">reset your password</a> now. that signs your account out everywhere.</p>`
+    ? "<p>if this wasn't you, press the button. it signs your account out on every device and sends you an email to pick a new password.</p>"
+    : `<p>if this wasn't you, <a href="${escapeHtml(resetUrl)}">reset your password</a> now. that signs your account out everywhere.</p>`
 
-  return {
-    subject: "new sign-in to your tinerary account",
-    preheader: `${device}, ${when}`,
+  const { html, text } = emailLayout({
+    preheader,
+    heading: "new sign-in",
     body: `
-      ${heading("new sign-in")}
-      <div class="body-content">
-        <p>${escapeHtml(hi(params.name))}</p>
-        <p>your tinerary account was just signed in to.</p>
-        <div class="info-card">
-          <div class="detail-row"><span class="detail-label">when:</span> ${escapeHtml(when)}</div>
-          <div class="detail-row"><span class="detail-label">device:</span> ${escapeHtml(device)}</div>
-          ${ip ? `<div class="detail-row"><span class="detail-label">ip address:</span> ${escapeHtml(ip)}</div>` : ""}
-        </div>
-        <p>if this was you, there&rsquo;s nothing to do.</p>
-        ${action}
-      </div>`,
-    text: [
-      hi(params.name),
-      "",
-      "your tinerary account was just signed in to.",
-      `when: ${when}`,
-      `device: ${device}`,
-      ...(ip ? [`ip address: ${ip}`] : []),
-      "",
-      "if this was you, there's nothing to do.",
-      params.notMeUrl
-        ? `if it wasn't, ${notMe}: ${params.notMeUrl}`
-        : `if it wasn't, reset your password now: ${resetUrl}`,
-    ].join("\n"),
-  }
+      ${hi(params.name)}
+      <p>your tinerary account was just signed in to.</p>
+      ${emailCard(details)}
+      <p>if this was you, there's nothing to do.</p>
+      ${action}`,
+    button: params.notMeUrl ? { label: NOT_ME, url: params.notMeUrl } : undefined,
+  })
+  return { subject, preheader, html, text }
 }
 
 // ─── account deletion warning ─────────────────────────────────────────
@@ -148,53 +120,37 @@ export function deletionWarningEmail(params: {
   deletionDate: string
   daysRemaining: number
   timeZone?: string | null
-}): RenderedEmail {
+}): BuiltEmail {
+  const { subject, preheader } = emailCopy("account_deletion_warning", { days: params.daysRemaining })
   const zone = isValidTimeZone(params.timeZone) ? params.timeZone : undefined
   const date = deletionDateText(params.deletionDate, zone)
   const days = params.daysRemaining === 1 ? "1 day" : `${params.daysRemaining} days`
-  const keepUrl = `${APP_URL}/settings?section=account`
-  return {
-    subject: `your tinerary account will be deleted in ${days}`,
-    preheader: `press "${KEEP_BUTTON}" before ${date} to stop it.`,
+  const { html, text } = emailLayout({
+    preheader,
+    heading: "your account will be deleted",
     body: `
-      ${heading("your account will be deleted")}
-      <div class="body-content">
-        <p>${escapeHtml(hi(params.name))}</p>
-        <p>you asked to delete your tinerary account. it will be deleted on <strong>${escapeHtml(date)}</strong>, ${days} from now.</p>
-        <p>that removes your trips and events, your photos, comments and answers, and who you follow. it can&rsquo;t be undone after that day.</p>
-        <p>changed your mind? sign in and press &quot;${KEEP_BUTTON}&quot;. signing in alone won&rsquo;t stop it.</p>
-        ${button(keepUrl, KEEP_BUTTON)}
-        <p style="color:#6B6B6B;font-size:14px;">if you meant to delete it, there&rsquo;s nothing to do.</p>
-      </div>`,
-    text: [
-      hi(params.name),
-      "",
-      `you asked to delete your tinerary account. it will be deleted on ${date}, ${days} from now.`,
-      "that removes your trips and events, your photos, comments and answers, and who you follow. it can't be undone after that day.",
-      "",
-      `changed your mind? sign in and press "${KEEP_BUTTON}". signing in alone won't stop it.`,
-      keepUrl,
-      "",
-      "if you meant to delete it, there's nothing to do.",
-    ].join("\n"),
-  }
+      ${hi(params.name)}
+      <p>you asked to delete your tinerary account. it will be deleted on <strong>${escapeHtml(date)}</strong>, ${days} from now.</p>
+      <p>that removes your trips and events, your photos, comments and answers, and who you follow. it can't be undone after that day.</p>
+      <p>changed your mind? sign in and press &quot;${KEEP_BUTTON}&quot;. signing in alone won't stop it.</p>`,
+    button: { label: KEEP_BUTTON, url: `${EMAIL_ORIGIN}/settings?section=account` },
+    footerNote: "if you meant to delete it, there's nothing to do.",
+  })
+  return { subject, preheader, html, text }
 }
 
 // ─── [owner] cancelled [title] ────────────────────────────────────────
 
-export function cancelledEmail(params: { owner: string | null | undefined; title: string; kind: string | null | undefined }): RenderedEmail {
+export function cancelledEmail(params: { owner: string | null | undefined; title: string; kind: string | null | undefined }): BuiltEmail {
   const who = emailFirstName(params.owner) ?? "someone"
   const title = params.title.trim() || "untitled"
   const kind = params.kind === "event" ? "event" : "trip"
-  const line = `${who} cancelled ${title}`
-  return {
-    subject: line,
-    preheader: `this ${kind} is off.`,
-    body: `
-      <div class="masthead" style="background:#1A1A1A;"><h1>${escapeHtml(who)} cancelled ${escapeHtml(title)}</h1></div>
-      <div class="body-content">
-        <p>this ${kind} is off. its link no longer works.</p>
-      </div>`,
-    text: [line, "", `this ${kind} is off. its link no longer works.`].join("\n"),
-  }
+  const { subject, preheader } = emailCopy("trip_cancelled", { name: who, title, kind })
+  // No button: the plan's page is gone.
+  const { html, text } = emailLayout({
+    preheader,
+    heading: `${who} cancelled ${title}`,
+    body: `<p>this ${kind} is off. its link no longer works.</p>`,
+  })
+  return { subject, preheader, html, text }
 }

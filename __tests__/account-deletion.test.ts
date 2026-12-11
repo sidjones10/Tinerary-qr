@@ -111,7 +111,7 @@ describe("the signed-in reminder", () => {
 describe("the warning email", () => {
   // Story 45 moved the copy into lib/emails/account-security.ts; check what it renders.
   const mail = deletionWarningEmail({ name: "maya", deletionDate: "2027-01-10T15:00:00Z", daysRemaining: 7 })
-  const body = mail.body + mail.text
+  const body = mail.html + mail.text
 
   it("does not promise that logging in cancels", () => {
     expect(body).not.toMatch(/just log in/i)

@@ -215,9 +215,11 @@ export interface EmailCounts {
   delivered: number
   noReport: number
   opened: number
+  clicked: number
   bounced: number
   complained: number
   failed: number
+  suppressed: number
 }
 
 export const EMAIL_HELP: Record<keyof EmailCounts, string> = {
@@ -225,9 +227,11 @@ export const EMAIL_HELP: Record<keyof EmailCounts, string> = {
   delivered: "resend reported the receiving server accepted it.",
   noReport: "sent, but resend never reported back (no delivery, bounce or complaint).",
   opened: "opened at least once. only recorded when open tracking is on in resend.",
+  clicked: "a link in it was clicked at least once. only recorded when click tracking is on in resend.",
   bounced: "the receiving server refused it for good, or gave up.",
   complained: "the recipient marked it as spam.",
   failed: "resend refused to send it at all.",
+  suppressed: "not handed to resend: the address is on the suppression list (it bounced for good, bounced 3 times, or marked us as spam).",
 }
 
 /**
@@ -236,10 +240,15 @@ export const EMAIL_HELP: Record<keyof EmailCounts, string> = {
  * "bounced"), and "opened" never changed it at all.
  */
 export function emailCounts(rows: EmailLogRow[]): EmailCounts {
-  const c: EmailCounts = { sent: 0, delivered: 0, noReport: 0, opened: 0, bounced: 0, complained: 0, failed: 0 }
+  const c: EmailCounts = { sent: 0, delivered: 0, noReport: 0, opened: 0, clicked: 0, bounced: 0, complained: 0, failed: 0, suppressed: 0 }
   for (const row of rows) {
     if (row.status === "failed") {
       c.failed++
+      continue
+    }
+    // Story 50: never handed to resend, so not "sent".
+    if (row.status === "suppressed") {
+      c.suppressed++
       continue
     }
     c.sent++
@@ -250,6 +259,7 @@ export function emailCounts(rows: EmailLogRow[]): EmailCounts {
     if (complained) c.complained++
     if (delivered) c.delivered++
     if (row.opened_at) c.opened++
+    if (row.clicked_at) c.clicked++
     if (!bounced && !complained && !delivered) c.noReport++
   }
   return c
@@ -264,7 +274,10 @@ export function emailCountsByType(rows: EmailLogRow[]): { type: string; counts: 
   }
   return [...byType.entries()]
     .map(([type, list]) => ({ type, counts: emailCounts(list) }))
-    .sort((a, b) => b.counts.sent + b.counts.failed - (a.counts.sent + a.counts.failed))
+    .sort(
+      (a, b) =>
+        b.counts.sent + b.counts.failed + b.counts.suppressed - (a.counts.sent + a.counts.failed + a.counts.suppressed),
+    )
 }
 
 /** A share of sent, as "12%", or "–" when nothing was sent. */

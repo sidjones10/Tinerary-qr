@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server"
 import { createNotification } from "@/lib/notification-service"
-import { sendRsvpNotificationEmail } from "@/lib/email-notifications"
 
 import { answerAlert } from "@/lib/alerts"
 const VALID_RESPONSES = ["accept", "decline", "tentative"] as const
@@ -154,23 +153,7 @@ export async function POST(
       admin,
     )
 
-    // Send email notification to host about the RSVP
-    const { data: inviterProfile } = await admin
-      .from("profiles")
-      .select("email, name")
-      .eq("id", invitation.inviter_id)
-      .single()
-
-    if (inviterProfile?.email) {
-      sendRsvpNotificationEmail(
-        inviterProfile.email,
-        inviterProfile.name || "there",
-        inviteeName,
-        newStatus,
-        itineraryTitle,
-        invitation.itinerary_id,
-      ).catch((err: any) => console.error("Failed to send RSVP notification email:", err))
-    }
+    // No email per answer (story 44): answers go in the owner's evening digest.
 
     return NextResponse.json({
       success: true,

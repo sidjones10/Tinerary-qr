@@ -16,7 +16,8 @@ const read = (p: string) => readFileSync(p, "utf8")
 // What a reader sees: the html with tags and entities stripped, or the text part.
 const visible = (html: string) =>
   html
-    .replace(/<style[\s\S]*?<\/style>/g, "")
+    .replace(/<head>[\s\S]*?<\/head>/g, "")
+    .replace(/<div data-preheader[\s\S]*?<\/div>/g, "")
     .replace(/<[^>]+>/g, " ")
     .replace(/&rsquo;|&#39;/g, "'")
     .replace(/&quot;/g, '"')
@@ -32,7 +33,7 @@ describe("story 45: password reset", () => {
 
   it("says reset your password, that the link lasts an hour, and to ignore it if you didn't ask", () => {
     expect(email.subject).toBe("reset your password")
-    const seen = visible(email.body)
+    const seen = visible(email.html)
     expect(seen).toMatch(/reset your password/)
     expect(seen).toMatch(/this link expires in 1 hour/)
     expect(seen).toMatch(/if you didn't ask for this, ignore it/)
@@ -43,8 +44,8 @@ describe("story 45: password reset", () => {
 
   it("is lowercase, with no exclamation marks", () => {
     noShouting(email.subject)
-    noShouting(visible(email.body).replace(/https?:\S+/g, ""))
-    expect(visible(email.body)).not.toMatch(/!/)
+    noShouting(visible(email.html).replace(/https?:\S+/g, ""))
+    expect(visible(email.html)).not.toMatch(/!/)
   })
 
   it("is the email people actually get: the reset routes send it, not supabase's own template", () => {
@@ -86,17 +87,17 @@ describe("story 45: new sign-in", () => {
   })
 
   it("keeps the device, the time, and the that-wasn't-me button", () => {
-    const seen = visible(email.body)
+    const seen = visible(email.html)
     expect(seen).toMatch(/iphone/)
     expect(seen).toMatch(/3:05 pm central time/)
     expect(seen).toMatch(/that wasn't me, sign out everywhere/)
-    expect(email.body).toContain('href="https://www.tinerary.com/auth/not-me?token=t"')
+    expect(email.html).toContain('href="https://www.tinerary.com/auth/not-me?token=t"')
     expect(email.text).toMatch(/that wasn't me, sign out everywhere: https:\/\/www\.tinerary\.com\/auth\/not-me\?token=t/)
   })
 
   it("greets by first name only, and never by an email handle", () => {
-    expect(visible(email.body)).toMatch(/^.*hi maya,/)
-    expect(visible(email.body)).not.toMatch(/lopez/)
+    expect(visible(email.html)).toMatch(/^.*hi maya,/)
+    expect(visible(email.html)).not.toMatch(/lopez/)
     expect(emailFirstName("maya.lopez@utsa.edu")).toBeNull()
     expect(emailFirstName("  ")).toBeNull()
     expect(emailFirstName("Dani")).toBe("dani")
@@ -104,13 +105,13 @@ describe("story 45: new sign-in", () => {
 
   it("is lowercase", () => {
     noShouting(email.subject)
-    noShouting(visible(email.body).replace(/https?:\S+/g, ""))
+    noShouting(visible(email.html).replace(/https?:\S+/g, ""))
   })
 
   it("points to resetting the password when there is no sign-out link", () => {
     const noLink = signInAlertEmail({ name: "", device: "Mac", when, timeZone: null, notMeUrl: null })
-    expect(visible(noLink.body)).toMatch(/reset your password/)
-    expect(visible(noLink.body)).not.toMatch(/sign out everywhere/)
+    expect(visible(noLink.html)).toMatch(/reset your password/)
+    expect(visible(noLink.html)).not.toMatch(/sign out everywhere/)
   })
 
   it("the sign-in form sends the device's zone, and the route uses it", () => {
@@ -166,7 +167,7 @@ describe("story 45: account deletion notice matches story 36", () => {
     daysRemaining: 7,
     timeZone: "America/Chicago",
   })
-  const seen = visible(email.body)
+  const seen = visible(email.html)
 
   it("says the date and that only keep my account cancels", () => {
     expect(email.subject).toBe("your tinerary account will be deleted in 7 days")
@@ -174,7 +175,7 @@ describe("story 45: account deletion notice matches story 36", () => {
     expect(seen).toMatch(/press "keep my account"/)
     expect(seen).toMatch(/signing in alone won't stop it/)
     expect(seen).not.toMatch(/just log in/)
-    expect(email.body).toContain("/settings?section=account")
+    expect(email.html).toContain("/settings?section=account")
     expect(email.text).toMatch(/keep my account/)
   })
 
@@ -194,26 +195,40 @@ describe("story 45: [owner] cancelled [title]", () => {
 
   it("names who cancelled what, keeping the title as typed", () => {
     expect(trip.subject).toBe("sam cancelled Lake Weekend")
-    expect(visible(trip.body)).toMatch(/sam cancelled Lake Weekend/)
-    expect(visible(trip.body)).toMatch(/this trip is off/)
-    expect(visible(cancelledEmail({ owner: null, title: "birthday", kind: "event" }).body)).toMatch(
+    expect(visible(trip.html)).toMatch(/sam cancelled Lake Weekend/)
+    expect(visible(trip.html)).toMatch(/this trip is off/)
+    expect(visible(cancelledEmail({ owner: null, title: "birthday", kind: "event" }).html)).toMatch(
       /someone cancelled birthday.*this event is off/,
     )
   })
 
   it("has no button to the page that's gone", () => {
-    expect(trip.body).not.toMatch(/cta-btn|href=/)
-    expect(trip.text).not.toMatch(/https?:/)
+    expect(trip.html.replace(/<head>[\s\S]*?<\/head>/, "")).not.toMatch(/data-email-button|cta-btn/)
+    expect(trip.html).not.toMatch(/\/p\/|\/event\//)
+    expect(trip.text).not.toMatch(/\/p\/|\/event\//)
   })
 
   it("escapes what people typed", () => {
-    expect(cancelledEmail({ owner: "x", title: "<b>hi</b>", kind: "trip" }).body).not.toContain("<b>hi</b>")
+    expect(cancelledEmail({ owner: "x", title: "<b>hi</b>", kind: "trip" }).html).not.toContain("<b>hi</b>")
   })
 
   it("goes out from the delete route, to the people the alert went to", () => {
     const route = read("app/api/trips/[id]/route.ts")
     expect(route).toMatch(/sendTripCancelledEmails/)
     expect(read("lib/server/trip-cancelled-emails.ts")).toMatch(/trip_cancelled/)
+  })
+})
+
+describe("story 45: built on story 41's one layout", () => {
+  it("uses emailLayout, not the old postcard shell", () => {
+    const src = read("lib/emails/account-security.ts")
+    expect(src).toMatch(/emailLayout\(/)
+    expect(src).not.toMatch(/postcardEmail|masthead|cta-btn/)
+    expect(passwordResetEmail("https://x.test").html).toMatch(/data-email-layout/)
+  })
+
+  it("subjects are listed with every other email's", () => {
+    expect(read("lib/email/subjects.ts")).toMatch(/trip_cancelled/)
   })
 })
 

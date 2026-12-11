@@ -4,13 +4,10 @@ import { useState, useEffect, useCallback } from "react"
 import Link from "next/link"
 import {
   ArrowLeft,
-  Save,
   Shield,
-  Bell,
-  Globe,
-  Loader2,
-  Mail,
   CreditCard,
+  Globe,
+  Bell,
   Users,
   Eye,
   Sparkles,
@@ -37,6 +34,8 @@ import { createClient } from "@/lib/supabase/client"
 import { ADMIN_PAYWALL_STORAGE_KEY, PAYWALL_ENABLED } from "@/lib/paywall"
 import { BUSINESS_TIERS, USER_TIERS } from "@/lib/tiers"
 import type { BusinessTierSlug } from "@/lib/tiers"
+import { AdminConfirmDialog } from "@/components/admin/admin-confirm-dialog"
+import { planViewAs } from "@/lib/admin-actions"
 
 // ─── Account type options for admin emulation ─────────────────
 const accountTypeOptions = [
@@ -65,7 +64,6 @@ const accountTypeOptions = [
 
 export default function AdminSettingsPage() {
   const { user } = useAuth()
-  const [isLoading, setIsLoading] = useState(false)
   const [settings, setSettings] = useState({
     siteName: "Tinerary",
     siteDescription: "Collaborative travel planning platform",
@@ -180,19 +178,6 @@ export default function AdminSettingsPage() {
     [user, emulationLoaded, emulatedBusinessTier],
   )
 
-  const handleSelectType = (type: string) => {
-    setEmulatedType(type)
-    saveEmulation(type)
-  }
-
-  const handleSelectBusinessTier = (tier: BusinessTierSlug) => {
-    setEmulatedBusinessTier(tier)
-    saveEmulation(emulatedType, tier)
-
-    // Also update actual business tables so PaywallGate picks up changes
-    updateBusinessTierInDb(tier)
-  }
-
   const updateBusinessTierInDb = async (tier: BusinessTierSlug) => {
     if (!user) return
     try {
@@ -235,6 +220,31 @@ export default function AdminSettingsPage() {
     }
   }
 
+  // Story 78: each switch is confirmed, then saved and logged on its own.
+  const [viewAs, setViewAs] = useState<{ type: string; tier?: BusinessTierSlug } | null>(null)
+  const viewAsLabel = (type: string) => accountTypeOptions.find((t) => t.id === type)?.label.toLowerCase() ?? type
+
+  const askViewAs = (type: string, tier?: BusinessTierSlug) => {
+    if (type === emulatedType && (!tier || tier === emulatedBusinessTier)) return
+    setViewAs({ type, tier })
+  }
+
+  const confirmViewAs = async () => {
+    if (!viewAs) return
+    const before = { type: emulatedType, business_tier: emulatedBusinessTier }
+    const tier = viewAs.tier ?? emulatedBusinessTier
+    setEmulatedType(viewAs.type)
+    setEmulatedBusinessTier(tier)
+    saveEmulation(viewAs.type, tier)
+    if (viewAs.tier) updateBusinessTierInDb(viewAs.tier)
+    fetch("/api/admin/view-as", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ before, after: { type: viewAs.type, business_tier: tier } }),
+    }).catch(() => {})
+    setViewAs(null)
+  }
+
   const handleToggleAdminPaywall = (checked: boolean) => {
     setAdminPaywallEnabled(checked)
     if (typeof window !== "undefined") {
@@ -246,13 +256,6 @@ export default function AdminSettingsPage() {
         ? "You will now see paywalls as users would. Use the Skip button to bypass them."
         : "Paywalls are disabled for your admin session.",
     })
-  }
-
-  const handleSave = async () => {
-    setIsLoading(true)
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    toast({ title: "Settings saved", description: "Your changes have been applied." })
-    setIsLoading(false)
   }
 
   return (
@@ -267,17 +270,9 @@ export default function AdminSettingsPage() {
           </Button>
           <div>
             <h1 className="text-2xl font-bold text-[#2c2420]">Settings</h1>
-            <p className="text-sm text-[#2c2420]/50">Configure platform settings</p>
+            <p className="text-sm text-[#2c2420]/50">each setting here saves on its own, after you confirm it</p>
           </div>
         </div>
-        <Button onClick={handleSave} disabled={isLoading}>
-          {isLoading ? (
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-          ) : (
-            <Save className="h-4 w-4 mr-2" />
-          )}
-          Save Changes
-        </Button>
       </div>
 
       <div className="space-y-6">
@@ -286,13 +281,13 @@ export default function AdminSettingsPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[#2c2420]">
               <Eye className="h-5 w-5 text-amber-600" />
-              Account Type Emulation
+              view the site as another account type
             </CardTitle>
-            <CardDescription>
-              Switch your admin account to a Creator or Business account type to
-              monitor and inspect processes and flows as those account types
-              would experience them. This changes your active account type in
-              the platform.
+            <CardDescription className="lowercase">
+              this changes only your own admin account. pick personal, creator or business and the site shows you
+              what that kind of account sees, so you can check those screens. nobody else&apos;s account changes.
+              picking a business tier also sets that tier on your own business record, if you have one.
+              each switch asks you to confirm, saves on its own, and is written to the audit log.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -303,7 +298,7 @@ export default function AdminSettingsPage() {
                 return (
                   <button
                     key={type.id}
-                    onClick={() => handleSelectType(type.id)}
+                    onClick={() => askViewAs(type.id)}
                     className={`w-full flex items-center gap-4 p-4 rounded-xl border text-left transition-all ${
                       isSelected
                         ? "border-amber-400 bg-amber-50/50 shadow-sm dark:border-amber-600 dark:bg-amber-950/20"
@@ -338,7 +333,7 @@ export default function AdminSettingsPage() {
                     return (
                       <button
                         key={tier.slug}
-                        onClick={() => handleSelectBusinessTier(tier.slug)}
+                        onClick={() => askViewAs("business", tier.slug)}
                         className={`w-full flex items-center justify-between p-3 rounded-xl border text-left transition-all ${
                           isSelected
                             ? "border-amber-400 bg-amber-50/50 shadow-sm dark:border-amber-600 dark:bg-amber-950/20"
@@ -434,6 +429,11 @@ export default function AdminSettingsPage() {
             )}
           </CardContent>
         </Card>
+
+        <p className="text-xs text-[#2c2420]/50 lowercase">
+          the switches below aren&apos;t saved or read anywhere yet, so changing them does nothing. they stay until
+          they&apos;re built for real.
+        </p>
 
         {/* Site Settings */}
         <Card className="bg-white/70 dark:bg-card/70 backdrop-blur border-[#2c2420]/5">
@@ -677,6 +677,11 @@ export default function AdminSettingsPage() {
           </CardContent>
         </Card>
       </div>
+      <AdminConfirmDialog
+        plan={viewAs ? planViewAs(viewAsLabel(viewAs.type), viewAs.tier ?? null) : null}
+        onConfirm={confirmViewAs}
+        onCancel={() => setViewAs(null)}
+      />
     </div>
   )
 }

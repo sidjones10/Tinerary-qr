@@ -699,6 +699,26 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
   const isOwner = !!user && !!event && user.id === event.user_id
   const answersOpen = event?.invitations_enabled !== false
 
+  // Story 78: when an admin hid this plan from discover, its owner sees why.
+  // Only the owner (and admins) can read the reason; anyone else gets nothing.
+  const [hiddenReason, setHiddenReason] = useState<string | null>(null)
+  useEffect(() => {
+    if (!isOwner || !event?.id) return
+    let cancelled = false
+    createClient()
+      .from("discover_hides")
+      .select("reason")
+      .eq("itinerary_id", event.id)
+      .is("unhidden_at", null)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled) setHiddenReason((data as { reason?: string } | null)?.reason ?? null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isOwner, event?.id])
+
   const rsvp = useTripRsvp({
     tripId: id,
     signedIn: !!user,
@@ -759,6 +779,7 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
     host_avatar: (event.host_avatar as string | undefined) ?? null,
     host_profile_open: (event.host_profile_open as boolean | undefined) ?? true,
     answers_open: answersOpen,
+    hidden_reason: isOwner ? hiddenReason : null,
     days: (event.days as TripPageTrip["days"] | undefined) ?? [],
   }
 

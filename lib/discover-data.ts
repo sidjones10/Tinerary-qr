@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/client"
 import { localToday } from "@/lib/trip-dates"
 import { upcomingFirst, toDiscoverCard, type DiscoverCardData } from "@/lib/discover"
+import { isMissingColumn } from "@/lib/explore-data"
 
 /**
  * The discover feed: public trips and events with at least one stop, in the
@@ -35,13 +36,15 @@ export async function fetchFollowingCards(
   const { data: follows } = await supabase.from("user_follows").select("following_id").eq("follower_id", userId)
   const authors = Array.from(new Set((follows ?? []).map((f: any) => f.following_id).filter(Boolean)))
   if (authors.length === 0) return { following: 0, authors: [], cards: [] }
-  const { data: rows } = await supabase
-    .from("itineraries")
-    .select("id")
-    .in("user_id", authors)
-    .eq("is_public", true).eq("show_on_discover", true)
-    .order("created_at", { ascending: false })
-    .limit(60)
+  const read = (hiddenColumn: boolean) => {
+    let q = supabase.from("itineraries").select("id").in("user_id", authors).eq("is_public", true).eq("show_on_discover", true)
+    // Story 78: plans an admin hid from discover stay off the following tab too.
+    if (hiddenColumn) q = q.eq("hidden_from_discover", false)
+    return q.order("created_at", { ascending: false }).limit(60)
+  }
+  const first = await read(true)
+  // Before migration 120 the column doesn't exist yet: read without it.
+  const rows = first.error && isMissingColumn(first.error) ? (await read(false)).data : first.data
   const cards = await fetchCardsByIds((rows ?? []).map((r: any) => r.id))
   return { following: authors.length, authors, cards: upcomingFirst(cards) }
 }

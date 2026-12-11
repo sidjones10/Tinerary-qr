@@ -80,7 +80,7 @@ export const PREVIEW_TEMPLATES: Record<string, PreviewTemplate> = {
         url: `${email.APP_URL}/p/sample`,
       }),
   },
-  passwordReset: { label: "password reset", send: (to) => email.sendPasswordResetEmail(to, "sample-token") },
+  passwordReset: { label: "password reset", send: (to) => email.sendPasswordResetEmail(to, `${email.APP_URL}/auth/confirm?token_hash=sample&type=recovery`) },
   signInLink: {
     label: "sign-in link",
     send: (to) => email.sendSignInLinkEmail({ email: to, tokenHash: "sample-token", next: "/", reason: "sign-in" }),
@@ -94,6 +94,7 @@ export const PREVIEW_TEMPLATES: Record<string, PreviewTemplate> = {
         userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1",
         revokeToken: "sample-token",
         signInTime: "2027-03-10T18:30:00Z",
+        timeZone: "America/Chicago",
       }),
   },
   accountDeletion: {
@@ -102,9 +103,14 @@ export const PREVIEW_TEMPLATES: Record<string, PreviewTemplate> = {
       email.sendAccountDeletionWarningEmail({
         email: to,
         name: SAMPLE.name,
-        deletionDate: "2027-03-23",
+        deletionDate: "2027-03-23T15:00:00Z",
         daysRemaining: 7,
+        timeZone: "America/Chicago",
       }),
+  },
+  tripCancelled: {
+    label: "trip cancelled",
+    send: (to) => email.sendTripCancelledEmail({ email: to, owner: SAMPLE.inviter, title: SAMPLE.title, kind: "trip" }),
   },
   whatsNew: { label: "what's new", send: (to) => email.sendWhatsNewEmail({ email: to, name: SAMPLE.name }) },
   eventPlanning: {

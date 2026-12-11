@@ -75,6 +75,10 @@ export const EMAIL_COPY = {
     subject: (v) => `your tinerary account will be deleted in ${v.days} days`,
     preheader: "to keep it, sign in and press \"keep my account\".",
   },
+  trip_cancelled: {
+    subject: (v) => `${v.name} cancelled ${v.title}`,
+    preheader: (v) => `this ${v.kind} is off.`,
+  },
   plan_upgrade: {
     subject: "your plan changed",
     preheader: "the details of your plan change.",
@@ -94,6 +98,15 @@ export const EMAIL_COPY = {
   event_planning: {
     subject: "got an event coming up",
     preheader: "start an event and send the link. friends answer with a first name.",
+  },
+  // story 44
+  activity_digest: {
+    subject: (v) => `today on ${v.title}`,
+    preheader: "new answers and comments on your plan today.",
+  },
+  comment_reply: {
+    subject: (v) => `${v.name} replied to your comment on ${v.title}`,
+    preheader: "at most one of these an hour for each conversation.",
   },
 } satisfies Record<string, EmailCopy>
 

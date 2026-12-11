@@ -43,6 +43,7 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = "service"
 import { emailLayout, htmlToText, EMAIL_FONT_STACK } from "@/lib/email/layout"
 import { EMAIL_COPY, emailCopy, type EmailType } from "@/lib/email/subjects"
 import * as mail from "@/lib/email-notifications"
+import * as activity from "@/lib/activity-emails"
 import { BRAND_PINK, BRAND_ORANGE } from "@/lib/brand"
 import { EMAIL_ORIGIN } from "@/lib/email/links"
 
@@ -156,15 +157,19 @@ describe("every sender uses the new layout", () => {
         trip: { id: "11111111-1111-1111-1111-111111111111", slug: "austin-weekend", title: "Austin Weekend", kind: "trip", location: "austin", start_date: "2027-03-01", end_date: "2027-03-03" },
         stops: ["tacos", "barton springs"],
       }),
-    passwordReset: () => mail.sendPasswordResetEmail("a@example.com", "tok"),
+    passwordReset: () => mail.sendPasswordResetEmail("a@example.com", `${EMAIL_ORIGIN}/auth/confirm?token_hash=tok&type=recovery`),
     signInLink: () => mail.sendSignInLinkEmail({ email: "a@example.com", tokenHash: "h", next: "/", reason: "first-plan" }),
     countdown: () => mail.sendCountdownReminderEmail({ email: "a@example.com", itineraryId: "11111111-1111-1111-1111-111111111111", name: "Alex", title: "Austin Weekend", kind: "trip", date: "monday, march 1, 2027", place: "austin", stops: [{ title: "tacos", time: "9:00 am" }], planUrl: `${EMAIL_ORIGIN}/p/austin-weekend`, printUrl: `${EMAIL_ORIGIN}/itinerary/11111111-1111-1111-1111-111111111111/print` }),
     whatsNew: () => mail.sendWhatsNewEmail({ email: "a@example.com", name: "Alex" }),
     signInAlert: () => mail.sendSignInAlertEmail({ email: "a@example.com", name: "Alex", revokeToken: "t", signInTime: "2026-12-11T16:00:00Z" }),
     deletionWarning: () => mail.sendAccountDeletionWarningEmail({ email: "a@example.com", name: "Alex", deletionDate: "2027-01-10", daysRemaining: 7 }),
+    tripCancelled: () => mail.sendTripCancelledEmail({ email: "a@example.com", owner: "Dana", title: "Austin Weekend", kind: "trip" }),
     planChange: () => mail.sendPlanChangeReceiptEmail("a@example.com", "upgrade", "free", "basic", 49, null),
     summer: () => mail.sendSummerPlanningEmail({ email: "a@example.com", name: "Alex" }),
     eventPlanning: () => mail.sendEventPlanningEmail({ email: "a@example.com", name: "Alex" }),
+    // story 44
+    activityDigest: () => activity.sendActivityDigestEmail({ to: "a@example.com", itineraryId: "11111111-1111-1111-1111-111111111111", name: "Alex", title: "Austin Weekend", line: "3 people are in, 1 can't. 2 new comments.", url: `${EMAIL_ORIGIN}/p/austin-weekend` }),
+    commentReply: () => activity.sendCommentReplyEmail({ to: "a@example.com", itineraryId: "11111111-1111-1111-1111-111111111111", commentId: "c1", name: "Alex", replierName: "Dana", title: "Austin Weekend", reply: "7pm works", url: `${EMAIL_ORIGIN}/p/austin-weekend` }),
   }
 
   for (const [name, send] of Object.entries(senders)) {

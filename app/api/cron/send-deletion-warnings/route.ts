@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { adminClient } from "@/lib/server/admin-client"
 import { sendAccountDeletionWarningEmail } from "@/lib/email-notifications"
 import { requireCron } from "@/lib/auth/require-cron"
+import { emailTimeZone } from "@/lib/server/email-time-zone"
 
 /**
  * API Endpoint: Send Account Deletion Warnings
@@ -52,6 +53,8 @@ export async function POST(request: Request) {
           username: account.username,
           deletionDate: account.deletion_scheduled_for,
           daysRemaining: account.days_until_deletion,
+          // Story 45: the date reads in the zone the person picked, else utc.
+          timeZone: await emailTimeZone(supabase, account.user_id),
         })
 
         if (emailResult.success) {

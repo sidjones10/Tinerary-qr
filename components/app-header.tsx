@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { Bell, Bookmark, ChevronDown, Compass, Home, LogIn, LogOut, Menu, Plus, Search, SlidersHorizontal, User, X } from "lucide-react"
@@ -39,8 +39,8 @@ const ICONS: Record<NavIcon, typeof Home> = {
 }
 
 const WORDMARK = "brand-wordmark inline-flex min-h-[44px] flex-none items-center no-underline"
-const START = "bg-brand inline-flex h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full font-display font-bold"
-const BAR_LINK = "inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 text-[15px] font-semibold"
+const START = "bg-brand inline-flex min-h-[44px] items-center gap-1.5 rounded-full font-display font-bold"
+const BAR_LINK = "inline-flex h-11 flex-none items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[15px] font-semibold"
 const ROW = "flex min-h-[48px] w-full items-center gap-3 rounded-[14px] px-3 text-left text-base font-semibold"
 const PANEL = "absolute right-0 top-[calc(100%+12px)] z-50 flex flex-col rounded-[18px] border-2 border-brand-ink bg-white p-2 shadow-[4px_4px_0_var(--brand-ink)]"
 const SKELETON = "brand-skeleton h-11 rounded-full"
@@ -74,7 +74,16 @@ function Rule() {
  * carries the unread count. There is no bottom tab bar, because trip,
  * profile and create screens pin their own action there. From desktop width:
  * the links sit in the bar, with "start something" at the far right.
+ *
+ * "start something" is never pushed off the screen. The wide bar is used
+ * only while everything in it fits; when it does not (large text, a zoomed
+ * browser, a long name), the links go into the menu and the bar becomes the
+ * phone one. That one wraps onto more lines rather than hide a button.
  */
+
+// The layout effect measures before paint; on the server there is nothing to measure.
+const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect
+
 export function AppHeader() {
   const pathname = usePathname() ?? "/"
   const router = useRouter()
@@ -83,6 +92,9 @@ export function AppHeader() {
   const [open, setOpen] = useState<"menu" | "alerts" | "profile" | null>(null)
   const [name, setName] = useState("")
   const bar = useRef<HTMLElement>(null)
+  const wideBar = useRef<HTMLElement>(null)
+  // False when the wide bar's links, name and buttons need more room than the window has.
+  const [fits, setFits] = useState(true)
   const menuId = useId()
   const alertsId = useId()
   const profileId = useId()
@@ -123,6 +135,23 @@ export function AppHeader() {
       window.removeEventListener("pointerdown", onDown)
     }
   }, [open])
+
+  // Whether the wide bar fits is measured, not guessed from the window's
+  // width: text size settings change how wide the same words are. The wide
+  // bar stays in the page (hidden) while it does not fit, so it can be
+  // measured again when there is room.
+  useBrowserLayoutEffect(() => {
+    const nav = wideBar.current
+    if (!nav) return
+    const measure = () => setFits(nav.scrollWidth <= nav.clientWidth + 1)
+    measure()
+    if (typeof ResizeObserver === "undefined") return
+    const watcher = new ResizeObserver(measure)
+    watcher.observe(nav)
+    for (const part of nav.querySelectorAll("*")) watcher.observe(part)
+    document.fonts?.ready.then(measure).catch(() => {})
+    return () => watcher.disconnect()
+  }, [isLoading, userId, name, unread, pathname])
 
   const toggle = (which: "menu" | "alerts" | "profile") => setOpen((now) => (now === which ? null : which))
 
@@ -201,12 +230,16 @@ export function AppHeader() {
   return (
     <header ref={bar} className="brand-page relative z-40 border-b-2 border-brand-ink bg-white text-brand-ink">
       {/* Phone and tablet: logo, start something, menu. */}
-      <nav aria-label="main" className="flex items-center justify-between gap-2 py-2 pl-3 pr-2.5 lg:hidden">
+      <nav
+        aria-label="main"
+        data-bar="compact"
+        className={cn("flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 py-2 pl-3 pr-2.5", fits && "lg:hidden")}
+      >
         <Link href="/" aria-label="tinerary, home" className={cn(WORDMARK, "text-xl")}>
           tinerary
         </Link>
-        <div className="flex flex-none items-center gap-1.5">
-          <StartLink className={cn(START, "px-[11px] text-sm")}>start something</StartLink>
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
+          <StartLink className={cn(START, "min-w-0 px-[11px] py-1 text-sm leading-5")}>start something</StartLink>
           {isLoading ? (
             <>
               <span aria-hidden="true" className={cn(SKELETON, "w-[88px]")} />
@@ -220,7 +253,7 @@ export function AppHeader() {
               aria-label={open === "menu" ? "close menu" : countLabel("menu", unread)}
               onClick={() => toggle("menu")}
               className={cn(
-                "inline-flex h-11 flex-none items-center gap-1 rounded-full border-2 border-brand-ink px-[9px] text-[13px] font-semibold",
+                "inline-flex min-h-[44px] flex-none items-center gap-1 whitespace-nowrap rounded-full border-2 border-brand-ink px-[9px] text-[13px] font-semibold",
                 open === "menu" ? "bg-brand" : "bg-white",
               )}
             >
@@ -245,7 +278,10 @@ export function AppHeader() {
         <>
           <div
             id={menuId}
-            className="absolute inset-x-0 top-full z-50 mt-[2px] rounded-b-3xl border-b-2 border-brand-ink bg-white px-2 pb-3 pt-2 lg:hidden"
+            className={cn(
+              "absolute inset-x-0 top-full z-50 mt-[2px] max-h-[calc(100dvh-100%)] overflow-y-auto rounded-b-3xl border-b-2 border-brand-ink bg-white px-2 pb-3 pt-2",
+              fits && "lg:hidden",
+            )}
           >
             {user ? (
               <>
@@ -266,18 +302,23 @@ export function AppHeader() {
             aria-label="close menu"
             tabIndex={-1}
             onClick={() => setOpen(null)}
-            className="absolute inset-x-0 top-full z-40 h-[100dvh] bg-[rgba(31,20,32,0.45)] lg:hidden"
+            className={cn("absolute inset-x-0 top-full z-40 h-[100dvh] bg-[rgba(31,20,32,0.45)]", fits && "lg:hidden")}
           />
         </>
       )}
 
       {/* Desktop: everything in the bar, "start something" at the far right. */}
-      <div className="hidden px-[5%] py-2.5 lg:block">
-        <nav aria-label="main" className="mx-auto flex max-w-[1120px] items-center gap-x-7">
+      <div
+        // Kept in the page while it does not fit, so it can be measured; nobody can see, reach or hear it then.
+        inert={!fits}
+        aria-hidden={!fits || undefined}
+        className={cn("hidden px-[5%] lg:block", fits ? "py-2.5" : "invisible h-0 overflow-hidden")}
+      >
+        <nav ref={wideBar} aria-label="main" data-bar="wide" className="mx-auto flex max-w-[1120px] items-center gap-x-7">
           <Link href="/" aria-label="tinerary, home" className={cn(WORDMARK, "text-2xl")}>
             tinerary
           </Link>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-none items-center gap-1">
             {isLoading ? (
               <>
                 {barLink(DISCOVER)}
@@ -291,7 +332,7 @@ export function AppHeader() {
             )}
           </div>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-none items-center gap-2">
             {isLoading ? (
               <>
                 <span aria-hidden="true" className={cn(SKELETON, "w-[104px]")} />
@@ -403,7 +444,7 @@ export function AppHeader() {
                 sign in
               </Link>
             )}
-            <StartLink className={cn(START, "px-[18px] text-[15px]")}>
+            <StartLink className={cn(START, "h-11 flex-none whitespace-nowrap px-[18px] text-[15px]")}>
               <Plus className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />
               start something
             </StartLink>

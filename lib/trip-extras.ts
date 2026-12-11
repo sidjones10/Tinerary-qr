@@ -430,11 +430,91 @@ export function balanceHeadline(balance: MyBalance, currency: string): string {
   return "you’re settled up"
 }
 
+export const NOTHING_SPLIT = "nothing has been split yet"
+export const NOT_SPLIT_WITH_YOU = "none of this is split with you"
+
+/** Someone paid it and at least one person has a share of it. */
+const hasShares = (e: TripExpense) => !!e.paid_by && e.splits.length > 0
+
+/** They have a share, paid something that was shared out, or paid someone back. */
+export function isInASplit(expenses: TripExpense[], payments: ExpensePayment[], id: string | null): boolean {
+  if (!id) return false
+  return (
+    expenses.some((e) => hasShares(e) && (e.paid_by === id || e.splits.some((s) => s.user_id === id))) ||
+    payments.some((p) => p.from === id || p.to === id)
+  )
+}
+
+/** "2 expenses aren’t split yet." Empty when every expense has been split. */
+export function unsplitNote(expenses: TripExpense[]): string {
+  const n = expenses.filter((e) => !hasShares(e)).length
+  if (n === 0) return ""
+  return n === 1 ? "1 expense isn’t split yet." : `${n} expenses aren’t split yet.`
+}
+
+/**
+ * Has this person said "i'm in"? The owner has. Someone with an account is in
+ * when the trip counts them as going; a guest with no account by the answer
+ * they gave on this device. A maybe is not in.
+ */
+export function viewerIsIn(extras: TripExtras, answer: string | null): boolean {
+  if (extras.role === "owner") return true
+  if (extras.role !== "group") return false
+  if (extras.you) return (extras.people ?? []).some((p) => p.id === extras.you && p.going)
+  return answer === "going"
+}
+
+export interface BalanceLine {
+  headline: string
+  detail: string
+}
+
+/**
+ * The "your balance" card, or null when this person gets no balance line.
+ * "settled up" is only ever said to someone who is in a split and whose
+ * balance is zero. Someone who has not said "i'm in" sees nothing, unless
+ * they are already in a split: hiding what they owe would be its own lie.
+ */
+export function balanceLine(
+  expenses: TripExpense[],
+  payments: ExpensePayment[],
+  you: string | null,
+  isIn: boolean,
+  currency: string,
+): BalanceLine | null {
+  const inSplit = isInASplit(expenses, payments, you)
+  if (!isIn && !inSplit) return null
+  if (expenses.length === 0) return { headline: "no expenses yet", detail: "" }
+  const b = myBalance(expenses, you, payments)
+  const total = `total ${money(b.total, currency)}`
+  if (!expenses.some(hasShares)) {
+    return { headline: NOTHING_SPLIT, detail: `${total}. nobody owes anything until it is split.` }
+  }
+  const unsplit = unsplitNote(expenses)
+  if (!inSplit) {
+    const why = you ? "" : " splits are for people with an account."
+    return { headline: NOT_SPLIT_WITH_YOU, detail: `${total}.${why}${unsplit ? ` ${unsplit}` : ""}` }
+  }
+  return {
+    headline: balanceHeadline(b, currency),
+    detail: `${total} · you paid ${money(b.paid, currency)} · your share ${money(b.share, currency)}${unsplit ? `. ${unsplit}` : ""}`,
+  }
+}
+
+/** What "to settle up" says when no payment is due. Null when some are. */
+export function settleLine(expenses: TripExpense[], payments: ExpensePayment[]): string | null {
+  if (expenses.length === 0) return "no expenses yet."
+  if (!expenses.some(hasShares)) return `${NOTHING_SPLIT}, so there is nothing to settle.`
+  if (settleUp(expenses, payments).length > 0) return null
+  const unsplit = unsplitNote(expenses)
+  return unsplit ? `everyone’s settled up on what has been split. ${unsplit}` : "everyone’s settled up."
+}
+
 export interface PersonBalance {
   id: string
   name: string
   detail: string
-  /** "+$231.00", "-$21.00" or "settled". */
+  /** "+$231.00", "-$21.00", "settled" or "not in a split". */
   net: string
 }
 
@@ -454,7 +534,7 @@ export function everyoneBalances(
         id: p.id,
         name: `${p.name}${p.id === you ? " (you)" : ""}`,
         detail: `paid ${money(b.paid, currency)} · share ${money(b.share, currency)}`,
-        net: b.net > 0 ? `+${money(b.net, currency)}` : b.net < 0 ? `-${money(-b.net, currency)}` : "settled",
+        net: b.net > 0 ? `+${money(b.net, currency)}` : b.net < 0 ? `-${money(-b.net, currency)}` : isInASplit(expenses, payments, p.id) ? "settled" : "not in a split",
       }
     })
 }

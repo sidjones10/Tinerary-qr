@@ -204,7 +204,7 @@ const joinNames = (names: string[]) =>
 
 export function photosLine(photos: TripPhoto[]): string {
   if (photos.length === 0) return ""
-  const names = [...new Set(photos.map((p) => p.by.toLowerCase()))]
+  const names = [...new Set(photos.map((p) => p.by))]
   const shown = names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} others`] : names
   return `${photos.length} ${photos.length === 1 ? "photo" : "photos"} from ${joinNames(shown)}`
 }
@@ -340,7 +340,7 @@ export function eachLine(expense: TripExpense): string {
 
 export function personName(people: ExpensePerson[], id: string | null, you: string | null): string {
   if (id && id === you) return "you"
-  return (people.find((p) => p.id === id)?.name ?? "someone").toLowerCase()
+  return (people.find((p) => p.id === id)?.name ?? "someone")
 }
 
 export interface Debt {
@@ -452,7 +452,7 @@ export function everyoneBalances(
       const b = myBalance(expenses, p.id, payments)
       return {
         id: p.id,
-        name: `${p.name.toLowerCase()}${p.id === you ? " (you)" : ""}`,
+        name: `${p.name}${p.id === you ? " (you)" : ""}`,
         detail: `paid ${money(b.paid, currency)} · share ${money(b.share, currency)}`,
         net: b.net > 0 ? `+${money(b.net, currency)}` : b.net < 0 ? `-${money(-b.net, currency)}` : "settled",
       }

@@ -12,22 +12,22 @@ export function profileViewer(viewerId: string | null | undefined, profileId: st
   return viewerId === profileId ? "owner" : "member"
 }
 
-/** "nh" for Noor Haddad, "n" for a single name. Lowercase, like the rest of the page. */
+/** "NH" for Noor Haddad, "N" for a single name, in the case the name was typed in. */
 export function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean)
   if (words.length === 0) return "?"
   const letters = words.length === 1 ? words[0].charAt(0) : words[0].charAt(0) + words[words.length - 1].charAt(0)
-  return letters.toLowerCase()
+  return letters
 }
 
-/** The name the follow button uses: "follow noor". */
+/** The name the follow button uses: "follow Noor". */
 export function firstNameLower(name: string): string {
-  return (name.trim().split(/\s+/)[0] || "").toLowerCase()
+  return (name.trim().split(/\s+/)[0] || "")
 }
 
 export function handleText(username: string | null | undefined): string {
   const clean = (username || "").trim().replace(/^@+/, "")
-  return clean ? `@${clean.toLowerCase()}` : ""
+  return clean ? `@${clean}` : ""
 }
 
 /** "2,140": counts are grouped the same way whatever the visitor's locale. */

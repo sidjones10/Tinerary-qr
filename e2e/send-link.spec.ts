@@ -1,0 +1,168 @@
+import { expect, test, type Page } from "@playwright/test"
+import { mock, resetMock } from "./helpers"
+
+/**
+ * Story 54: sending the link does not cost seven fields.
+ *
+ * Signed out, "send the link" asks for an email address and nothing else.
+ * Each test runs at 375px and on desktop.
+ */
+
+let visitor = 0
+test.beforeEach(async ({ context }) => {
+  await resetMock()
+  // Each test is its own visitor to the server's per-address limit.
+  visitor += 1
+  await context.setExtraHTTPHeaders({ "x-forwarded-for": `203.0.113.${visitor}` })
+})
+
+async function buildPlan(page: Page, title = "Sam's Birthday"): Promise<void> {
+  await page.goto("/start/plan?type=event")
+  await page.locator("#plan-title").fill(title)
+  await page.getByRole("button", { name: /add a stop/ }).first().click()
+  await page.keyboard.type("Dinner at Loro")
+  await page.locator("#plan-title").focus()
+  await page.getByRole("button", { name: "send the link" }).click()
+}
+
+/** The sign-in link in the newest email to this address. */
+async function emailedLink(to: string): Promise<string> {
+  const { emails } = await mock()
+  const mail = [...emails].reverse().find((m) => [m.to].flat().includes(to))
+  expect(mail, `an email to ${to}`).toBeTruthy()
+  const href = /href="([^"]*\/auth\/confirm[^"]*)"/.exec(mail!.html)?.[1]
+  expect(href).toBeTruthy()
+  return href!.replace(/&amp;/g, "&")
+}
+
+test("send the link asks for one thing: an email address", async ({ page }) => {
+  await buildPlan(page)
+  // Still on the plan, not sent off to a sign-up page.
+  expect(new URL(page.url()).pathname).toBe("/start/plan")
+  const gate = page.getByRole("region", { name: "where should we save it?" })
+  await expect(gate).toBeVisible()
+  await expect(gate.locator("input")).toHaveCount(1)
+  await expect(gate.getByLabel("email")).toHaveAttribute("type", "email")
+  await expect(gate.locator('input[type="password"], input[type="checkbox"], select')).toHaveCount(0)
+  await expect(gate.getByText(/date of birth|password rules|confirm password/i)).toHaveCount(0)
+  // Apple and Google are only offered where they are switched on.
+  await expect(gate.getByRole("button", { name: /continue with/ })).toHaveCount(0)
+  // Everything on the panel is lowercase.
+  const text = await gate.innerText()
+  expect(text).toBe(text.toLowerCase())
+})
+
+test("apple and google are offered when they are switched on", async ({ page }) => {
+  await mock({ providers: { apple: true, google: true } })
+  await buildPlan(page)
+  await expect(page.getByRole("button", { name: "continue with Apple" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "continue with Google" })).toBeVisible()
+})
+
+test("a new email address: the plan is saved to that account and the link is shown straight away", async ({ page }) => {
+  await buildPlan(page)
+  await page.getByLabel("email").fill("New.Person@Example.com")
+  await page.getByRole("button", { name: "send the link" }).click()
+
+  await expect(page.getByRole("heading", { name: "ready to share" })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText(/\/(p|event)\//).filter({ visible: true }).first()).toBeVisible()
+
+  const state = await mock()
+  const account = state.users.find((u) => u.email === "new.person@example.com")
+  expect(account, "an account for the address").toBeTruthy()
+  const made = state.tables.itineraries ?? []
+  expect(made).toHaveLength(1)
+  expect(made[0].user_id).toBe(account!.id)
+  expect(made[0].title).toBe("Sam's Birthday")
+  // No password was asked for or set, and a sign-in link went to the address.
+  expect(state.emails.some((m) => [m.to].flat().includes("new.person@example.com") && /auth\/confirm/.test(m.html))).toBe(true)
+})
+
+test("the name is asked once, after the link is shown, and kept as typed", async ({ page }) => {
+  await buildPlan(page)
+  await page.getByLabel("email").fill("namer@example.com")
+  await page.getByRole("button", { name: "send the link" }).click()
+  await expect(page.getByRole("heading", { name: "ready to share" })).toBeVisible({ timeout: 20_000 })
+
+  const question = page.getByLabel("what should your friends see as your name?")
+  await expect(question).toBeVisible()
+  // Nothing made from the email address stands in as a name meanwhile.
+  expect(((await mock()).tables.profiles ?? []).find((p) => p.email === "namer@example.com")?.name).toBe("")
+
+  await question.fill("Sam McAllister")
+  await page.getByRole("button", { name: "save my name" }).click()
+  await expect(page.getByText("saved. your friends will see Sam McAllister.")).toBeVisible()
+  expect(((await mock()).tables.profiles ?? []).find((p) => p.email === "namer@example.com")?.name).toBe("Sam McAllister")
+
+  await page.reload()
+  await expect(page.getByRole("heading", { name: "ready to share" })).toBeVisible()
+  await expect(page.getByLabel("what should your friends see as your name?")).toHaveCount(0)
+})
+
+test("an email that already has an account: nobody is signed in on the spot, and the emailed link brings the plan back on another device", async ({ page, browser, baseURL }) => {
+  await buildPlan(page, "Lake Day")
+  await page.getByLabel("email").fill("tester@example.com")
+  await page.getByRole("button", { name: "send the link" }).click()
+
+  await expect(page.getByRole("heading", { name: "check your email" })).toBeVisible()
+  await expect(page.getByText("tester@example.com")).toBeVisible()
+  // Not signed in, and nothing made yet.
+  expect((await page.context().cookies()).some((c) => c.name.includes("auth-token"))).toBe(false)
+  expect((await mock()).tables.itineraries ?? []).toHaveLength(0)
+
+  // Another device: a fresh browser with nothing saved in it.
+  const link = await emailedLink("tester@example.com")
+  const other = await browser.newContext({ baseURL, viewport: page.viewportSize()! })
+  const phone = await other.newPage()
+  await phone.goto(link)
+  await expect(phone.getByRole("heading", { name: "ready to share" })).toBeVisible({ timeout: 20_000 })
+  const made = (await mock()).tables.itineraries ?? []
+  expect(made).toHaveLength(1)
+  expect(made[0].title).toBe("Lake Day")
+  expect((await mock()).tables.activities?.map((a) => a.title)).toEqual(["Dinner at Loro"])
+
+  // The link works once.
+  const third = await browser.newContext({ baseURL })
+  const again = await third.newPage()
+  await again.goto(link)
+  await expect(again.getByText(/that link has expired or was already used/)).toBeVisible()
+  await other.close()
+  await third.close()
+})
+
+test("the draft survives leaving and coming back before the email is answered", async ({ page }) => {
+  await buildPlan(page, "Lake Day")
+  await page.getByLabel("email").fill("tester@example.com")
+  await page.getByRole("button", { name: "send the link" }).click()
+  await expect(page.getByRole("heading", { name: "check your email" })).toBeVisible()
+
+  await page.goto("/")
+  await page.goto("/start/plan?type=event")
+  await expect(page.locator("#plan-title")).toHaveValue("Lake Day")
+})
+
+test("opening the emailed link shows the address is theirs and ends any other session on the account", async ({ page, browser, baseURL }) => {
+  await buildPlan(page)
+  await page.getByLabel("email").fill("mine@example.com")
+  await page.getByRole("button", { name: "send the link" }).click()
+  await expect(page.getByRole("heading", { name: "ready to share" })).toBeVisible({ timeout: 20_000 })
+  expect((await mock()).users.find((u) => u.email === "mine@example.com")?.app_metadata.email_unverified).toBe(true)
+
+  const other = await browser.newContext({ baseURL })
+  const phone = await other.newPage()
+  await phone.goto(await emailedLink("mine@example.com"))
+  await phone.waitForURL(/\/dashboard|\/auth|\/$/)
+  const state = await mock()
+  const account = state.users.find((u) => u.email === "mine@example.com")!
+  expect(account.app_metadata.email_unverified).toBe(false)
+  expect(state.signOuts).toContainEqual({ user: account.id, scope: "others" })
+  await other.close()
+})
+
+test("something that is not an email address is refused in plain words", async ({ page }) => {
+  await buildPlan(page)
+  await page.getByLabel("email").fill("not an email")
+  await page.getByRole("button", { name: "send the link" }).click()
+  await expect(page.getByRole("alert").filter({ hasText: "that doesn’t look like an email address" })).toBeVisible()
+  expect((await mock()).users).toHaveLength(1)
+})

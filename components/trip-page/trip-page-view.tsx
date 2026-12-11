@@ -255,7 +255,7 @@ function Ask({ rsvp, signedIn, hint }: { rsvp: TripRsvp; signedIn: boolean; hint
 function Answered({ rsvp }: { rsvp: TripRsvp }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <span role="status" className="flex items-center gap-1.5 text-sm font-semibold leading-5">
+      <span role="status" className="as-typed flex items-center gap-1.5 text-sm font-semibold leading-5">
         <Check className="h-4 w-4 shrink-0" strokeWidth={3} aria-hidden="true" />
         {answeredText(rsvp.choice ?? "going", rsvp.name)}
       </span>
@@ -312,7 +312,7 @@ function WhosIn({ rows, invited }: { rows: WhosInRow[]; invited: boolean }) {
             <span className="font-display text-xl font-bold leading-6">{group.count}</span>
             <span className="text-[13px] font-bold">{group.label}</span>
           </span>
-          <span className="min-w-0 flex-1 break-words text-sm leading-5">{group.names}</span>
+          <span className="as-typed min-w-0 flex-1 break-words text-sm leading-5">{group.names}</span>
         </li>
       ))}
     </ul>
@@ -342,13 +342,13 @@ function MadeBy({ trip, credit, className = "" }: { trip: TripPageTrip; credit: 
           // eslint-disable-next-line @next/next/no-img-element
           <img src={trip.host_avatar} alt="" className="h-full w-full object-cover" />
         ) : (
-          name.trim().charAt(0)
+          <span className="as-typed">{name.trim().charAt(0)}</span>
         )}
       </span>
       <span className="flex min-w-0 flex-col">
         <span className="text-xs font-semibold leading-4 text-brand-muted">made by</span>
         <span
-          className={`break-words text-base font-semibold leading-[22px] ${profileHref ? "underline underline-offset-[3px]" : ""}`}
+          className={`as-typed break-words text-base font-semibold leading-[22px] ${profileHref ? "underline underline-offset-[3px]" : ""}`}
         >
           {name}
         </span>
@@ -372,7 +372,7 @@ function MadeBy({ trip, credit, className = "" }: { trip: TripPageTrip; credit: 
           className="flex min-h-[48px] shrink-0 flex-col justify-center border-l-[1.5px] border-brand-line pl-3 no-underline"
         >
           <span className="text-xs font-semibold leading-4 text-brand-muted">stolen from</span>
-          <span className="max-w-[40vw] truncate text-base font-semibold leading-[22px] underline underline-offset-[3px] lg:max-w-[200px]">
+          <span className="as-typed max-w-[40vw] truncate text-base font-semibold leading-[22px] underline underline-offset-[3px] lg:max-w-[200px]">
             {credit.name}
           </span>
         </Link>
@@ -447,7 +447,7 @@ export function TripPageView({
       {stops.length === 0 && (
         <div className={`${DASHED} flex flex-col items-center gap-1.5 px-5 py-6 lg:py-7`}>
           <p className="font-display text-lg font-bold leading-6">no stops yet</p>
-          <p className="text-sm leading-5 text-brand-muted">
+          <p className="as-typed text-sm leading-5 text-brand-muted">
             {kind === "owner"
               ? `add them with “edit ${noun}”.`
               : invited
@@ -462,7 +462,7 @@ export function TripPageView({
   const wantYourOwn = (
     <>
       <h2 className="font-display text-lg font-bold leading-6">want your own version?</h2>
-      <p className="mb-2.5 text-sm leading-5 text-brand-muted">
+      <p className="as-typed mb-2.5 text-sm leading-5 text-brand-muted">
         steal it and change anything. {possessive(owner)} stays the same.
       </p>
       <StealButton tripId={trip.id} noun={noun} />
@@ -481,14 +481,14 @@ export function TripPageView({
           })}
         </span>
       </div>
-      <h1 className="break-words font-display text-4xl font-bold leading-[38px] tracking-[-0.02em] lg:text-[56px] lg:leading-[58px]">
+      <h1 className="as-typed break-words font-display text-4xl font-bold leading-[38px] tracking-[-0.02em] lg:text-[56px] lg:leading-[58px]">
         {trip.title}
       </h1>
       <div className="flex flex-col gap-1 text-[15px] font-semibold leading-[22px] lg:flex-row lg:flex-wrap lg:gap-x-6 lg:gap-y-1.5 lg:text-[17px] lg:leading-6">
         {trip.location && (
           <span className="flex items-center gap-2">
             <MapPin className="h-4 w-4 shrink-0" role="img" aria-label="place" />
-            <span className="min-w-0 break-words">{trip.location}</span>
+            <span className="as-typed min-w-0 break-words">{trip.location}</span>
           </span>
         )}
         <span className="flex items-center gap-2">
@@ -500,14 +500,14 @@ export function TripPageView({
               <span className="rounded-[11px] border-[1.5px] border-dashed border-brand-ink px-2.5 text-[13px] lg:text-sm">
                 no date yet
               </span>
-              <span className="text-[13px] lg:text-sm">
+              <span className="as-typed text-[13px] lg:text-sm">
                 {kind === "owner" ? "you’re still picking" : `${possessive(owner)} still picking`}
               </span>
             </span>
           )}
         </span>
       </div>
-      <p className="mt-0.5 border-t-[1.5px] border-brand-ink pt-2.5 text-sm font-medium leading-5 lg:border-0 lg:pt-0 lg:text-base">
+      <p className="as-typed mt-0.5 border-t-[1.5px] border-brand-ink pt-2.5 text-sm font-medium leading-5 lg:border-0 lg:pt-0 lg:text-base">
         {summaryLine(
           stops.map((s) => s.title),
           owner,

@@ -142,7 +142,7 @@ function Photos({ tripId, extras, userId, reload }: PanelProps) {
         </div>
       ) : (
         <>
-          <p className="text-[13px] leading-[18px] text-brand-muted">{photosLine(photos)}</p>
+          <p className="as-typed text-[13px] leading-[18px] text-brand-muted">{photosLine(photos)}</p>
           <ul className="grid grid-cols-3 gap-2 lg:grid-cols-6" aria-label="photos">
             {photos.map((p) => (
               <li key={p.id}>
@@ -155,14 +155,14 @@ function Photos({ tripId, extras, userId, reload }: PanelProps) {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={p.url}
-                    alt={p.caption || `photo from ${p.by.toLowerCase()}`}
+                    alt={p.caption || `photo from ${p.by}`}
                     loading="lazy"
                     className="h-full w-full object-cover"
                   />
                 </a>
                 {p.canRemove && userId && (
                   <RemoveButton
-                    what={`photo from ${p.by.toLowerCase()}`}
+                    what={`photo from ${p.by}`}
                     onRemove={async () => {
                       await removeExtra("photo", p.id)
                       await reload()
@@ -273,11 +273,11 @@ function Packing({ tripId, extras, userId, reload }: PanelProps) {
                       onChange={(e) => void tick(item.id, e.target.checked)}
                       className={`h-5 w-5 shrink-0 accent-[color:var(--brand-ink)] ${EXTRAS_FOCUS}`}
                     />
-                    <span className="min-w-0 break-words">{packingItemText(item)}</span>
+                    <span className="as-typed min-w-0 break-words">{packingItemText(item)}</span>
                   </label>
                 ) : (
                   <span className="flex min-h-[48px] items-center py-2 text-[15px] font-medium">
-                    <span className="min-w-0 break-words">{packingItemText(item)}</span>
+                    <span className="as-typed min-w-0 break-words">{packingItemText(item)}</span>
                   </span>
                 )}
                 {canWrite && item.canRemove && (
@@ -349,19 +349,19 @@ function Comments({ tripId, extras, userId, reload }: PanelProps) {
             <li key={c.id} className="flex gap-3">
               <span
                 aria-hidden="true"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-ink text-sm font-bold text-white"
+                className="as-typed flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-ink text-sm font-bold text-white"
               >
-                {c.name.charAt(0).toLowerCase()}
+                {c.name.charAt(0)}
               </span>
               <div className="min-w-0">
                 <p className="text-sm leading-5">
-                  <span className="font-bold">{c.name.toLowerCase()}</span>{" "}
+                  <span className="as-typed font-bold">{c.name}</span>{" "}
                   <span className="text-[13px] text-brand-muted">{timeAgo(c.at)}</span>
                 </p>
                 <p className="whitespace-pre-wrap break-words text-[15px] leading-[22px] normal-case">{c.text}</p>
                 {c.canRemove && userId && (
                   <RemoveButton
-                    what={`comment from ${c.name.toLowerCase()}`}
+                    what={`comment from ${c.name}`}
                     onRemove={async () => {
                       await removeExtra("comment", c.id)
                       await reload()

@@ -531,7 +531,7 @@ export default function AdminUsersPage() {
             <DialogDescription className="pt-2">
               {pendingAction?.type === "delete" ? (
                 <>
-                  Are you sure you want to <strong>permanently delete</strong> {pendingAction?.userName}'s account?
+                  Are you sure you want to <strong>permanently delete</strong> <span className="as-typed">{pendingAction?.userName}</span>'s account?
                   <br /><br />
                   This will delete:
                   <ul className="list-disc list-inside mt-2 text-red-600">
@@ -544,7 +544,7 @@ export default function AdminUsersPage() {
                 </>
               ) : (
                 <>
-                  Are you sure you want to <strong>reset</strong> {pendingAction?.userName}'s account?
+                  Are you sure you want to <strong>reset</strong> <span className="as-typed">{pendingAction?.userName}</span>'s account?
                   <br /><br />
                   This will delete:
                   <ul className="list-disc list-inside mt-2 text-amber-600">

@@ -24,6 +24,32 @@ export const BLEED = 2 * MM
 /** The most stops one card holds. */
 export const MAX_STOPS = 6
 
+/** Printers measure in points: 72 to the inch, so one point is 96/72 px. */
+export const PT = 96 / 72
+/** Nothing on a card is printed smaller than this. */
+export const MIN_TEXT_PT = 7
+/** An address or a note under a stop: 7.5pt. */
+export const DETAIL_SIZE = 10
+const DETAIL_LINE = DETAIL_SIZE * 1.25
+/** A stop name on a card that carries addresses or notes. */
+export const DETAILED_NAME_SIZE = 12
+/**
+ * The room a card has for its stops, in px, with the longest title on it.
+ * A stop that would not fit goes on the next card; text is never shrunk
+ * to make it fit.
+ */
+export const STOPS_HEIGHT = 200
+/** Space above and below each stop's text. */
+const STOP_PAD = 10
+/** How many lines of each a stop may take. Past this the text ends in an ellipsis. */
+export const NAME_LINES = 2
+export const ADDRESS_LINES = 2
+export const NOTE_LINES = 6
+// Characters that fit on a line beside the number and the time, counted
+// short on purpose (capitals and wide letters) so the guess never runs under.
+const NAME_CHARS = 20
+const DETAIL_CHARS = 26
+
 export type Paper = "letter" | "a4"
 export type PerPage = 4 | 1
 export type TemplateKey = "gradient" | "ink" | "wildcard"
@@ -51,9 +77,14 @@ export function defaultPaper(locale?: string | null): Paper {
 
 export interface PocketStop {
   n: number
+  /** As typed. */
   name: string
   /** "9:30 am", or "" for a stop without a time. */
   time: string
+  /** As typed, or "" when the stop has none. */
+  address: string
+  /** As typed, or "" when the stop has none. */
+  note: string
 }
 
 export interface PocketCard {
@@ -93,6 +124,10 @@ export interface PocketActivity {
   start_time?: string | null
   order_index?: number | null
   day?: string | null
+  /** The stop's address. */
+  location?: string | null
+  /** The stop's note. */
+  description?: string | null
 }
 
 export interface PocketDay {
@@ -112,16 +147,61 @@ export function cardDayText(date: Date): string {
   return `${dayLabel(date)}, ${date.getFullYear()}`
 }
 
-/** "made by maya": first name only, lowercase. "" when there is no name. */
+/** "made by Maya": first name only, as they wrote it. "" when there is no name. */
 export function madeBy(owner?: { name?: string | null; username?: string | null } | null): string {
   if (!owner || (!owner.name?.trim() && !owner.username?.trim())) return ""
-  const first = firstName(authorDisplayName(owner)).toLowerCase()
+  const first = firstName(authorDisplayName(owner))
   return first ? `made by ${first}` : ""
 }
 
+/** How many lines some text takes at `perLine` characters, up to `most`. */
+function linesOf(text: string, perLine: number, most: number): number {
+  if (!text) return 0
+  const lines = text.split(/\r?\n/).reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / perLine)), 0)
+  return Math.min(most, lines)
+}
+
+/** True when the stop has an address or a note to print under its name. */
+export function hasDetails(stop: Pick<PocketStop, "address" | "note">): boolean {
+  return Boolean(stop.address || stop.note)
+}
+
+/** The height a stop needs on a card, in px, guessed high. */
+export function stopHeight(stop: Pick<PocketStop, "name" | "address" | "note">): number {
+  return (
+    STOP_PAD +
+    linesOf(stop.name, NAME_CHARS, NAME_LINES) * DETAILED_NAME_SIZE * 1.2 +
+    (linesOf(stop.address, DETAIL_CHARS, ADDRESS_LINES) + linesOf(stop.note, DETAIL_CHARS, NOTE_LINES)) * DETAIL_LINE
+  )
+}
+
 /**
- * One card per day, and a second card for a day with more than six stops so
- * that no stop is left off the paper. A plan with no stops still gets a card.
+ * A day's stops cut into cards: at most six to a card, and no more than the
+ * card has room for once addresses and notes are counted. A stop always
+ * stays whole, and at least one goes on every card.
+ */
+export function splitStops<T extends Pick<PocketStop, "name" | "address" | "note">>(stops: T[]): T[][] {
+  const cards: T[][] = []
+  let current: T[] = []
+  let used = 0
+  for (const stop of stops) {
+    const height = stopHeight(stop)
+    if (current.length > 0 && (current.length >= MAX_STOPS || used + height > STOPS_HEIGHT)) {
+      cards.push(current)
+      current = []
+      used = 0
+    }
+    current.push(stop)
+    used += height
+  }
+  if (current.length > 0) cards.push(current)
+  return cards
+}
+
+/**
+ * One card per day, and another card whenever a day has more than six stops
+ * or more addresses and notes than one card holds, so that nothing is left
+ * off the paper. A plan with no stops still gets a card.
  */
 export function buildCards(
   trip: PocketTrip,
@@ -149,7 +229,7 @@ export function buildCards(
 
   const shared = {
     title: (trip.title || "").trim() || "untitled",
-    place: (trip.location || "").trim().toLowerCase(),
+    place: (trip.location || "").trim(),
     url: printShortUrl(trip),
     qr: printQrUrl(trip),
     by: madeBy(owner),
@@ -170,18 +250,15 @@ export function buildCards(
     const date = !dated ? PRINT_NO_DATE_LABEL : showDay && onDay ? cardDayText(onDay) : tripDates
     const stops = group.stops.map((s, n) => ({
       n: n + 1,
-      name: (s.title || "").trim().toLowerCase(),
+      name: (s.title || "").trim(),
       time: formatStopTime(s.start_time, tripTimeZone(trip)).toLowerCase(),
+      address: (s.location || "").trim(),
+      note: (s.description || "").trim(),
     }))
-    for (let from = 0; from < stops.length; from += MAX_STOPS) {
-      cards.push({
-        ...shared,
-        key: `${i}-${from}`,
-        dayIndex: i,
-        date,
-        day,
-        stops: stops.slice(from, from + MAX_STOPS),
-      })
+    let from = 0
+    for (const onCard of splitStops(stops)) {
+      cards.push({ ...shared, key: `${i}-${from}`, dayIndex: i, date, day, stops: onCard })
+      from += onCard.length
     }
   })
   return cards
@@ -273,9 +350,14 @@ export function titleSize(template: TemplateKey, title: string): number {
   return len <= 20 ? 28 : len <= 40 ? 23 : 19
 }
 
-/** Stop names get smaller as the card fills up. */
+/** Stop names get smaller as the card fills up, and never smaller than 11.5px (8.6pt). */
 export function stopNameSize(stops: number): number {
   return stops <= 3 ? 14 : stops === 4 ? 13 : 11.5
+}
+
+/** The stop name size for a card: fixed once any stop on it carries an address or a note. */
+export function cardNameSize(stops: Pick<PocketStop, "address" | "note">[]): number {
+  return stops.some(hasDetails) ? DETAILED_NAME_SIZE : stopNameSize(stops.length)
 }
 
 /** How much to shrink a sheet so it fits the space it is shown in. */

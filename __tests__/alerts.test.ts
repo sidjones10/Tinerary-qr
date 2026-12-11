@@ -151,9 +151,14 @@ describe("alert wording", () => {
 
 describe("older alerts on screen", () => {
   it("lose their emoji and exclamation marks; the rows themselves are untouched", () => {
-    expect(displayAlertText("🎉 Your event has started!", "title")).toBe("Your event has started")
+    expect(displayAlertText("🎉 Your event has started!", "title")).toBe("your event has started")
     expect(displayAlertText("✈️ 20 minutes until your trip!", "title")).toBe("20 minutes until your trip")
     expect(displayAlertText('"NYC" is happening now. Have an amazing time!')).toBe('"NYC" is happening now.')
+    // Titles and names people typed are never lowercased, in new alerts or old ones.
+    expect(displayAlertText('Maya McAllister liked "Dinner at Loro"', "title")).toBe('Maya McAllister liked "Dinner at Loro"')
+    expect(displayAlertText('"Dinner at Loro" is ready. send the link to your friends.')).toBe('"Dinner at Loro" is ready. send the link to your friends.')
+    expect(displayAlertText('Your trip "Lisbon with Priya" starts Tomorrow!')).toBe('your trip "Lisbon with Priya" starts tomorrow.')
+    expect(displayAlertText("New like on your trip", "title")).toBe("new like on your trip")
     expect(displayAlertText("see you there...")).toBe("see you there...")
     expect(displayAlertText(null)).toBe("")
   })

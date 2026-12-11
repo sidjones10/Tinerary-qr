@@ -333,7 +333,7 @@ export function AppHeader() {
                                   aria-hidden="true"
                                   className={cn("mt-[7px] h-2 w-2 flex-none rounded-full", alert.is_read ? "bg-transparent" : "bg-brand-pink")}
                                 />
-                                <span className="min-w-0 lowercase">
+                                <span className="as-typed min-w-0">
                                   <span className="block text-sm font-semibold leading-5">
                                     {alert.is_read ? "" : <span className="sr-only">new: </span>}
                                     {displayAlertText(alert.title, "title")}
@@ -377,11 +377,11 @@ export function AppHeader() {
                   >
                     <span
                       aria-hidden="true"
-                      className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full bg-brand-ink font-display text-sm font-bold text-white"
+                      className="as-typed flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full bg-brand-ink font-display text-sm font-bold text-white"
                     >
                       {headerName(name, user.email).charAt(0)}
                     </span>
-                    <span className="max-w-[120px] truncate">{headerName(name, user.email)}</span>
+                    <span className="as-typed max-w-[120px] truncate">{headerName(name, user.email)}</span>
                     <ChevronDown className={cn("h-4 w-4 flex-none transition-transform", open === "profile" && "rotate-180")} strokeWidth={2.5} aria-hidden="true" />
                   </button>
                   {open === "profile" && (

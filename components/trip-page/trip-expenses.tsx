@@ -233,8 +233,8 @@ function ExpenseForm({
             </label>
             <select id={`${id}-paid`} value={paidBy} onChange={(e) => setPaidBy(e.target.value)} className={FORM_FIELD}>
               {people.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name.toLowerCase()}
+                <option key={p.id} value={p.id} className="as-typed">
+                  {p.name}
                   {p.id === you ? " (you)" : ""}
                 </option>
               ))}
@@ -287,7 +287,7 @@ function ExpenseForm({
                         }
                         className={`h-5 w-5 shrink-0 accent-[color:var(--brand-ink)] ${EXTRAS_FOCUS}`}
                       />
-                      <span className="min-w-0 truncate">{p.name.toLowerCase()}</span>
+                      <span className="as-typed min-w-0 truncate">{p.name}</span>
                       {p.id === paidBy && (
                         <span className="rounded-full bg-brand-tint px-2 text-xs font-bold leading-5">payer</span>
                       )}
@@ -298,7 +298,7 @@ function ExpenseForm({
                         inputMode="decimal"
                         min="0"
                         step={type === "custom" ? "0.01" : "1"}
-                        aria-label={`${unit} for ${p.name.toLowerCase()}`}
+                        aria-label={`${unit} for ${p.name}`}
                         placeholder={unit}
                         value={values[p.id] ?? ""}
                         onChange={(e) => setValues((v) => ({ ...v, [p.id]: e.target.value }))}
@@ -373,7 +373,7 @@ function SettleRow({
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 border-b-[1.5px] border-brand-line py-2">
       <div className="min-w-0">
-        <p className="text-sm font-semibold">{debtText(debt, extras.people ?? [], extras.you)}</p>
+        <p className="as-typed text-sm font-semibold">{debtText(debt, extras.people ?? [], extras.you)}</p>
         <p className="font-display text-lg font-bold leading-6">{money(debt.amount, extras.currency)}</p>
       </div>
       {mine && (
@@ -513,7 +513,7 @@ export function TripExpenses({
                     <span className="rounded-full bg-brand-tint px-2 text-xs font-bold leading-5 text-brand-ink">
                       {categoryLabel(e.category)}
                     </span>
-                    <span>
+                    <span className="as-typed">
                       paid by {personName(people, e.paid_by, extras.you)}
                       {shortDate(e.date) ? ` · ${shortDate(e.date)}` : ""}
                     </span>
@@ -580,7 +580,7 @@ export function TripExpenses({
                     className="flex flex-wrap items-center justify-between gap-x-3 border-b-[1.5px] border-brand-line py-1 text-sm"
                   >
                     <span className="min-w-0">
-                      <span className="font-semibold">{paymentText(p, people, extras.you)}</span>{" "}
+                      <span className="as-typed font-semibold">{paymentText(p, people, extras.you)}</span>{" "}
                       {money(p.amount, extras.currency)}
                     </span>
                     {p.canUndo && (
@@ -612,7 +612,7 @@ export function TripExpenses({
             {everyoneBalances(expenses, payments, people, extras.you, extras.currency).map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 border-b-[1.5px] border-brand-line py-2">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold">{p.name}</p>
+                  <p className="as-typed text-sm font-semibold">{p.name}</p>
                   <p className="text-[13px] leading-[18px] text-brand-muted">{p.detail}</p>
                 </div>
                 <p className="shrink-0 text-sm font-bold">{p.net}</p>

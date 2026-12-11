@@ -24,10 +24,20 @@ export const TEST_USER = {
 const b64 = (value) => Buffer.from(JSON.stringify(value)).toString("base64url")
 
 /** A session the browser client accepts without asking the server. */
-export function testSession() {
+export function testSession(user = TEST_USER) {
   const exp = Math.floor(Date.now() / 1000) + 3600 * 24
-  const access_token = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: TEST_USER.id, exp, role: "authenticated", email: TEST_USER.email, aud: "authenticated" })}.sig`
-  return { access_token, refresh_token: "refresh", token_type: "bearer", expires_in: 3600 * 24, expires_at: exp, user: TEST_USER }
+  const access_token = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: user.id, exp, role: "authenticated", email: user.email, aud: "authenticated" })}.sig`
+  return { access_token, refresh_token: `refresh-${user.id}`, token_type: "bearer", expires_in: 3600 * 24, expires_at: exp, user }
+}
+
+/** Whose token this is: the `sub` of the bearer token, if it has one. */
+function tokenSub(req) {
+  try {
+    const token = (req.headers.authorization || "").replace(/^Bearer /i, "")
+    return JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()).sub || null
+  } catch {
+    return null
+  }
 }
 
 /** The cookie @supabase/ssr reads the session from. */
@@ -57,6 +67,14 @@ export function startMock() {
   let log = []
   let rpcs = {}
   let misses = {}
+  // Accounts, one-time sign-in tokens, emails "sent", sessions ended, and
+  // which "continue with" providers are switched on.
+  let users = [structuredClone(TEST_USER)]
+  let otps = {}
+  let emails = []
+  let signOuts = []
+  let providers = {}
+  const userFor = (req) => users.find((u) => u.id === tokenSub(req)) || users[0]
   const table = (name) => (tables[name] ||= [])
 
   // The two link functions of supabase/migrations/105_private_links.sql,
@@ -123,21 +141,77 @@ export function startMock() {
           tables = {}
           rpcs = {}
           misses = {}
+          users = [structuredClone(TEST_USER)]
+          otps = {}
+          emails = []
+          signOuts = []
+          providers = {}
           log = []
           delayMs = 0
         }
         if (typeof body.delayMs === "number") delayMs = body.delayMs
         for (const [name, rows] of Object.entries(body.seed || {})) table(name).push(...rows)
         Object.assign(rpcs, body.rpc || {})
+        Object.assign(providers, body.providers || {})
       }
-      return send(200, { tables, log, delayMs })
+      return send(200, { tables, log, delayMs, users, emails, signOuts })
     }
 
     if (delayMs) await new Promise((r) => setTimeout(r, delayMs))
 
+    // Resend: the email is kept, not sent.
+    if (url.pathname === "/emails" && req.method === "POST") {
+      emails.push(body)
+      return send(200, { id: randomUUID() })
+    }
+
     if (url.pathname.startsWith("/auth/v1/")) {
-      if (url.pathname === "/auth/v1/user") return send(200, TEST_USER)
-      if (url.pathname === "/auth/v1/token") return send(200, testSession())
+      if (url.pathname === "/auth/v1/settings") return send(200, { external: { email: true, apple: false, google: false, ...providers } })
+      if (url.pathname === "/auth/v1/user") {
+        const user = userFor(req)
+        if (req.method === "PUT") Object.assign(user.user_metadata, body?.data || {})
+        return send(200, user)
+      }
+      if (url.pathname === "/auth/v1/token") {
+        const refresh = String(body?.refresh_token || "")
+        return send(200, testSession(users.find((u) => refresh === `refresh-${u.id}`) || users[0]))
+      }
+      if (url.pathname === "/auth/v1/admin/users" && req.method === "POST") {
+        const email = String(body?.email || "").toLowerCase()
+        if (users.some((u) => u.email === email)) return send(422, { code: 422, error_code: "email_exists", msg: "A user with this email address has already been registered" })
+        const user = { id: randomUUID(), aud: "authenticated", role: "authenticated", email, app_metadata: { provider: "email", ...(body.app_metadata || {}) }, user_metadata: body.user_metadata || {}, created_at: new Date().toISOString() }
+        users.push(user)
+        // The database makes the profile, as its trigger does.
+        const name = user.user_metadata.name ?? email.split("@")[0]
+        table("profiles").push({ id: user.id, email, name, username: `${email.split("@")[0]}_${user.id.slice(0, 8)}` })
+        table("my_profile").push({ id: user.id, email, name, account_type: "standard" })
+        return send(200, user)
+      }
+      const adminUser = /^\/auth\/v1\/admin\/users\/([^/]+)$/.exec(url.pathname)
+      if (adminUser && req.method === "PUT") {
+        const user = users.find((u) => u.id === adminUser[1])
+        if (!user) return send(404, { code: 404, error_code: "user_not_found", msg: "User not found" })
+        Object.assign(user.app_metadata, body?.app_metadata || {})
+        Object.assign(user.user_metadata, body?.user_metadata || {})
+        return send(200, user)
+      }
+      if (url.pathname === "/auth/v1/admin/generate_link") {
+        const user = users.find((u) => u.email === String(body?.email || "").toLowerCase())
+        if (!user) return send(404, { code: 404, error_code: "user_not_found", msg: "User not found" })
+        const hashed_token = randomUUID().replace(/-/g, "") + randomUUID().replace(/-/g, "").slice(0, 24)
+        otps[hashed_token] = user.id
+        return send(200, { ...user, action_link: `${MOCK_URL}/auth/v1/verify?token=${hashed_token}`, email_otp: "123456", hashed_token, redirect_to: "", verification_type: "magiclink" })
+      }
+      if (url.pathname === "/auth/v1/verify") {
+        const user = users.find((u) => u.id === otps[body?.token_hash])
+        if (!user) return send(403, { code: 403, error_code: "otp_expired", msg: "Email link is invalid or has expired" })
+        delete otps[body.token_hash] // works once
+        return send(200, testSession(user))
+      }
+      if (url.pathname === "/auth/v1/logout") {
+        signOuts.push({ user: tokenSub(req), scope: url.searchParams.get("scope") })
+        return send(204)
+      }
       return send(200, {})
     }
     if (url.pathname.startsWith("/storage/v1/")) return send(200, { Key: "x" })
@@ -165,7 +239,7 @@ export function startMock() {
         const added = (Array.isArray(body) ? body : [body]).map((row) => {
           const existing = merge && row.id ? rows.find((r) => r.id === row.id) : null
           if (existing) return Object.assign(existing, row)
-          const fresh = { id: randomUUID(), created_at: new Date().toISOString(), ...row }
+          const fresh = { id: randomUUID(), created_at: new Date().toISOString(), ...(name === "pending_plans" ? { token: randomUUID().replace(/-/g, "") } : {}), ...row }
           rows.push(fresh)
           return fresh
         })
@@ -174,6 +248,8 @@ export function startMock() {
       if (req.method === "PATCH") {
         const found = rows.filter((row) => matches(row, filters))
         for (const row of found) Object.assign(row, body)
+        // my_profile is a view of profiles in the real database.
+        if (name === "profiles") for (const row of found) Object.assign(table("my_profile").find((mine) => mine.id === row.id) || {}, body)
         return wantsRows ? reply(found) : send(204)
       }
       if (req.method === "DELETE") {

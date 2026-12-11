@@ -57,10 +57,10 @@ export function toHomePlan(row: any): HomePlan {
     location: location && row.share_precise_location === false ? generalizeLocation(location) : location,
     isPublic: !!row.is_public,
     isOwner: !!row.is_owner,
-    hostName: firstName(row.host_name).toLowerCase(),
-    stolenFromName: firstName(row.stolen_from_name).toLowerCase(),
+    hostName: firstName(row.host_name),
+    stolenFromName: firstName(row.stolen_from_name),
     myAnswer: ANSWERS.includes(row.my_answer) ? row.my_answer : null,
-    goingNames: names.map((n) => firstName(n).toLowerCase()).filter(Boolean).slice(0, 3),
+    goingNames: names.map((n) => firstName(n)).filter(Boolean).slice(0, 3),
     goingCount: Math.max(0, Number(row.going_count) || 0),
     createdAt: row.created_at ?? "",
   }
@@ -184,7 +184,7 @@ export function restCountText(unanswered: number, answered: number): string {
 
 /** "hey riley, welcome in" */
 export function welcomeLine(name: string | null | undefined): string {
-  const first = firstName(name).toLowerCase()
+  const first = firstName(name)
   return first ? `hey ${first}, welcome in` : "hey, welcome in"
 }
 

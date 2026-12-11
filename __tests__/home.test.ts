@@ -158,30 +158,30 @@ describe("countdown", () => {
 describe("the words on a card", () => {
   const now = new Date(2026, 11, 9)
 
-  it("shows the date then the town, lowercase", () => {
-    expect(planMeta(plan(), now)).toBe("sat, dec 12 · san antonio")
-    expect(planMeta(plan({ start_date: "2027-01-15", end_date: "2027-01-17", location: "Wimberley, TX" }), now)).toBe("jan 15–17, 2027 · wimberley")
+  it("shows the date then the town, as typed", () => {
+    expect(planMeta(plan(), now)).toBe("sat, dec 12 · San Antonio")
+    expect(planMeta(plan({ start_date: "2027-01-15", end_date: "2027-01-17", location: "Wimberley, TX" }), now)).toBe("jan 15–17, 2027 · Wimberley")
     expect(planMeta(plan({ start_date: null, location: null }), now)).toBe("no date yet")
   })
 
   it("says who invited them or who it was stolen from", () => {
     expect(planTag(plan())).toBe("")
-    expect(planTag(plan({ is_owner: false, host_name: "Dre Moss" }))).toBe("invited by dre")
-    expect(planTag(plan({ stolen_from_name: "Maya" }))).toBe("stolen from maya")
+    expect(planTag(plan({ is_owner: false, host_name: "Dre Moss" }))).toBe("invited by Dre")
+    expect(planTag(plan({ stolen_from_name: "Maya" }))).toBe("stolen from Maya")
     expect(planTag(plan({ is_owner: false, host_name: "dre@example.com" }))).toBe("invited by dre")
   })
 
   it("lists who is in", () => {
-    expect(whosIn(plan())).toEqual({ faces: ["m", "j", "p"], text: "maya, jo, priya +3 in" })
+    expect(whosIn(plan())).toEqual({ faces: ["M", "J", "P"], text: "Maya, Jo, Priya +3 in" })
     expect(whosIn(plan({ going_names: [], going_count: 0 })).text).toBe("no one’s in yet")
-    expect(whosIn(plan({ going_names: ["Tasha", "Sam"], going_count: 2 })).text).toBe("tasha, sam in")
+    expect(whosIn(plan({ going_names: ["Tasha", "Sam"], going_count: 2 })).text).toBe("Tasha, Sam in")
   })
 
   it("adds the viewer the moment they say they are in", () => {
     const invite = plan({ is_owner: false, going_names: ["Dre", "Kofi"], going_count: 6 })
-    expect(whosIn(invite).text).toBe("dre, kofi +4 in")
-    expect(whosIn(invite, "going").text).toBe("you, dre, kofi +4 in")
-    expect(whosIn(invite, "maybe").text).toBe("dre, kofi +4 in")
+    expect(whosIn(invite).text).toBe("Dre, Kofi +4 in")
+    expect(whosIn(invite, "going").text).toBe("you, Dre, Kofi +4 in")
+    expect(whosIn(invite, "maybe").text).toBe("Dre, Kofi +4 in")
     expect(whosIn(plan({ is_owner: false, going_names: [], going_count: 0 }), "going").text).toBe("you in")
   })
 
@@ -192,8 +192,8 @@ describe("the words on a card", () => {
     expect(restCountText(0, 0)).toBe("")
   })
 
-  it("greets by first name", () => {
-    expect(welcomeLine("Riley Stone")).toBe("hey riley, welcome in")
+  it("greets by first name, as typed", () => {
+    expect(welcomeLine("Riley Stone")).toBe("hey Riley, welcome in")
     expect(welcomeLine("")).toBe("hey, welcome in")
   })
 

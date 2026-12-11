@@ -46,7 +46,7 @@ async function loadCards(id: string): Promise<Loaded> {
       .select("id, slug, title, start_date, end_date, date_tbd, kind, location, user_id, timezone")
       .eq("id", id)
       .maybeSingle(),
-    supabase.from("activities").select("id, title, start_time, order_index, day").eq("itinerary_id", id),
+    supabase.from("activities").select("id, title, start_time, order_index, day, location, description").eq("itinerary_id", id),
   ])
   if (error || stopsError || !trip) throw new Error("not found")
 
@@ -90,7 +90,7 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Shell({ children }: { children: ReactNode }) {
-  return <div className="pocket-screen brand-page min-h-screen bg-brand-tint lowercase text-brand-ink">{children}</div>
+  return <div className="pocket-screen brand-page min-h-screen bg-brand-tint text-brand-ink">{children}</div>
 }
 
 export default function PocketCardsPrintPage() {

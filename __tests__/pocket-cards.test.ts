@@ -17,6 +17,11 @@ import {
   PAPERS,
   previewScale,
   sheetLayout,
+  MIN_TEXT_PT,
+  PT,
+  splitStops,
+  stopHeight,
+  STOPS_HEIGHT,
   stopNameSize,
   summarySentence,
   TEMPLATES,
@@ -48,14 +53,14 @@ describe("what goes on a pocket card", () => {
     expect(rest).toHaveLength(0)
     expect(card.title).toBe("Lisbon in a Day")
     expect(card.date).toBe("sat may 15, 2027")
-    expect(card.place).toBe("lisbon, portugal")
+    expect(card.place).toBe("Lisbon, Portugal")
     expect(card.day).toBe("")
     expect(card.url).toBe("tinerary.com/p/lisbon")
     expect(card.qr).toBe("https://tinerary.com/p/lisbon")
-    expect(card.by).toBe("made by jordan")
+    expect(card.by).toBe("made by Jordan")
     expect(card.stops).toEqual([
-      { n: 1, name: "pastéis de belém", time: "9:30 am" },
-      { n: 2, name: "fado dinner", time: "8:30 pm" },
+      { n: 1, name: "Pastéis de Belém", time: "9:30 am", address: "", note: "" },
+      { n: 2, name: "Fado dinner", time: "8:30 pm", address: "", note: "" },
     ])
   })
 
@@ -106,7 +111,7 @@ describe("what goes on a pocket card", () => {
   })
 
   it("credits the maker by first name, or not at all", () => {
-    expect(madeBy({ name: "Maya Okafor" })).toBe("made by maya")
+    expect(madeBy({ name: "Maya Okafor" })).toBe("made by Maya")
     expect(madeBy({ name: "", username: "sam_w" })).toBe("made by sam_w")
     expect(madeBy(null)).toBe("")
     expect(madeBy({ name: " " })).toBe("")
@@ -223,20 +228,21 @@ describe("the three cards", () => {
       for (const piece of [
         "Tokyo, Finally",
         "tue oct 5, 2027",
-        "tokyo, japan",
+        "Tokyo, Japan",
         "day 2 of 5",
-        "teamlab planets",
+        "teamLab Planets",
         "10:30 am",
-        "ramen in shibuya",
+        "Ramen in Shibuya",
         "1:00 pm",
         "scan for the live plan",
         "tinerary.com/p/tokyo",
-        "made by sam",
+        "made by Sam",
         "tinerary",
       ]) {
         expect(t).toContain(piece)
       }
-      expect(html).toContain("text-transform:lowercase")
+      // Nothing a person typed is lowercased, by the code or by a style.
+      expect(html).not.toContain("text-transform")
       expect(html).toContain("<svg")
       expect(t).not.toContain("planned by")
     })
@@ -274,5 +280,77 @@ describe("the print screen", () => {
     expect(page).toContain("brand-page")
     expect(page).toContain("btn-brand")
     expect(page).not.toMatch(/#1a1a18|#F4C84A/i)
+  })
+})
+
+
+describe("the details travel with the plan", () => {
+  const detailed = (title: string, location: string | null, description: string | null, time = "09:00") => ({
+    ...stop(title, at("2027-05-15", time)),
+    location,
+    description,
+  })
+  const DAY = { ...TRIP, start_date: "2027-05-15", end_date: "2027-05-15" }
+
+  it("prints each stop's address and note under it, exactly as typed", () => {
+    const [card] = buildCards(DAY, [detailed("Dinner at Loro", "2115 S Lamar Blvd, Austin, TX", "Bring cash.\nAsk for Sam McAllister")], { name: "Jordan" })
+    expect(card.stops[0]).toMatchObject({ name: "Dinner at Loro", address: "2115 S Lamar Blvd, Austin, TX", note: "Bring cash.\nAsk for Sam McAllister" })
+    for (const template of ["gradient", "ink", "wildcard"] as TemplateKey[]) {
+      const html = renderToStaticMarkup(createElement(PocketCard, { card, template }))
+      const t = text(html)
+      expect(t).toContain("Dinner at Loro")
+      expect(t).toContain("2115 S Lamar Blvd, Austin, TX")
+      expect(t).toContain("Bring cash.")
+      expect(t).toContain("Ask for Sam McAllister")
+      // The address and the note come after the name they belong to.
+      expect(html.indexOf("data-stop-name")).toBeLessThan(html.indexOf("data-stop-address"))
+      expect(html.indexOf("data-stop-address")).toBeLessThan(html.indexOf("data-stop-note"))
+    }
+  })
+
+  it("leaves no empty line under a stop without an address or a note", () => {
+    const [card] = buildCards(DAY, [detailed("Coffee", null, null)])
+    const html = renderToStaticMarkup(createElement(PocketCard, { card, template: "gradient" }))
+    expect(html).not.toContain("data-stop-address")
+    expect(html).not.toContain("data-stop-note")
+  })
+
+  it("continues on a second card when the details do not fit, and leaves no stop out", () => {
+    const note = "Meet by the fountain at the north entrance and bring your ticket, a jacket and some cash."
+    const stops = Array.from({ length: 6 }, (_, i) => detailed(`Stop number ${i + 1}`, `${100 + i} Congress Avenue, Austin, TX 78701`, note, `1${i}:00`))
+    const cards = buildCards(DAY, stops)
+    expect(cards.length).toBeGreaterThan(1)
+    expect(cards.flatMap((c) => c.stops.map((s) => s.name))).toEqual(stops.map((s) => s.title))
+    expect(cards.flatMap((c) => c.stops.map((s) => s.n))).toEqual([1, 2, 3, 4, 5, 6])
+    for (const card of cards) {
+      expect(card.stops.length).toBeGreaterThan(0)
+      // What is on each card fits the room a card has.
+      const used = card.stops.reduce((sum, s) => sum + stopHeight(s), 0)
+      expect(card.stops.length === 1 || used <= STOPS_HEIGHT).toBe(true)
+      expect(card.title).toBe("Lisbon in a Day")
+    }
+  })
+
+  it("six plain stops still share one card, as before", () => {
+    const cards = buildCards(DAY, Array.from({ length: 6 }, (_, i) => detailed(`Stop ${i + 1}`, null, null, `1${i}:00`)))
+    expect(cards).toHaveLength(1)
+    expect(splitStops(cards[0].stops)).toHaveLength(1)
+  })
+
+  it("never prints anything smaller than 7pt, however full the card", () => {
+    const note = "x".repeat(400)
+    const cards = buildCards(DAY, Array.from({ length: 12 }, (_, i) => detailed(`A long stop name number ${i + 1} that wraps`, "1 Long Address Road, Somewhere Far Away, TX 78701", note, "10:00")))
+    for (const card of cards) {
+      for (const template of ["gradient", "ink", "wildcard"] as TemplateKey[]) {
+        const html = renderToStaticMarkup(createElement(PocketCard, { card, template }))
+        const sizes = [...html.matchAll(/font-size:([0-9.]+)px/g)].map((m) => Number(m[1]))
+        expect(sizes.length).toBeGreaterThan(5)
+        expect(Math.min(...sizes) / PT).toBeGreaterThanOrEqual(MIN_TEXT_PT)
+      }
+    }
+  })
+
+  it("asks the database for each stop's address and note", () => {
+    expect(page).toMatch(/select\("id, title, start_time, order_index, day, location, description"\)/)
   })
 })

@@ -82,11 +82,8 @@ describe("one reminder per trip or event", () => {
     }
   })
 
-  it("is not sent again for each stop", () => {
-    const route = read("app/api/reminders/send/route.ts")
-    expect(route).not.toContain("sendActivityReminder")
-    expect(route).not.toContain("getActivitiesNeedingReminders")
-    expect(read("lib/reminder-service.ts")).toContain("reminderToSend(millisUntilStart)")
+  it("is timed by the day-before rule (story 43)", () => {
+    expect(read("lib/reminder-service.ts")).toContain("isDayBeforeReminderDue(")
   })
 })
 

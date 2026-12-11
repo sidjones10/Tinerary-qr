@@ -67,14 +67,6 @@ export const EMAIL_COPY = {
     subject: (v) => `${v.title} is ${v.when}`,
     preheader: "the date, the place and the plan, in one place.",
   },
-  event_reminder: {
-    subject: (v) => `${v.title} is ${v.when}`,
-    preheader: "the date, the place and the plan, in one place.",
-  },
-  event_started: {
-    subject: (v) => `${v.title} starts today`,
-    preheader: "open the plan for today's stops.",
-  },
   password_reset: {
     subject: "reset your password",
     preheader: "this link expires in 1 hour. if you didn't ask for this, ignore it.",

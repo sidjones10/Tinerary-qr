@@ -205,7 +205,7 @@ export function startMock() {
         if (users.some((u) => u.email === email)) return send(422, { code: 422, error_code: "email_exists", msg: "A user with this email address has already been registered" })
         const user = { id: randomUUID(), aud: "authenticated", role: "authenticated", email, app_metadata: { provider: "email", ...(body.app_metadata || {}) }, user_metadata: body.user_metadata || {}, created_at: new Date().toISOString() }
         users.push(user)
-        // The database makes the profile, as its trigger does (migration 112):
+        // The database makes the profile, as its trigger does (migration 113):
         // only a name that was typed, never one made from the email address.
         const handle = email.slice(0, email.indexOf("@")).toLowerCase()
         const typed = (value) => (value && !value.includes("@") && value.trim().toLowerCase() !== handle ? value.trim() : null)

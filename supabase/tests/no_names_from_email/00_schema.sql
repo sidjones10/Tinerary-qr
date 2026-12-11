@@ -1,4 +1,4 @@
--- The tables handle_new_user() and migration 112 touch, as they are in
+-- The tables handle_new_user() and migration 113 touch, as they are in
 -- production, in an empty throwaway database.
 create schema if not exists auth;
 do $$ begin

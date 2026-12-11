@@ -96,7 +96,7 @@ describe("nowhere in the code", () => {
   })
 
   it("nor in the database function that makes a profile", () => {
-    const sql = readFileSync(join(__dirname, "../supabase/migrations/112_no_names_from_email.sql"), "utf8")
+    const sql = readFileSync(join(__dirname, "../supabase/migrations/113_no_names_from_email.sql"), "utf8")
     const make = sql.slice(sql.indexOf("FUNCTION public.handle_new_user"))
     expect(make).not.toMatch(/split_part\(\s*NEW\.email/i)
   })

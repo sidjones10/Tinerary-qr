@@ -8,7 +8,7 @@ import { Asterisk, Check, Link2, MapPin, Pencil, Plus, Share } from "lucide-reac
 import { DiscoverCard, DiscoverCardSkeleton } from "@/components/discover/discover-card"
 import { StartLink } from "@/components/start/start-link"
 import { authorHref, followSigninHref, followSignupHref, getAuthorProfile, type AuthorProfile } from "@/lib/author-profile"
-import type { CardKind } from "@/lib/discover"
+import { splitPast, type CardKind, type DiscoverCardData } from "@/lib/discover"
 import { followUser, isFollowing, unfollowUser } from "@/lib/follow-service"
 import {
   PROFILE_FIRST_CARDS,
@@ -345,7 +345,22 @@ function Trips({ profile, viewer, viewerId }: { profile: AuthorProfile; viewer: 
   const byTab = { trip: tabCards(profile.cards, "trip"), event: tabCards(profile.cards, "event") }
   const cards = byTab[tab]
   const top = mostStolenId(cards)
-  const shown = all ? cards : cards.slice(0, PROFILE_FIRST_CARDS)
+  // Plans that are over stay here, under "past", after the ones still to come.
+  const { current, past } = splitPast(cards)
+  const shown = all ? current : current.slice(0, PROFILE_FIRST_CARDS)
+  const cardItem = (card: DiscoverCardData) => (
+    <li key={card.id} className="flex min-w-0 pb-1 pr-1">
+      <DiscoverCard
+        card={card}
+        viewerId={viewerId}
+        hideAuthor
+        badge={profile.privateIds.includes(card.id) ? "private" : card.id === top ? "most stolen" : undefined}
+        ownerEdit={viewer === "owner"}
+        onDeleted={viewer === "owner" ? afterDelete : undefined}
+        className="w-full"
+      />
+    </li>
+  )
   const first = firstNameLower(profile.name)
 
   return (
@@ -387,25 +402,19 @@ function Trips({ profile, viewer, viewerId }: { profile: AuthorProfile; viewer: 
         </p>
       ) : (
         <>
-          <ul className={CARD_GRID}>
-            {shown.map((card) => (
-              <li key={card.id} className="flex min-w-0 pb-1 pr-1">
-                <DiscoverCard
-                  card={card}
-                  viewerId={viewerId}
-                  hideAuthor
-                  badge={profile.privateIds.includes(card.id) ? "private" : card.id === top ? "most stolen" : undefined}
-                  ownerEdit={viewer === "owner"}
-                  onDeleted={viewer === "owner" ? afterDelete : undefined}
-                  className="w-full"
-                />
-              </li>
-            ))}
-          </ul>
-          {!all && cards.length > shown.length && (
+          {current.length > 0 && <ul className={CARD_GRID}>{shown.map(cardItem)}</ul>}
+          {!all && current.length > shown.length && (
             <button type="button" onClick={() => setAll(true)} className={cn(TEXT_LINK, "self-start text-base")}>
-              {seeAllText(cards.length, tab)}
+              {seeAllText(current.length, tab)}
             </button>
+          )}
+          {past.length > 0 && (
+            <>
+              <h2 className="mt-2 font-display text-xl font-bold leading-[25px]">past</h2>
+              <ul aria-label={`past ${tab}s`} className={CARD_GRID}>
+                {past.map(cardItem)}
+              </ul>
+            </>
           )}
         </>
       )}

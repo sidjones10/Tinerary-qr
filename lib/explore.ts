@@ -6,6 +6,7 @@
  * (lib/explore-data.ts) and these functions decide what matches.
  */
 import { generalizeLocation } from "@/lib/location-utils"
+import { isOver, localToday } from "@/lib/trip-dates"
 
 /** One shared trip or event, cut down to what explore matches on. */
 export interface ExploreTrip {
@@ -100,6 +101,18 @@ export function toExploreTrip(row: any, stops: string[] = [], categories: string
     stops: stops.map((s) => (s || "").trim()).filter(Boolean),
     categories: categories.map((c) => (c || "").trim().toLowerCase()).filter(Boolean),
   }
+}
+
+/**
+ * Database rows for plans that are not over (ending today or later, or no
+ * date). Applied before anything is searched or counted, so interests and
+ * popular places count only plans someone could still steal and go on.
+ */
+export function stillOnRows<T extends { start_date?: string | null; end_date?: string | null; date_tbd?: boolean | null }>(
+  rows: T[],
+  today: string = localToday(),
+): T[] {
+  return rows.filter((row) => !isOver(row.start_date, row.end_date, row.date_tbd, today))
 }
 
 /**

@@ -5,6 +5,8 @@ import { chosenKind, draftFromStarter, planHref } from "@/lib/start-flow"
 import {
   readyMadeText,
   SCRATCH_CHOICES,
+  STARTER_COLUMNS,
+  starterCountText,
   starterButtonName,
   starterKindValue,
   startersHeading,
@@ -28,7 +30,7 @@ describe("starters carry a type", () => {
   it("reads the type from the row; a row without one is an event", () => {
     const starters = rows.map(toStarter)
     expect(starters.map((s) => s.kind)).toEqual(["plan", "trip", "plan"])
-    expect(starters[2]).toEqual({ slug: "old-row", name: "old row", description: "", stops: [], kind: "plan" })
+    expect(starters[2]).toEqual({ slug: "old-row", name: "old row", description: "", stops: [], days: [[]], kind: "plan" })
   })
 
   it("shows trip starters for a trip and event starters for an event", () => {
@@ -118,5 +120,56 @@ describe("the starter cards", () => {
     expect(footer).toContain("inset-x-0")
     expect(footer).not.toMatch(/\b(md|lg|sm):(static|relative|sticky)\b/)
     expect(picker).toContain("style={{ height: barHeight }}")
+  })
+})
+
+describe("multi-day trip starters (story 25)", () => {
+  const cabin = {
+    slug: "cabin-trip",
+    name: "cabin trip",
+    description: "a few nights out in the woods.",
+    default_stops: ["arrive", "cook", "hike"],
+    default_days: [["arrive", "cook"], ["hike", "visit lake"], ["head home"]],
+    kind: "trip",
+  }
+
+  it("reads the days from the row, and flattens them for the stop count", () => {
+    const starter = toStarter(cabin)
+    expect(starter.days).toEqual([["arrive", "cook"], ["hike", "visit lake"], ["head home"]])
+    expect(starter.stops).toEqual(["arrive", "cook", "hike", "visit lake", "head home"])
+  })
+
+  it("treats a row without days as one day of its stops", () => {
+    expect(toStarter(rows[0]).days).toEqual([["dinner", "drinks"]])
+    expect(toStarter(rows[2]).days).toEqual([[]])
+    expect(toStarter({ ...cabin, default_days: "nonsense" }).days).toEqual([["arrive", "cook", "hike"]])
+    expect(toStarter({ ...cabin, default_days: [] }).days).toEqual([["arrive", "cook", "hike"]])
+  })
+
+  it("an event starter is always one day, whatever the row says", () => {
+    expect(toStarter({ ...cabin, kind: "event" }).days).toEqual([["arrive", "cook", "hike", "visit lake", "head home"]])
+  })
+
+  it("a draft from a multi-day starter gets one day per starter day", () => {
+    const draft = draftFromStarter("trip", toStarter(cabin))
+    expect(draft.days.map((d) => d.stops.map((s) => s.name))).toEqual([["arrive", "cook"], ["hike", "visit lake"], ["head home"]])
+    expect(new Set(draft.days.map((d) => d.id)).size).toBe(3)
+  })
+
+  it("the card says how many days", () => {
+    expect(starterCountText(toStarter(cabin))).toBe("3 days · 5 stops")
+    expect(starterCountText(toStarter(rows[0]))).toBe("2 stops")
+    expect(picker).toContain("starterCountText(starter)")
+  })
+
+  it("asks for the days column without breaking before the migration is applied", () => {
+    expect(STARTER_COLUMNS).toBe("*")
+  })
+
+  it("adds the column without touching starters already there, and every trip has at least two days", () => {
+    const sql = read("supabase/migrations/115_multi_day_starters.sql")
+    expect(sql).toMatch(/add column if not exists default_days jsonb/)
+    expect(sql).not.toMatch(/delete from|drop table|truncate|drop column/i)
+    for (const slug of ["weekend-away", "cabin-trip", "beach-trip"]) expect(sql).toContain(`'${slug}'`)
   })
 })

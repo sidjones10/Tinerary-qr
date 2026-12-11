@@ -12,7 +12,10 @@ export interface Starter {
   slug: string
   name: string
   description: string
+  /** Every stop, in order, across all days. */
   stops: string[]
+  /** The stops day by day. A trip starter can have several days; an event starter has one. Missing means one day of `stops`. */
+  days?: string[][]
   /** What this starter is for. Step 2 only offers starters of the chosen type. */
   kind: StartKind
 }
@@ -122,7 +125,9 @@ export function draftFromStarter(chosen: StartKind, starter: Starter | null): Pl
     title: starter ? starter.name : kind === "trip" ? "untitled trip" : "untitled event",
     date: "",
     place: "",
-    days: [newDay(starter ? starter.stops.map((name) => newStop(name)) : [])],
+    days: starter
+      ? (starter.days ?? [starter.stops]).map((day) => newDay(day.map((name) => newStop(name))))
+      : [newDay([])],
     visibility: "private",
     cover: "",
     starter: starter ? starter.slug : null,

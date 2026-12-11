@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 
-const db: { rpcRows: any[]; tableRows: Record<string, any[]>; rpcArgs: any[] } = { rpcRows: [], tableRows: {}, rpcArgs: [] }
+const db: { rpcRows: any[]; tableRows: Record<string, any[]>; rpcArgs: any[]; rejectToday?: boolean } = { rpcRows: [], tableRows: {}, rpcArgs: [] }
 
 function query(table: string) {
   const rows = () => db.tableRows[table] ?? []
@@ -28,6 +28,9 @@ vi.mock("@/lib/supabase/client", () => ({
   createClient: () => ({
     rpc: async (_name: string, args: any) => {
       db.rpcArgs.push(args)
+      if (db.rejectToday && "p_today" in args) {
+        return { data: null, error: { code: "PGRST202", message: "Could not find the function public.discover_cards(p_ids, p_limit, p_offset, p_today)" } }
+      }
       const ids: string[] | null = args.p_ids
       const data = ids ? db.rpcRows.filter((r) => ids.includes(r.id)) : db.rpcRows.slice(0, args.p_limit)
       return { data, error: null }
@@ -163,16 +166,21 @@ describe("the feeds leave out plans that are over", () => {
     db.rpcArgs = []
   })
 
-  it("discover: past plans show after the ones still to come", async () => {
-    // 60 old plans newer than the upcoming ones: the upcoming ones still come first.
-    db.rpcRows = [
-      ...Array.from({ length: 60 }, (_, i) => row(`old${i}`, "2026-02-04", "2026-02-06")),
-      row("next", "2027-01-02", "2027-01-03"),
-      row("undated", null, null),
-    ]
+  it("discover: the order comes from the ranking in Supabase, asked with the viewer's own day", async () => {
+    db.rpcRows = [row("old", "2026-02-04", "2026-02-06"), row("next", "2027-01-02", "2027-01-03"), row("undated", null, null)]
     const cards = await fetchDiscoverCards()
-    expect(cards.slice(0, 3).map((c) => c.id)).toEqual(["next", "undated", "old0"])
-    expect(cards).toHaveLength(60)
+    expect(cards.map((c) => c.id)).toEqual(["old", "next", "undated"])
+    expect(db.rpcArgs[0]).toMatchObject({ p_ids: null, p_limit: 60, p_today: TODAY })
+    vi.useRealTimers()
+  })
+
+  it("discover: still works against the database before migration 114 (no p_today)", async () => {
+    db.rpcRows = [row("next", "2027-01-02", "2027-01-03")]
+    db.rejectToday = true
+    const cards = await fetchDiscoverCards()
+    expect(cards.map((c) => c.id)).toEqual(["next"])
+    expect(db.rpcArgs.at(-1)).not.toHaveProperty("p_today")
+    db.rejectToday = false
     vi.useRealTimers()
   })
 

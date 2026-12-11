@@ -1,22 +1,21 @@
 import { createClient } from "@/lib/supabase/client"
+import { localToday } from "@/lib/trip-dates"
 import { upcomingFirst, toDiscoverCard, type DiscoverCardData } from "@/lib/discover"
 
-/** The most discover_cards() hands back in one call. */
-const DISCOVER_READ = 200
-
 /**
- * The discover feed: public trips and events with at least one stop, newest
- * first, with plans that are over after the ones still to come. More are
- * read than shown so a run of old plans never pushes an upcoming one out.
+ * The discover feed: public trips and events with at least one stop, in the
+ * order the ranking inside Supabase gives (discover_score, migration 114).
+ * Plans that are over still show; the ranking weighs them down. The viewer's
+ * own calendar day is passed so "over" matches what they see.
  */
 export async function fetchDiscoverCards(limit = 60): Promise<DiscoverCardData[]> {
-  const { data, error } = await createClient().rpc("discover_cards", {
-    p_ids: null,
-    p_limit: Math.max(limit, DISCOVER_READ),
-    p_offset: 0,
-  })
+  const supabase = createClient()
+  const args = { p_ids: null, p_limit: limit, p_offset: 0 }
+  let { data, error } = await supabase.rpc("discover_cards", { ...args, p_today: localToday() })
+  // Before migration 114 is applied the function has no p_today: ask again without it.
+  if (error && (error as { code?: string }).code === "PGRST202") ({ data, error } = await supabase.rpc("discover_cards", args))
   if (error) throw error
-  return upcomingFirst<DiscoverCardData>((data ?? []).map(toDiscoverCard)).slice(0, limit)
+  return (data ?? []).map(toDiscoverCard)
 }
 
 /** Cards for known trips, in the order given. Trips the viewer may not read are left out. */

@@ -1,5 +1,6 @@
 import { Resend } from "resend"
 import { escapeHtml } from "@/lib/sanitize"
+import { BILLING_EMAILS_ENABLED } from "@/lib/billing-emails"
 
 // Lazy-load Resend client to avoid build-time API key requirement
 let resendClient: Resend | null = null
@@ -1338,7 +1339,10 @@ export async function sendPlanChangeReceiptEmail(
   toTier: string,
   chargeAmount: number,
   periodEnd: string | null
-) {
+): Promise<{ success: boolean; error?: string }> {
+  // Story 46: paid plans do not exist, so this email never sends (and is not logged).
+  if (!BILLING_EMAILS_ENABLED) return { success: false, error: "billing emails are off" }
+
   const TIER_NAMES: Record<string, string> = { basic: "Basic", premium: "Premium", enterprise: "Enterprise" }
   const TIER_PRICES: Record<string, number> = { basic: 49, premium: 149, enterprise: 399 }
 

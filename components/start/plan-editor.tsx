@@ -20,6 +20,7 @@ import { createAutosaver, type Autosaver } from "@/lib/autosave"
 import { getEnv } from "@/lib/env-validation"
 import { logGrowthEvent } from "@/lib/growth"
 import { viewerTimeZone } from "@/lib/device-defaults"
+import { parseTypedTime, typedTimeText, typedTimeValue } from "@/lib/stop-times"
 import {
   addDay,
   addStop,
@@ -31,7 +32,9 @@ import {
   countLine,
   dayDateIso,
   dayDateText,
-  deleteStop,
+  deleteStopWithUndo,
+  restoreStop,
+  type RemovedStop,
   draftFromStarter,
   editStop,
   draftHref,
@@ -87,6 +90,8 @@ type Phase = "idle" | "sending" | "sent" | "failed"
 
 const FOCUS = "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-ink"
 const SMALL_BUTTON = `flex h-11 items-center justify-center gap-[5px] rounded-xl border-[1.5px] border-brand-line bg-white px-2.5 text-[13px] font-semibold text-brand-ink disabled:cursor-default disabled:opacity-40 ${FOCUS}`
+/** How long "stop deleted. undo" stays. */
+const UNDO_MS = 10_000
 const DETAIL_FIELD = `h-11 w-full min-w-0 rounded-xl border-[1.5px] border-[var(--brand-field)] bg-white px-3 text-base text-brand-ink placeholder:text-brand-muted ${FOCUS}`
 const FIELD_LABEL = "flex items-center gap-1.5 text-sm font-semibold leading-5"
 const OUTLINE_PILL = `flex h-12 items-center justify-center gap-1.5 rounded-full border-2 border-brand-ink bg-white px-[22px] text-[15px] font-semibold text-brand-ink ${FOCUS}`
@@ -191,6 +196,56 @@ function PickerField({
   )
 }
 
+/**
+ * A stop's time, typed as people type one ("7pm", "730 pm", "19:30"). While
+ * the cursor is in it, the box shows exactly what is being typed. Away from
+ * it, a time that was understood reads "7:30 pm", and one that wasn't stays
+ * in the box as typed, with a line saying so: it is never cleared.
+ */
+function TimeField({ id, value, onChange }: { id: string; value: string; onChange: (value: string) => void }) {
+  const [focused, setFocused] = useState(false)
+  const [typing, setTyping] = useState("")
+  const unreadable = !focused && value.trim() !== "" && !parseTypedTime(value)
+  const problemId = `${id}-problem`
+  return (
+    <>
+      <input
+        id={id}
+        type="text"
+        inputMode="text"
+        autoComplete="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        enterKeyHint="done"
+        maxLength={20}
+        placeholder="add a time"
+        value={focused ? typing : typedTimeText(value)}
+        aria-invalid={unreadable || undefined}
+        aria-describedby={unreadable ? problemId : undefined}
+        onFocus={() => {
+          setTyping(typedTimeText(value))
+          setFocused(true)
+        }}
+        onBlur={() => setFocused(false)}
+        onChange={(e) => {
+          setTyping(e.target.value)
+          const next = typedTimeValue(e.target.value)
+          if (next !== value) onChange(next)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.nativeEvent.isComposing) (e.target as HTMLInputElement).blur()
+        }}
+        className={`${DETAIL_FIELD} ${unreadable ? "!border-brand-ink" : ""}`}
+      />
+      {unreadable && (
+        <p id={problemId} role="status" className="text-[13px] font-semibold leading-[18px] text-brand-ink">
+          can’t read that as a time. try 7pm or 19:30.
+        </p>
+      )}
+    </>
+  )
+}
+
 function StopRow({
   stop,
   number,
@@ -230,7 +285,7 @@ function StopRow({
   const panelId = `stop-details-${stop.id}`
   return (
     <li className="flex flex-col gap-2.5 rounded-[18px] border-[1.5px] border-brand-line bg-white p-2 md:p-3">
-      <div className="flex items-center gap-1.5 md:gap-2.5">
+      <div className="flex flex-wrap items-center gap-1.5 md:gap-2.5">
         <span
           aria-hidden="true"
           className="flex h-6 w-6 flex-none items-center justify-center rounded-full bg-brand-ink text-[13px] font-bold text-white md:h-[30px] md:w-[30px] md:text-sm"
@@ -251,8 +306,16 @@ function StopRow({
             e.preventDefault()
             onEnter()
           }}
-          className={`h-11 min-w-0 flex-1 rounded-xl border-[1.5px] border-transparent bg-brand-tint px-2.5 text-base font-semibold text-brand-ink placeholder:font-normal placeholder:text-brand-muted md:px-3 md:text-[17px] ${FOCUS}`}
+          className={`h-11 min-w-[7rem] flex-1 rounded-xl border-[1.5px] border-transparent bg-brand-tint px-2.5 text-base font-semibold text-brand-ink placeholder:font-normal placeholder:text-brand-muted md:px-3 md:text-[17px] ${FOCUS}`}
         />
+        {!open && stop.time.trim() && (
+          <span
+            data-testid="stop-time-shown"
+            className={`flex-none whitespace-nowrap text-sm font-semibold ${parseTypedTime(stop.time) ? "text-brand-ink" : "rounded-full border-[1.5px] border-brand-ink px-2"}`}
+          >
+            {parseTypedTime(stop.time) ? typedTimeText(stop.time) : "check the time"}
+          </span>
+        )}
         <button type="button" aria-expanded={open} aria-controls={panelId} aria-label={`${open ? "close" : "details for"} ${label}`} onClick={onToggle} className={`${SMALL_BUTTON} flex-none`}>
           <span className={open ? "rotate-180" : ""}>
             <Icon size={15} width={2.5}>
@@ -266,8 +329,9 @@ function StopRow({
       {open && (
         <div id={panelId} className="flex flex-col gap-3 px-1 pb-1.5 pt-0.5 md:pl-[42px]">
           <p className="text-[13px] leading-[18px] text-brand-muted">all optional. skip what you don’t know yet.</p>
-          <div className="grid grid-cols-[136px_minmax(0,1fr)] gap-2.5 md:grid-cols-[144px_minmax(0,1fr)_minmax(0,1fr)]">
-            <div className="flex min-w-0 flex-col gap-1.5">
+          {/* In rem, so the time box widens with the text size: a whole time always fits. */}
+          <div className="flex flex-wrap gap-2.5">
+            <div className="flex min-w-[8.5rem] flex-[0_1_8.5rem] flex-col gap-1.5">
               <label htmlFor={`stop-time-${stop.id}`} className={FIELD_LABEL}>
                 <Icon>
                   <circle cx="12" cy="12" r="8.5" />
@@ -275,16 +339,9 @@ function StopRow({
                 </Icon>
                 time
               </label>
-              <PickerField
-                id={`stop-time-${stop.id}`}
-                type="time"
-                value={stop.time}
-                placeholder="add a time"
-                onChange={(time) => onEdit({ time })}
-                className={DETAIL_FIELD}
-              />
+              <TimeField id={`stop-time-${stop.id}`} value={stop.time} onChange={(time) => onEdit({ time })} />
             </div>
-            <div className="flex min-w-0 flex-col gap-1.5">
+            <div className="flex min-w-0 flex-[1_1_9rem] flex-col gap-1.5">
               <label htmlFor={`stop-address-${stop.id}`} className={FIELD_LABEL}>
                 <Icon>{PIN}</Icon>
                 address
@@ -299,7 +356,7 @@ function StopRow({
                 className={DETAIL_FIELD}
               />
             </div>
-            <div className="col-span-2 flex min-w-0 flex-col gap-1.5 md:col-span-1">
+            <div className="flex min-w-0 basis-full flex-col gap-1.5 md:min-w-[9rem] md:flex-[1_1_9rem] md:basis-auto">
               <label htmlFor={`stop-note-${stop.id}`} className={FIELD_LABEL}>
                 <Icon>
                   <path d="M5 7h14M5 12h14M5 17h9" />
@@ -552,6 +609,13 @@ export function PlanEditor() {
   const [asking, setAsking] = useState(false)
   const [message, setMessage] = useState("")
   const [openStop, setOpenStop] = useState<string | null>(null)
+  // The stop just deleted, while "undo" is on offer (10 seconds).
+  const [removed, setRemoved] = useState<RemovedStop | null>(null)
+  const removedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const focusUndo = useRef(false)
+  useEffect(() => () => {
+    if (removedTimer.current) clearTimeout(removedTimer.current)
+  }, [])
   const [coverError, setCoverError] = useState("")
   const focusStop = useRef<string | null>(null)
   const coverInput = useRef<HTMLInputElement>(null)
@@ -923,9 +987,8 @@ export function PlanEditor() {
   const days = draft?.days ?? []
   const blocked = loading ? "hang on, almost there." : blockedText(draft)
 
-  const stopList = (day: PlanDay, dayIndex: number) => (
-    <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
-      {day.stops.map((stop, index) => (
+  const stopList = (day: PlanDay, dayIndex: number) => {
+    const rows = day.stops.map((stop, index) => (
         <StopRow
           key={stop.id}
           stop={stop}
@@ -946,12 +1009,58 @@ export function PlanEditor() {
             else if (next.focusId) document.getElementById(`stop-name-${next.focusId}`)?.focus()
           }}
           onShift={(by) => update({ days: shiftStop(days, stop.id, by) })}
-          onDelete={() => update({ days: deleteStop(days, stop.id) })}
+          onDelete={() => deleteWithUndo(stop.id)}
           onMove={(dayId, dayNumber) => update({ days: moveStopToDay(days, stop.id, dayId) }, movedText(stop, dayNumber))}
         />
-      ))}
-    </ol>
-  )
+      ))
+    const notice = undoNotice(day, "li")
+    if (notice) rows.splice(removed!.dayId === day.id ? Math.min(removed!.index, rows.length) : rows.length, 0, notice)
+    return <ol className="m-0 flex list-none flex-col gap-2.5 p-0">{rows}</ol>
+  }
+
+  function deleteWithUndo(stopId: string) {
+    const next = deleteStopWithUndo(days, stopId)
+    if (!next.removed) return
+    update({ days: next.days })
+    setRemoved(next.removed)
+    focusUndo.current = true
+    if (removedTimer.current) clearTimeout(removedTimer.current)
+    removedTimer.current = setTimeout(() => setRemoved(null), UNDO_MS)
+  }
+
+  const undoDelete = () => {
+    if (!removed) return
+    if (removedTimer.current) clearTimeout(removedTimer.current)
+    update({ days: restoreStop(days, removed) })
+    focusStop.current = removed.stop.id
+    setRemoved(null)
+  }
+
+  /** "stop deleted. undo", where the stop was. */
+  const undoNotice = (day: PlanDay, as: "li" | "div") => {
+    if (!removed) return null
+    const home = days.some((d) => d.id === removed.dayId) ? removed.dayId : days[0]?.id
+    if (day.id !== home) return null
+    const Tag = as
+    return (
+      <Tag key="undo" role="status" className="flex min-h-[52px] flex-wrap items-center justify-between gap-2 rounded-[18px] bg-brand-tint px-3.5 py-1.5 text-sm font-semibold leading-5">
+        <span>stop deleted.</span>
+        <button
+          type="button"
+          ref={(el) => {
+            if (el && focusUndo.current) {
+              focusUndo.current = false
+              el.focus()
+            }
+          }}
+          onClick={undoDelete}
+          className={`h-11 rounded-full border-[1.5px] border-brand-ink bg-white px-4 text-sm font-semibold text-brand-ink ${FOCUS}`}
+        >
+          undo
+        </button>
+      </Tag>
+    )
+  }
 
   const addStopTo = (day: PlanDay) => {
     const added = addStop(days, day.id)
@@ -1320,7 +1429,10 @@ export function PlanEditor() {
                               <span className="text-[13px] font-semibold text-brand-muted">{stopCountText(day.stops.length)}</span>
                             </div>
                             {day.stops.length === 0 ? (
-                              emptyDay(day, dayIndex)
+                              <>
+                                {undoNotice(day, "div")}
+                                {emptyDay(day, dayIndex)}
+                              </>
                             ) : (
                               <>
                                 {stopList(day, dayIndex)}
@@ -1342,7 +1454,10 @@ export function PlanEditor() {
                       </div>
                     </>
                   ) : days[0].stops.length === 0 ? (
-                    emptyDay(days[0], 0)
+                    <>
+                      {undoNotice(days[0], "div")}
+                      {emptyDay(days[0], 0)}
+                    </>
                   ) : (
                     <>
                       {stopList(days[0], 0)}

@@ -3,7 +3,7 @@
  * Pure helpers live here so the screens stay thin and the rules are testable.
  */
 
-import { clockText, parseClockTime } from "@/lib/stop-times"
+import { clockText, parseClockTime, parseTypedTime, typedTimeValue } from "@/lib/stop-times"
 
 /** What the person is starting. "plan" is the internal name for an event and is stored as the existing `event` type. */
 export type StartKind = "trip" | "plan"
@@ -20,7 +20,11 @@ export interface Starter {
 export interface PlanStop {
   id: string
   name: string
-  /** "19:30", or "" when no time has been given. */
+  /**
+   * "19:30", or "" when no time has been given. While what was typed can't be
+   * read as a time it is kept here exactly as typed (see typedTimeValue), and
+   * the plan can't be sent or saved until it is fixed.
+   */
   time: string
   address: string
   note: string
@@ -178,7 +182,14 @@ export function canSend(draft: Pick<PlanDraft, "title" | "days">): boolean {
 export function blockedText(draft: Pick<PlanDraft, "title" | "days">): string {
   if (allStops(draft).length === 0) return "add at least one stop to send it."
   if (!canSend(draft)) return "give it a title and name at least one stop to send it."
+  const unreadable = unreadableTime(draft)
+  if (unreadable) return `“${unreadable}” isn’t a time we can read, like 7:30 pm. fix it to send it.`
   return ""
+}
+
+/** The first stop time that was typed but can't be read, exactly as typed, or "". */
+export function unreadableTime(draft: Pick<PlanDraft, "days">): string {
+  return allStops(draft).find((s) => s.time.trim() && !parseTypedTime(s.time))?.time ?? ""
 }
 
 // ── Editing days and stops ──────────────────────────────────────────────────
@@ -222,6 +233,35 @@ export function stopAfterEnter(days: PlanDay[], stopId: string): { days: PlanDay
 
 export function deleteStop(days: PlanDay[], stopId: string): PlanDay[] {
   return days.map((d) => (d.stops.some((s) => s.id === stopId) ? { ...d, stops: d.stops.filter((s) => s.id !== stopId) } : d))
+}
+
+/** A deleted stop and where it was, so "undo" can put it back. */
+export interface RemovedStop {
+  dayId: string
+  index: number
+  stop: PlanStop
+}
+
+/** Delete a stop and remember where it was. `removed` is null when there was no such stop. */
+export function deleteStopWithUndo(days: PlanDay[], stopId: string): { days: PlanDay[]; removed: RemovedStop | null } {
+  const day = days.find((d) => d.stops.some((s) => s.id === stopId))
+  if (!day) return { days, removed: null }
+  const index = day.stops.findIndex((s) => s.id === stopId)
+  return { days: deleteStop(days, stopId), removed: { dayId: day.id, index, stop: day.stops[index] } }
+}
+
+/**
+ * Undo: the stop goes back where it was. If its day has since got shorter it
+ * goes at the end of that day, and if the day has gone, at the end of the
+ * first day. Never added twice.
+ */
+export function restoreStop(days: PlanDay[], removed: RemovedStop): PlanDay[] {
+  if (days.length === 0 || days.some((d) => d.stops.some((s) => s.id === removed.stop.id))) return days
+  const dayId = days.some((d) => d.id === removed.dayId) ? removed.dayId : days[0].id
+  return mapDays(days, dayId, (stops) => {
+    const at = dayId === removed.dayId ? Math.min(removed.index, stops.length) : stops.length
+    return [...stops.slice(0, at), removed.stop, ...stops.slice(at)]
+  })
 }
 
 /** Move a stop up or down inside its own day. */
@@ -478,7 +518,7 @@ export function stopsToSend(draft: Pick<PlanDraft, "kind" | "date" | "days">): S
         const date = dayDateIso(draft, index)
         return {
           title: s.name.trim(),
-          ...(s.time && date ? { time: s.time } : {}),
+          ...(s.time && date && parseTypedTime(s.time) ? { time: typedTimeValue(s.time) } : {}),
           ...(s.address.trim() ? { location: s.address.trim() } : {}),
           ...(s.note.trim() ? { description: s.note.trim() } : {}),
           ...(draft.kind === "trip" ? { day: `Day ${index + 1}` } : {}),

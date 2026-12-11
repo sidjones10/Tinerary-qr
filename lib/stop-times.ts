@@ -20,6 +20,51 @@ export function parseClockTime(value?: string | null): { hours: number; minutes:
 }
 
 /**
+ * A time the way people type one: "7", "7pm", "7 p.m.", "7:30", "7.30pm",
+ * "19:30", "730 pm", "1930", "noon", "midnight". A bare number with no am or
+ * pm is read on the 24-hour clock ("7" is 7:00 am, "19" is 7:00 pm); the box
+ * then shows "7:00 am", so what was understood is on screen to correct.
+ * Null for anything that isn't clearly one time.
+ */
+export function parseTypedTime(value?: string | null): { hours: number; minutes: number } | null {
+  const text = (value ?? "").trim().toLowerCase()
+  if (!text) return null
+  if (text === "noon") return { hours: 12, minutes: 0 }
+  if (text === "midnight") return { hours: 0, minutes: 0 }
+  const match = /^(\d{1,2})(?:[:.](\d{2})|(\d{2}))?\s*(?:(a|p)\.?\s*(?:m\.?)?)?$/.exec(text)
+  if (!match) return null
+  let hours = Number(match[1])
+  const minutes = Number(match[2] ?? match[3] ?? 0)
+  const meridiem = match[4]
+  if (minutes > 59) return null
+  if (meridiem) {
+    if (hours < 1 || hours > 12) return null
+    if (meridiem === "p" && hours !== 12) hours += 12
+    if (meridiem === "a" && hours === 12) hours = 0
+  } else if (hours > 23) {
+    return null
+  }
+  return { hours, minutes }
+}
+
+/**
+ * What the editor keeps for a typed time: "19:30" when it can be read, ""
+ * when the box is empty, and otherwise exactly what was typed, so nothing
+ * typed is ever cleared without a word.
+ */
+export function typedTimeValue(typed: string): string {
+  if (!typed.trim()) return ""
+  const at = parseTypedTime(typed)
+  return at ? `${String(at.hours).padStart(2, "0")}:${String(at.minutes).padStart(2, "0")}` : typed
+}
+
+/** A kept time as the page writes it ("7:30 pm"); one that can't be read, exactly as typed. */
+export function typedTimeText(kept: string): string {
+  const at = parseTypedTime(kept)
+  return at ? clockText(at.hours, at.minutes) : kept
+}
+
+/**
  * A stop's time is a wall-clock time where the trip is: "7:30 pm" means
  * 7:30 pm there, for every viewer. It is stored as the instant that clock
  * reads in the trip's own time zone, and read back in that same zone. The

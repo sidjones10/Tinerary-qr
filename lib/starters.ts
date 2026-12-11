@@ -3,19 +3,38 @@
  * flow. They are rows in `plan_starters`, each with a type, so the list can
  * change without a deploy.
  */
-import { storedKind, type StartKind, type Starter } from "@/lib/start-flow"
+import { dayCountText, stopCountText, storedKind, type StartKind, type Starter } from "@/lib/start-flow"
 
-export const STARTER_COLUMNS = "slug, name, description, default_stops, kind"
+/**
+ * Every column, so a row is read the same before and after a migration adds
+ * one (114 added `default_days`). The table holds nothing private.
+ */
+export const STARTER_COLUMNS = "*"
 
-/** A row of `plan_starters` as the screens use it. Rows from before starters had a type are events. */
+const isStopList = (value: unknown): value is string[] => Array.isArray(value) && value.every((v) => typeof v === "string")
+
+/**
+ * A row of `plan_starters` as the screens use it. Rows from before starters
+ * had a type are events. A trip row may carry `default_days`, its stops day by
+ * day; otherwise, and always for an event, it is one day of `default_stops`.
+ */
 export function toStarter(row: any): Starter {
-  return {
-    slug: row.slug,
-    name: row.name,
-    description: row.description ?? "",
-    stops: row.default_stops ?? [],
-    kind: row.kind === "trip" ? "trip" : "plan",
-  }
+  const kind: StartKind = row.kind === "trip" ? "trip" : "plan"
+  const flat: string[] = isStopList(row.default_stops) ? row.default_stops : []
+  const given: string[][] | null =
+    Array.isArray(row.default_days) && row.default_days.length > 0 && row.default_days.every(isStopList)
+      ? row.default_days
+      : null
+  const stops = given ? given.flat() : flat
+  const days = kind === "trip" && given ? given : [stops]
+  return { slug: row.slug, name: row.name, description: row.description ?? "", stops, days, kind }
+}
+
+/** Top of a starter card: "3 days · 9 stops" for a multi-day trip, otherwise "3 stops". */
+export function starterCountText(starter: Pick<Starter, "stops" | "days">): string {
+  const days = starter.days?.length ?? 1
+  const stops = stopCountText(starter.stops.length)
+  return days > 1 ? `${dayCountText(days)} · ${stops}` : stops
 }
 
 /** The starters of one type, in the order given. */

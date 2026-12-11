@@ -4,8 +4,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
-import { parseKind, planHref, stopCountText, type Starter } from "@/lib/start-flow"
-import { STARTER_COLUMNS, starterButtonName, starterKindValue, startersHeading, startersOfKind, toStarter } from "@/lib/starters"
+import { parseKind, planHref, type Starter } from "@/lib/start-flow"
+import { STARTER_COLUMNS, starterButtonName, starterCountText, starterKindValue, startersHeading, startersOfKind, toStarter } from "@/lib/starters"
 import { BackLink, Spinner, Wordmark } from "@/components/start/start-chrome"
 import { StartClose } from "@/components/start/start-close"
 
@@ -158,7 +158,7 @@ export function StarterPicker() {
                       </span>
                     ) : (
                       <span className="inline-flex h-6 items-center text-xs font-semibold text-brand-muted md:h-7 md:text-[13px]">
-                        {stopCountText(starter.stops.length)}
+                        {starterCountText(starter)}
                       </span>
                     )}
                     <span className="font-display text-lg font-bold leading-[21px] md:text-[22px] md:leading-[26px]">
@@ -169,19 +169,30 @@ export function StarterPicker() {
                     <span className="text-[13px] leading-[18px] text-brand-muted md:text-[15px] md:leading-[22px]">
                       {starter.description}
                     </span>
-                    <span className="mt-auto flex flex-col items-start gap-1">
-                      {starter.stops.map((stop, index) => (
-                        <span
-                          key={`${stop}-${index}`}
-                          className="inline-flex h-[26px] items-center gap-1.5 rounded-full bg-brand-tint pl-1 pr-2.5 text-xs font-semibold"
-                        >
-                          <span className="inline-flex h-[18px] w-[18px] items-center justify-center rounded-full bg-brand-ink text-[11px] font-bold text-white">
-                            {index + 1}
+                    {(starter.days?.length ?? 1) > 1 ? (
+                      <span className="mt-auto flex flex-col gap-1.5">
+                        {starter.days!.map((day, index) => (
+                          <span key={index} className="flex flex-col gap-0.5 text-xs leading-[17px] md:text-[13px] md:leading-[19px]">
+                            <span className="font-bold">day {index + 1}</span>
+                            <span className="text-brand-muted">{day.join(" · ")}</span>
                           </span>
-                          {stop}
-                        </span>
-                      ))}
-                    </span>
+                        ))}
+                      </span>
+                    ) : (
+                      <span className="mt-auto flex flex-col items-start gap-1">
+                        {starter.stops.map((stop, index) => (
+                          <span
+                            key={`${stop}-${index}`}
+                            className="inline-flex min-h-[26px] items-center gap-1.5 rounded-full bg-brand-tint pl-1 pr-2.5 text-xs font-semibold"
+                          >
+                            <span className="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-brand-ink text-[11px] font-bold text-white">
+                              {index + 1}
+                            </span>
+                            {stop}
+                          </span>
+                        ))}
+                      </span>
+                    )}
                   </span>
                 </button>
               )

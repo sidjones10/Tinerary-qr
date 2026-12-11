@@ -662,10 +662,10 @@ const templates: Record<string, { subject: string; html: string }> = {
             <li>All account data</li>
           </ul>
         </div>
-        <p><strong>Changed your mind?</strong> Just log in and we'll cancel the deletion &mdash; easy as that.</p>
+        <p><strong>Changed your mind?</strong> Sign in and press "keep my account". Signing in alone won't stop it.</p>
         <hr class="divider">
         <p style="text-align:center;">
-          <a href="${APP_URL}/settings/account" class="cta-btn" style="background:#D4792C;">Keep My Account</a>
+          <a href="${APP_URL}/settings?section=account" class="cta-btn" style="background:#D4792C;">Keep My Account</a>
         </p>
         <p style="color:#9B8E7E;font-size:13px;margin-top:24px;">If you intended to delete your account, no action is needed. Your data will be permanently removed on the date above.</p>
       </div>

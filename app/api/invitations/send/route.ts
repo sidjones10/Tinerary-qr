@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { formatTripDates } from "@/lib/trip-dates"
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server"
 import { createNotification } from "@/lib/notification-service"
 import { sendInvitationEmail, sendEventInviteEmail } from "@/lib/email-notifications"
@@ -18,6 +19,8 @@ function isPhoneNumber(contact: string): boolean {
   return /^\d{7,15}$/.test(digitsOnly)
 }
 
+const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/
+
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient()
@@ -32,7 +35,12 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { itineraryId, emails, phoneNumbers, itineraryTitle, senderName, eventDate, eventLocation } = body
+    const { itineraryId, emails, phoneNumbers, itineraryTitle, senderName, eventLocation } = body
+    // The plan's dates are calendar days ("YYYY-MM-DD"): the email shows them the
+    // way the trip page does, never shifted through a time zone (story 84).
+    const eventDate: string | undefined = DAY_ONLY.test(body.eventDate ?? "")
+      ? formatTripDates(body.eventDate, DAY_ONLY.test(body.eventEndDate ?? "") ? body.eventEndDate : null)
+      : body.eventDate || undefined
 
     // Support both separate arrays and a combined "emails" array that may contain phone numbers
     const contacts: string[] = []

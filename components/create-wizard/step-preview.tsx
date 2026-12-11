@@ -3,22 +3,12 @@
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Calendar, MapPin, Users, Lock, Globe } from "lucide-react"
-import { format } from "date-fns"
+import { formatTripDates } from "@/lib/trip-dates"
 import type { WizardPreviewProps } from "@/components/create-wizard/types"
 
 export function StepPreview({ formData }: WizardPreviewProps) {
-  const formatDateRange = () => {
-    if (!formData.startDate) return "No date set"
-
-    const start = new Date(formData.startDate)
-    const end = formData.endDate ? new Date(formData.endDate) : start
-
-    if (start.toDateString() === end.toDateString()) {
-      return format(start, "MMMM d, yyyy")
-    }
-
-    return `${format(start, "MMM d")} - ${format(end, "MMM d, yyyy")}`
-  }
+  // Dates are calendar days: read from their parts, never through a time zone (story 84).
+  const formatDateRange = () => formatTripDates(formData.startDate, formData.endDate) || "No date set"
 
   return (
     <div className="space-y-6">

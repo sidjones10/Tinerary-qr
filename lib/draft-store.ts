@@ -191,7 +191,7 @@ export function draftFromTrip(trip: any, activities: any[]): PlanDraft {
   if (!isTrip) {
     lists = [sortStops(activities).map(stopFrom)]
   } else {
-    const groups = groupStopsByDay(activities, zone).map((g) => {
+    const groups = groupStopsByDay(activities, zone, date || null).map((g) => {
       let index = 0
       if (g.date && date) {
         const day = `${g.date.getFullYear()}-${String(g.date.getMonth() + 1).padStart(2, "0")}-${String(g.date.getDate()).padStart(2, "0")}`

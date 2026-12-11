@@ -48,20 +48,30 @@ export function possessive(name: string): string {
   return /s$/i.test(name) ? `${name}’` : `${name}’s`
 }
 
-function parseDay(value?: string | null): Date | null {
+const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+
+/**
+ * A calendar day as a UTC midnight, read back only with UTC getters, so it is
+ * the same day on the server and in every browser. "YYYY-MM-DD" is read from
+ * its parts; a Date is taken as the calendar day it shows where this runs.
+ */
+function parseDay(value?: string | null | Date): Date | null {
   if (!value) return null
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : new Date(Date.UTC(value.getFullYear(), value.getMonth(), value.getDate()))
+  }
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value)
-  const date = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(value)
-  return Number.isNaN(date.getTime()) ? null : date
+  if (m) return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
 }
 
 /** "fri mar 12" */
 export function dayLabel(value?: string | null | Date): string {
-  const date = value instanceof Date ? value : parseDay(value)
+  const date = parseDay(value)
   if (!date) return ""
-  const weekday = date.toLocaleDateString("en-US", { weekday: "short" })
-  const month = date.toLocaleDateString("en-US", { month: "short" })
-  return `${weekday} ${month} ${date.getDate()}`.toLowerCase()
+  return `${WEEKDAYS[date.getUTCDay()]} ${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`
 }
 
 /**
@@ -72,8 +82,8 @@ export function tripPageDates(start?: string | null, end?: string | null, now: D
   const s = parseDay(start)
   if (!s) return ""
   const e = parseDay(end)
-  const range = e && e.getTime() > s.getTime() ? `${dayLabel(s)} – ${dayLabel(e)}` : dayLabel(s)
-  const year = (e && e.getTime() > s.getTime() ? e : s).getFullYear()
+  const range = e && e.getTime() > s.getTime() ? `${dayLabel(s.toISOString())} – ${dayLabel(e.toISOString())}` : dayLabel(s.toISOString())
+  const year = (e && e.getTime() > s.getTime() ? e : s).getUTCFullYear()
   return year === now.getFullYear() ? range : `${range}, ${year}`
 }
 

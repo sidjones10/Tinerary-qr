@@ -184,12 +184,27 @@ const dayName = (stop: StopLike) => (stop.day || "").trim().toLowerCase()
  * where the trip is: a stop at 11:45 pm stays on its own day for a viewer
  * eight hours ahead.
  */
-export function groupStopsByDay<T extends StopLike>(stops: T[], timeZone: string): StopDay<T>[] {
+export function groupStopsByDay<T extends StopLike>(
+  stops: T[],
+  timeZone: string,
+  /**
+   * A trip's start date ("YYYY-MM-DD"). When given, a stop the organiser put on
+   * "Day N" is on the start date plus N - 1, whatever day its stored time falls
+   * on: rows saved by older editors stamped every stop on the start date, or a
+   * day before it, and the named day is the one the organiser chose. Story 84.
+   */
+  tripStart?: string | null,
+): StopDay<T>[] {
   const sorted = sortStops(stops)
   const place = new Map<T, number>(sorted.map((stop, i) => [stop, i]))
   const groups = new Map<string, { date: Date | null; stops: T[] }>()
+  const start = tripStart ? /^(\d{4})-(\d{2})-(\d{2})/.exec(tripStart) : null
   for (const stop of sorted) {
-    const at = zonedParts(stop.start_time, timeZone)
+    const named = start ? dayNumber(stop.day) : null
+    // Calendar arithmetic on the date's own parts: no time zone is involved.
+    const on = named && start ? new Date(Date.UTC(Number(start[1]), Number(start[2]) - 1, Number(start[3]) + named - 1)) : null
+    const zoned = on ? null : zonedParts(stop.start_time, timeZone)
+    const at = on ? { year: on.getUTCFullYear(), month: on.getUTCMonth() + 1, day: on.getUTCDate() } : zoned
     const key = at ? `d:${at.year}-${at.month}-${at.day}` : `n:${dayName(stop)}`
     if (!groups.has(key)) {
       groups.set(key, { date: at ? new Date(at.year, at.month - 1, at.day) : null, stops: [] })

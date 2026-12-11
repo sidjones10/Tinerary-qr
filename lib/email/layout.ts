@@ -79,11 +79,12 @@ function textOnly(value: string): string {
 function buttonHtml(button: EmailButton): string {
   const href = attr(button.url)
   // Bulletproof button: a table cell carries the colour so Outlook keeps it;
-  // the link fills it so the whole 44px is tappable.
+  // the link fills it so the whole 44px is tappable. Padding plus a 22px line
+  // makes 44px, and a long label that wraps at 375px stays one block.
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;" data-email-button>
   <tr>
     <td align="center" height="44" bgcolor="${BRAND_PINK}" class="em-btn-cell" style="background-color:${BRAND_PINK};background-image:${BRAND_GRADIENT};border:2px solid ${BRAND_INK};border-radius:9999px;mso-padding-alt:0 28px;">
-      <a href="${href}" class="em-btn" style="display:inline-block;min-height:44px;line-height:44px;padding:0 28px;font-family:${EMAIL_HEADING_STACK};font-size:16px;font-weight:700;color:${BRAND_INK};text-decoration:none;border-radius:9999px;">${textOnly(button.label)}</a>
+      <a href="${href}" class="em-btn" style="display:inline-block;min-height:44px;box-sizing:border-box;line-height:22px;padding:11px 28px;font-family:${EMAIL_HEADING_STACK};font-size:16px;font-weight:700;color:${BRAND_INK};text-decoration:none;border-radius:9999px;">${textOnly(button.label)}</a>
     </td>
   </tr>
 </table>`

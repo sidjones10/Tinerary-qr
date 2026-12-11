@@ -79,6 +79,10 @@ export const EMAIL_COPY = {
     subject: (v) => `your tinerary account will be deleted in ${v.days} days`,
     preheader: "to keep it, sign in and press \"keep my account\".",
   },
+  trip_cancelled: {
+    subject: (v) => `${v.name} cancelled ${v.title}`,
+    preheader: (v) => `this ${v.kind} is off.`,
+  },
   plan_upgrade: {
     subject: "your plan changed",
     preheader: "the details of your plan change.",

@@ -11,6 +11,9 @@ import { safeNext } from "@/lib/send-link"
  * belongs to this person: an account made from a typed address is marked
  * verified here, and every other session on it is ended, in case someone
  * else typed the address first.
+ *
+ * A password reset link (type=recovery, story 45) signs the person in for the
+ * reset and always lands on the new-password page.
  */
 export async function GET(request: Request) {
   const url = new URL(request.url)
@@ -20,6 +23,15 @@ export async function GET(request: Request) {
   // Behind the host's proxy the request's own origin is internal; the forwarded one is the site's.
   const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https"
   const origin = process.env.NODE_ENV !== "development" && forwardedHost ? `${proto}://${forwardedHost}` : url.origin
+
+  if (tokenHash && url.searchParams.get("type") === "recovery") {
+    const supabase = await createClient()
+    const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash })
+    if (!error) return NextResponse.redirect(`${origin}/auth/reset-password`)
+    return NextResponse.redirect(
+      `${origin}/auth/forgot-password?message=${encodeURIComponent("that reset link has expired or was already used. ask for a new one below.")}`,
+    )
+  }
 
   if (tokenHash) {
     const supabase = await createClient()

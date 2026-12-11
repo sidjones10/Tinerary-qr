@@ -97,8 +97,9 @@ async function sendEmailByType(
         ipAddress: "0.0.0.0",
         userAgent: "Admin Test",
         deviceInfo: "Admin Dashboard",
-        revokeToken: "sample-revoke-token",
+        revokeToken: null,
         signInTime: new Date().toISOString(),
+        timeZone: "America/Chicago",
       })
 
     case "account_deletion_warning":
@@ -106,11 +107,8 @@ async function sendEmailByType(
         email: recipientEmail,
         name: recipientName,
         username: recipientName,
-        deletionDate: new Date(Date.now() + 30 * 86400000).toLocaleDateString(
-          "en-US",
-          { month: "long", day: "numeric", year: "numeric" }
-        ),
-        daysRemaining: 30,
+        deletionDate: new Date(Date.now() + 7 * 86400000).toISOString(),
+        daysRemaining: 7,
       })
 
     default:

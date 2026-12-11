@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
-import { createClient } from "@/utils/supabase/server"
-import { getSiteUrl } from "@/lib/env-validation"
+import { adminClient } from "@/lib/server/admin-client"
+import { sendPasswordReset } from "@/lib/server/password-reset"
 import { rateLimit, getClientIp } from "@/lib/rate-limit"
 
 // 3 password reset requests per IP per 15 minutes
@@ -38,21 +38,15 @@ export async function POST(request: Request) {
       )
     }
 
-    const supabase = await createClient()
-
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${getSiteUrl()}/auth/callback?next=/auth/reset-password`,
-    })
-
-    if (error) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: error.message,
-        },
-        { status: 400 },
-      )
+    const admin = adminClient()
+    if (!admin) {
+      console.error("password reset: SUPABASE_SERVICE_ROLE_KEY is not set")
+      return NextResponse.json({ success: false, message: "something went wrong. try again in a minute." }, { status: 500 })
     }
+
+    // Story 45: our own email, not Supabase's template. The answer is the same
+    // whether or not the address has an account.
+    await sendPasswordReset(admin, String(email).trim().toLowerCase())
 
     return NextResponse.json({
       success: true,

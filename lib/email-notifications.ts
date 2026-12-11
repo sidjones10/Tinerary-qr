@@ -8,6 +8,7 @@ import { emailCard, emailLayout, htmlToText, EMAIL_FONT_STACK, EMAIL_HEADING_STA
 import { emailCopy } from "@/lib/email/subjects"
 import { EMAIL_ORIGIN, START_URL, planLink } from "@/lib/email/links"
 import { EmailSuppressedError, SUPPRESSED_ERROR, isSuppressionExempt, suppressedAmong } from "@/lib/email-suppression"
+import { cancelledEmail, deletionWarningEmail, passwordResetEmail, signInAlertEmail } from "@/lib/emails/account-security"
 
 // ─── Preview capture (story 48) ───────────────────────────────────────
 // The admin email preview renders each template by calling the real send
@@ -359,39 +360,21 @@ export async function sendEventInviteEmail(
 /**
  * Send password reset email
  */
-export async function sendPasswordResetEmail(email: string, resetToken: string) {
+export async function sendPasswordResetEmail(email: string, resetUrl: string) {
+  const mail = passwordResetEmail(resetUrl)
   try {
-    const resetUrl = `${APP_URL}/auth/reset-password?token=${resetToken}`
-
-    const { subject, preheader } = emailCopy("password_reset")
     const { data: resendData } = await sendEmail("password_reset", {
       from: FROM_EMAIL,
       to: email,
-      subject,
-      html: postcardEmail(`
-        <div class="masthead" style="background:#1A1A1A;">
-          <div class="stamp">Password Reset</div>
-          <h1>No worries, let's fix this</h1>
-        </div>
-        <div class="body-content">
-          <p>We got your request to reset your password. It happens to the best of us! Click below to pick a new one:</p>
-
-          <p style="text-align:center;margin:28px 0;">
-            <a href="${resetUrl}" class="cta-btn" style="background:#1A1A1A;border-radius:28px;">Reset Password</a>
-          </p>
-
-          <div class="info-card info-card-alert" style="border-radius:0 8px 8px 0;">
-            <strong>This link expires in 1 hour.</strong><br>
-            If you didn't request this, you can safely ignore this email &mdash; your password won't change.
-          </div>
-        </div>
-      `, undefined, preheader),
+      subject: mail.subject,
+      html: mail.html,
+      text: mail.text,
     })
-    await logEmail({ recipientEmail: email, emailType: "password_reset", subject, status: "sent", resendId: resendData?.id })
+    await logEmail({ recipientEmail: email, emailType: "password_reset", subject: mail.subject, status: "sent", resendId: resendData?.id })
     return { success: true }
   } catch (error: any) {
     console.error("Error sending password reset email:", error)
-    await logEmail({ recipientEmail: email, emailType: "password_reset", subject: "Reset your Tinerary password", status: "failed", errorMessage: error.message })
+    await logEmail({ recipientEmail: email, emailType: "password_reset", subject: mail.subject, status: "failed", errorMessage: error.message })
     return { success: false, error: error.message }
   }
 }
@@ -590,7 +573,10 @@ export async function sendInvitationEmail(params: {
 }
 
 /**
- * Send sign-in alert email with "That wasn't me" revoke link
+ * New sign-in alert (story 45). The time is shown in the person's own zone
+ * (see lib/server/email-time-zone.ts). The button opens /auth/not-me, which
+ * asks before signing out everywhere, so a mail scanner that opens links
+ * can't lock anyone out.
  */
 export async function sendSignInAlertEmail(params: {
   email: string
@@ -598,85 +584,49 @@ export async function sendSignInAlertEmail(params: {
   ipAddress?: string
   userAgent?: string
   deviceInfo?: string
-  revokeToken: string
+  revokeToken: string | null
   signInTime: string
+  timeZone?: string | null
 }) {
-  const { email, name, ipAddress, userAgent, deviceInfo, revokeToken, signInTime } = params
+  const { email, name, ipAddress, userAgent, deviceInfo, revokeToken, signInTime, timeZone } = params
+  let deviceDisplay = deviceInfo || "unknown device"
+  if (!deviceInfo && userAgent) {
+    if (userAgent.includes("iPhone")) deviceDisplay = "iPhone"
+    else if (userAgent.includes("iPad")) deviceDisplay = "iPad"
+    else if (userAgent.includes("Android")) deviceDisplay = "android phone"
+    else if (userAgent.includes("Mac")) deviceDisplay = "mac"
+    else if (userAgent.includes("Windows")) deviceDisplay = "windows pc"
+    else if (userAgent.includes("Linux")) deviceDisplay = "linux computer"
+    else deviceDisplay = "web browser"
+  }
+  const mail = signInAlertEmail({
+    name,
+    device: deviceDisplay,
+    ipAddress,
+    when: signInTime,
+    timeZone,
+    notMeUrl: revokeToken ? `${APP_URL}/auth/not-me?token=${encodeURIComponent(revokeToken)}` : null,
+  })
   try {
-    const revokeUrl = `${APP_URL}/api/auth/revoke-sessions?token=${encodeURIComponent(revokeToken)}`
-    const formattedTime = new Date(signInTime).toLocaleString("en-US", {
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZoneName: "short",
-    })
-
-    // Parse a friendly device name from the user agent
-    let deviceDisplay = deviceInfo || "Unknown device"
-    if (!deviceInfo && userAgent) {
-      if (userAgent.includes("iPhone")) deviceDisplay = "iPhone"
-      else if (userAgent.includes("iPad")) deviceDisplay = "iPad"
-      else if (userAgent.includes("Android")) deviceDisplay = "Android device"
-      else if (userAgent.includes("Mac")) deviceDisplay = "Mac"
-      else if (userAgent.includes("Windows")) deviceDisplay = "Windows PC"
-      else if (userAgent.includes("Linux")) deviceDisplay = "Linux computer"
-      else deviceDisplay = "Web browser"
-    }
-
-    const { subject, preheader } = emailCopy("signin_alert")
     const { data: resendData } = await sendEmail("signin_alert", {
       from: FROM_EMAIL,
       to: email,
-      subject,
-      html: postcardEmail(`
-        <div class="masthead" style="background:#3D3229;">
-          <div class="stamp">Security Alert</div>
-          <h1>New Sign-In Detected</h1>
-          <p class="subtitle">Your account was just accessed</p>
-        </div>
-        <div class="body-content">
-          <p>Hi ${escapeHtml(name || "there")},</p>
-          <p>We noticed a new sign-in to your Tinerary account. Here are the details:</p>
-
-          <div class="info-card" style="background:#FFFDF9; border: 1px solid #D6C9B6; border-left: 3px solid #1A7B7E;">
-            <div class="detail-row">
-              <span class="detail-label">When:</span> ${escapeHtml(formattedTime)}
-            </div>
-            <div class="detail-row">
-              <span class="detail-label">Device:</span> ${escapeHtml(deviceDisplay)}
-            </div>
-            ${ipAddress ? `<div class="detail-row"><span class="detail-label">IP Address:</span> ${escapeHtml(ipAddress)}</div>` : ""}
-          </div>
-
-          <p>If this was you, no action is needed.</p>
-
-          <div class="info-card info-card-alert">
-            <strong>Wasn't you?</strong><br>
-            If you didn't sign in, someone else may have access to your account. Click below to immediately sign out all devices and secure your account.
-          </div>
-
-          <p style="text-align:center;margin:28px 0;">
-            <a href="${revokeUrl}" class="cta-btn" style="background:#C75B3A;">That Wasn't Me &mdash; Sign Out All Devices</a>
-          </p>
-
-          <p style="color:#9B8E7E;font-size:13px;">After signing out all devices, we recommend changing your password right away.</p>
-        </div>
-      `, undefined, preheader),
+      subject: mail.subject,
+      html: mail.html,
+      text: mail.text,
     })
-    await logEmail({ recipientEmail: email, emailType: "signin_alert", subject, status: "sent", resendId: resendData?.id })
+    await logEmail({ recipientEmail: email, emailType: "signin_alert", subject: mail.subject, status: "sent", resendId: resendData?.id })
     return { success: true }
   } catch (error: any) {
     console.error("Error sending sign-in alert email:", error)
-    await logEmail({ recipientEmail: email, emailType: "signin_alert", subject: "New sign-in to your Tinerary account", status: "failed", errorMessage: error.message })
+    await logEmail({ recipientEmail: email, emailType: "signin_alert", subject: mail.subject, status: "failed", errorMessage: error.message })
     return { success: false, error: error.message }
   }
 }
 
 /**
- * Send account deletion warning email
+ * Account deletion warning (stories 36 and 45). Sent 7 days before the date.
+ * Only pressing "keep my account" cancels; signing in alone does not.
  */
 export async function sendAccountDeletionWarningEmail(params: {
   email: string
@@ -684,60 +634,52 @@ export async function sendAccountDeletionWarningEmail(params: {
   username?: string
   deletionDate: string
   daysRemaining: number
+  timeZone?: string | null
 }) {
-  const { email, name, username, deletionDate, daysRemaining } = params
+  const { email, name, deletionDate, daysRemaining, timeZone } = params
+  const mail = deletionWarningEmail({ name, deletionDate, daysRemaining, timeZone })
   try {
-    const reactivateUrl = `${APP_URL}/settings?section=account`
-
-    const { subject, preheader } = emailCopy("account_deletion_warning", { days: daysRemaining })
     const { data: resendData } = await sendEmail("account_deletion_warning", {
       from: FROM_EMAIL,
       to: email,
-      subject,
-      html: postcardEmail(`
-        <div class="masthead" style="background:#1A1A1A;">
-          <div class="stamp">Important Notice</div>
-          <h1>We'd hate to see you go</h1>
-        </div>
-        <div class="body-content">
-          <p>Hi ${escapeHtml(name || username || "there")},</p>
-
-          <div style="text-align:center;margin:24px 0;">
-            <div style="display:inline-block;background:#FEF0EC;border:2px solid #D4792C;border-radius:8px;padding:20px 36px;">
-              <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:42px;font-weight:700;color:#D4792C;line-height:1;">${daysRemaining} days</div>
-              <div style="font-size:13px;color:#9B8E7E;margin-top:6px;">until permanent deletion</div>
-            </div>
-          </div>
-
-          <p>Your account is scheduled for deletion on <strong>${new Date(deletionDate).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</strong>.</p>
-
-          <div class="info-card info-card-alert" style="border-radius:0 8px 8px 0;">
-            <p style="margin:0 0 10px;"><strong>What will be removed:</strong></p>
-            <ul style="margin:0;padding-left:20px;line-height:1.8;">
-              <li>All trips and events</li>
-              <li>Photos and media uploads</li>
-              <li>Comments and interactions</li>
-              <li>Follower connections</li>
-              <li>All account data</li>
-            </ul>
-          </div>
-
-          <p><strong>Changed your mind?</strong> Sign in and press "keep my account". Signing in alone won't stop it.</p>
-
-          <hr class="divider">
-          <p style="text-align:center;">
-            <a href="${reactivateUrl}" class="cta-btn" style="background:#D4792C;">Keep My Account</a>
-          </p>
-
-          <p style="color:#9B8E7E;font-size:13px;margin-top:24px;">If you intended to delete your account, no action is needed. Your data will be permanently removed on the date above.</p>
-        </div>
-      `, undefined, preheader),
+      subject: mail.subject,
+      html: mail.html,
+      text: mail.text,
     })
-    await logEmail({ recipientEmail: email, emailType: "account_deletion_warning", subject, status: "sent", resendId: resendData?.id })
+    await logEmail({ recipientEmail: email, emailType: "account_deletion_warning", subject: mail.subject, status: "sent", resendId: resendData?.id })
     return { success: true }
   } catch (error: any) {
     console.error("Error sending account deletion warning email:", error)
-    await logEmail({ recipientEmail: email, emailType: "account_deletion_warning", subject: `Account deletion in ${daysRemaining} days`, status: "failed", errorMessage: error.message })
+    await logEmail({ recipientEmail: email, emailType: "account_deletion_warning", subject: mail.subject, status: "failed", errorMessage: error.message })
+    return { success: false, error: error.message }
+  }
+}
+
+/**
+ * "[owner] cancelled [title]" (stories 40 and 45). Goes to the same people
+ * delete_trip() writes the in-app alert for. No button: the page is gone.
+ */
+export async function sendTripCancelledEmail(params: {
+  email: string
+  userId?: string
+  owner: string | null
+  title: string
+  kind: string | null
+}) {
+  const mail = cancelledEmail({ owner: params.owner, title: params.title, kind: params.kind })
+  try {
+    const { data: resendData } = await sendEmail("trip_cancelled", {
+      from: FROM_EMAIL,
+      to: params.email,
+      subject: mail.subject,
+      html: mail.html,
+      text: mail.text,
+    })
+    await logEmail({ recipientEmail: params.email, emailType: "trip_cancelled", subject: mail.subject, status: "sent", resendId: resendData?.id, userId: params.userId })
+    return { success: true }
+  } catch (error: any) {
+    console.error("Error sending trip cancelled email:", error)
+    await logEmail({ recipientEmail: params.email, emailType: "trip_cancelled", subject: mail.subject, status: "failed", errorMessage: error.message, userId: params.userId })
     return { success: false, error: error.message }
   }
 }

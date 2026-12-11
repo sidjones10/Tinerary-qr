@@ -250,74 +250,94 @@ export function postcardEmail(body: string, footerNote?: string): string {
   `
 }
 
+// ─── Welcome email (story 49) ─────────────────────────────────────────
+// Says only what the product does today: start something, send the link,
+// steal a trip. One button, to /start. No images.
+
+export const WELCOME_SUBJECT = "you're in"
+const WELCOME_PREHEADER = "three things to do first, and one link for the group chat."
+
+const WELCOME_STEPS: { title: string; line: string }[] = [
+  {
+    title: "start something",
+    line: "a trip if you're going somewhere, an event if you're staying in town. add a few stops.",
+  },
+  {
+    title: "send the link",
+    line: "drop it in the group chat. friends answer i'm in, maybe or can't with just a first name, no sign-up.",
+  },
+  {
+    title: "steal a trip",
+    line: "see a plan you like on discover? steal it and make it yours.",
+  },
+]
+
+// First name only, exactly as typed. Placeholder names get no greeting.
+function welcomeFirstName(name?: string | null): string | null {
+  const first = (name || "").trim().split(/\s+/)[0] || ""
+  if (!first || ["traveler", "there", "someone"].includes(first.toLowerCase())) return null
+  return first
+}
+
+export function welcomeEmailContent(name?: string | null): { subject: string; html: string; text: string } {
+  const first = welcomeFirstName(name)
+  const startUrl = `${APP_URL}/start`
+
+  const greetingHtml = first
+    ? `<p style="font-size:16px;line-height:1.6;margin:0 0 16px;">hi ${escapeHtml(first)},</p>`
+    : ""
+
+  const stepsHtml = WELCOME_STEPS.map(
+    (step, i) => `
+            <tr>
+              <td style="padding:12px 0;vertical-align:top;${i > 0 ? "border-top:1px solid #E8DDD4;" : ""}">
+                <p style="margin:0 0 4px;font-size:16px;font-weight:700;line-height:1.4;">${i + 1}. ${step.title}</p>
+                <p style="margin:0;font-size:16px;line-height:1.6;">${escapeHtml(step.line)}</p>
+              </td>
+            </tr>`,
+  ).join("")
+
+  const html = postcardEmail(`
+        <div class="preheader" style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">${WELCOME_PREHEADER}</div>
+        <div class="body-content">
+          <h1 style="font-size:28px;line-height:1.2;margin:0 0 20px;">you're in</h1>
+          ${greetingHtml}
+          <p style="font-size:16px;line-height:1.6;margin:0 0 8px;">here's what to do first:</p>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">${stepsHtml}
+          </table>
+          <div style="text-align:center;padding:8px 0 12px;">
+            <a href="${startUrl}" class="cta-btn" style="display:inline-block;background:#D4792C;color:#FCFAF8;padding:14px 44px;line-height:20px;text-decoration:none;border-radius:28px;font-weight:600;font-size:16px;">start something</a>
+          </div>
+        </div>
+      `)
+
+  const text = [
+    "you're in",
+    "",
+    ...(first ? [`hi ${first},`, ""] : []),
+    "here's what to do first:",
+    "",
+    ...WELCOME_STEPS.map((step, i) => `${i + 1}. ${step.title}: ${step.line}`),
+    "",
+    `start something: ${startUrl}`,
+  ].join("\n")
+
+  return { subject: WELCOME_SUBJECT, html, text }
+}
+
 /**
  * Send welcome email to new users
  */
 export async function sendWelcomeEmail(email: string, name?: string | null) {
+  const { subject, html, text } = welcomeEmailContent(name)
   try {
-    const safeName = escapeHtml(name || "there")
     const resend = getResendClient()
-    const subject = "Welcome aboard, traveler!"
-    const { data: resendData } = await resend.emails.send({
-      from: FROM_EMAIL,
-      to: email,
-      subject,
-      html: postcardEmail(`
-        <!-- Logo header -->
-        <div style="background:#F8F3EF;padding:36px 36px 20px;text-align:center;">
-          <img src="${APP_URL}/email/tinerary-logo.png" alt="Tinerary" style="width:220px;height:auto;" width="220">
-        </div>
-
-        <!-- Welcome heading -->
-        <div style="padding:40px 36px 0;text-align:center;">
-          <h1 style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:36px;color:#D4792C;margin:0 0 10px;line-height:1.2;">Welcome to Tinerary</h1>
-          <p style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:14px;color:#D4792C;letter-spacing:3px;text-transform:uppercase;margin:0 0 28px;font-weight:600;">The world is waiting for you</p>
-        </div>
-
-        <!-- Hero travel image -->
-        <div style="padding:0;">
-          <img src="${APP_URL}/email/welcome-hero.jpg" alt="Your next adventure awaits" style="display:block;width:100%;height:auto;" width="600">
-        </div>
-
-        <!-- Body -->
-        <div class="body-content" style="padding-top:0;">
-          <p style="font-size:16px;line-height:1.7;text-align:center;">Hi ${safeName}, we're so glad you're here. Tinerary is your home for planning trips, sharing adventures, and making every journey unforgettable.</p>
-
-          <hr class="divider">
-
-          <!-- Feature highlights -->
-          <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
-            <tr>
-              <td style="padding:12px 0;vertical-align:top;">
-                <h3 style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:16px;color:#D4792C;margin:0 0 4px;">Plan &amp; Share</h3>
-                <p style="margin:0;font-size:14px;line-height:1.6;color:#2B2B2B;">Create stunning trips with maps, photos, and schedules &mdash; then share with a single link.</p>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:12px 0;border-top:1px solid #E8DDD4;vertical-align:top;">
-                <h3 style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:16px;color:#D4792C;margin:0 0 4px;">Travel Together</h3>
-                <p style="margin:0;font-size:14px;line-height:1.6;color:#2B2B2B;">Follow friends, collaborate on trips in real time, and keep everyone on the same page.</p>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:12px 0;border-top:1px solid #E8DDD4;vertical-align:top;">
-                <h3 style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:16px;color:#D4792C;margin:0 0 4px;">Stay On Track</h3>
-                <p style="margin:0;font-size:14px;line-height:1.6;color:#2B2B2B;">Smart countdown reminders, calendar exports, and expense splitting keep everything on course.</p>
-              </td>
-            </tr>
-          </table>
-
-          <div style="text-align:center;padding:8px 0 12px;">
-            <a href="${APP_URL}/" class="cta-btn" style="display:inline-block;background:#D4792C;color:#FCFAF8;padding:14px 44px;text-decoration:none;border-radius:28px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:600;font-size:16px;">Start Exploring</a>
-          </div>
-        </div>
-      `, 'Happy travels from the Tinerary crew.'),
-    })
+    const { data: resendData } = await resend.emails.send({ from: FROM_EMAIL, to: email, subject, html, text })
     await logEmail({ recipientEmail: email, emailType: "welcome", subject, status: "sent", resendId: resendData?.id })
     return { success: true }
   } catch (error: any) {
     console.error("Error sending welcome email:", error)
-    await logEmail({ recipientEmail: email, emailType: "welcome", subject: "Welcome aboard, traveler!", status: "failed", errorMessage: error.message })
+    await logEmail({ recipientEmail: email, emailType: "welcome", subject, status: "failed", errorMessage: error.message })
     return { success: false, error: error.message }
   }
 }

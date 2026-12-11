@@ -2,7 +2,6 @@
 
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server"
 import { createNotification } from "@/lib/notification-service"
-import { sendRsvpNotificationEmail } from "@/lib/email-notifications"
 
 import { answerAlert } from "@/lib/alerts"
 const STATUS_MAP: Record<string, string> = {
@@ -91,24 +90,7 @@ export async function rsvpToEvent(
           notifClient,
         )
 
-        // Send email to host (best-effort). notifClient is the service role:
-        // the host's email is not readable with a session client.
-        const { data: hostProfile } = await (notifClient || supabase)
-          .from("profiles")
-          .select("email, name")
-          .eq("id", itinerary.user_id)
-          .single()
-
-        if (hostProfile?.email) {
-          sendRsvpNotificationEmail(
-            hostProfile.email,
-            hostProfile.name || "there",
-            rsvpName,
-            newStatus,
-            itinerary.title,
-            itineraryId,
-          ).catch((err: any) => console.error("Failed to send RSVP email:", err))
-        }
+        // No email per answer (story 44): answers go in the owner's evening digest.
       }
     } catch (notifErr) {
       // Notifications are best-effort — don't fail the RSVP

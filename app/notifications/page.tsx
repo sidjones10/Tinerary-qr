@@ -7,7 +7,7 @@ import { ArrowLeft, Check } from "lucide-react"
 import { AppHeader } from "@/components/app-header"
 import { useAuth } from "@/providers/auth-provider"
 import { useNotifications } from "@/hooks/use-notifications"
-import { ALERT_FILTERS, type AlertFilter, alertTimeAgo, displayAlertText, matchesFilter } from "@/lib/alerts"
+import { ALERT_FILTERS, type AlertFilter, alertText, alertTimeAgo, matchesFilter } from "@/lib/alerts"
 import { cn } from "@/lib/utils"
 
 const FOCUS =
@@ -100,8 +100,7 @@ export default function NotificationsPage() {
           ) : (
             <ul className="m-0 flex list-none flex-col gap-3 p-0">
               {shown.map((alert) => {
-                const title = displayAlertText(alert.title, "title")
-                const message = displayAlertText(alert.message)
+                const { title, message } = alertText(alert)
                 return (
                   <li key={alert.id} className={cn("brand-card-flat flex flex-col gap-2 p-4", !alert.is_read && "bg-brand-tint")}>
                     <div className="flex items-start gap-2.5">

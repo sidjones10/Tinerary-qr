@@ -24,12 +24,20 @@ function typing(target: EventTarget | null): boolean {
   return el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)
 }
 
+// Which hint to show is about how the person points, not how wide the screen
+// is: a phone on its side and a tablet are wide and still have no arrow keys.
+// A mouse or trackpad (a pointer that can hover) is taken to mean a keyboard
+// is there too; a touch screen on its own gets the swipe hint.
+const KEYS_BLOCK = "[@media(hover:hover)_and_(pointer:fine)]:block"
+const KEYS_INLINE = "[@media(hover:hover)_and_(pointer:fine)]:inline"
+const KEYS_HIDDEN = "[@media(hover:hover)_and_(pointer:fine)]:hidden"
+
 /**
  * The one discover feed: public trips and events, newest first.
  * /discover and the signed-in home's "discover" tab both render this.
  *
  * At every width it is a full-height feed, one card per screen, that snaps to
- * each card: a swipe on a phone; scroll, the arrow keys and enter on a desktop,
+ * each card: a swipe on a touch screen; scroll, the arrow keys and enter with a keyboard,
  * where it sits in a single centred column.
  */
 export function DiscoverFeed({ viewerId, className }: { viewerId: string | null; className?: string }) {
@@ -169,7 +177,7 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
             </button>
           ))}
         </div>
-        <p className={cn("hidden text-sm font-semibold leading-5", (loading || shown.length > 0) && "md:block")}>
+        <p data-hint="keys" className={cn("hidden text-sm font-semibold leading-5", (loading || shown.length > 0) && KEYS_BLOCK)}>
           one at a time. scroll, or use the <kbd className={KBD}>↑</kbd> <kbd className={KBD}>↓</kbd> arrow keys.{" "}
           <kbd className={KBD}>enter</kbd> opens one.
         </p>
@@ -235,10 +243,14 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
               <p className="flex h-11 flex-none items-center justify-center gap-1.5 text-sm font-semibold">
                 {index < shown.length - 1 ? (
                   <>
-                    <ChevronUp className="h-4 w-4 md:hidden" strokeWidth={2.5} aria-hidden="true" />
-                    <span className="md:hidden">swipe up for the next one</span>
-                    <ChevronDown className="hidden h-4 w-4 md:block" strokeWidth={2.5} aria-hidden="true" />
-                    <span className="hidden md:inline">scroll or press ↓ for the next one</span>
+                    <ChevronUp className={cn("h-4 w-4", KEYS_HIDDEN)} strokeWidth={2.5} aria-hidden="true" />
+                    <span data-hint="swipe" className={KEYS_HIDDEN}>
+                      swipe up for the next one
+                    </span>
+                    <ChevronDown className={cn("hidden h-4 w-4", KEYS_BLOCK)} strokeWidth={2.5} aria-hidden="true" />
+                    <span data-hint="keys" className={cn("hidden", KEYS_INLINE)}>
+                      scroll or press ↓ for the next one
+                    </span>
                   </>
                 ) : (
                   "that’s everything for now"

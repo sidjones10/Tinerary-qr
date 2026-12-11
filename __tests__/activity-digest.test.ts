@@ -86,6 +86,12 @@ describe("the emails", () => {
     expect(email.text).toContain("settings")
   })
 
+  it("digest: a title with & is escaped once, not twice", () => {
+    const email = renderActivityDigestEmail({ name: null, title: "Tom & Jerry's", line: "1 new comment.", url: "https://www.tinerary.com/p/x" })
+    expect(email.html).not.toContain("&amp;amp;")
+    expect(email.text).toContain("today on Tom & Jerry's")
+  })
+
   it("reply: says who replied, shows the reply as typed", () => {
     const email = renderCommentReplyEmail({
       name: "Maya",

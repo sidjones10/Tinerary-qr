@@ -39,6 +39,7 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = "service"
 import { emailLayout, htmlToText, EMAIL_FONT_STACK } from "@/lib/email/layout"
 import { EMAIL_COPY, emailCopy, type EmailType } from "@/lib/email/subjects"
 import * as mail from "@/lib/email-notifications"
+import * as activity from "@/lib/activity-emails"
 import { BRAND_PINK, BRAND_ORANGE } from "@/lib/brand"
 import { EMAIL_ORIGIN } from "@/lib/email/links"
 
@@ -156,6 +157,9 @@ describe("every sender uses the new layout", () => {
     planChange: () => mail.sendPlanChangeReceiptEmail("a@example.com", "upgrade", "free", "basic", 49, null),
     summer: () => mail.sendSummerPlanningEmail({ email: "a@example.com", name: "Alex" }),
     eventPlanning: () => mail.sendEventPlanningEmail({ email: "a@example.com", name: "Alex" }),
+    // story 44
+    activityDigest: () => activity.sendActivityDigestEmail({ to: "a@example.com", itineraryId: "11111111-1111-1111-1111-111111111111", name: "Alex", title: "Austin Weekend", line: "3 people are in, 1 can't. 2 new comments.", url: `${EMAIL_ORIGIN}/p/austin-weekend` }),
+    commentReply: () => activity.sendCommentReplyEmail({ to: "a@example.com", itineraryId: "11111111-1111-1111-1111-111111111111", commentId: "c1", name: "Alex", replierName: "Dana", title: "Austin Weekend", reply: "7pm works", url: `${EMAIL_ORIGIN}/p/austin-weekend` }),
   }
 
   for (const [name, send] of Object.entries(senders)) {

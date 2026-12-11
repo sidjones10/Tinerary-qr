@@ -99,6 +99,15 @@ export const EMAIL_COPY = {
     subject: "got an event coming up",
     preheader: "start an event and send the link. friends answer with a first name.",
   },
+  // story 44
+  activity_digest: {
+    subject: (v) => `today on ${v.title}`,
+    preheader: "new answers and comments on your plan today.",
+  },
+  comment_reply: {
+    subject: (v) => `${v.name} replied to your comment on ${v.title}`,
+    preheader: "at most one of these an hour for each conversation.",
+  },
 } satisfies Record<string, EmailCopy>
 
 export type EmailType = keyof typeof EMAIL_COPY

@@ -4,9 +4,6 @@ import {
   sendWelcomeEmail,
   sendWhatsNewEmail,
   sendCountdownReminderEmail,
-  sendNewFollowerEmail,
-  sendNewLikeEmail,
-  sendNewCommentEmail,
   sendSignInAlertEmail,
   sendAccountDeletionWarningEmail,
   sendEventInviteEmail,
@@ -14,6 +11,7 @@ import {
   sendEventPlanningEmail,
   APP_URL,
 } from "@/lib/email-notifications"
+import { sendActivityDigestEmail, sendCommentReplyEmail } from "@/lib/activity-emails"
 import { rateLimit, getClientIp } from "@/lib/rate-limit"
 import { writeAuditLog } from "@/lib/audit-log"
 
@@ -26,9 +24,8 @@ type EmailType =
   | "whats_new"
   | "event_invite"
   | "countdown_reminder"
-  | "new_follower"
-  | "new_like"
-  | "new_comment"
+  | "activity_digest"
+  | "comment_reply"
   | "signin_alert"
   | "account_deletion_warning"
   | "summer_planning"
@@ -79,33 +76,27 @@ async function sendEmailByType(
         printUrl: `${APP_URL}/itinerary/sample-id/print`,
       })
 
-    case "new_follower":
-      return sendNewFollowerEmail(
-        recipientEmail,
-        recipientName,
-        "Sample Follower",
-        "samplefollower",
-        null
-      )
+    case "activity_digest":
+      return sendActivityDigestEmail({
+        to: recipientEmail,
+        itineraryId: "sample-id",
+        name: recipientName,
+        title: "austin weekend",
+        line: "3 people are in, 1 can't. 2 new comments.",
+        url: `${APP_URL}/p/austin-weekend`,
+      })
 
-    case "new_like":
-      return sendNewLikeEmail(
-        recipientEmail,
-        recipientName,
-        "A Tinerary User",
-        "Sample Trip",
-        "sample-id"
-      )
-
-    case "new_comment":
-      return sendNewCommentEmail(
-        recipientEmail,
-        recipientName,
-        "A Tinerary User",
-        "This is a sample comment on your trip!",
-        "Sample Trip",
-        "sample-id"
-      )
+    case "comment_reply":
+      return sendCommentReplyEmail({
+        to: recipientEmail,
+        itineraryId: "sample-id",
+        commentId: "sample-comment",
+        name: recipientName,
+        replierName: "dani",
+        title: "austin weekend",
+        reply: "7pm works for me",
+        url: `${APP_URL}/p/austin-weekend`,
+      })
 
     case "signin_alert":
       return sendSignInAlertEmail({

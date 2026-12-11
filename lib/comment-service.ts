@@ -140,37 +140,14 @@ export async function createComment(
       user: Array.isArray(data.profiles) ? data.profiles[0] : data.profiles,
     }
 
-    // Send notification to itinerary owner (if not commenting on own post)
-    // Both in-app notification and email are handled server-side because:
-    // 1. Email requires RESEND_API_KEY (server-only)
-    // 2. In-app notification inserts for other users are blocked by RLS client-side
-    try {
-      const { data: itinerary } = await supabase
-        .from("itineraries")
-        .select("user_id, title")
-        .eq("id", itineraryId)
-        .single()
-
-      if (itinerary && itinerary.user_id !== userId) {
-        const commenterProfile = comment.user
-
-        fetch("/api/notifications/email", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            type: "comment",
-            recipientUserId: itinerary.user_id,
-            eventId: itineraryId,
-            eventTitle: itinerary.title,
-            content,
-            senderAvatarUrl: commenterProfile?.avatar_url || null,
-          }),
-        }).catch(err => console.error("Failed to send comment notification:", err))
-      }
-    } catch (notifyError) {
-      // Don't fail the comment if notification fails
-      console.error("Failed to send comment notification:", notifyError)
-    }
+    // The server tells the plan's owner (in-app alert; the email waits for the
+    // evening digest) and emails the person being replied to (story 44). It
+    // reads the comment itself, so only the comment's id is sent.
+    fetch("/api/notifications/email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "comment", commentId: comment.id }),
+    }).catch((err) => console.error("Failed to send comment notification:", err))
 
     return { success: true, comment }
   } catch (error: any) {

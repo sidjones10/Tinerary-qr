@@ -54,6 +54,7 @@ let people: Array<{
   marketing_consent: boolean
 }>
 let emailLogs: Array<{ recipient_email: string; status: string }>
+let suppressions: Array<{ email: string; reason: string }>
 let recentTests: Array<{ actor_id: string; action: string; template: string; created_at: string }>
 
 function table(name: string, service = false) {
@@ -89,6 +90,8 @@ function table(name: string, service = false) {
     if (name === "profiles") src = service ? people : [{ id: ADMIN.id, is_admin: isAdmin }]
     if (name === "admin_profiles") src = people.map((p) => ({ ...p, email: p.email && "x•••@masked" }))
     if (name === "email_logs") src = emailLogs
+    // story 50: the suppression list is its own table
+    if (name === "email_suppressions") src = suppressions
     if (name === "admin_audit_logs") src = recentTests
     return src.filter((r) => filters.every((f) => f(r)))
   }
@@ -143,9 +146,11 @@ beforeEach(() => {
     { id: "u5", email: null, name: "eve", username: "eve", marketing_consent: true },
   ]
   emailLogs = [
-    { recipient_email: "bounce@example.com", status: "bounced" },
+    // story 50: a later "delivered" report used to hide a bounce; the list doesn't care
+    { recipient_email: "bounce@example.com", status: "delivered" },
     { recipient_email: "ana@example.com", status: "delivered" },
   ]
+  suppressions = [{ email: "bounce@example.com", reason: "hard_bounce" }]
   recentTests = []
 })
 

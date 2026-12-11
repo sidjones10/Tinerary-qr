@@ -108,13 +108,13 @@ describe("the day-before email", () => {
   })
 
   it("greets by first name only", () => {
-    expect(email.text).toMatch(/^hi Alex,/)
+    expect(email.text).toMatch(/^hi Alex,$/m)
   })
 
   it("says so when the first day has no stops yet", () => {
     const empty = renderDayBeforeEmail({ title: "dinner", kind: "event", date: "friday, december 11", stops: [], planUrl: "u", printUrl: "p" })
     expect(empty.text).toContain("no stops yet")
-    expect(empty.text).not.toMatch(/^hi/)
+    expect(empty.text).not.toMatch(/^hi /m)
   })
 })
 

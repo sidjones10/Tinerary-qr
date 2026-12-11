@@ -103,7 +103,13 @@ export function summaryLine(stopNames: string[], ownerFirstName: string, shown =
   return `${names.slice(0, shown).join(", ")} and ${names.length - shown} more`
 }
 
+/** Under the first-name box: who will see what is typed there. */
+export const NAME_PROMISE = "only people on this plan see your name."
+/** In "who's in", for someone who is not on the plan yet: the counts are there, the names are not. */
+export const NAMES_HIDDEN = "names show once you answer"
+
 export interface WhosInRow {
+  /** Empty when the viewer is not on the plan: they are told how many, never who. */
   first_name: string
   response: TripAnswer
   is_you?: boolean
@@ -113,7 +119,7 @@ export interface WhosInGroup {
   answer: TripAnswer
   label: string
   count: number
-  /** "maya, jo, riley (you)" or "no one yet" */
+  /** "maya, jo, riley (you)", "no one yet", or NAMES_HIDDEN for a viewer who is not on the plan. */
   names: string
   /** The row the viewer is in. */
   yours: boolean
@@ -134,9 +140,12 @@ export function whosInGroups(rows: WhosInRow[]): WhosInGroup[] {
       answer,
       label,
       count: people.length,
-      names: ordered.length
-        ? ordered.map((r) => (r.is_you ? `${r.first_name || "you"} (you)` : r.first_name)).join(", ")
-        : "no one yet",
+      names: !ordered.length
+        ? "no one yet"
+        : ordered
+            .map((r) => (r.is_you ? `${r.first_name || "you"} (you)` : r.first_name.trim()))
+            .filter(Boolean)
+            .join(", ") || NAMES_HIDDEN,
       yours: people.some((r) => r.is_you),
     }
   })

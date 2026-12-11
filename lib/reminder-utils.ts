@@ -43,10 +43,10 @@ export const REMINDER_LABELS: Record<ReminderType, string> = {
 }
 
 /**
- * The reminders that are actually sent: one per trip or event, the day
- * before it starts. The other types stay in REMINDER_INTERVALS because rows
- * of those types already exist; nothing new is generated for them, and stops
- * get no reminders of their own.
+ * The reminders a trip or event sends: one, the day before (at 9am on the
+ * recipient's clock, see lib/day-before-reminder.ts). Stops get one push,
+ * "20_minutes". The other types stay in REMINDER_INTERVALS because rows of
+ * those types already exist; nothing new is generated for them.
  */
 export const SENT_REMINDER_TYPES: readonly ReminderType[] = ["1_day"]
 

@@ -3,9 +3,7 @@ import { createClient, createServiceRoleClient } from "@/utils/supabase/server"
 import {
   sendWelcomeEmail,
   sendWhatsNewEmail,
-  sendEventReminderEmail,
   sendCountdownReminderEmail,
-  sendEventStartedEmail,
   sendNewFollowerEmail,
   sendNewLikeEmail,
   sendNewCommentEmail,
@@ -14,6 +12,7 @@ import {
   sendEventInviteEmail,
   sendSummerPlanningEmail,
   sendEventPlanningEmail,
+  APP_URL,
 } from "@/lib/email-notifications"
 import { rateLimit, getClientIp } from "@/lib/rate-limit"
 import { writeAuditLog } from "@/lib/audit-log"
@@ -26,9 +25,7 @@ type EmailType =
   | "welcome"
   | "whats_new"
   | "event_invite"
-  | "event_reminder"
   | "countdown_reminder"
-  | "event_started"
   | "new_follower"
   | "new_like"
   | "new_comment"
@@ -65,43 +62,21 @@ async function sendEmailByType(
         "sample-event-id"
       )
 
-    case "event_reminder":
-      return sendEventReminderEmail(
-        recipientEmail,
-        recipientName,
-        "Your Upcoming Event",
-        new Date(Date.now() + 86400000).toLocaleDateString("en-US", {
-          weekday: "long",
-          month: "long",
-          day: "numeric",
-          year: "numeric",
-        }),
-        "Event Location",
-        "sample-event-id",
-        24
-      )
-
     case "countdown_reminder":
       return sendCountdownReminderEmail({
         email: recipientEmail,
         name: recipientName,
-        itineraryTitle: "Sample Trip",
         itineraryId: "sample-id",
-        timeRemaining: "2 days",
-        eventDate: new Date(Date.now() + 2 * 86400000).toLocaleDateString(
-          "en-US",
-          { weekday: "long", month: "long", day: "numeric", year: "numeric" }
-        ),
-        location: "Sample Location",
-      })
-
-    case "event_started":
-      return sendEventStartedEmail({
-        email: recipientEmail,
-        name: recipientName,
-        itineraryTitle: "Sample Event",
-        itineraryId: "sample-id",
-        location: "Sample Location",
+        title: "sample trip",
+        kind: "trip",
+        date: "saturday, december 12",
+        place: "austin, tx",
+        stops: [
+          { title: "breakfast tacos", time: "9:00 am", location: "east austin" },
+          { title: "barton springs", time: "11:30 am", location: null },
+        ],
+        planUrl: `${APP_URL}/p/sample-trip`,
+        printUrl: `${APP_URL}/itinerary/sample-id/print`,
       })
 
     case "new_follower":

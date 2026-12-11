@@ -131,6 +131,11 @@ export function dayBeforeAlert(input: { title: string; kind?: string | null }): 
   return { title: `${quoted(input.title)} is tomorrow`, message: `your ${noun(input.kind)} starts tomorrow.` }
 }
 
+/** The one push a stop gets, 20 minutes before it starts (story 43). Push only: never stored as an alert row. */
+export function stopPushAlert(input: { stop: string; title: string }): AlertText {
+  return { title: `${quoted(input.stop)} in 20 minutes`, message: `in ${quoted(input.title)}.` }
+}
+
 export function coverPromptAlert(input: { title: string; kind?: string | null }): AlertText {
   return {
     title: "add a cover photo",

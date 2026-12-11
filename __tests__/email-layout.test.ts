@@ -146,11 +146,9 @@ describe("every sender uses the new layout", () => {
   const senders: Record<string, () => Promise<unknown>> = {
     welcome: () => mail.sendWelcomeEmail("a@example.com", "Alex"),
     eventInvite: () => mail.sendEventInviteEmail("a@example.com", "Alex", "Austin Weekend", "2027-03-01", "austin", "Dana", "11111111-1111-1111-1111-111111111111"),
-    eventReminder: () => mail.sendEventReminderEmail("a@example.com", "Alex", "Austin Weekend", "2027-03-01", "austin", "11111111-1111-1111-1111-111111111111", 24),
     passwordReset: () => mail.sendPasswordResetEmail("a@example.com", "tok"),
     signInLink: () => mail.sendSignInLinkEmail({ email: "a@example.com", tokenHash: "h", next: "/", reason: "first-plan" }),
-    countdown: () => mail.sendCountdownReminderEmail({ email: "a@example.com", name: "Alex", itineraryTitle: "Austin Weekend", itineraryId: "11111111-1111-1111-1111-111111111111", timeRemaining: "1 day", eventDate: "2027-03-01" }),
-    started: () => mail.sendEventStartedEmail({ email: "a@example.com", name: "Alex", itineraryTitle: "Austin Weekend", itineraryId: "11111111-1111-1111-1111-111111111111" }),
+    countdown: () => mail.sendCountdownReminderEmail({ email: "a@example.com", itineraryId: "11111111-1111-1111-1111-111111111111", name: "Alex", title: "Austin Weekend", kind: "trip", date: "monday, march 1, 2027", place: "austin", stops: [{ title: "tacos", time: "9:00 am" }], planUrl: `${EMAIL_ORIGIN}/p/austin-weekend`, printUrl: `${EMAIL_ORIGIN}/itinerary/11111111-1111-1111-1111-111111111111/print` }),
     whatsNew: () => mail.sendWhatsNewEmail({ email: "a@example.com", name: "Alex" }),
     invitation: () => mail.sendInvitationEmail({ recipientEmail: "a@example.com", inviterName: "Dana", itineraryTitle: "Austin Weekend", itineraryId: "11111111-1111-1111-1111-111111111111" }),
     signInAlert: () => mail.sendSignInAlertEmail({ email: "a@example.com", name: "Alex", revokeToken: "t", signInTime: "2026-12-11T16:00:00Z" }),

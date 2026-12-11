@@ -1,6 +1,6 @@
 import { createServiceRoleClient } from "@/lib/supabase/server"
 import { createNotification, NotificationType, getUserNotificationPreferences } from "@/lib/notification-service"
-import { sendCountdownReminderEmail, sendEventStartedEmail } from "@/lib/email-notifications"
+import { APP_URL, sendCountdownReminderEmail } from "@/lib/email-notifications"
 import { sendPushNotification } from "@/lib/push-notifications"
 
 // Re-export pure utilities so existing server-side imports still work
@@ -15,16 +15,23 @@ export {
 export type { ReminderType } from "@/lib/reminder-utils"
 
 import type { ReminderType } from "@/lib/reminder-utils"
-import {
-  REMINDER_LABELS,
-  STARTED_WINDOW_MS,
-  getItineraryStartTime,
-  isCoverPromptDue,
-  isUntimedActivity,
-} from "@/lib/reminder-utils"
+import { REMINDER_LABELS, isCoverPromptDue, isUntimedActivity } from "@/lib/reminder-utils"
 import { resolveTimeZone } from "@/lib/timezone"
+import {
+  STOP_PUSH_TYPE,
+  calendarDateText,
+  dayBeforeRecipients,
+  isDayBeforeReminderDue,
+  isStopPushDue,
+  recipientTimeZone,
+  stopPushRecipients,
+  type Answer,
+} from "@/lib/day-before-reminder"
+import { needsName } from "@/lib/display-name"
+import { tripUrl } from "@/lib/trip-link"
+import { buildTripDays } from "@/lib/trip-days"
 
-import { coverPromptAlert, dayBeforeAlert } from "@/lib/alerts"
+import { coverPromptAlert, dayBeforeAlert, stopPushAlert } from "@/lib/alerts"
 import { isTripKind } from "@/lib/trip-type"
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -82,8 +89,17 @@ export async function recordReminderSent(
   return true
 }
 
+/** What the day-before email needs to know about the plan. */
+export interface DayBeforePlan {
+  startDate: string
+  timeZone: string
+  slug?: string | null
+  location?: string | null
+}
+
 /**
- * Send a countdown reminder notification (in-app + email)
+ * Send a reminder for a trip or event: the day-before reminder (in-app, push
+ * and email) or the post-event cover prompt (in-app and push).
  */
 export async function sendCountdownReminder(
   userId: string,
@@ -91,12 +107,7 @@ export async function sendCountdownReminder(
   itineraryTitle: string,
   reminderType: ReminderType,
   eventType: "event" | "trip" = "event",
-  options?: {
-    eventDate?: string
-    timeZone?: string
-    location?: string
-    sendEmail?: boolean
-  }
+  options?: { plan?: DayBeforePlan; sendEmail?: boolean }
 ): Promise<{ success: boolean; error?: string }> {
   // Use service-role client for cron operations (no user session available)
   const supabase = createServiceRoleClient()
@@ -134,9 +145,7 @@ export async function sendCountdownReminder(
       ? coverPromptAlert({ title: itineraryTitle, kind: eventType })
       : reminderType === "1_day"
         ? dayBeforeAlert({ title: itineraryTitle, kind: eventType })
-        : reminderType === "started"
-          ? { title: `"${itineraryTitle}" has started`, message: `your ${eventType} is happening now.` }
-          : { title: `"${itineraryTitle}" starts in ${timeLabel}`, message: `your ${eventType} starts in ${timeLabel}.` }
+        : { title: `"${itineraryTitle}" starts in ${timeLabel}`, message: `your ${eventType} starts in ${timeLabel}.` }
 
   // Send in-app notification
   const result = await createNotification({
@@ -166,63 +175,10 @@ export async function sendCountdownReminder(
     }
   }
 
-  // Also send email if enabled (default: send for major milestones)
-  const emailEligibleTypes = ["1_day"]
-  const shouldSendEmail = options?.sendEmail !== false &&
-    prefs.email &&
-    emailEligibleTypes.includes(reminderType)
-
-  if (!shouldSendEmail && prefs.email && options?.sendEmail !== false) {
-    console.log(`[reminder] Skipping email for type "${reminderType}" (not in email-eligible types)`)
-  }
-
-  if (shouldSendEmail) {
+  // The day-before reminder is the only reminder that is emailed.
+  if (reminderType === "1_day" && options?.plan && options.sendEmail !== false && prefs.email) {
     try {
-      const supabase = createServiceRoleClient()
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("email, name")
-        .eq("id", userId)
-        .single()
-
-      // Fall back to auth.users if profiles.email is missing (e.g. OAuth signups)
-      let recipientEmail = profile?.email
-      let recipientName = profile?.name
-
-      if (!recipientEmail) {
-        const { data: authUser } = await supabase.auth.admin.getUserById(userId)
-        recipientEmail = authUser?.user?.email ?? null
-        if (!recipientName) {
-          recipientName = authUser?.user?.user_metadata?.name ?? null
-        }
-      }
-
-      if (recipientEmail) {
-        if (reminderType === "started") {
-          await sendEventStartedEmail({
-            email: recipientEmail,
-            name: recipientName || undefined,
-            itineraryTitle,
-            itineraryId,
-            location: options?.location,
-            eventType,
-          })
-        } else {
-          await sendCountdownReminderEmail({
-            email: recipientEmail,
-            name: recipientName || undefined,
-            itineraryTitle,
-            itineraryId,
-            timeRemaining: timeLabel,
-            eventDate: options?.eventDate || new Date().toISOString(),
-            timeZone: options?.timeZone,
-            location: options?.location,
-            eventType,
-          })
-        }
-      } else {
-        console.warn(`[reminder] No email found for user ${userId}, skipping email notification`)
-      }
+      await sendDayBeforeEmail(supabase, userId, itineraryId, itineraryTitle, eventType, options.plan)
     } catch (emailError) {
       console.error("Failed to send reminder email:", emailError)
       // Don't fail the whole operation if email fails
@@ -230,6 +186,80 @@ export async function sendCountdownReminder(
   }
 
   return result
+}
+
+async function sendDayBeforeEmail(
+  supabase: ReturnType<typeof createServiceRoleClient>,
+  userId: string,
+  itineraryId: string,
+  itineraryTitle: string,
+  kind: "trip" | "event",
+  plan: DayBeforePlan,
+): Promise<void> {
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("email, name")
+    .eq("id", userId)
+    .single()
+
+  // Fall back to auth.users if profiles.email is missing (e.g. OAuth signups)
+  let recipientEmail = profile?.email ?? null
+  if (!recipientEmail) {
+    const { data: authUser } = await supabase.auth.admin.getUserById(userId)
+    recipientEmail = authUser?.user?.email ?? null
+  }
+  if (!recipientEmail) {
+    console.warn(`[reminder] No email found for user ${userId}, skipping email notification`)
+    return
+  }
+  // Greet by a name the person gave, never one made from their email.
+  const name = needsName(profile?.name, recipientEmail) ? null : profile?.name
+
+  const { data: activities } = await supabase
+    .from("activities")
+    .select("id, title, start_time, location, description, day, order_index, created_at")
+    .eq("itinerary_id", itineraryId)
+
+  const firstDay = buildTripDays(activities, kind === "trip", plan.startDate, plan.timeZone)[0]
+  const origin = APP_URL.replace(/\/$/, "")
+
+  await sendCountdownReminderEmail({
+    email: recipientEmail,
+    itineraryId,
+    name,
+    title: itineraryTitle,
+    kind,
+    date: calendarDateText(plan.startDate),
+    place: plan.location,
+    stops: (firstDay?.activities ?? []).map((stop: any) => ({
+      title: stop.title,
+      time: stop.time,
+      location: stop.location,
+    })),
+    planUrl: tripUrl({ id: itineraryId, slug: plan.slug }, origin),
+    printUrl: `${origin}/itinerary/${itineraryId}/print`,
+  })
+}
+
+/** "i'm in" / "maybe" answers for these plans, by plan. */
+async function answersByPlan(
+  supabase: ReturnType<typeof createServiceRoleClient>,
+  itineraryIds: string[],
+): Promise<Map<string, Answer[]>> {
+  const byPlan = new Map<string, Answer[]>()
+  if (itineraryIds.length === 0) return byPlan
+  const { data, error } = await supabase
+    .from("itinerary_invitations")
+    .select("itinerary_id, invitee_id, status")
+    .in("itinerary_id", itineraryIds)
+    .in("status", ["accepted", "tentative"])
+  if (error) console.error("Error fetching answers for reminders:", error)
+  for (const row of data ?? []) {
+    const list = byPlan.get(row.itinerary_id) ?? []
+    list.push({ invitee_id: row.invitee_id, status: row.status })
+    byPlan.set(row.itinerary_id, list)
+  }
+  return byPlan
 }
 
 /**
@@ -254,129 +284,96 @@ async function getItineraryAttendeeIds(
   return [ownerId]
 }
 
-/**
- * Get all itineraries that need reminders sent
- * This should be called by a cron job
- */
-export async function getItinerariesNeedingReminders(): Promise<{
+export interface DayBeforeReminder {
   itineraryId: string
   userId: string
   title: string
-  startDate: Date
-  timeZone: string
-  location: string | null
   reminderType: ReminderType
   kind: "trip" | "event"
-}[]> {
-  const { reminderToSend } = await import("@/lib/reminder-utils")
-  const supabase = createServiceRoleClient()
-  const now = new Date()
-
-  // start_date is a calendar date in the trip's own timezone, which can be a
-  // day behind the server's UTC date. Fetch from two days back and decide on
-  // the exact start instant below.
-  const earliestStartDate = new Date(now.getTime() - 2 * DAY_MS).toISOString().split("T")[0]
-
-  // Try selecting with the time and timezone columns first; fall back without them
-  // (added by migrations 048 and 079, which may not have been applied yet)
-  let itineraries: any[] | null = null
-  let hasTimeColumns = true
-
-  const { data, error } = await supabase
-    .from("itineraries")
-    .select("id, user_id, title, kind, start_date, end_date, time, timezone, location")
-    .eq("countdown_reminders_enabled", true)
-    .gte("start_date", earliestStartDate)
-    .order("start_date", { ascending: true })
-
-  if (error) {
-    // If the error is about a time column not existing, retry without them
-    if (error.message?.includes("time") || error.code === UNDEFINED_COLUMN) {
-      hasTimeColumns = false
-      const fallback = await supabase
-        .from("itineraries")
-        .select("id, user_id, title, start_date, end_date, location")
-        .eq("countdown_reminders_enabled", true)
-        .gte("start_date", earliestStartDate)
-        .order("start_date", { ascending: true })
-
-      if (fallback.error || !fallback.data) {
-        console.error("Error fetching itineraries for reminders:", fallback.error)
-        return []
-      }
-      itineraries = fallback.data
-    } else {
-      console.error("Error fetching itineraries for reminders:", error)
-      return []
-    }
-  } else {
-    itineraries = data
-  }
-
-  if (!itineraries) {
-    return []
-  }
-
-  // Day-based reminder types that work even without a specific time
-  const dayBasedReminders = new Set(["5_days", "2_days", "1_day"])
-
-  const remindersNeeded: {
-    itineraryId: string
-    userId: string
-    title: string
-    startDate: Date
-    timeZone: string
-    location: string | null
-    reminderType: ReminderType
-    kind: "trip" | "event"
-  }[] = []
-
-  for (const itinerary of itineraries) {
-    // Combine start_date + time ("HH:MM", e.g. "14:30") into the actual event
-    // instant, read in the trip's timezone. No time set means start of day.
-    const timeValue = hasTimeColumns ? itinerary.time : null
-    const timeZone = resolveTimeZone(hasTimeColumns ? itinerary.timezone : null)
-    const startDate = getItineraryStartTime(itinerary.start_date, timeValue, timeZone)
-    if (Number.isNaN(startDate.getTime())) continue
-
-    const millisUntilStart = startDate.getTime() - now.getTime()
-    // One reminder per trip or event: the day before it starts.
-    const reminderType = reminderToSend(millisUntilStart)
-
-    // If no time is set, only send day-based reminders (5d, 2d, 1d)
-    // Skip hour/minute reminders since we don't know the actual time
-    if (reminderType && !timeValue && !dayBasedReminders.has(reminderType) && reminderType !== "started") {
-      continue
-    }
-
-    if (reminderType) {
-      // Send reminders to all attendees, not just the owner
-      const attendeeIds = await getItineraryAttendeeIds(supabase, itinerary.id, itinerary.user_id)
-      for (const userId of attendeeIds) {
-        remindersNeeded.push({
-          itineraryId: itinerary.id,
-          userId,
-          title: itinerary.title,
-          startDate,
-          timeZone,
-          location: itinerary.location ?? null,
-          reminderType,
-          kind: isTripKind(itinerary.kind, itinerary.start_date, itinerary.end_date) ? "trip" : "event",
-        })
-      }
-    }
-  }
-
-  return remindersNeeded
+  plan: DayBeforePlan
 }
 
 /**
- * Get activities/stops that need reminders sent
- * Activities have their own start_time (TIMESTAMPTZ), so we can send
- * precise reminders (45m, 20m, 5m) regardless of whether the itinerary
- * has a time set.
+ * The day-before reminders due now (story 43): one per trip or event, to the
+ * owner and everyone who answered "i'm in" or "maybe", at 9am on each
+ * recipient's clock the day before. Plans with no date get none.
+ * Called every minute by the cron; reminders already sent are left out.
  */
-export async function getActivitiesNeedingReminders(): Promise<{
+export async function getItinerariesNeedingReminders(now: Date = new Date()): Promise<DayBeforeReminder[]> {
+  const supabase = createServiceRoleClient()
+
+  // start_date is a calendar date. Anyone, anywhere, whose "tomorrow" it is
+  // has it within a day either side of the server's UTC date.
+  const from = new Date(now.getTime() - DAY_MS).toISOString().split("T")[0]
+  const to = new Date(now.getTime() + 2 * DAY_MS).toISOString().split("T")[0]
+
+  const { data: itineraries, error } = await supabase
+    .from("itineraries")
+    .select("id, user_id, title, kind, slug, start_date, end_date, timezone, location")
+    .eq("countdown_reminders_enabled", true)
+    .not("start_date", "is", null)
+    .gte("start_date", from)
+    .lte("start_date", to)
+
+  if (error || !itineraries || itineraries.length === 0) {
+    if (error) console.error("Error fetching itineraries for reminders:", error)
+    return []
+  }
+
+  const ids = itineraries.map((it) => it.id)
+  const answers = await answersByPlan(supabase, ids)
+
+  // Who already had theirs.
+  const { data: sentRows } = await supabase
+    .from("itinerary_reminders")
+    .select("itinerary_id, user_id")
+    .in("itinerary_id", ids)
+    .eq("reminder_type", "1_day")
+    .is("activity_id", null)
+  const sent = new Set((sentRows ?? []).map((r) => `${r.itinerary_id}:${r.user_id}`))
+
+  const candidates = itineraries.flatMap((it) =>
+    dayBeforeRecipients(it.user_id, answers.get(it.id))
+      .filter((userId) => !sent.has(`${it.id}:${userId}`))
+      .map((userId) => ({ it, userId })),
+  )
+  if (candidates.length === 0) return []
+
+  // Each person's picked time zone, if they picked one.
+  const userIds = [...new Set(candidates.map((c) => c.userId))]
+  const { data: prefRows } = await supabase
+    .from("user_preferences")
+    .select("user_id, language_preferences")
+    .in("user_id", userIds)
+  const prefsByUser = new Map((prefRows ?? []).map((r) => [r.user_id, r.language_preferences]))
+
+  const due: DayBeforeReminder[] = []
+  for (const { it, userId } of candidates) {
+    const zone = recipientTimeZone(prefsByUser.get(userId), it.timezone)
+    if (!isDayBeforeReminderDue(it.start_date, zone, now)) continue
+    due.push({
+      itineraryId: it.id,
+      userId,
+      title: it.title,
+      reminderType: "1_day",
+      kind: isTripKind(it.kind, it.start_date, it.end_date) ? "trip" : "event",
+      plan: {
+        startDate: it.start_date,
+        timeZone: resolveTimeZone(it.timezone),
+        slug: it.slug,
+        location: it.location ?? null,
+      },
+    })
+  }
+  return due
+}
+
+/**
+ * The stop pushes due now (story 43): one push per stop, 20 minutes before
+ * it, only for stops with a real time, to the owner and everyone who
+ * answered "i'm in".
+ */
+export async function getActivitiesNeedingReminders(now: Date = new Date()): Promise<{
   activityId: string
   activityTitle: string
   itineraryId: string
@@ -385,82 +382,55 @@ export async function getActivitiesNeedingReminders(): Promise<{
   startTime: Date
   reminderType: ReminderType
 }[]> {
-  const { getReminderTypeForTime } = await import("@/lib/reminder-utils")
   const supabase = createServiceRoleClient()
-  const now = new Date()
 
-  // Only check activities that start within the next 5 days (no need to scan further)
-  const fiveDaysFromNow = new Date(now.getTime() + 5 * 24 * 60 * 60 * 1000)
-
-  // Reach back over the "started" window so an activity can still be
-  // announced in the minutes right after it begins.
-  const startedWindowStart = new Date(now.getTime() - STARTED_WINDOW_MS)
+  // The 20-minute push lands anywhere within 90 seconds of 20 minutes out.
+  const windowStart = new Date(now.getTime() + 15 * 60 * 1000)
+  const windowEnd = new Date(now.getTime() + 25 * 60 * 1000)
 
   const { data: activities, error } = await supabase
     .from("activities")
     .select(`
-      id, title, start_time, created_at, itinerary_id, user_id,
-      itineraries!inner(title, countdown_reminders_enabled)
+      id, title, start_time, created_at, itinerary_id,
+      itineraries!inner(title, user_id, countdown_reminders_enabled)
     `)
     .eq("itineraries.countdown_reminders_enabled", true)
-    .gte("start_time", startedWindowStart.toISOString())
-    .lte("start_time", fiveDaysFromNow.toISOString())
-    .order("start_time", { ascending: true })
+    .gte("start_time", windowStart.toISOString())
+    .lte("start_time", windowEnd.toISOString())
 
   if (error || !activities) {
     console.error("Error fetching activities for reminders:", error)
     return []
   }
 
-  // For activities, use shorter reminder intervals: 45m, 20m, 10m, 5m, started
-  const activityReminderTypes = new Set([
-    "45_minutes", "20_minutes", "10_minutes", "5_minutes", "started"
-  ])
-
-  const remindersNeeded: {
-    activityId: string
-    activityTitle: string
-    itineraryId: string
-    itineraryTitle: string
-    userId: string
-    startTime: Date
-    reminderType: ReminderType
-  }[] = []
-
-  for (const activity of activities) {
-    if (!activity.start_time) continue
-
+  const timed = activities.filter((activity) => {
+    if (!activity.start_time) return false
     const startTime = new Date(activity.start_time)
     const createdAt = activity.created_at ? new Date(activity.created_at) : null
-    if (isUntimedActivity(startTime, createdAt)) continue
+    if (isUntimedActivity(startTime, createdAt)) return false
+    return isStopPushDue(startTime.getTime() - now.getTime())
+  })
+  if (timed.length === 0) return []
 
-    const millisUntilStart = startTime.getTime() - now.getTime()
-    const reminderType = getReminderTypeForTime(millisUntilStart)
+  const answers = await answersByPlan(supabase, [...new Set(timed.map((a) => a.itinerary_id))])
 
-    // Only send activity-appropriate reminders (short-range)
-    if (reminderType && activityReminderTypes.has(reminderType)) {
-      const itinerary = activity.itineraries as any
-      // Send to all attendees, not just the activity creator
-      const attendeeIds = await getItineraryAttendeeIds(supabase, activity.itinerary_id, activity.user_id)
-      for (const userId of attendeeIds) {
-        remindersNeeded.push({
-          activityId: activity.id,
-          activityTitle: activity.title,
-          itineraryId: activity.itinerary_id,
-          itineraryTitle: itinerary?.title || "your event",
-          userId,
-          startTime,
-          reminderType,
-        })
-      }
-    }
-  }
-
-  return remindersNeeded
+  return timed.flatMap((activity) => {
+    const itinerary = activity.itineraries as any
+    return stopPushRecipients(itinerary.user_id, answers.get(activity.itinerary_id)).map((userId) => ({
+      activityId: activity.id,
+      activityTitle: activity.title,
+      itineraryId: activity.itinerary_id,
+      itineraryTitle: itinerary?.title || "your plan",
+      userId,
+      startTime: new Date(activity.start_time),
+      reminderType: STOP_PUSH_TYPE as ReminderType,
+    }))
+  })
 }
 
 /**
- * Send a reminder for an individual activity/stop
+ * The one push a stop gets, 20 minutes before it. Push only: no in-app
+ * alert row and no email. The itinerary_reminders row keeps it to one.
  */
 export async function sendActivityReminder(
   userId: string,
@@ -468,13 +438,10 @@ export async function sendActivityReminder(
   activityId: string,
   activityTitle: string,
   itineraryTitle: string,
-  reminderType: ReminderType,
+  reminderType: ReminderType = STOP_PUSH_TYPE,
 ): Promise<{ success: boolean; error?: string }> {
   const supabase = createServiceRoleClient()
 
-  // Atomically insert the reminder record first to prevent duplicates.
-  // The unique index on (itinerary_id, user_id, reminder_type, activity_id)
-  // ensures only one row can exist, so concurrent cron runs won't both proceed.
   const { error: insertError } = await supabase
     .from("itinerary_reminders")
     .insert({
@@ -493,53 +460,24 @@ export async function sendActivityReminder(
     return { success: false, error: insertError.message }
   }
 
-  // Check user preferences
   const prefs = await getUserNotificationPreferences(userId, supabase)
-  if (!prefs.tripReminders) {
+  if (!prefs.tripReminders || !prefs.push) {
     return { success: true }
   }
 
-  const timeLabel = REMINDER_LABELS[reminderType]
-  let title: string
-  let message: string
-
-  if (reminderType === "started") {
-    title = `"${activityTitle}" is starting now`
-    message = `in "${itineraryTitle}".`
-  } else {
-    title = `"${activityTitle}" starts in ${timeLabel}`
-    message = `in "${itineraryTitle}".`
+  const { title, message } = stopPushAlert({ stop: activityTitle, title: itineraryTitle })
+  try {
+    await sendPushNotification(userId, {
+      title,
+      body: message,
+      url: `/event/${itineraryId}`,
+      tag: `activity-${activityId}-${reminderType}`,
+    })
+  } catch (pushError) {
+    console.error("Failed to send activity push notification:", pushError)
+    return { success: false, error: "push failed" }
   }
-
-  const result = await createNotification({
-    userId,
-    type: "system_message" as NotificationType,
-    title,
-    message,
-    linkUrl: `/event/${itineraryId}`,
-    metadata: {
-      reminderType,
-      itineraryId,
-      activityId,
-      activityTitle,
-    },
-  }, supabase)
-
-  // Send push notification if user has push enabled
-  if (prefs.push) {
-    try {
-      await sendPushNotification(userId, {
-        title,
-        body: message,
-        url: `/event/${itineraryId}`,
-        tag: `activity-${activityId}-${reminderType}`,
-      })
-    } catch (pushError) {
-      console.error("Failed to send activity push notification:", pushError)
-    }
-  }
-
-  return result
+  return { success: true }
 }
 
 /**

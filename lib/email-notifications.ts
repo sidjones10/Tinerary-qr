@@ -2,7 +2,7 @@ import { Resend } from "resend"
 import { createClient as createServiceClient } from "@supabase/supabase-js"
 import { escapeHtml } from "@/lib/sanitize"
 import { BRAND_INK, BRAND_MUTED, BRAND_TINT } from "@/lib/brand"
-import { emailLayout, htmlToText, EMAIL_FONT_STACK, EMAIL_HEADING_STACK } from "@/lib/email/layout"
+import { emailCard, emailLayout, htmlToText, EMAIL_FONT_STACK, EMAIL_HEADING_STACK } from "@/lib/email/layout"
 import { emailCopy } from "@/lib/email/subjects"
 import { EMAIL_ORIGIN, START_URL, planLink } from "@/lib/email/links"
 import { EmailSuppressedError, SUPPRESSED_ERROR, isSuppressionExempt, suppressedAmong } from "@/lib/email-suppression"
@@ -321,75 +321,6 @@ export async function sendEventInviteEmail(
 }
 
 /**
- * Send event reminder email
- */
-export async function sendEventReminderEmail(
-  recipientEmail: string,
-  recipientName: string,
-  eventTitle: string,
-  eventDate: string,
-  eventLocation: string,
-  eventId: string,
-  hoursUntil: number
-) {
-  try {
-    const eventUrl = await planLink(eventId)
-    const timeText = hoursUntil < 24 ? `in ${hoursUntil} hours` : `tomorrow`
-    const safeEventTitle = escapeHtml(eventTitle)
-    const safeRecipientName = escapeHtml(recipientName)
-    const safeEventDate = escapeHtml(eventDate)
-    const safeEventLocation = escapeHtml(eventLocation)
-
-    const { subject, preheader } = emailCopy("event_reminder", { title: eventTitle, when: timeText })
-    const { data: resendData } = await sendEmail("event_reminder", {
-      from: FROM_EMAIL,
-      to: recipientEmail,
-      subject,
-      html: postcardEmail(`
-        <div class="masthead">
-          <div class="stamp">Heads Up</div>
-          <h1>${safeEventTitle}</h1>
-          <p class="subtitle">is coming up ${timeText} &mdash; get excited!</p>
-        </div>
-        <div class="body-content">
-          <p>Hi ${safeRecipientName},</p>
-          <p>Friendly nudge &mdash; the fun is almost here!</p>
-
-          <div style="text-align:center;margin:22px 0;">
-            <div style="display:inline-block;background:#F8F3EF;border:2px solid #D4792C;border-radius:8px;padding:16px 32px;">
-              <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:28px;font-weight:700;color:#D4792C;line-height:1;">${timeText}</div>
-              <div style="font-size:12px;color:#9B8E7E;margin-top:4px;text-transform:uppercase;letter-spacing:1px;">and counting</div>
-            </div>
-          </div>
-
-          <div class="info-card info-card-warm">
-            <div class="detail-row">
-              <span class="detail-label">When:</span> ${safeEventDate}
-            </div>
-            <div class="detail-row">
-              <span class="detail-label">Where:</span> ${safeEventLocation}
-            </div>
-          </div>
-
-          <p>Make sure everything's packed, planned, and ready to go!</p>
-
-          <hr class="divider">
-          <p style="text-align:center;">
-            <a href="${eventUrl}" class="cta-btn cta-btn-warm">View Event Details</a>
-          </p>
-        </div>
-      `, undefined, preheader),
-    })
-    await logEmail({ recipientEmail, emailType: "event_reminder", subject, status: "sent", resendId: resendData?.id, metadata: { eventId } })
-    return { success: true }
-  } catch (error: any) {
-    console.error("Error sending reminder email:", error)
-    await logEmail({ recipientEmail, emailType: "event_reminder", subject: `Reminder: ${eventTitle}`, status: "failed", errorMessage: error.message })
-    return { success: false, error: error.message }
-  }
-}
-
-/**
  * Send password reset email
  */
 export async function sendPasswordResetEmail(email: string, resetToken: string) {
@@ -482,127 +413,61 @@ export async function sendSignInLinkEmail(params: { email: string; tokenHash: st
 }
 
 /**
- * Send countdown reminder email
+ * The one reminder a trip or event sends: the day before, at 9am on the
+ * recipient's clock (story 43). Title, date, place and the first day's stops,
+ * with "open the plan" and "print cards". The send and the admin preview both
+ * render through this, so a preview is exactly what recipients get.
  */
-export async function sendCountdownReminderEmail(params: {
-  email: string
-  name?: string
-  itineraryTitle: string
-  itineraryId: string
-  timeRemaining: string
-  eventDate: string
-  /** IANA timezone the event date is shown in; the server's zone when omitted. */
-  timeZone?: string
-  location?: string
-  eventType?: "event" | "trip"
-}) {
-  const { email, name, itineraryTitle, itineraryId, timeRemaining, eventDate, timeZone, location, eventType = "event" } = params
+export interface DayBeforeEmail {
+  name?: string | null
+  title: string
+  kind: "trip" | "event"
+  /** Already written out, "saturday, december 12". */
+  date: string
+  place?: string | null
+  stops: { title: string; time?: string | null; location?: string | null }[]
+  planUrl: string
+  printUrl: string
+}
+
+export function renderDayBeforeEmail(params: DayBeforeEmail): { subject: string; html: string; text: string } {
+  const { title, kind, date, place, stops, planUrl, printUrl } = params
+  const firstName = (params.name ?? "").trim().split(/\s+/)[0] || ""
+  const { subject, preheader } = emailCopy("countdown_reminder", { title, when: "tomorrow" })
+  const dayLabel = kind === "trip" ? "day 1" : "the plan"
+
+  const stopItems = stops.length
+    ? `<ul>${stops
+        .map((s) => `<li>${s.time ? `${escapeHtml(s.time)} &middot; ` : ""}<strong>${escapeHtml(s.title)}</strong>${s.location ? `, ${escapeHtml(s.location)}` : ""}</li>`)
+        .join("")}</ul>`
+    : "<p>no stops yet</p>"
+
+  const body = `
+    ${firstName ? `<p>hi ${escapeHtml(firstName)},</p>` : ""}
+    ${emailCard(`<strong>when:</strong> ${escapeHtml(date)}${place ? `<br><strong>where:</strong> ${escapeHtml(place)}` : ""}`)}
+    <p><strong>${dayLabel}</strong></p>
+    ${stopItems}
+    <p>going to print? <a href="${escapeHtml(printUrl)}">print cards</a></p>`
+
+  const { html, text } = emailLayout({
+    preheader,
+    heading: `${escapeHtml(title)} is tomorrow`,
+    body,
+    button: { label: "open the plan", url: planUrl },
+  })
+  return { subject, html, text }
+}
+
+export async function sendCountdownReminderEmail(params: DayBeforeEmail & { email: string; itineraryId: string }) {
+  const { email, itineraryId } = params
+  const { subject, html, text } = renderDayBeforeEmail(params)
   try {
-    const eventUrl = await planLink(itineraryId)
-    const typeLabel = eventType === "trip" ? "trip" : "event"
-    const safeTitle = escapeHtml(itineraryTitle)
-    const safeName = escapeHtml(name || "there")
-    const safeLocation = location ? escapeHtml(location) : null
-
-    const { subject, preheader } = emailCopy("countdown_reminder", { title: itineraryTitle, when: timeRemaining === "1 day" ? "tomorrow" : `in ${timeRemaining}` })
-    const { data: resendData } = await sendEmail("countdown_reminder", {
-      from: FROM_EMAIL,
-      to: email,
-      subject,
-      html: postcardEmail(`
-        <div class="masthead" style="background: linear-gradient(135deg, #D4792C 0%, #E09A5C 100%);">
-          <div class="stamp">Countdown</div>
-          <h1>${safeTitle}</h1>
-          <p class="subtitle">The countdown is on!</p>
-        </div>
-        <div class="body-content">
-          <p>Hi ${safeName},</p>
-
-          <div style="text-align:center;margin:28px 0;">
-            <div style="display:inline-block;background:#F8F3EF;border:3px solid #D4792C;border-radius:12px;padding:24px 40px;">
-              <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:48px;font-weight:700;color:#D4792C;line-height:1;">${escapeHtml(timeRemaining)}</div>
-              <div style="font-size:12px;color:#9B8E7E;margin-top:8px;text-transform:uppercase;letter-spacing:2px;">until your ${typeLabel}</div>
-            </div>
-          </div>
-
-          <div class="info-card" style="border-radius:8px;border-left:4px solid #D4792C;">
-            <div class="detail-row">
-              <span class="detail-label">When:</span> ${new Date(eventDate).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone })}
-            </div>
-            ${safeLocation ? `<div class="detail-row"><span class="detail-label">Where:</span> ${safeLocation}</div>` : ''}
-          </div>
-
-          <p style="text-align:center;font-family:'Nohemi','Nunito Sans',sans-serif;font-style:italic;color:#D4792C;">The adventure is almost here &mdash; make sure you're ready!</p>
-
-          <hr class="divider">
-          <p style="text-align:center;">
-            <a href="${eventUrl}" class="cta-btn cta-btn-warm">View ${eventType === "trip" ? "Trip" : "Event"} Details</a>
-          </p>
-        </div>
-      `, undefined, preheader),
-    })
+    const { data: resendData } = await sendEmail("countdown_reminder", { from: FROM_EMAIL, to: email, subject, html, text })
     await logEmail({ recipientEmail: email, emailType: "countdown_reminder", subject, status: "sent", resendId: resendData?.id, metadata: { itineraryId } })
     return { success: true }
   } catch (error: any) {
-    console.error("Error sending countdown reminder email:", error)
-    await logEmail({ recipientEmail: email, emailType: "countdown_reminder", subject: `${timeRemaining} until ${itineraryTitle}!`, status: "failed", errorMessage: error.message })
-    return { success: false, error: error.message }
-  }
-}
-
-/**
- * Send event started notification email
- */
-export async function sendEventStartedEmail(params: {
-  email: string
-  name?: string
-  itineraryTitle: string
-  itineraryId: string
-  location?: string
-  eventType?: "event" | "trip"
-}) {
-  const { email, name, itineraryTitle, itineraryId, location, eventType = "event" } = params
-  try {
-    const eventUrl = await planLink(itineraryId)
-    const safeTitle = escapeHtml(itineraryTitle)
-    const safeName = escapeHtml(name || "there")
-    const safeLocation = location ? escapeHtml(location) : null
-
-    const { subject, preheader } = emailCopy("event_started", { title: itineraryTitle })
-    const { data: resendData } = await sendEmail("event_started", {
-      from: FROM_EMAIL,
-      to: email,
-      subject,
-      html: postcardEmail(`
-        <div class="masthead" style="background: linear-gradient(135deg, #D4792C 0%, #E09A5C 100%);">
-          <div class="stamp">It's Go Time</div>
-          <h1>${safeTitle}</h1>
-          <p class="subtitle">is officially underway!</p>
-        </div>
-        <div class="body-content" style="text-align:center;">
-          <p style="text-align:left;">Hi ${safeName},</p>
-
-          <div style="margin:20px 0;">
-            <div style="display:inline-block;background:#FEF0E6;border:3px solid #D4792C;border-radius:12px;padding:16px 32px;">
-              <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:24px;color:#D4792C;letter-spacing:1px;text-transform:uppercase;">Happening Now</div>
-            </div>
-          </div>
-
-          <h2 style="color:#D4792C;font-size:24px;">${safeTitle}</h2>
-          ${safeLocation ? `<p style="color:#9B8E7E;font-style:italic;">at ${safeLocation}</p>` : ''}
-
-          <p style="font-size:16px;">Your ${eventType} has begun &mdash; soak it all in!</p>
-
-          <hr class="divider">
-          <a href="${eventUrl}" class="cta-btn">View ${eventType === "trip" ? "Trip" : "Event"}</a>
-        </div>
-      `, undefined, preheader),
-    })
-    await logEmail({ recipientEmail: email, emailType: "event_started", subject, status: "sent", resendId: resendData?.id, metadata: { itineraryId } })
-    return { success: true }
-  } catch (error: any) {
-    console.error("Error sending event started email:", error)
-    await logEmail({ recipientEmail: email, emailType: "event_started", subject: `${itineraryTitle} is happening now!`, status: "failed", errorMessage: error.message })
+    console.error("Error sending day-before reminder email:", error)
+    await logEmail({ recipientEmail: email, emailType: "countdown_reminder", subject, status: "failed", errorMessage: error.message })
     return { success: false, error: error.message }
   }
 }

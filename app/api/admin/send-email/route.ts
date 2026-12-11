@@ -42,7 +42,7 @@ async function sendEmailByType(
 ): Promise<{ success: boolean; error?: string }> {
   switch (emailType) {
     case "welcome":
-      return sendWelcomeEmail(recipientEmail, recipientName || "traveler")
+      return sendWelcomeEmail(recipientEmail, recipientName || null)
 
     case "whats_new":
       return sendWhatsNewEmail({ email: recipientEmail, name: recipientName })

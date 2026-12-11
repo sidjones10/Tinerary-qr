@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
-import { createClient } from "@/utils/supabase/server"
+import { createClient, createServiceRoleClient } from "@/utils/supabase/server"
+import { maskEmail } from "@/lib/mask-email"
 import { rateLimit, getClientIp } from "@/lib/rate-limit"
 import { recordAuditLog, writeAuditLog } from "@/lib/audit-log"
 import {
@@ -86,7 +87,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, sentTo: user.email })
     }
 
-    const { recipients, suppressed, tooMany } = await loadBulkRecipients(supabase)
+    // Admins' own sessions only see masked addresses (story 81); the real
+    // ones are read with the service role, after the admin check above.
+    const { recipients, suppressed, tooMany } = await loadBulkRecipients(createServiceRoleClient())
     if (tooMany) {
       return fail(
         413,
@@ -106,7 +109,7 @@ export async function POST(request: Request) {
         subject,
         count: recipients.length,
         suppressed,
-        recipients: recipients.map((r) => ({ id: r.id, email: r.email, name: r.name })),
+        recipients: recipients.map((r) => ({ id: r.id, email: maskEmail(r.email), name: r.name })),
       })
     }
 

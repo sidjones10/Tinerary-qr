@@ -51,6 +51,7 @@ import {
 import { useAdminUsers } from "@/hooks/use-admin-stats"
 import { createClient } from "@/lib/supabase/client"
 import { toast } from "@/hooks/use-toast"
+import { RevealEmail, revealUserEmail } from "@/components/admin/reveal-email"
 import { useAuth } from "@/providers/auth-provider"
 import { AdminConfirmDialog } from "@/components/admin/admin-confirm-dialog"
 import {
@@ -234,7 +235,7 @@ export default function AdminUsersPage() {
         <div className="relative flex-1 max-w-md w-full">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#2c2420]/40" />
           <Input
-            placeholder="Search by name, email, or username..."
+            placeholder="search by name, username or full email"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-10"
@@ -318,7 +319,7 @@ export default function AdminUsersPage() {
                         <Avatar className="h-9 w-9">
                           <AvatarImage src={user.avatar_url || undefined} />
                           <AvatarFallback className="bg-[#ffb88c]/20 text-[#d97a4a] text-xs">
-                            {(user.name || user.email || "U")[0].toUpperCase()}
+                            {(user.name || user.username || "U")[0].toUpperCase()}
                           </AvatarFallback>
                         </Avatar>
                         <div>
@@ -331,7 +332,7 @@ export default function AdminUsersPage() {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="text-[#2c2420]/70">{user.email}</TableCell>
+                    <TableCell className="text-[#2c2420]/70"><RevealEmail userId={user.id} masked={user.email} /></TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2 flex-wrap">
                         {user.is_suspended && (
@@ -379,7 +380,14 @@ export default function AdminUsersPage() {
                               View Profile
                             </Link>
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => window.open(`mailto:${user.email}`)}>
+                          <DropdownMenuItem
+                            onClick={async () => {
+                              // the full address is revealed (and logged) only to write the email
+                              const email = await revealUserEmail(user.id)
+                              if (email) window.open(`mailto:${email}`)
+                              else toast({ title: "couldn't reveal this email", variant: "destructive" })
+                            }}
+                          >
                             <Mail className="h-4 w-4 mr-2" />
                             Send Email
                           </DropdownMenuItem>
@@ -398,7 +406,7 @@ export default function AdminUsersPage() {
                           )}
                           {user.is_suspended ? (
                             <DropdownMenuItem
-                              onClick={() => handleSuspendUser(user.id, user.name || user.email, false)}
+                              onClick={() => handleSuspendUser(user.id, user.name || user.username || "someone", false)}
                               className="text-green-600"
                             >
                               <CheckCircle className="h-4 w-4 mr-2" />
@@ -406,7 +414,7 @@ export default function AdminUsersPage() {
                             </DropdownMenuItem>
                           ) : (
                             <DropdownMenuItem
-                              onClick={() => handleSuspendUser(user.id, user.name || user.email, true)}
+                              onClick={() => handleSuspendUser(user.id, user.name || user.username || "someone", true)}
                               className="text-amber-600"
                             >
                               <Ban className="h-4 w-4 mr-2" />

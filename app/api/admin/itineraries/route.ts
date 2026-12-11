@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
+import { maskEmailsDeep } from "@/lib/mask-email"
 
 export async function GET(request: NextRequest) {
   try {
@@ -120,10 +121,10 @@ export async function GET(request: NextRequest) {
       }
     })
 
-    return NextResponse.json({
+    return NextResponse.json(maskEmailsDeep({
       itineraries: enrichedData,
       total: count || 0,
-    })
+    }))
   } catch (error: any) {
     console.error("Admin itineraries error:", error)
     return NextResponse.json(

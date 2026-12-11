@@ -660,22 +660,6 @@ export default function AdminSettingsPage() {
           </CardContent>
         </Card>
 
-        {/* Environment Info */}
-        <Card className="bg-gray-50 dark:bg-background border-gray-200 dark:border-border">
-          <CardHeader>
-            <CardTitle className="text-gray-600 dark:text-gray-400 text-sm">Environment Information</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xs text-gray-500 dark:text-gray-400 space-y-1">
-            <p><strong>Note:</strong> Some settings require environment variables to be configured in your hosting platform (e.g., Vercel).</p>
-            <p>For production deployments, ensure you have configured:</p>
-            <ul className="list-disc pl-4 mt-2 space-y-1">
-              <li>NEXT_PUBLIC_SUPABASE_URL</li>
-              <li>NEXT_PUBLIC_SUPABASE_ANON_KEY</li>
-              <li>NEXT_PUBLIC_ADMIN_EMAIL (for admin access)</li>
-              <li>Stripe API keys (for payments)</li>
-            </ul>
-          </CardContent>
-        </Card>
       </div>
       <AdminConfirmDialog
         plan={viewAs ? planViewAs(viewAsLabel(viewAs.type), viewAs.tier ?? null) : null}

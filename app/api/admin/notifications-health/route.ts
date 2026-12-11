@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAdminClient } from "@/lib/auth/require-admin"
+import { maskEmailsDeep } from "@/lib/mask-email"
 
 
 export async function GET(request: NextRequest) {
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
       pending: emailLogsResult.data?.filter((e: any) => e.status === "pending" || e.status === "sent").length || 0,
     }
 
-    return NextResponse.json({
+    return NextResponse.json(maskEmailsDeep({
       recentNotifications: recentNotifications.data || [],
       emailLogs: emailLogsResult.data || [],
       stats: {
@@ -55,7 +56,7 @@ export async function GET(request: NextRequest) {
         typeBreakdown,
         emailStats,
       },
-    })
+    }))
   } catch (error: any) {
     console.error("Admin notifications health error:", error)
     return NextResponse.json({ error: "An unexpected error occurred" }, { status: 500 })

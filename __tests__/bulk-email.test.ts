@@ -42,7 +42,8 @@ vi.mock("@/lib/rate-limit", () => ({
   getClientIp: () => "1.2.3.4",
 }))
 
-// A fake database: profiles, admin_profiles, email_logs, admin_audit_logs.
+// A fake database: profiles, email_logs, admin_audit_logs. The session client
+// sees only the admin's own profile; the service-role client sees everyone.
 const ADMIN = { id: "admin-1", email: "sid@example.com" }
 let isAdmin = true
 let people: Array<{
@@ -55,7 +56,7 @@ let people: Array<{
 let emailLogs: Array<{ recipient_email: string; status: string }>
 let recentTests: Array<{ actor_id: string; action: string; template: string; created_at: string }>
 
-function table(name: string) {
+function table(name: string, service = false) {
   const filters: Array<(r: any) => boolean> = []
   const q: any = {
     select: () => q,
@@ -85,8 +86,8 @@ function table(name: string) {
   }
   function rows() {
     let src: any[] = []
-    if (name === "profiles") src = [{ id: ADMIN.id, is_admin: isAdmin }]
-    if (name === "admin_profiles") src = people
+    if (name === "profiles") src = service ? people : [{ id: ADMIN.id, is_admin: isAdmin }]
+    if (name === "admin_profiles") src = people.map((p) => ({ ...p, email: p.email && "x•••@masked" }))
     if (name === "email_logs") src = emailLogs
     if (name === "admin_audit_logs") src = recentTests
     return src.filter((r) => filters.every((f) => f(r)))
@@ -99,6 +100,7 @@ vi.mock("@/utils/supabase/server", () => ({
     auth: { getUser: async () => ({ data: { user: ADMIN } }) },
     from: (n: string) => table(n),
   })),
+  createServiceRoleClient: vi.fn(() => ({ from: (n: string) => table(n, true) })),
 }))
 
 import { POST } from "@/app/api/admin/bulk-email/route"
@@ -153,9 +155,11 @@ describe("recipients", () => {
     const data = await res.json()
     expect(res.status).toBe(200)
     expect(data.count).toBe(2)
+    expect(data.recipients.map((r: { id: string }) => r.id).sort()).toEqual(["u1", "u2"])
+    // story 81: the dry run names who, with addresses masked
     expect(data.recipients.map((r: { email: string }) => r.email).sort()).toEqual([
-      "ana@example.com",
-      "ben@example.com",
+      "a•••@example.com",
+      "b•••@example.com",
     ])
     expect(data.suppressed).toBe(1)
   })

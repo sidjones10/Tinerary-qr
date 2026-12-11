@@ -2,9 +2,9 @@ import { expect, test, type Page } from "@playwright/test"
 import { resetMock, signIn, USER_ID } from "./helpers"
 
 /**
- * Story 85: discover and explore leave out plans that are over. A plan shows
- * when its end date is today or later, or it has no date. Nothing is
- * deleted: past plans stay on their owner's profile, under "past".
+ * Story 85, as revised by Sid on 11 Dec: plans that are over still show on
+ * discover and explore, after the ones still to come, with "past" on the
+ * card. On their owner's profile they sit under "past".
  */
 
 const OWNER = "85858585-8585-4858-8858-858585858585"
@@ -76,24 +76,26 @@ for (const signedIn of [false, true]) {
       if (signedIn) await signIn(context, baseURL!)
     })
 
-    test("discover leaves out a plan that ended last february", async ({ page }) => {
+    test("discover shows a plan that ended last february, last, marked past", async ({ page }) => {
       await page.goto("/discover")
-      await expect(page.getByText("lisbon in spring").first()).toBeVisible()
-      await expect(page.getByText("someday in marfa").first()).toBeVisible()
-      await expect(page.getByText("mardi gras weekend")).toHaveCount(0)
+      const titles = page.getByRole("heading", { level: 2 }).filter({ hasText: /lisbon in spring|someday in marfa|mardi gras weekend/ })
+      await expect(titles).toHaveText(["lisbon in spring", "someday in marfa", "mardi gras weekend"])
+      const past = page.locator("article", { hasText: "mardi gras weekend" }).first()
+      await expect(past.getByText("past", { exact: true })).toBeAttached()
+      await expect(page.locator("article", { hasText: "lisbon in spring" }).first().getByText("past", { exact: true })).toHaveCount(0)
       await largestText(page)
-      await expect(page.getByText("lisbon in spring").first()).toBeVisible()
-      await expect(page.getByText("mardi gras weekend")).toHaveCount(0)
+      await expect(titles).toHaveCount(3)
     })
 
-    test("explore's popular places and search only see plans that are not over", async ({ page }) => {
+    test("explore's popular places and search include plans that are over, last", async ({ page }) => {
       await page.goto("/explore")
       const places = page.locator("section[aria-labelledby='explore-places']")
       await expect(places.getByText("Lisbon")).toBeVisible()
-      await expect(places.getByText("New Orleans")).toHaveCount(0)
+      await expect(places.getByText("New Orleans")).toBeVisible()
       await page.goto("/explore?q=tacos")
-      await expect(page.getByText("lisbon in spring").first()).toBeVisible()
-      await expect(page.getByText("mardi gras weekend")).toHaveCount(0)
+      const titles = page.getByRole("heading", { level: 2 }).filter({ hasText: /lisbon in spring|someday in marfa|mardi gras weekend/ })
+      await expect(titles.last()).toHaveText("mardi gras weekend")
+      await expect(titles).toHaveCount(3)
     })
 
     test("the owner's profile keeps the past plan, under past", async ({ page }) => {

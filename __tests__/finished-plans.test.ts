@@ -1,8 +1,9 @@
 /**
- * Story 85: discover, explore, popular places and "steal something next"
- * leave out plans that are over. A plan is shown when its end date is today
- * or later, or it has no date. "Today" is a calendar day where the viewer is.
- * Nothing is deleted: past plans stay on their owner's profile, under "past".
+ * Story 85, as Sid revised it on 11 Dec: plans that are over still show on
+ * discover, explore, popular places and "steal something next", but after
+ * the ones still to come, and their card says "past". A plan is over when its
+ * last day is before today, compared as calendar days where the viewer is; a
+ * plan with no date is never over. On the owner's profile they sit under "past".
  */
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { readFileSync } from "node:fs"
@@ -36,8 +37,8 @@ vi.mock("@/lib/supabase/client", () => ({
 }))
 
 import { isOver } from "@/lib/trip-dates"
-import { splitPast, stillOn, cardDates, type DiscoverCardData } from "@/lib/discover"
-import { stillOnRows } from "@/lib/explore"
+import { splitPast, stillOn, upcomingFirst, cardDates, type DiscoverCardData } from "@/lib/discover"
+import { searchTrips, upcomingRowsFirst, popularPlaces } from "@/lib/explore"
 import { fetchDiscoverCards, fetchFollowingCards } from "@/lib/discover-data"
 import { fetchExploreTrips } from "@/lib/explore-data"
 
@@ -123,10 +124,24 @@ describe("stillOn and splitPast", () => {
   })
 })
 
+describe("upcomingFirst", () => {
+  it("keeps every plan, with the ones that are over after the rest, each group in its own order", () => {
+    const cards = [card("old1", "2026-02-04", "2026-02-06"), card("next", "2027-01-02", null), card("old2", "2025-05-01", null), card("none", null, null)]
+    expect(upcomingFirst(cards, TODAY).map((c) => c.id)).toEqual(["next", "none", "old1", "old2"])
+  })
+})
+
 describe("explore rows", () => {
-  it("drops rows that are over before anything is counted", () => {
-    const rows = [row("old", "2026-02-04", "2026-02-06"), row("next", "2027-01-02", "2027-01-03"), row("none", null, null)]
-    expect(stillOnRows(rows, TODAY).map((r) => r.id)).toEqual(["next", "none"])
+  it("keeps rows that are over, after the rest", () => {
+    const rows = [row("old", "2026-02-04", "2026-02-06"), row("next", "2027-01-02", "2027-01-03")]
+    expect(upcomingRowsFirst(rows, TODAY).map((r) => r.id)).toEqual(["next", "old"])
+  })
+  it("search puts a plan that is over after one still to come, even when it matches better", () => {
+    const trips = [
+      { id: "old", title: "tacos tacos", kind: "trip" as const, location: null, stops: [], categories: [], over: true },
+      { id: "next", title: "brunch", kind: "trip" as const, location: null, stops: ["tacos"], categories: [], over: false },
+    ]
+    expect(searchTrips(trips, "tacos").map((t) => t.id)).toEqual(["next", "old"])
   })
 })
 
@@ -148,30 +163,31 @@ describe("the feeds leave out plans that are over", () => {
     db.rpcArgs = []
   })
 
-  it("discover: past plans are not shown, and they do not use up the feed's places", async () => {
-    // 60 old plans newer than the one upcoming plan: the upcoming one still shows.
+  it("discover: past plans show after the ones still to come", async () => {
+    // 60 old plans newer than the upcoming ones: the upcoming ones still come first.
     db.rpcRows = [
       ...Array.from({ length: 60 }, (_, i) => row(`old${i}`, "2026-02-04", "2026-02-06")),
       row("next", "2027-01-02", "2027-01-03"),
       row("undated", null, null),
     ]
     const cards = await fetchDiscoverCards()
-    expect(cards.map((c) => c.id)).toEqual(["next", "undated"])
+    expect(cards.slice(0, 3).map((c) => c.id)).toEqual(["next", "undated", "old0"])
+    expect(cards).toHaveLength(60)
     vi.useRealTimers()
   })
 
-  it("following on home: past plans are not shown", async () => {
+  it("following on home: past plans show after the ones still to come", async () => {
     db.tableRows = {
       user_follows: [{ following_id: "f1" }],
       itineraries: [{ id: "old" }, { id: "next" }],
     }
     db.rpcRows = [row("old", "2026-02-04", "2026-02-06"), row("next", "2027-01-02", "2027-01-03")]
     const result = await fetchFollowingCards("me")
-    expect(result.cards.map((c) => c.id)).toEqual(["next"])
+    expect(result.cards.map((c) => c.id)).toEqual(["next", "old"])
     vi.useRealTimers()
   })
 
-  it("explore: search, interests and popular places only see plans that are not over", async () => {
+  it("explore: plans that are over are still searched and counted, after the rest", async () => {
     db.tableRows = {
       itineraries: [row("old", "2026-02-04", "2026-02-06", { location: "New Orleans, LA" }), row("next", "2027-01-02", "2027-01-03")],
       activities: [
@@ -181,7 +197,8 @@ describe("the feeds leave out plans that are over", () => {
       itinerary_categories: [],
     }
     const trips = await fetchExploreTrips()
-    expect(trips.map((t) => t.id)).toEqual(["next"])
+    expect(trips.map((t) => [t.id, t.over])).toEqual([["next", false], ["old", true]])
+    expect(popularPlaces(trips).map((p) => p.name)).toContain("New Orleans")
     vi.useRealTimers()
   })
 })
@@ -191,6 +208,9 @@ describe("nothing is deleted: the owner's profile keeps past plans, under past",
     const src = read("components/public-profile.tsx")
     expect(src).toContain("splitPast")
     expect(src).toMatch(/>\s*past\s*</)
+  })
+  it("a card for a plan that is over says past", () => {
+    expect(read("components/discover/discover-card.tsx")).toMatch(/isOver\(/)
   })
   it("no delete is added to discover or explore data", () => {
     for (const f of ["lib/discover-data.ts", "lib/explore-data.ts"]) expect(read(f)).not.toMatch(/\.delete\(/)

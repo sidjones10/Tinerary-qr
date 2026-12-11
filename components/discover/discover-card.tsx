@@ -11,6 +11,7 @@ import { countShare, logGrowthEvent } from "@/lib/growth"
 import { stealHref } from "@/lib/steal"
 import { madeByHref } from "@/lib/trip-owner"
 import { publicOrigin, tripPath, tripUrl } from "@/lib/trip-link"
+import { isOver } from "@/lib/trip-dates"
 import {
   cardMeta,
   countsLine,
@@ -88,6 +89,8 @@ export function DiscoverCard({
   className,
 }: DiscoverCardProps) {
   const titleId = useId()
+  // A plan that is over still shows; its card says so unless it already carries a badge.
+  const shownBadge = badge ?? (isOver(card.startDate, card.endDate, card.dateTbd) ? "past" : undefined)
   const [saved, setSaved] = useState(card.saved)
   const [saves, setSaves] = useState(card.saves)
   const [saving, setSaving] = useState(false)
@@ -192,9 +195,9 @@ export function DiscoverCard({
           )}
           {card.kind}
         </span>
-        {badge && (
+        {shownBadge && (
           <span className="bg-brand inline-flex h-7 flex-none items-center rounded-full border-2 border-brand-ink px-[11px] text-[13px] font-bold text-brand-ink">
-            {badge}
+            {shownBadge}
           </span>
         )}
       </div>

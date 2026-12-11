@@ -1,13 +1,13 @@
 import { createClient } from "@/lib/supabase/client"
-import { stillOn, toDiscoverCard, type DiscoverCardData } from "@/lib/discover"
+import { upcomingFirst, toDiscoverCard, type DiscoverCardData } from "@/lib/discover"
 
 /** The most discover_cards() hands back in one call. */
 const DISCOVER_READ = 200
 
 /**
- * The discover feed: public trips and events with at least one stop that are
- * not over, newest first. More are read than shown so plans that are over
- * never take a newer one's place in the feed.
+ * The discover feed: public trips and events with at least one stop, newest
+ * first, with plans that are over after the ones still to come. More are
+ * read than shown so a run of old plans never pushes an upcoming one out.
  */
 export async function fetchDiscoverCards(limit = 60): Promise<DiscoverCardData[]> {
   const { data, error } = await createClient().rpc("discover_cards", {
@@ -16,7 +16,7 @@ export async function fetchDiscoverCards(limit = 60): Promise<DiscoverCardData[]
     p_offset: 0,
   })
   if (error) throw error
-  return stillOn<DiscoverCardData>((data ?? []).map(toDiscoverCard)).slice(0, limit)
+  return upcomingFirst<DiscoverCardData>((data ?? []).map(toDiscoverCard)).slice(0, limit)
 }
 
 /** Cards for known trips, in the order given. Trips the viewer may not read are left out. */
@@ -28,7 +28,7 @@ export async function fetchCardsByIds(ids: string[]): Promise<DiscoverCardData[]
   return (data ?? []).map(toDiscoverCard)
 }
 
-/** Trips from the people this person follows that are not over, newest first. */
+/** Trips from the people this person follows, newest first, plans that are over last. */
 export async function fetchFollowingCards(
   userId: string,
 ): Promise<{ following: number; authors: string[]; cards: DiscoverCardData[] }> {
@@ -44,7 +44,7 @@ export async function fetchFollowingCards(
     .order("created_at", { ascending: false })
     .limit(60)
   const cards = await fetchCardsByIds((rows ?? []).map((r: any) => r.id))
-  return { following: authors.length, authors, cards: stillOn(cards) }
+  return { following: authors.length, authors, cards: upcomingFirst(cards) }
 }
 
 /** What this person saved ("save") or liked ("like"), most recent first. */

@@ -81,6 +81,16 @@ export function stillOn<T extends Dated>(cards: T[], today: string = localToday(
   return cards.filter((card) => !isOver(card.startDate, card.endDate, card.dateTbd, today))
 }
 
+/**
+ * Every plan, with the ones still to come (or undated) first and the ones
+ * that are over after them, each group in the order it came in. Discover and
+ * "steal something next" use this: past plans can still be stolen.
+ */
+export function upcomingFirst<T extends Dated>(cards: T[], today: string = localToday()): T[] {
+  const { current, past } = splitPast(cards, today)
+  return [...current, ...past]
+}
+
 /** A list split into plans still to come and plans that are over. Nothing is dropped. */
 export function splitPast<T extends Dated>(cards: T[], today: string = localToday()): { current: T[]; past: T[] } {
   const current: T[] = []

@@ -119,7 +119,7 @@ export async function GET(request: NextRequest) {
 
         return {
           id: u.id,
-          name: u.name || u.email?.split("@")[0] || "Unknown",
+          name: u.name || u.email || "Unknown",
           email: u.email || "",
           avatar_url: u.avatar_url,
           joined: formatRelativeTime(u.created_at),

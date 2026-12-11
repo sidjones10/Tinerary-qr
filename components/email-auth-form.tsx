@@ -267,7 +267,7 @@ export default function EmailAuthForm() {
         password: formData.password,
         options: {
           data: {
-            username: formData.username || formData.email.split("@")[0],
+            ...(formData.username ? { username: formData.username } : {}),
             date_of_birth: dateOfBirth,
             account_type: accountType,
             tos_accepted: true,
@@ -286,7 +286,7 @@ export default function EmailAuthForm() {
 
       if (data.user) {
         // Send welcome email (fire-and-forget so it doesn't block signup)
-        const displayName = formData.username || formData.email.split("@")[0]
+        const displayName = formData.username || ""
         triggerWelcomeEmail(formData.email, displayName).catch((err) =>
           console.error("Welcome email error:", err),
         )

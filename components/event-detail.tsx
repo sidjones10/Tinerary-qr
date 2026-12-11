@@ -1,6 +1,7 @@
 "use client"
 
 import { editHref } from "@/lib/start-flow"
+import { NO_NAME } from "@/lib/display-name"
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -272,7 +273,7 @@ export function EventDetail({ event }: EventDetailProps) {
             invitee_id: invitee?.id,
             status: inv.status as "pending" | "accepted" | "declined",
             created_at: inv.created_at,
-            invitee_name: invitee?.name || "Unknown",
+            invitee_name: invitee?.name || NO_NAME,
             invitee_avatar: invitee?.avatar_url,
           })
         }
@@ -670,7 +671,7 @@ export function EventDetail({ event }: EventDetailProps) {
           itineraryId: event.id,
           ...(isPhoneNumber ? { phoneNumbers: [input] } : { emails: [input] }),
           itineraryTitle: event.title,
-          senderName: user.user_metadata?.name || user.email?.split("@")[0] || "Someone",
+          senderName: user.user_metadata?.name || NO_NAME,
           eventDate: event.start_date || undefined,
           eventLocation: event.location || undefined,
         }),
@@ -955,7 +956,7 @@ export function EventDetail({ event }: EventDetailProps) {
                 )}
                 <div>
                   <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                    Hosted by {event.host_name || "Anonymous"}
+                    Hosted by {event.host_name || NO_NAME}
                   </div>
                   {event.host_username && (
                     <div className="text-xs text-muted-foreground">{event.host_username}</div>
@@ -1059,7 +1060,7 @@ export function EventDetail({ event }: EventDetailProps) {
                       invitee_id: user.id,
                       status: newStatus as any,
                       created_at: new Date().toISOString(),
-                      invitee_name: user.user_metadata?.name || user.email?.split("@")[0] || "You",
+                      invitee_name: user.user_metadata?.name || "you",
                       invitee_avatar: user.user_metadata?.avatar_url,
                     },
                     ...prev,
@@ -1560,7 +1561,7 @@ export function EventDetail({ event }: EventDetailProps) {
           itineraryId={event.id}
           invitationId={myInvitation?.id}
           currentStatus={myInvitation?.status === "expired" ? undefined : myInvitation?.status}
-          userName={user?.user_metadata?.name || user?.email?.split("@")[0] || ""}
+          userName={user?.user_metadata?.name || ""}
           onStatusChange={(newStatus, invId) => {
             setMyInvitation({ id: invId || myInvitation?.id || "", status: newStatus as any })
             setInvitations((prev) =>

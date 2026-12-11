@@ -25,9 +25,9 @@ export async function resetMock(delayMs = 0, seed: Record<string, any[]> = {}, r
     delayMs,
     rpc,
     seed: {
-      profiles: [{ id: USER_ID, name: "tester", username: "tester" }],
+      profiles: [{ id: USER_ID, name: "Tess", username: "tess_t", email: "tester@example.com" }],
       my_profile: [
-        { id: USER_ID, tos_accepted_at: "2026-01-01", privacy_policy_accepted_at: "2026-01-01", date_of_birth: "1999-01-01", account_type: "standard" },
+        { id: USER_ID, name: "Tess", email: "tester@example.com", tos_accepted_at: "2026-01-01", privacy_policy_accepted_at: "2026-01-01", date_of_birth: "1999-01-01", account_type: "standard" },
       ],
       ...seed,
     },

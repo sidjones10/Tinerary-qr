@@ -1,4 +1,5 @@
 "use client"
+import { NO_NAME } from "@/lib/display-name"
 
 import { useState, useEffect } from "react"
 import { DollarSign, Plus, Users, TrendingUp, Download, Check, X, UserCheck, Loader2, MoreVertical, Pencil, Trash2 } from "lucide-react"
@@ -638,7 +639,7 @@ export function EnhancedExpenseTracker({
       e.date,
       e.description,
       e.category,
-      e.paid_by?.name || "Unknown",
+      e.paid_by?.name || NO_NAME,
       e.amount.toFixed(2),
       e.currency,
     ])
@@ -967,7 +968,7 @@ export function EnhancedExpenseTracker({
                             <div className="flex items-center gap-4 text-sm text-muted-foreground">
                               <div className="flex items-center gap-1">
                                 <UserCheck className="h-3.5 w-3.5" />
-                                <span>Paid by {expense.paid_by?.name || "Unknown"}</span>
+                                <span>Paid by {expense.paid_by?.name || NO_NAME}</span>
                               </div>
                               <span>{new Date(expense.date).toLocaleDateString()}</span>
                             </div>
@@ -979,7 +980,7 @@ export function EnhancedExpenseTracker({
                                   {expense.expense_splits.length <= 4 && (
                                     <>: {expense.expense_splits.map(s => {
                                       const p = participants.find(pp => pp.id === s.user_id)
-                                      return p?.name || "Unknown"
+                                      return p?.name || NO_NAME
                                     }).join(", ")}</>
                                   )}
                                 </span>

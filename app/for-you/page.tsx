@@ -1,4 +1,5 @@
 "use client"
+import { NO_NAME, shownName } from "@/lib/display-name"
 import { draftHref } from "@/lib/start-flow"
 import { rememberStartReturn, START_HREF } from "@/lib/start-flow"
 import { tripDateLine } from "@/lib/trip-type"
@@ -72,7 +73,7 @@ export default function ForYouPage() {
         if (session?.user) {
           setCurrentUser({
             id: session.user.id,
-            name: session.user.user_metadata?.name || session.user.email?.split("@")[0] || "",
+            name: session.user.user_metadata?.name || "",
             avatar_url: session.user.user_metadata?.avatar_url,
           })
         }
@@ -129,7 +130,7 @@ export default function ForYouPage() {
               is_draft: true,
               profiles: {
                 id: session.user.id,
-                name: session.user.user_metadata?.name || session.user.email?.split("@")[0],
+                name: session.user.user_metadata?.name || NO_NAME,
                 avatar_url: session.user.user_metadata?.avatar_url
               }
             }))
@@ -146,8 +147,8 @@ export default function ForYouPage() {
               ...itinerary,
               is_draft: false,
               user: profile
-                ? { id: profile.id, name: profile.name || profile.username || "Anonymous", avatar_url: profile.avatar_url }
-                : { id: itinerary.user_id, name: "Anonymous", avatar_url: null },
+                ? { id: profile.id, name: shownName(profile), avatar_url: profile.avatar_url }
+                : { id: itinerary.user_id, name: NO_NAME, avatar_url: null },
             }
           })
 
@@ -156,7 +157,7 @@ export default function ForYouPage() {
             const profile = Array.isArray(draft.profiles) ? draft.profiles[0] : draft.profiles
             return {
               ...draft,
-              user: profile || { id: draft.user_id, name: "Anonymous", avatar_url: null },
+              user: profile || { id: draft.user_id, name: NO_NAME, avatar_url: null },
             }
           })
 
@@ -331,7 +332,7 @@ export default function ForYouPage() {
                               />
                               <AvatarFallback>{itinerary.user?.name?.charAt(0).toUpperCase() || "U"}</AvatarFallback>
                             </Avatar>
-                            <span className="text-xs ml-2">{itinerary.user?.name || "Anonymous"}</span>
+                            <span className="text-xs ml-2">{itinerary.user?.name || NO_NAME}</span>
                           </div>
                           <div className="flex items-center gap-3">
                             <div className="flex items-center text-xs text-muted-foreground">
@@ -408,7 +409,7 @@ export default function ForYouPage() {
                                 />
                                 <AvatarFallback>{trip.user?.name?.charAt(0).toUpperCase() || "U"}</AvatarFallback>
                               </Avatar>
-                              <span className="text-xs ml-1">{trip.user?.name || "Anonymous"}</span>
+                              <span className="text-xs ml-1">{trip.user?.name || NO_NAME}</span>
                             </div>
                             <Badge variant="outline" className="text-xs h-5">
                               {Math.floor(Math.random() * 5) + 1} mutual friends

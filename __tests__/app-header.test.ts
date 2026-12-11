@@ -67,8 +67,8 @@ describe("what the header lists", () => {
 
   it("names the person as they typed it, never by email address", () => {
     expect(headerName("Riley Stone")).toBe("Riley")
-    expect(headerName("", "riley.stone@example.com")).toBe("riley")
-    expect(headerName("riley@example.com")).toBe("riley")
+    expect(headerName("", "riley.stone@example.com")).toBe("me")
+    expect(headerName("riley@example.com")).toBe("me")
     expect(headerName(null, null)).toBe("me")
   })
 

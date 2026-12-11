@@ -16,6 +16,6 @@ describe("author profile links", () => {
   it("falls back from name to username to a neutral label", () => {
     expect(authorDisplayName({ name: " Maya ", username: "maya" })).toBe("Maya")
     expect(authorDisplayName({ name: "", username: "maya" })).toBe("maya")
-    expect(authorDisplayName({ name: null, username: null })).toBe("Tinerary traveler")
+    expect(authorDisplayName({ name: null, username: null })).toBe("someone")
   })
 })

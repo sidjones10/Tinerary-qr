@@ -119,7 +119,7 @@ export async function POST(request: Request) {
     const userName =
       data.user.user_metadata?.name ||
       data.user.user_metadata?.full_name ||
-      email.split("@")[0]
+      ""
 
     try {
       await sendSignInAlertEmail({

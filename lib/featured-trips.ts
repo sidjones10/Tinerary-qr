@@ -1,3 +1,4 @@
+import { shownName } from "@/lib/display-name"
 import { formatStopTime, tripTimeZone } from "@/lib/stop-times"
 import { createClient } from "@/lib/supabase/client"
 import { isTripKind, tripDateLine } from "@/lib/trip-type"
@@ -74,7 +75,7 @@ export async function getFeaturedTrips(limit = 6): Promise<FeaturedTrip[]> {
       author: owner
         ? {
             id: owner.id,
-            name: owner.name || owner.username || "Tinerary traveler",
+            name: shownName(owner),
             username: owner.username || null,
             avatarUrl: owner.avatar_url || null,
           }

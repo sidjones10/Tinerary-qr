@@ -6,6 +6,7 @@ import { generalizeLocation } from "@/lib/location-utils"
 import { tripTimeZone } from "@/lib/stop-times"
 import { buildTripDays } from "@/lib/trip-days"
 import { fetchTripOwner, type TripOwner } from "@/lib/trip-owner"
+import { shownName } from "@/lib/display-name"
 import { isTripKind } from "@/lib/trip-type"
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -74,7 +75,7 @@ export function toPublicTripPage(row: any, activities: any[], owner: TripOwner |
     end_date: row.end_date,
     date_tbd: row.date_tbd ?? false,
     user_id: row.user_id ?? null,
-    host_name: owner?.name || "Anonymous",
+    host_name: shownName(owner),
     host_avatar: owner?.avatar_url ?? null,
     host_profile_open: owner?.profile_open ?? true,
     days,

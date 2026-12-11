@@ -2,6 +2,9 @@
  * The one header: where its links go and the words on it. Pure, so the
  * links and labels can be checked without drawing anything.
  */
+
+import { needsName } from "@/lib/display-name"
+
 export type NavIcon = "home" | "discover" | "explore" | "saved" | "alerts" | "profile" | "settings" | "sign-in"
 
 export interface NavItem {
@@ -53,9 +56,10 @@ export function countLabel(label: string, unread: number): string {
 
 /** The first name, as typed, on the profile button; "me" when there is none. */
 export function headerName(name: string | null | undefined, email?: string | null): string {
-  const cleaned = (name ?? "").trim().split("@")[0].trim().split(/\s+/)[0]
-  const fromEmail = (email ?? "").split("@")[0].split(/[._+]/)[0]
-  return cleaned || fromEmail || "me"
+  // Never made from the email address: a name with an "@" in it, or the
+  // email's handle, is not a name the person gave.
+  if (needsName(name, email)) return "me"
+  return (name ?? "").trim().split(/\s+/)[0] || "me"
 }
 
 export const HEADER_COPY = {

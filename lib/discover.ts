@@ -4,6 +4,7 @@
  * Everything here is pure, so the card says the same thing wherever it is
  * used: the discover feed, the "following" tab, and the saved and liked lists.
  */
+import { shownName } from "@/lib/display-name"
 import { generalizeLocation } from "@/lib/location-utils"
 import { hasTripDate } from "@/lib/trip-dates"
 import { lengthLine, tripDayCount } from "@/lib/trip-page"
@@ -54,7 +55,7 @@ export function toDiscoverCard(row: any): DiscoverCardData {
     imageUrl: row.image_url || null,
     author: {
       id: row.author_id ?? null,
-      name: (row.author_name || "").trim() || (row.author_username || "").trim() || "tinerary traveler",
+      name: shownName({ name: row.author_name, username: row.author_username }),
       avatarUrl: row.author_avatar_url || null,
       profileOpen: row.author_profile_open !== false,
     },

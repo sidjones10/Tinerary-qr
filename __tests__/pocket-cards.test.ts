@@ -113,8 +113,9 @@ describe("what goes on a pocket card", () => {
   it("credits the maker by first name, or not at all", () => {
     expect(madeBy({ name: "Maya Okafor" })).toBe("made by Maya")
     expect(madeBy({ name: "", username: "sam_w" })).toBe("made by sam_w")
+    // Story 70: until a name exists, "someone".
     expect(madeBy(null)).toBe("")
-    expect(madeBy({ name: " " })).toBe("")
+    expect(madeBy({ name: " " })).toBe("made by someone")
   })
 })
 

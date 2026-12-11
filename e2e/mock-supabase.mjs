@@ -45,12 +45,15 @@ export function sessionCookie() {
   return { name: "sb-127-auth-token", value: `base64-${Buffer.from(JSON.stringify(testSession())).toString("base64url")}` }
 }
 
+/** Columns with a database default, for rows the tests made without them (migration 120). */
+const COLUMN_DEFAULTS = { hidden_from_discover: false }
+
 function matches(row, filters) {
   return filters.every(([column, expr]) => {
     const dot = expr.indexOf(".")
     const op = expr.slice(0, dot)
     const raw = expr.slice(dot + 1)
-    const value = row[column]
+    const value = row[column] ?? COLUMN_DEFAULTS[column]
     if (op === "eq") return String(value) === raw
     if (op === "neq") return String(value) !== raw
     if (op === "is") return raw === "null" ? value == null : String(value) === raw
@@ -149,8 +152,10 @@ export function startMock() {
     }
     const text = Buffer.concat(chunks).toString()
     const body = text ? JSON.parse(text) : null
+    let contentRange = null
     const send = (status, value) => {
       res.writeHead(status, {
+        ...(contentRange ? { "content-range": contentRange } : {}),
         "content-type": "application/json",
         "access-control-allow-origin": req.headers.origin || "*",
         "access-control-allow-headers": "*",
@@ -273,7 +278,13 @@ export function startMock() {
         return send(406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned", details: `The result contains ${found.length} rows` })
       }
       log.push({ method: req.method, table: name, body })
-      if (req.method === "GET" || req.method === "HEAD") return reply(rows.filter((row) => matches(row, filters)))
+      if (req.method === "GET" || req.method === "HEAD") {
+        const found = rows.filter((row) => matches(row, filters))
+        // select(..., { count: "exact", head: true }) reads the total from content-range.
+        if ((req.headers.prefer || "").includes("count=exact")) contentRange = `${found.length ? `0-${found.length - 1}` : "*"}/${found.length}`
+        if (req.method === "HEAD") return send(200)
+        return reply(found)
+      }
       if (req.method === "POST") {
         const merge = (req.headers.prefer || "").includes("resolution=merge-duplicates")
         const added = (Array.isArray(body) ? body : [body]).map((row) => {

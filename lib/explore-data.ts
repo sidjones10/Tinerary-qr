@@ -1,6 +1,11 @@
 import { createClient } from "@/lib/supabase/client"
 import { upcomingRowsFirst, toExploreTrip, type ExploreTrip } from "@/lib/explore"
 
+/** PostgREST's answer when a column the query names isn't in the database yet. */
+export function isMissingColumn(error: { code?: string; message?: string } | null): boolean {
+  return !!error && (error.code === "42703" || /column .* does not exist/i.test(error.message ?? ""))
+}
+
 /** How many shared trips explore reads at once. Past this it needs a search on the server. */
 export const EXPLORE_LIMIT = 500
 
@@ -11,13 +16,19 @@ export const EXPLORE_LIMIT = 500
  */
 export async function fetchExploreTrips(): Promise<ExploreTrip[]> {
   const supabase = createClient()
-  const { data: rows, error } = await supabase
-    .from("itineraries")
-    .select("id, title, kind, start_date, end_date, date_tbd, location, share_precise_location, is_template")
-    .eq("is_public", true)
-    .eq("show_on_discover", true)
-    .order("created_at", { ascending: false })
-    .limit(EXPLORE_LIMIT)
+  const read = (hiddenColumn: boolean) => {
+    let q = supabase
+      .from("itineraries")
+      .select("id, title, kind, start_date, end_date, date_tbd, location, share_precise_location, is_template")
+      .eq("is_public", true)
+      .eq("show_on_discover", true)
+    // Story 78: plans an admin hid from discover stay off explore too.
+    if (hiddenColumn) q = q.eq("hidden_from_discover", false)
+    return q.order("created_at", { ascending: false }).limit(EXPLORE_LIMIT)
+  }
+  let { data: rows, error } = await read(true)
+  // Before migration 120 the column doesn't exist yet: read without it.
+  if (error && isMissingColumn(error)) ({ data: rows, error } = await read(false))
   if (error) throw error
   const trips = upcomingRowsFirst((rows ?? []) as any[]).filter((row: any) => !row.is_template)
   if (trips.length === 0) return []

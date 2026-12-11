@@ -111,7 +111,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { reportId, status, adminNotes, action } = body
+    const { reportId, status, adminNotes } = body
 
     if (!reportId) {
       return NextResponse.json({ error: "Report ID is required" }, { status: 400 })
@@ -139,37 +139,10 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: "Failed to update report" }, { status: 500 })
     }
 
-    // If action is to make the itinerary private, do so
-    if (action === "make_private") {
-      const { data: report } = await supabase
-        .from("itinerary_reports")
-        .select("itinerary_id")
-        .eq("id", reportId)
-        .single()
-
-      if (report) {
-        await supabase
-          .from("itineraries")
-          .update({ is_public: false })
-          .eq("id", report.itinerary_id)
-      }
-    }
-
-    // If action is to delete the itinerary
-    if (action === "delete_itinerary") {
-      const { data: report } = await supabase
-        .from("itinerary_reports")
-        .select("itinerary_id")
-        .eq("id", reportId)
-        .single()
-
-      if (report) {
-        await supabase
-          .from("itineraries")
-          .delete()
-          .eq("id", report.itinerary_id)
-      }
-    }
+    // Story 78: hiding or deleting the reported plan is no longer done here.
+    // The page sends those through /api/admin/itineraries/[id] (typed title)
+    // and /api/admin/itineraries/[id]/discover (reason), which confirm and log
+    // them, then marks the report resolved.
 
     return NextResponse.json({ success: true })
   } catch (error: any) {

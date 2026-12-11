@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
+import { metricMap, planMetrics, rangeWindow, type MetricRow, type RangeKey } from "@/lib/admin-metrics"
 
 export async function GET(request: NextRequest) {
   try {
@@ -37,147 +38,88 @@ export async function GET(request: NextRequest) {
       { auth: { autoRefreshToken: false, persistSession: false } }
     )
 
-    // Calculate date range
-    const now = new Date()
-    const daysAgo = timeRange === "7d" ? 7 : timeRange === "30d" ? 30 : 90
-    const startDate = new Date(now.getTime() - daysAgo * 24 * 60 * 60 * 1000)
-    const previousStartDate = new Date(startDate.getTime() - daysAgo * 24 * 60 * 60 * 1000)
+    const includeExcluded = searchParams.get("include") === "all"
+    const range = (["7d", "30d", "90d"].includes(timeRange) ? timeRange : "30d") as RangeKey
+    const { from, to, previousFrom, previousTo } = rangeWindow(range)
 
-    // Run independent queries in parallel
-    const [
-      totalUsersResult,
-      currentPeriodUsersResult,
-      previousPeriodUsersResult,
-      totalItinerariesResult,
-      currentPeriodItinerariesResult,
-      previousPeriodItinerariesResult,
-      metricsResult,
-      totalSearchesResult,
-      userGrowthResult,
-      recentUsersResult,
-      topItinerariesResult,
-      actualLikesResult,
-      actualSavesResult,
-    ] = await Promise.all([
-      adminClient.from("profiles").select("*", { count: "exact", head: true }),
-      adminClient.from("profiles").select("*", { count: "exact", head: true }).gte("created_at", startDate.toISOString()),
-      adminClient.from("profiles").select("*", { count: "exact", head: true }).gte("created_at", previousStartDate.toISOString()).lt("created_at", startDate.toISOString()),
-      adminClient.from("itineraries").select("*", { count: "exact", head: true }),
-      adminClient.from("itineraries").select("*", { count: "exact", head: true }).gte("created_at", startDate.toISOString()),
-      adminClient.from("itineraries").select("*", { count: "exact", head: true }).gte("created_at", previousStartDate.toISOString()).lt("created_at", startDate.toISOString()),
-      adminClient.from("itinerary_metrics").select("view_count, like_count, share_count"),
-      adminClient.from("user_interactions").select("*", { count: "exact", head: true }).gte("created_at", startDate.toISOString()),
-      adminClient.from("profiles").select("created_at").order("created_at", { ascending: true }),
-      adminClient.from("profiles").select("id, name, email, avatar_url, created_at").order("created_at", { ascending: false }).limit(5),
+    // Every count comes from admin_metrics() (story 80), called with the
+    // admin's own session so the database can check who is asking.
+    const metricsFor = async (a: Date | string, b: Date | string) => {
+      const { data, error } = await supabase.rpc("admin_metrics", {
+        p_from: typeof a === "string" ? a : a.toISOString(),
+        p_to: typeof b === "string" ? b : b.toISOString(),
+        p_include_excluded: includeExcluded,
+      })
+      if (error) throw error
+      return metricMap(data as MetricRow[])
+    }
+
+    const [period, previous, totals, excludedResult, profilesResult, topItinerariesResult] = await Promise.all([
+      metricsFor(from, to),
+      metricsFor(previousFrom, previousTo),
+      metricsFor("-infinity", "infinity"),
+      supabase.rpc("admin_excluded_accounts"),
+      adminClient.from("profiles").select("id, name, username, avatar_url, created_at").order("created_at", { ascending: true }),
       adminClient.from("itineraries").select(`
         id, title, user_id,
         profiles!itineraries_user_id_fkey (name, username),
         itinerary_metrics (view_count, save_count, like_count, share_count)
-      `).eq("is_public", true).order("created_at", { ascending: false }).limit(20),
-      // Get actual total likes from saved_itineraries
-      adminClient.from("saved_itineraries").select("*", { count: "exact", head: true }).eq("type", "like"),
-      // Get actual total saves from saved_itineraries
-      adminClient.from("saved_itineraries").select("*", { count: "exact", head: true }).eq("type", "save"),
+      `).eq("is_public", true).order("created_at", { ascending: false }).limit(40),
     ])
 
-    const totalUsers = totalUsersResult.count || 0
-    const currentPeriodUsers = currentPeriodUsersResult.count || 0
-    const previousPeriodUsers = previousPeriodUsersResult.count || 0
-    const totalItineraries = totalItinerariesResult.count || 0
-    const currentPeriodItineraries = currentPeriodItinerariesResult.count || 0
-    const previousPeriodItineraries = previousPeriodItinerariesResult.count || 0
+    const excluded = new Set(((excludedResult.data as { user_id: string }[] | null) ?? []).map((r) => r.user_id))
+    const counted = (userId: string | null | undefined) => includeExcluded || !userId || !excluded.has(userId)
+    const people = ((profilesResult.data as any[]) ?? []).filter((p) => counted(p.id))
 
-    const userTrend = previousPeriodUsers > 0
-      ? Math.round((currentPeriodUsers - previousPeriodUsers) / previousPeriodUsers * 100)
-      : 0
+    const userGrowth = processUserGrowth(people)
 
-    const itineraryTrend = previousPeriodItineraries > 0
-      ? Math.round((currentPeriodItineraries - previousPeriodItineraries) / previousPeriodItineraries * 100)
-      : 0
-
-    // Compute totals from metrics table
-    const metricsViews = metricsResult.data?.reduce((sum: number, m: any) => sum + (m.view_count || 0), 0) || 0
-    const metricsLikes = metricsResult.data?.reduce((sum: number, m: any) => sum + (m.like_count || 0), 0) || 0
-    const metricsShares = metricsResult.data?.reduce((sum: number, m: any) => sum + (m.share_count || 0), 0) || 0
-
-    // Use actual counts from saved_itineraries as the source of truth for likes
-    const actualTotalLikes = actualLikesResult.count || 0
-    const totalViews = metricsViews
-    const totalLikes = Math.max(metricsLikes, actualTotalLikes)
-    const totalShares = metricsShares
-
-    // Process user growth
-    const userGrowth = processUserGrowth(userGrowthResult.data || [])
-
-    // Get itinerary counts for recent users
-    const recentUsers = await Promise.all(
-      (recentUsersResult.data || []).map(async (u: any) => {
-        const { count } = await adminClient
-          .from("itineraries")
-          .select("*", { count: "exact", head: true })
-          .eq("user_id", u.id)
-
-        return {
-          id: u.id,
-          name: u.name || u.email || "Unknown",
-          email: u.email || "",
-          avatar_url: u.avatar_url,
-          joined: formatRelativeTime(u.created_at),
-          itineraryCount: count || 0,
-        }
-      })
-    )
-
-    // Process top itineraries — cross-reference actual likes/saves
-    const topItineraryIds = (topItinerariesResult.data || []).map((i: any) => i.id)
-    const topRealCounts: Record<string, { likes: number; saves: number }> = {}
-
-    if (topItineraryIds.length > 0) {
-      const [topLikes, topSaves] = await Promise.all([
-        adminClient.from("saved_itineraries").select("itinerary_id").in("itinerary_id", topItineraryIds).eq("type", "like"),
-        adminClient.from("saved_itineraries").select("itinerary_id").in("itinerary_id", topItineraryIds).eq("type", "save"),
-      ])
-
-      for (const id of topItineraryIds) {
-        topRealCounts[id] = {
-          likes: (topLikes.data || []).filter((r: any) => r.itinerary_id === id).length,
-          saves: (topSaves.data || []).filter((r: any) => r.itinerary_id === id).length,
-        }
+    // Newest people, with plans counted the same way their profile does.
+    const newest = people.slice(-5).reverse()
+    const { data: planCounts } = newest.length
+      ? await supabase.rpc("admin_people_plan_counts", { p_user_ids: newest.map((u) => u.id) })
+      : { data: [] }
+    const countsById = new Map(((planCounts as any[]) ?? []).map((r) => [r.user_id, r]))
+    const recentUsers = newest.map((u: any) => {
+      const c = countsById.get(u.id)
+      return {
+        id: u.id,
+        name: u.name || u.username || "someone",
+        username: u.username || "",
+        avatar_url: u.avatar_url,
+        joined: formatRelativeTime(u.created_at),
+        plans: Number(c?.plans) || 0,
+        publicPlans: Number(c?.public_plans) || 0,
       }
-    }
+    })
 
-    const topItineraries = (topItinerariesResult.data || [])
+    const topItineraries = ((topItinerariesResult.data as any[]) ?? [])
+      .filter((item) => counted(item.user_id))
       .map((item: any) => {
-        const metrics = item.itinerary_metrics?.[0] || {}
-        const real = topRealCounts[item.id] || { likes: 0, saves: 0 }
-
+        const m = planMetrics(item.itinerary_metrics)
         return {
           id: item.id,
           title: item.title,
-          views: metrics.view_count || 0,
-          likes: Math.max(metrics.like_count || 0, real.likes),
-          saves: Math.max(metrics.save_count || 0, real.saves),
-          shares: metrics.share_count || 0,
-          creator: item.profiles?.name || item.profiles?.username || "Unknown",
+          views: m.view_count,
+          likes: m.like_count,
+          saves: m.save_count,
+          shares: m.share_count,
+          creator: item.profiles?.name || item.profiles?.username || "someone",
           creatorId: item.user_id,
         }
       })
-      .sort((a: any, b: any) => b.views - a.views)
+      .sort((a, b) => b.views - a.views)
       .slice(0, 4)
 
     return NextResponse.json({
-      totalUsers,
-      totalItineraries,
-      totalViews,
-      totalLikes,
-      totalShares,
-      totalSearches: totalSearchesResult.count || 0,
+      range,
+      includeExcluded,
+      period,
+      previous,
+      totals,
+      excludedCount: excluded.size,
       userGrowth,
       recentUsers,
       topItineraries,
-      userTrend,
-      itineraryTrend,
-      viewsTrend: 0,
     })
   } catch (error: any) {
     console.error("Admin stats error:", error)

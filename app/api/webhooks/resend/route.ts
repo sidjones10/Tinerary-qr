@@ -78,11 +78,19 @@ export async function POST(request: Request) {
     const now = new Date().toISOString()
 
     switch (type) {
+      // Reports can arrive out of order. A later "delayed" or "delivered"
+      // must never overwrite "bounced" or "complained" (story 80: a delayed
+      // report had replaced a bounce). Timestamps are always kept.
       case "email.delivered": {
         await supabase
           .from("email_logs")
-          .update({ status: "delivered", delivered_at: now })
+          .update({ delivered_at: now })
           .eq("resend_id", resendId)
+        await supabase
+          .from("email_logs")
+          .update({ status: "delivered" })
+          .eq("resend_id", resendId)
+          .in("status", ["sent", "delayed"])
         break
       }
 
@@ -91,6 +99,7 @@ export async function POST(request: Request) {
           .from("email_logs")
           .update({ status: "delayed" })
           .eq("resend_id", resendId)
+          .eq("status", "sent")
         break
       }
 

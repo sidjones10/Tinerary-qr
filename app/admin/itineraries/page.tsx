@@ -25,6 +25,7 @@ import {
 import { useAdminItineraries } from "@/hooks/use-admin-stats"
 import { createClient } from "@/lib/supabase/client"
 import { toast } from "@/hooks/use-toast"
+import { planMetrics } from "@/lib/admin-metrics"
 
 export default function AdminItinerariesPage() {
   const [search, setSearch] = useState("")
@@ -114,7 +115,7 @@ export default function AdminItinerariesPage() {
         </Button>
         <div>
           <h1 className="text-2xl font-bold text-[#2c2420]">Trips</h1>
-          <p className="text-sm text-[#2c2420]/50">{total} total trips</p>
+          <p className="text-sm text-[#2c2420]/60" title="every trip and event, private and public, including stolen copies and test accounts">{total} trips and events, private and public, every account</p>
         </div>
       </div>
 
@@ -158,7 +159,7 @@ export default function AdminItinerariesPage() {
                 </TableRow>
               ) : (
                 itineraries.map((itinerary: any) => {
-                  const metrics = itinerary.itinerary_metrics?.[0] || {}
+                  const metrics = planMetrics(itinerary.itinerary_metrics)
                   const creator = itinerary.profiles || {}
                   return (
                     <TableRow key={itinerary.id} className="hover:bg-[#ffb88c]/5">

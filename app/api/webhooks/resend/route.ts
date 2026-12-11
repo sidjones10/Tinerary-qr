@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { Webhook } from "svix"
 import { createClient } from "@supabase/supabase-js"
+import { noteBounce, noteComplaint } from "@/lib/email-suppression"
 
 // Resend webhook event types we handle
 const HANDLED_EVENTS = [
@@ -112,6 +113,9 @@ export async function POST(request: Request) {
             error_message: JSON.stringify(data),
           })
           .eq("resend_id", resendId)
+        // Story 50: a hard bounce, or the third bounce of any kind, puts the
+        // address on the suppression list (and switches marketing off).
+        await noteBounce(supabase, resendId, (data as { bounce?: unknown }).bounce)
         break
       }
 
@@ -120,6 +124,8 @@ export async function POST(request: Request) {
           .from("email_logs")
           .update({ status: "complained", complained_at: now })
           .eq("resend_id", resendId)
+        // Story 50: someone who marked us as spam gets nothing more.
+        await noteComplaint(supabase, resendId)
         break
       }
 

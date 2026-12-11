@@ -1,5 +1,7 @@
 import { Resend } from "resend"
+import { createClient as createServiceClient } from "@supabase/supabase-js"
 import { escapeHtml } from "@/lib/sanitize"
+import { EmailSuppressedError, SUPPRESSED_ERROR, isSuppressionExempt, suppressedAmong } from "@/lib/email-suppression"
 
 // Lazy-load Resend client to avoid build-time API key requirement
 let resendClient: Resend | null = null
@@ -28,6 +30,34 @@ function getResendClient(): Resend {
   return resendClient
 }
 
+type SendPayload = Parameters<Resend["emails"]["send"]>[0]
+
+/**
+ * Story 50: every email goes through here. An address on the suppression
+ * list (it bounced for good, bounced repeatedly, or marked us as spam) gets
+ * nothing except password resets, sign-in links and security alerts. When
+ * the list can't be read, only those exempt emails go.
+ */
+async function sendEmail(emailType: string, payload: SendPayload) {
+  if (!isSuppressionExempt(emailType)) {
+    const recipients = [payload.to, payload.cc, payload.bcc].flat().filter(Boolean) as string[]
+    const blocked = await suppressedAmong(serviceClient(), recipients)
+    if (blocked.size > 0) throw new EmailSuppressedError()
+  }
+  return getResendClient().emails.send(payload)
+}
+
+let serviceDb: ReturnType<typeof createServiceClient> | null = null
+function serviceClient() {
+  if (!serviceDb) {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!url || !key) throw new Error("couldn't check the suppression list: supabase env vars not set")
+    serviceDb = createServiceClient(url, key)
+  }
+  return serviceDb
+}
+
 // The from-domain must be verified in Resend, or every send is rejected.
 const FROM_EMAIL = "Tinerary <noreply@tinerary.com>"
 // www is the canonical host; the bare domain redirects to it.
@@ -43,7 +73,7 @@ async function logEmail(params: {
   recipientEmail: string
   emailType: string
   subject: string
-  status: "sent" | "failed"
+  status: "sent" | "failed" | "suppressed"
   resendId?: string
   errorMessage?: string
   userId?: string
@@ -60,7 +90,8 @@ async function logEmail(params: {
       recipient_email: params.recipientEmail,
       email_type: params.emailType,
       subject: params.subject,
-      status: params.status,
+      // A send held back by the suppression list is not a failure.
+      status: params.status === "failed" && params.errorMessage === SUPPRESSED_ERROR ? "suppressed" : params.status,
       resend_id: params.resendId || null,
       error_message: params.errorMessage || null,
       user_id: params.userId || null,
@@ -256,9 +287,8 @@ export function postcardEmail(body: string, footerNote?: string): string {
 export async function sendWelcomeEmail(email: string, name?: string | null) {
   try {
     const safeName = escapeHtml(name || "there")
-    const resend = getResendClient()
     const subject = "Welcome aboard, traveler!"
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("welcome", {
       from: FROM_EMAIL,
       to: email,
       subject,
@@ -342,8 +372,7 @@ export async function sendEventInviteEmail(
     const safeInviterName = escapeHtml(inviterName)
 
     const subject = `You're invited to ${eventTitle}`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("event_invite", {
       from: FROM_EMAIL,
       to: recipientEmail,
       subject,
@@ -451,8 +480,7 @@ export async function sendEventReminderEmail(
     const safeEventLocation = escapeHtml(eventLocation)
 
     const subject = `Reminder: ${eventTitle} is ${timeText}`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("event_reminder", {
       from: FROM_EMAIL,
       to: recipientEmail,
       subject,
@@ -520,8 +548,7 @@ export async function sendNewFollowerEmail(
       : `<div style="width:80px;height:80px;border-radius:50%;background:#F8F3EF;border:3px solid #D4792C;margin:0 auto 16px;line-height:80px;font-family:'Nohemi','Nunito Sans',sans-serif;font-size:32px;color:#D4792C;font-weight:700;text-align:center;">${escapeHtml((followerName || '?')[0].toUpperCase())}</div>`
 
     const subject = `${followerName} is now following your travels`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("new_follower", {
       from: FROM_EMAIL,
       to: recipientEmail,
       subject,
@@ -595,8 +622,7 @@ export async function sendNewLikeEmail(
     const safeEventTitle = escapeHtml(eventTitle)
 
     const subject = `${likerName} liked "${eventTitle}"`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("new_like", {
       from: FROM_EMAIL,
       to: recipientEmail,
       subject,
@@ -664,8 +690,7 @@ export async function sendNewCommentEmail(
     const safeEventTitle = escapeHtml(eventTitle)
 
     const subject = `${commenterName} left a note on ${eventTitle}`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("new_comment", {
       from: FROM_EMAIL,
       to: recipientEmail,
       subject,
@@ -733,8 +758,7 @@ export async function sendPasswordResetEmail(email: string, resetToken: string) 
     const resetUrl = `${APP_URL}/auth/reset-password?token=${resetToken}`
 
     const subject = "Reset your Tinerary password"
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("password_reset", {
       from: FROM_EMAIL,
       to: email,
       subject,
@@ -796,8 +820,7 @@ export async function sendSignInLinkEmail(params: { email: string; tokenHash: st
   const subject = copy.subject
   try {
     const url = `${APP_URL}/auth/confirm?token_hash=${encodeURIComponent(params.tokenHash)}&next=${encodeURIComponent(params.next)}`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("sign_in_link", {
       from: FROM_EMAIL,
       to: params.email,
       subject,
@@ -852,8 +875,7 @@ export async function sendCountdownReminderEmail(params: {
     const safeLocation = location ? escapeHtml(location) : null
 
     const subject = `${timeRemaining} until ${itineraryTitle}!`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("countdown_reminder", {
       from: FROM_EMAIL,
       to: email,
       subject,
@@ -917,8 +939,7 @@ export async function sendEventStartedEmail(params: {
     const safeLocation = location ? escapeHtml(location) : null
 
     const subject = `${itineraryTitle} is happening now!`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("event_started", {
       from: FROM_EMAIL,
       to: email,
       subject,
@@ -1071,8 +1092,7 @@ export async function sendWhatsNewEmail(params: {
   const { email, name } = params
   try {
     const { subject, html } = renderWhatsNewEmail(name)
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("whats_new", {
       from: FROM_EMAIL,
       to: email,
       subject,
@@ -1107,8 +1127,7 @@ export async function sendInvitationEmail(params: {
     const safeEventLocation = eventLocation ? escapeHtml(eventLocation) : null
 
     const subject = `${inviterName} invited you to join "${itineraryTitle}" on Tinerary`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("invitation", {
       from: FROM_EMAIL,
       to: recipientEmail,
       subject,
@@ -1211,8 +1230,7 @@ export async function sendSignInAlertEmail(params: {
     }
 
     const subject = "New sign-in to your Tinerary account"
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("signin_alert", {
       from: FROM_EMAIL,
       to: email,
       subject,
@@ -1275,8 +1293,7 @@ export async function sendAccountDeletionWarningEmail(params: {
     const reactivateUrl = `${APP_URL}/settings?section=account`
 
     const subject = `Your Tinerary account will be deleted in ${daysRemaining} days`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("account_deletion_warning", {
       from: FROM_EMAIL,
       to: email,
       subject,
@@ -1356,8 +1373,7 @@ export async function sendPlanChangeReceiptEmail(
     : "the start of your next billing period"
 
   try {
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("plan_change_receipt", {
       from: FROM_EMAIL,
       to: email,
       subject,
@@ -1471,8 +1487,7 @@ export async function sendRsvpNotificationEmail(
     const color = statusColor[rsvpStatus] || "#D4792C"
 
     const subject = `${emoji} ${inviteeName} ${label} to "${eventTitle}"`
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("rsvp_notification", {
       from: FROM_EMAIL,
       to: hostEmail,
       subject,
@@ -1640,8 +1655,7 @@ export async function sendSummerPlanningEmail(params: {
   const { email, name } = params
   try {
     const { subject, html } = renderSummerPlanningEmail(name)
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("summer_planning", {
       from: FROM_EMAIL,
       to: email,
       subject,
@@ -1808,8 +1822,7 @@ export async function sendEventPlanningEmail(params: {
   const { email, name } = params
   try {
     const { subject, html } = renderEventPlanningEmail(name)
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
+    const { data: resendData } = await sendEmail("event_planning", {
       from: FROM_EMAIL,
       to: email,
       subject,

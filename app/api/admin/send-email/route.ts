@@ -229,12 +229,21 @@ export async function POST(request: Request) {
       )
     }
 
-    if (!sendToAll && (!recipientIds || recipientIds.length === 0)) {
+    // Emailing everyone goes through /api/admin/bulk-email only, which needs
+    // a preview, a test to yourself and the recipient count typed back.
+    if (sendToAll) {
       return NextResponse.json(
         {
           success: false,
-          error: "Either recipientIds or sendToAll is required",
+          error: "to email everyone, use the bulk email steps",
         },
+        { status: 400 }
+      )
+    }
+
+    if (!recipientIds || recipientIds.length === 0) {
+      return NextResponse.json(
+        { success: false, error: "pick at least one recipient" },
         { status: 400 }
       )
     }
@@ -245,9 +254,7 @@ export async function POST(request: Request) {
       .select("id, email, name, username")
       .not("email", "is", null)
 
-    if (!sendToAll && recipientIds) {
-      query = query.in("id", recipientIds)
-    }
+    query = query.in("id", recipientIds)
 
     query = query.limit(MAX_BATCH_SIZE)
 
@@ -319,7 +326,6 @@ export async function POST(request: Request) {
       ip_address: ip,
       metadata: {
         emailType,
-        sendToAll,
         recipientCount: users.length,
         sent: results.sent,
         failed: results.failed,

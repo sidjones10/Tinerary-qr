@@ -15,8 +15,15 @@ vi.mock("resend", () => ({
   },
 }))
 
+// Story 50's suppression check runs before every send; nobody here is suppressed.
+vi.mock("@/lib/email-suppression", async (orig) => ({
+  ...(await orig<typeof import("@/lib/email-suppression")>()),
+  suppressedAmong: async () => new Set<string>(),
+}))
+
 process.env.RESEND_API_KEY = "test-key"
-delete process.env.NEXT_PUBLIC_SUPABASE_URL
+process.env.NEXT_PUBLIC_SUPABASE_URL = "http://supabase.test"
+process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-key"
 
 import { sendWelcomeEmail, welcomeEmailContent, APP_URL } from "@/lib/email-notifications"
 
@@ -57,9 +64,9 @@ describe("welcome email (story 49)", () => {
 
   it("has exactly one button, and it goes to /start", () => {
     const { html } = welcomeEmailContent("Alex")
-    const buttons = html.match(/class="cta-btn"/g) || []
+    const buttons = html.match(/data-email-button/g) || []
     expect(buttons).toHaveLength(1)
-    expect(html).toContain(`href="${START_URL}" class="cta-btn"`)
+    expect(html).toContain(`href="${START_URL}" class="em-btn"`)
   })
 
   it("has no hero photo and no images at all", () => {
@@ -70,10 +77,7 @@ describe("welcome email (story 49)", () => {
 
   it("claims only what exists", () => {
     const { html, text } = welcomeEmailContent("Alex")
-    // The shared footer (and its retired tagline) belongs to story 41's base
-    // layout; this story owns the welcome body.
-    const body = html.slice(html.indexOf('class="preheader"'), html.indexOf('class="email-footer"'))
-    const all = (visibleText("<" + body) + " " + text).toLowerCase()
+    const all = (visibleText(html) + " " + text).toLowerCase()
     for (const claim of [
       "maps",
       "real time",
@@ -108,7 +112,12 @@ describe("welcome email (story 49)", () => {
   it("sends a plain-text version and a preheader", async () => {
     await sendWelcomeEmail("a@example.com", "Alex")
     expect(sent[0].text).toContain(START_URL)
-    expect(sent[0].html).toContain('class="preheader"')
+    expect(sent[0].html).toContain("data-preheader")
+  })
+
+  it("uses story 41's shared layout", () => {
+    const { html } = welcomeEmailContent("Alex")
+    expect(html).toContain("data-email-layout")
   })
 
   it("lowercase copy: no capitalised words in the fixed text", () => {

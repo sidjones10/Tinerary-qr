@@ -12,12 +12,10 @@ interface TemplateInfo {
 const TEMPLATE_LABELS: Record<string, string> = {
   welcome: "Welcome",
   eventInvite: "Event Invite",
-  eventReminder: "Event Reminder",
   newFollower: "New Follower",
   newComment: "New Comment",
   passwordReset: "Password Reset",
-  countdownReminder: "Countdown",
-  eventStarted: "Event Started",
+  countdownReminder: "Day-Before Reminder",
   whatsNew: "What's New",
   accountDeletion: "Account Deletion",
 }

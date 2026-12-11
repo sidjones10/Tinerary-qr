@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { postcardEmail, APP_URL } from "@/lib/email-notifications"
+import { postcardEmail, renderDayBeforeEmail, APP_URL } from "@/lib/email-notifications"
 import { buildInviteEmail, SAMPLE_INVITE } from "@/lib/invite-email"
 
 // Sample data used across previews
@@ -80,36 +80,6 @@ const templates: Record<string, { subject: string; html: string }> = {
     const invite = buildInviteEmail({ ...SAMPLE_INVITE, origin: APP_URL })
     return { subject: invite.subject, html: invite.html }
   })(),
-
-  eventReminder: {
-    subject: `Heads up! ${SAMPLE.eventTitle} is tomorrow`,
-    html: postcardEmail(`
-      <div class="masthead">
-        <div class="stamp">Heads Up</div>
-        <h1>${SAMPLE.eventTitle}</h1>
-        <p class="subtitle">is coming up tomorrow &mdash; get excited!</p>
-      </div>
-      <div class="body-content">
-        <p>Hi ${SAMPLE.name},</p>
-        <p>Friendly nudge &mdash; the fun is almost here!</p>
-        <div style="text-align:center;margin:22px 0;">
-          <div style="display:inline-block;background:#F8F3EF;border:2px solid #D4792C;border-radius:8px;padding:16px 32px;">
-            <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:28px;font-weight:700;color:#D4792C;line-height:1;">tomorrow</div>
-            <div style="font-size:12px;color:#9B8E7E;margin-top:4px;text-transform:uppercase;letter-spacing:1px;">and counting</div>
-          </div>
-        </div>
-        <div class="info-card info-card-warm">
-          <div class="detail-row"><span class="detail-label">When:</span> ${SAMPLE.eventDate}</div>
-          <div class="detail-row"><span class="detail-label">Where:</span> ${SAMPLE.eventLocation}</div>
-        </div>
-        <p>Make sure everything's packed, planned, and ready to go!</p>
-        <hr class="divider">
-        <p style="text-align:center;">
-          <a href="${APP_URL}/event/${SAMPLE.eventId}" class="cta-btn cta-btn-warm">View Event Details</a>
-        </p>
-      </div>
-    `),
-  },
 
   newFollower: {
     subject: `${SAMPLE.followerName} just joined your travel crew!`,
@@ -229,58 +199,20 @@ const templates: Record<string, { subject: string; html: string }> = {
     `),
   },
 
-  countdownReminder: {
-    subject: `${SAMPLE.timeRemaining} until ${SAMPLE.eventTitle}!`,
-    html: postcardEmail(`
-      <div class="masthead" style="background: linear-gradient(135deg, #D4792C 0%, #E09A5C 100%);">
-        <div class="stamp">Countdown</div>
-        <h1>${SAMPLE.eventTitle}</h1>
-        <p class="subtitle">The countdown is on!</p>
-      </div>
-      <div class="body-content">
-        <p>Hi ${SAMPLE.name},</p>
-        <div style="text-align:center;margin:28px 0;">
-          <div style="display:inline-block;background:#F8F3EF;border:3px solid #D4792C;border-radius:12px;padding:24px 40px;">
-            <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:48px;font-weight:700;color:#D4792C;line-height:1;">${SAMPLE.timeRemaining}</div>
-            <div style="font-size:12px;color:#9B8E7E;margin-top:8px;text-transform:uppercase;letter-spacing:2px;">until your event</div>
-          </div>
-        </div>
-        <div class="info-card" style="border-radius:8px;border-left:4px solid #D4792C;">
-          <div class="detail-row"><span class="detail-label">When:</span> ${SAMPLE.eventDate}</div>
-          <div class="detail-row"><span class="detail-label">Where:</span> ${SAMPLE.eventLocation}</div>
-        </div>
-        <p style="text-align:center;font-family:'Nohemi','Nunito Sans',sans-serif;font-style:italic;color:#D4792C;">The adventure is almost here &mdash; make sure you're ready!</p>
-        <hr class="divider">
-        <p style="text-align:center;">
-          <a href="${APP_URL}/event/${SAMPLE.eventId}" class="cta-btn cta-btn-warm">View Event Details</a>
-        </p>
-      </div>
-    `),
-  },
-
-  eventStarted: {
-    subject: `It's go time! ${SAMPLE.eventTitle} is live`,
-    html: postcardEmail(`
-      <div class="masthead" style="background: linear-gradient(135deg, #D4792C 0%, #E09A5C 100%);">
-        <div class="stamp">It's Go Time</div>
-        <h1>${SAMPLE.eventTitle}</h1>
-        <p class="subtitle">is officially underway!</p>
-      </div>
-      <div class="body-content" style="text-align:center;">
-        <p style="text-align:left;">Hi ${SAMPLE.name},</p>
-        <div style="margin:20px 0;">
-          <div style="display:inline-block;background:#FEF0E6;border:3px solid #D4792C;border-radius:12px;padding:16px 32px;">
-            <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:24px;color:#D4792C;letter-spacing:1px;text-transform:uppercase;">Happening Now</div>
-          </div>
-        </div>
-        <h2 style="color:#D4792C;font-size:24px;">${SAMPLE.eventTitle}</h2>
-        <p style="color:#9B8E7E;font-style:italic;">at ${SAMPLE.eventLocation}</p>
-        <p style="font-size:16px;">Your event has begun &mdash; soak it all in!</p>
-        <hr class="divider">
-        <a href="${APP_URL}/event/${SAMPLE.eventId}" class="cta-btn">View Event</a>
-      </div>
-    `),
-  },
+  // The day-before reminder, rendered by the same code that sends it (story 43).
+  countdownReminder: renderDayBeforeEmail({
+    name: SAMPLE.name,
+    title: "weekend in barcelona",
+    kind: "trip",
+    date: "saturday, march 14",
+    place: SAMPLE.eventLocation,
+    stops: [
+      { title: "breakfast at the market", time: "9:00 am", location: "la boqueria" },
+      { title: "sagrada familia", time: "11:30 am", location: null },
+    ],
+    planUrl: `${APP_URL}/p/weekend-in-barcelona`,
+    printUrl: `${APP_URL}/itinerary/${SAMPLE.eventId}/print`,
+  }),
 
   whatsNew: {
     subject: "Fresh off the press: what's new on Tinerary",

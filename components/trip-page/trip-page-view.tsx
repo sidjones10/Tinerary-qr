@@ -21,6 +21,9 @@ import {
   tripDayCount,
   tripPageDates,
   whosInGroups,
+  countsLine,
+  namesWithheld,
+  NAMES_HIDDEN,
   type TripAnswer,
   type VisitorKind,
   type WhosInRow,
@@ -122,7 +125,9 @@ function PinnedBar({ children }: { children: ReactNode }) {
       <div aria-hidden="true" style={{ height }} />
       <div
         ref={bar}
-        className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-brand-ink bg-white px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3"
+        // Never taller than most of the screen: at large text it scrolls inside itself
+        // instead of sliding its top (who made this) under the site header.
+        className="fixed inset-x-0 bottom-0 z-30 max-h-[60dvh] overflow-y-auto overscroll-contain border-t-2 border-brand-ink bg-white px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3"
       >
         {children}
       </div>
@@ -173,18 +178,34 @@ function StealButton({ tripId, noun }: { tripId: string; noun: string }) {
 }
 
 const ANSWERS: { value: TripAnswer; label: string; icon: ReactNode }[] = [
-  { value: "going", label: "i’m in", icon: <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" /> },
-  { value: "maybe", label: "maybe", icon: <CircleHelp className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> },
-  { value: "no", label: "can’t", icon: <X className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> },
+  { value: "going", label: "i’m in", icon: <Check className="h-[16px] w-[16px] shrink-0" strokeWidth={3} aria-hidden="true" /> },
+  { value: "maybe", label: "maybe", icon: <CircleHelp className="h-[16px] w-[16px] shrink-0" strokeWidth={2.5} aria-hidden="true" /> },
+  { value: "no", label: "can’t", icon: <X className="h-[16px] w-[16px] shrink-0" strokeWidth={2.5} aria-hidden="true" /> },
 ]
 
 /** "are you in?" and its three answers, then a first name for a guest. */
-function Ask({ rsvp, signedIn, hint }: { rsvp: TripRsvp; signedIn: boolean; hint: string }) {
+function Ask({
+  rsvp,
+  signedIn,
+  hint,
+  madeBy = "",
+}: {
+  rsvp: TripRsvp
+  signedIn: boolean
+  hint: string
+  /** Who is asking, where this panel would otherwise cover the "made by" card. */
+  madeBy?: string
+}) {
   const nameId = useId()
   const errorId = useId()
   const promiseId = useId()
   return (
     <div className="flex flex-col gap-2">
+      {madeBy && (
+        <p data-asked-by className="min-w-0 break-words text-sm leading-5">
+          <span className="text-brand-muted">made by</span> <span className="as-typed font-semibold">{madeBy}</span>
+        </p>
+      )}
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-sm font-semibold leading-5">are you in?</span>
         {!signedIn && <span className="text-[13px] leading-5 text-brand-muted">{hint}</span>}
@@ -199,7 +220,7 @@ function Ask({ rsvp, signedIn, hint }: { rsvp: TripRsvp; signedIn: boolean; hint
               aria-pressed={on}
               disabled={rsvp.sending}
               onClick={() => rsvp.pick(option.value)}
-              className={`inline-flex h-[52px] items-center justify-center gap-1.5 rounded-full border-2 border-brand-ink text-[15px] font-semibold text-brand-ink transition disabled:opacity-60 ${
+              className={`inline-flex h-[52px] min-w-0 items-center justify-center gap-[6px] rounded-full border-2 border-brand-ink text-[15px] font-semibold text-brand-ink transition disabled:opacity-60 ${
                 on ? "bg-brand" : "bg-white hover:bg-brand-tint"
               }`}
             >
@@ -299,6 +320,16 @@ function WhosIn({ rows, invited }: { rows: WhosInRow[]; invited: boolean }) {
       <div className={`${DASHED} flex flex-col gap-1 px-5 py-[18px]`}>
         <p className="font-display text-lg font-bold leading-6">no answers yet</p>
         {invited && <p className="text-sm leading-5 text-brand-muted">be the first. it takes one tap and a first name.</p>}
+      </div>
+    )
+  }
+  // Counts only for someone the names are kept from. The names are not in
+  // what the database sent, so there is nothing here to hide.
+  if (namesWithheld(rows)) {
+    return (
+      <div data-whos-in="counts" className="flex flex-col gap-1 rounded-[14px] bg-brand-tint px-3 py-2.5">
+        <p className="font-display text-lg font-bold leading-6">{countsLine(rows)}</p>
+        <p className="text-[13px] leading-[18px] text-brand-muted">{NAMES_HIDDEN}</p>
       </div>
     )
   }
@@ -574,7 +605,7 @@ export function TripPageView({
               )}
               {asking && (
                 <div className="hidden lg:block">
-                  <Ask rsvp={rsvp} signedIn={signedIn} hint="no sign-up. just a first name." />
+                  <Ask rsvp={rsvp} signedIn={signedIn} hint="no sign-up. just a first name." madeBy={trip.host_name || "someone"} />
                 </div>
               )}
               {answered && (
@@ -607,7 +638,9 @@ export function TripPageView({
 
       <PinnedBar>
         {kind === "owner" && <OwnerActions trip={trip} noun={noun} isOwner={isOwner} />}
-        {asking && <Ask rsvp={rsvp} signedIn={signedIn} hint="no sign-up. just a first name." />}
+        {asking && (
+          <Ask rsvp={rsvp} signedIn={signedIn} hint="no sign-up. just a first name." madeBy={trip.host_name || "someone"} />
+        )}
         {answered && (
           <div className="flex flex-col gap-1">
             <Answered rsvp={rsvp} />

@@ -93,13 +93,14 @@ const logFor = (type: string) => db.email_logs.filter((r) => r.email_type === ty
 
 // ── sending ───────────────────────────────────────────────────────────
 describe("sending to a suppressed address", () => {
-  it("a like email is not sent, and is logged as suppressed, not failed", async () => {
-    const { sendNewLikeEmail } = await import("@/lib/email-notifications")
-    const r = await sendNewLikeEmail("Gone@Example.com ", "dani", "alex", "nola", "t1")
+  it("a comment reply email is not sent, and is logged as suppressed, not failed", async () => {
+    // Story 44 removed the like email this test used; the reply email takes its place.
+    const { sendCommentReplyEmail } = await import("@/lib/activity-emails")
+    const r = await sendCommentReplyEmail({ to: "Gone@Example.com ", itineraryId: "t1", commentId: "c1", name: "dani", replierName: "alex", title: "nola", reply: "yes", url: "https://www.tinerary.com/p/nola" })
     expect(resendSend).not.toHaveBeenCalled()
     expect(r.success).toBe(false)
-    expect(logFor("new_like")).toHaveLength(1)
-    expect(logFor("new_like")[0].status).toBe("suppressed")
+    expect(logFor("comment_reply")).toHaveLength(1)
+    expect(logFor("comment_reply")[0].status).toBe("suppressed")
   })
 
   it("a marketing email is not sent", async () => {
@@ -128,16 +129,17 @@ describe("sending to a suppressed address", () => {
   })
 
   it("an address that isn't suppressed is sent to", async () => {
-    const { sendNewLikeEmail } = await import("@/lib/email-notifications")
-    await sendNewLikeEmail("fine@example.com", "dani", "alex", "nola", "t1")
+    const { sendCommentReplyEmail } = await import("@/lib/activity-emails")
+    await sendCommentReplyEmail({ to: "fine@example.com", itineraryId: "t1", commentId: "c1", name: "dani", replierName: "alex", title: "nola", reply: "yes", url: "https://www.tinerary.com/p/nola" })
     expect(resendSend).toHaveBeenCalledTimes(1)
-    expect(logFor("new_like")[0].status).toBe("sent")
+    expect(logFor("comment_reply")[0].status).toBe("sent")
   })
 
   it("when the list can't be read, nothing that isn't exempt is sent", async () => {
     failSuppressionRead = true
-    const { sendNewLikeEmail, sendPasswordResetEmail } = await import("@/lib/email-notifications")
-    await sendNewLikeEmail("fine@example.com", "dani", "alex", "nola", "t1")
+    const { sendPasswordResetEmail } = await import("@/lib/email-notifications")
+    const { sendCommentReplyEmail } = await import("@/lib/activity-emails")
+    await sendCommentReplyEmail({ to: "fine@example.com", itineraryId: "t1", commentId: "c1", name: "dani", replierName: "alex", title: "nola", reply: "yes", url: "https://www.tinerary.com/p/nola" })
     expect(resendSend).not.toHaveBeenCalled()
     await sendPasswordResetEmail("fine@example.com", "tok")
     expect(resendSend).toHaveBeenCalledTimes(1)

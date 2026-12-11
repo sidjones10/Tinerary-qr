@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import { createClient } from "@/utils/supabase/server"
 import { sendSignInAlertEmail } from "@/lib/email-notifications"
+import { emailTimeZone } from "@/lib/server/email-time-zone"
 import { rateLimit, getClientIp } from "@/lib/rate-limit"
 
 // 5 sign-in attempts per IP per 15 minutes
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
       )
     }
 
-    const { email, password } = await request.json()
+    const { email, password, timeZone: deviceZone } = await request.json()
 
     if (!email || !password) {
       return NextResponse.json(
@@ -91,11 +92,11 @@ export async function POST(request: Request) {
     // the anon-key client doesn't have the new session cookies readable yet
     // within the same request that called signInWithPassword.
     let loginEvent: { revoke_token: string; created_at: string } | null = null
+    const adminClient = createSupabaseClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    )
     try {
-      const adminClient = createSupabaseClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.SUPABASE_SERVICE_ROLE_KEY!,
-      )
       const { data: eventData, error: insertError } = await adminClient
         .from("login_events")
         .insert({
@@ -122,13 +123,16 @@ export async function POST(request: Request) {
       ""
 
     try {
+      // Story 45: the time reads in the person's zone (picked in settings, else this device's).
+      const timeZone = await emailTimeZone(adminClient, data.user.id, deviceZone)
       await sendSignInAlertEmail({
         email,
         name: userName,
         ipAddress,
         userAgent,
-        revokeToken: loginEvent?.revoke_token ?? "unavailable",
+        revokeToken: loginEvent?.revoke_token ?? null,
         signInTime: loginEvent?.created_at ?? new Date().toISOString(),
+        timeZone,
       })
     } catch (err) {
       console.error("Failed to send sign-in alert email:", err)

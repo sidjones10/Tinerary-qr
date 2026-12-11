@@ -33,7 +33,7 @@ export function SignInForm() {
       const res = await fetch("/api/auth/signin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password , timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
       })
 
       const result = await res.json()

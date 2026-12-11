@@ -56,7 +56,24 @@ export function startMock() {
   let delayMs = 0
   let log = []
   let rpcs = {}
+  let misses = {}
   const table = (name) => (tables[name] ||= [])
+
+  // The two link functions of supabase/migrations/105_private_links.sql,
+  // worked out from the seeded trips unless a test gives a fixed answer.
+  const resolveLink = (slug) => {
+    const value = String(slug || "").toLowerCase()
+    return table("itineraries").find((row) => row.slug === value || row.link_token === value)?.id ?? null
+  }
+  const builtIn = {
+    resolve_trip_slug: (args) => resolveLink(args?.p_slug),
+    trip_link_gate: (args) => {
+      const key = String(args?.p_key)
+      if ((misses[key] || 0) >= 20) return false
+      if (!resolveLink(args?.p_slug)) misses[key] = (misses[key] || 0) + 1
+      return true
+    },
+  }
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, MOCK_URL)
@@ -88,6 +105,7 @@ export function startMock() {
         if (body.reset) {
           tables = {}
           rpcs = {}
+          misses = {}
           log = []
           delayMs = 0
         }
@@ -106,7 +124,11 @@ export function startMock() {
       return send(200, {})
     }
     if (url.pathname.startsWith("/storage/v1/")) return send(200, { Key: "x" })
-    if (url.pathname.startsWith("/rest/v1/rpc/")) return send(200, rpcs[url.pathname.slice("/rest/v1/rpc/".length)] ?? null)
+    if (url.pathname.startsWith("/rest/v1/rpc/")) {
+      const name = url.pathname.slice("/rest/v1/rpc/".length)
+      if (name in rpcs) return send(200, rpcs[name])
+      return send(200, builtIn[name] ? builtIn[name](body) : null)
+    }
 
     if (url.pathname.startsWith("/rest/v1/")) {
       const name = url.pathname.slice("/rest/v1/".length)

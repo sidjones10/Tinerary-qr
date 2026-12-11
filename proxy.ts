@@ -4,6 +4,7 @@ import { createClient } from "@/utils/supabase/middleware"
 import { PHASE_2_ENABLED, PHASE_2_ROUTES } from "@/lib/phase2"
 import { needsUser, PROTECTED_ROUTES } from "@/lib/proxy-routes"
 import { createRedirect, createRedirectsToStart, START_HREF } from "@/lib/start-flow"
+import { linkSlug, tooManyTriesResponse, tripLinkAllowed } from "@/lib/trip-link-gate"
 
 // Routes that require authentication
 const protectedRoutes = PROTECTED_ROUTES
@@ -15,6 +16,12 @@ const ADMIN_EMAILS = [
 
 export async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname
+
+  // /p/<link>: an address that keeps trying links that lead nowhere waits.
+  const slug = linkSlug(path)
+  if (slug !== null && !(await tripLinkAllowed(req.headers, slug))) {
+    return tooManyTriesResponse()
+  }
 
   // Only pages that turn people away wait on Supabase to say who this is.
   // Home, a shared trip and the rest are sent straight away.

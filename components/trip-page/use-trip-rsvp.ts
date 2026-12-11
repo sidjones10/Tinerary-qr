@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
-import { getGuestFirstName, getGuestToken, rememberGuestFirstName, validateFirstName } from "@/lib/guest-identity"
+import {
+  getGuestFirstName,
+  getGuestToken,
+  rememberGuestFirstName,
+  TOO_MANY_ANSWERS,
+  TOO_MANY_ANSWERS_CODE,
+  validateFirstName,
+} from "@/lib/guest-identity"
 import type { TripAnswer, WhosInRow } from "@/lib/trip-page"
 
 const ACCOUNT_STATUS: Record<TripAnswer, string> = { going: "accepted", maybe: "tentative", no: "declined" }
@@ -24,6 +31,8 @@ export interface TripRsvp {
   setName: (name: string) => void
   send: () => void
   change: () => void
+  /** Read everyone's answers again, after the organiser removes one. */
+  reload: () => void
 }
 
 /**
@@ -90,9 +99,11 @@ export function useTripRsvp({
             })
             if (rpcError) {
               failed =
-                rpcError.code === "42501"
-                  ? "this one isn’t taking answers right now."
-                  : "that didn’t save. check your connection and try again."
+                rpcError.code === TOO_MANY_ANSWERS_CODE
+                  ? TOO_MANY_ANSWERS
+                  : rpcError.code === "42501"
+                    ? "this one isn’t taking answers right now."
+                    : "that didn’t save. check your connection and try again."
             } else {
               rememberGuestFirstName(firstName)
             }
@@ -186,5 +197,6 @@ export function useTripRsvp({
       setError("")
       setDone(false)
     },
+    reload: () => void load(),
   }
 }

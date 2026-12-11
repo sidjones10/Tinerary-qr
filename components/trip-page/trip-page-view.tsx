@@ -27,6 +27,7 @@ import {
 } from "@/lib/trip-page"
 import { madeByHref } from "@/lib/trip-owner"
 import type { TripRsvp } from "./use-trip-rsvp"
+import { GuestAnswers } from "./guest-answers"
 import { TripExtras } from "./trip-extras"
 
 export interface TripPageStop {
@@ -566,6 +567,9 @@ export function TripPageView({
                 </div>
               ) : (
                 <WhosIn rows={rows} invited={invited} />
+              )}
+              {isOwner && signedIn && rows !== null && (
+                <GuestAnswers tripId={trip.id} refreshKey={String(rows.length)} onChanged={rsvp.reload} />
               )}
               {asking && (
                 <div className="hidden lg:block">

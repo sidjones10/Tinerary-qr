@@ -95,10 +95,34 @@ export function startMock() {
     // given to a device that has answered this trip itself.
     guest_rsvp_respond: (args) => {
       const rows = table("guest_rsvps")
+      const name = String(args?.p_first_name ?? "").replace(/\s+/g, " ").trim()
       const mine = rows.find((r) => r.itinerary_id === args?.p_itinerary_id && r.guest_token === args?.p_guest_token)
-      if (mine) Object.assign(mine, { first_name: args.p_first_name, response: args.p_response })
-      else rows.push({ itinerary_id: args.p_itinerary_id, guest_token: args.p_guest_token, first_name: args.p_first_name, response: args.p_response })
-      return [{ first_name: args.p_first_name, response: args.p_response }]
+      if (mine) Object.assign(mine, { first_name: name, response: args.p_response })
+      else rows.push({ id: randomUUID(), itinerary_id: args.p_itinerary_id, guest_token: args.p_guest_token, first_name: name, response: args.p_response })
+      return [{ first_name: name, response: args.p_response }]
+    },
+    // The organiser's list and removal of migration 109. Only the trip's
+    // owner gets rows; a removed answer moves to guest_rsvps_removed.
+    trip_guest_answers: (args, user) => {
+      const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
+      if (!trip || !user || trip.user_id !== user) return []
+      const rows = table("guest_rsvps").filter((r) => r.itinerary_id === trip.id)
+      const key = (r) => String(r.first_name).replace(/\s+/g, " ").trim().toLowerCase()
+      return rows.map((r) => ({
+        id: r.id,
+        first_name: r.first_name,
+        response: r.response,
+        possible_duplicate: rows.filter((o) => key(o) === key(r)).length > 1,
+      }))
+    },
+    guest_rsvp_remove: (args, user) => {
+      const rows = table("guest_rsvps")
+      const at = rows.findIndex((r) => r.id === args?.p_id)
+      if (at < 0) return false
+      const trip = table("itineraries").find((t) => t.id === rows[at].itinerary_id)
+      if (!trip || !user || trip.user_id !== user) return false
+      table("guest_rsvps_removed").push(...rows.splice(at, 1))
+      return true
     },
     trip_whos_in: (args) => {
       const rows = table("guest_rsvps").filter((r) => r.itinerary_id === args?.p_itinerary_id)
@@ -217,8 +241,9 @@ export function startMock() {
     if (url.pathname.startsWith("/storage/v1/")) return send(200, { Key: "x" })
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const name = url.pathname.slice("/rest/v1/rpc/".length)
-      if (name in rpcs) return send(200, rpcs[name])
-      return send(200, builtIn[name] ? builtIn[name](body) : null)
+      // A canned {__error: {code, message}} answers the way the API does when a function raises.
+      if (name in rpcs) return rpcs[name]?.__error ? send(400, rpcs[name].__error) : send(200, rpcs[name])
+      return send(200, builtIn[name] ? builtIn[name](body, tokenSub(req)) : null)
     }
 
     if (url.pathname.startsWith("/rest/v1/")) {

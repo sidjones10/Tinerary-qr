@@ -111,9 +111,9 @@ describe("popular places", () => {
   it("counts real trips per town, most first", () => {
     const places = popularPlaces(TRIPS)
     expect(places.map((p) => [p.name, p.count])).toEqual([
-      ["new york", 2],
-      ["big bend national park", 1],
-      ["san antonio", 1],
+      ["New York", 2],
+      ["Big Bend National Park", 1],
+      ["San Antonio", 1],
     ])
   })
 
@@ -124,7 +124,7 @@ describe("popular places", () => {
   })
 
   it("skips a street address in front of the town", () => {
-    expect(placeName("500 W 43rd St, New York, NY")).toBe("new york")
+    expect(placeName("500 W 43rd St, New York, NY")).toBe("New York")
     expect(placeTrips(TRIPS, "new-york").map((t) => t.id)).toEqual(["nyc", "nyc2"])
     expect(placeTrips(TRIPS, "tokyo")).toEqual([])
   })

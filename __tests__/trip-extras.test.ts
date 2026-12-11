@@ -97,8 +97,8 @@ describe("who sees which section", () => {
 describe("words", () => {
   it("says who the photos are from", () => {
     const p = (by: string, id: string) => ({ id, url: "", by, canRemove: false })
-    expect(photosLine([p("Maya", "1")])).toBe("1 photo from maya")
-    expect(photosLine([p("Maya", "1"), p("Jo", "2"), p("Priya", "3"), p("Maya", "4")])).toBe("4 photos from maya, jo and priya")
+    expect(photosLine([p("Maya", "1")])).toBe("1 photo from Maya")
+    expect(photosLine([p("Maya", "1"), p("Jo", "2"), p("Priya", "3"), p("Maya", "4")])).toBe("4 photos from Maya, Jo and Priya")
     expect(photosLine([p("a", "1"), p("b", "2"), p("c", "3"), p("d", "4")])).toBe("4 photos from a, b and 2 others")
   })
 
@@ -140,9 +140,9 @@ describe("expenses", () => {
       { from: "sam", to: "maya", amount: 105 },
       { from: "jo", to: "maya", amount: 21 },
     ])
-    expect(debtText(debts[2], people, "maya")).toBe("jo owes you")
-    expect(debtText(debts[2], people, "jo")).toBe("you owe maya")
-    expect(debtText(debts[2], people, "sam")).toBe("jo owes maya")
+    expect(debtText(debts[2], people, "maya")).toBe("Jo owes you")
+    expect(debtText(debts[2], people, "jo")).toBe("you owe Maya")
+    expect(debtText(debts[2], people, "sam")).toBe("Jo owes Maya")
   })
 
   it("never needs more payments than people minus one", () => {
@@ -163,10 +163,10 @@ describe("expenses", () => {
     const pay = [{ id: "p", from: "jo", to: "maya", amount: 21, at: "", canUndo: true }]
     expect(settleUp(expenses, pay).some((d) => d.from === "jo")).toBe(false)
     expect(myBalance(expenses, "maya", pay).net).toBe(210)
-    expect(paymentText(pay[0], people, "maya")).toBe("jo paid you")
-    expect(paymentText(pay[0], people, "jo")).toBe("you paid maya")
+    expect(paymentText(pay[0], people, "maya")).toBe("Jo paid you")
+    expect(paymentText(pay[0], people, "jo")).toBe("you paid Maya")
     const rows = everyoneBalances(expenses, pay, people, "maya", "USD")
-    expect(rows[0]).toEqual({ id: "maya", name: "maya (you)", detail: "paid $336.00 · share $105.00", net: "+$210.00" })
+    expect(rows[0]).toEqual({ id: "maya", name: "Maya (you)", detail: "paid $336.00 · share $105.00", net: "+$210.00" })
     expect(rows.find((r) => r.id === "jo")?.net).toBe("settled")
     expect(rows.find((r) => r.id === "sam")?.net).toBe("-$105.00")
   })

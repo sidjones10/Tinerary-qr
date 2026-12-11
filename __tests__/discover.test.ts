@@ -71,8 +71,8 @@ const render = (card: DiscoverCardData, props: Record<string, unknown> = {}) =>
 
 describe("discover card words", () => {
   it("names the place from the first part of the location", () => {
-    expect(placeWord("Lisbon, Portugal")).toBe("lisbon")
-    expect(placeWord("500 Main St, Marfa, TX")).toBe("marfa")
+    expect(placeWord("Lisbon, Portugal")).toBe("Lisbon")
+    expect(placeWord("500 Main St, Marfa, TX")).toBe("Marfa")
     expect(placeWord(null)).toBe("")
   })
 
@@ -91,15 +91,15 @@ describe("discover card words", () => {
   })
 
   it("puts place and dates on one line", () => {
-    expect(cardMeta(trip, NOW)).toBe("lisbon · may 14–18")
+    expect(cardMeta(trip, NOW)).toBe("Lisbon · may 14–18")
     expect(cardMeta({ ...trip, location: null }, NOW)).toBe("may 14–18")
   })
 
   it("picks the big cover word: the place for a trip, the day for an event", () => {
-    expect(coverWord(trip)).toBe("lisbon")
+    expect(coverWord(trip)).toBe("Lisbon")
     expect(coverWord(event)).toBe("saturday")
     expect(coverWord({ ...trip, location: null })).toBe("thursday")
-    expect(coverWord({ ...event, startDate: null })).toBe("san antonio")
+    expect(coverWord({ ...event, startDate: null })).toBe("San Antonio")
     expect(coverWord({ ...event, startDate: null, location: null })).toBe("event")
   })
 
@@ -189,7 +189,7 @@ describe("discover card", () => {
 
   it("shows the gradient cover with the big place word when there is no photo", () => {
     expect(html).toContain("5 days · 9 stops")
-    expect(html).toMatch(/>lisbon<\/span>/)
+    expect(html).toMatch(/>Lisbon<\/span>/)
     expect(render({ ...trip, imageUrl: "https://example.com/a.jpg" })).toContain('src="https://example.com/a.jpg"')
   })
 

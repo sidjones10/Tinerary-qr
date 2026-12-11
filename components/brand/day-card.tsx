@@ -63,14 +63,14 @@ export function DayCard({
                 <StopNumber number={startAt + i} size="lg" />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="min-w-0 break-words text-base font-semibold leading-6">{stop.title}</span>
+                    <span className="as-typed min-w-0 break-words text-base font-semibold leading-6">{stop.title}</span>
                     {stop.time && (
                       <span className="shrink-0 whitespace-nowrap text-[13px] font-semibold leading-6 text-brand-muted">
                         {stop.time}
                       </span>
                     )}
                   </div>
-                  {note && <span className="break-words text-sm leading-5 normal-case text-brand-muted">{note}</span>}
+                  {note && <span className="as-typed break-words text-sm leading-5 text-brand-muted">{note}</span>}
                 </div>
               </li>
             )

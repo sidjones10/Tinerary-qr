@@ -145,12 +145,12 @@ export function interestsWithTrips(trips: ExploreTrip[]): { interest: Interest; 
 
 /**
  * The town a trip is in: "New York, NY" and "500 Main St, New York" are both
- * "new york". Empty when the trip has no place.
+ * "New York", spelled the way the trip spells it. Empty when the trip has no place.
  */
 export function placeName(location: string | null): string {
   const parts = (location ?? "").split(",").map((part) => part.trim()).filter(Boolean)
   const town = parts.find((part) => !/^\d/.test(part)) ?? ""
-  return town.toLowerCase().replace(/\s+/g, " ")
+  return town.replace(/\s+/g, " ")
 }
 
 export function placeSlug(name: string): string {

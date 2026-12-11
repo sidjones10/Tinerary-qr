@@ -163,7 +163,7 @@ export function DiscoverCard({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={card.author.avatarUrl} alt="" className="h-full w-full object-cover" />
         ) : (
-          card.author.name.charAt(0).toLowerCase()
+          card.author.name.charAt(0)
         )}
       </span>
       <span className="min-w-0 truncate font-display text-base font-bold leading-5">{card.author.name}</span>

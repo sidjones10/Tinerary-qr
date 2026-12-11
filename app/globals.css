@@ -559,6 +559,22 @@ button.ui-field {
 .ui-dialog button {
   text-transform: inherit;
 }
+/* Anything a person typed shows exactly as typed, wherever it sits: on an
+   all-lowercase page, in a dialog, a title, a toast or a button. Put
+   .as-typed on the element that holds the typed words. */
+.as-typed {
+  text-transform: none !important;
+}
+/* What someone is typing is never restyled under their fingers. The hint
+   inside an empty field is interface copy, so it stays lowercase. */
+input,
+textarea {
+  text-transform: none;
+}
+input::placeholder,
+textarea::placeholder {
+  text-transform: lowercase;
+}
 .ui-field::placeholder {
   text-transform: lowercase;
   color: var(--brand-muted);

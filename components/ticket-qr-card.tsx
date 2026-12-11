@@ -102,8 +102,8 @@ export function TicketQRCard({
   return (
     <Card className="overflow-hidden border-0 shadow-lg">
       <div className="bg-brand p-4 text-brand-ink">
-        <h3 className="text-xl font-bold">{title}</h3>
-        {businessName && <p className="text-sm opacity-90">Provided by {businessName}</p>}
+        <h3 className="text-xl font-bold"><span className="as-typed">{title}</span></h3>
+        {businessName && <p className="text-sm opacity-90">Provided by <span className="as-typed">{businessName}</span></p>}
       </div>
 
       <CardContent className="p-0">
@@ -124,7 +124,7 @@ export function TicketQRCard({
 
               <div className="flex items-center text-sm">
                 <MapPin className="mr-2 h-4 w-4 text-muted-foreground" />
-                {location}
+                <span className="as-typed">{location}</span>
               </div>
             </div>
 

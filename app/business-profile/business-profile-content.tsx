@@ -544,7 +544,7 @@ export function BusinessProfileContent() {
 
                     {displayDescription && (
                       <p className="text-sm text-muted-foreground mt-2 line-clamp-2 max-w-xl">
-                        {displayDescription}
+                        <span className="as-typed">{displayDescription}</span>
                       </p>
                     )}
 
@@ -567,7 +567,7 @@ export function BusinessProfileContent() {
                       {profileData?.location && (
                         <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground bg-muted px-2.5 py-1 rounded-full">
                           <MapPin className="size-3" />
-                          {profileData.location}
+                          <span className="as-typed">{profileData.location}</span>
                         </span>
                       )}
 
@@ -582,7 +582,7 @@ export function BusinessProfileContent() {
                       {profileData?.name && (
                         <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground bg-muted px-2.5 py-1 rounded-full">
                           <Store className="size-3" />
-                          {profileData.name}
+                          <span className="as-typed">{profileData.name}</span>
                         </span>
                       )}
                     </div>
@@ -678,7 +678,7 @@ export function BusinessProfileContent() {
 
                     {displayDescription && (
                       <p className="text-sm text-muted-foreground mt-2 line-clamp-2 max-w-xl">
-                        {displayDescription}
+                        <span className="as-typed">{displayDescription}</span>
                       </p>
                     )}
 
@@ -700,7 +700,7 @@ export function BusinessProfileContent() {
                       {profileData?.location && (
                         <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground bg-muted px-2.5 py-1 rounded-full">
                           <MapPin className="size-3" />
-                          {profileData.location}
+                          <span className="as-typed">{profileData.location}</span>
                         </span>
                       )}
 
@@ -715,7 +715,7 @@ export function BusinessProfileContent() {
                       {profileData?.name && (
                         <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground bg-muted px-2.5 py-1 rounded-full">
                           <Store className="size-3" />
-                          {profileData.name}
+                          <span className="as-typed">{profileData.name}</span>
                         </span>
                       )}
                     </div>
@@ -797,14 +797,14 @@ export function BusinessProfileContent() {
                   {profileData?.location && (
                     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground bg-background/60 px-2.5 py-1 rounded-full">
                       <MapPin className="size-3" />
-                      {profileData.location}
+                      <span className="as-typed">{profileData.location}</span>
                     </span>
                   )}
 
                   {profileData?.name && (
                     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground bg-background/60 px-2.5 py-1 rounded-full">
                       <Store className="size-3" />
-                      {profileData.name}
+                      <span className="as-typed">{profileData.name}</span>
                     </span>
                   )}
                 </div>
@@ -937,7 +937,7 @@ export function BusinessProfileContent() {
                     .map((promo) => (
                       <TableRow key={promo.title}>
                         <TableCell className="font-medium text-foreground max-w-[160px] truncate">
-                          {promo.title}
+                          <span className="as-typed">{promo.title}</span>
                         </TableCell>
                         <TableCell className="text-right text-foreground">
                           {promo.views.toLocaleString()}

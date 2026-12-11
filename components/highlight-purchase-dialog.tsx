@@ -148,7 +148,7 @@ export function HighlightPurchaseDialog({
             <DialogHeader>
               <DialogTitle>Highlight This Mention</DialogTitle>
               <DialogDescription>
-                Add your booking link and an optional offer to this mention on &ldquo;{itineraryTitle}&rdquo;.
+                Add your booking link and an optional offer to this mention on &ldquo;<span className="as-typed">{itineraryTitle}</span>&rdquo;.
                 {remainingHighlights > 0 && remainingHighlights !== -1 && (
                   <Badge variant="secondary" className="ml-2 text-xs">{remainingHighlights} highlights remaining</Badge>
                 )}

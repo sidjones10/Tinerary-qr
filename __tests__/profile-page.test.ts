@@ -58,13 +58,13 @@ describe("profile words", () => {
     expect(profileViewer("p", "p")).toBe("owner")
   })
 
-  it("writes initials, first name and handle in lowercase", () => {
-    expect(initials("Noor Haddad")).toBe("nh")
-    expect(initials("Awa de la Ndiaye")).toBe("an")
-    expect(initials("Sam")).toBe("s")
+  it("writes initials, first name and handle as typed", () => {
+    expect(initials("Noor Haddad")).toBe("NH")
+    expect(initials("Awa de la Ndiaye")).toBe("AN")
+    expect(initials("Sam")).toBe("S")
     expect(initials("  ")).toBe("?")
-    expect(firstNameLower("Noor Haddad")).toBe("noor")
-    expect(handleText("NoorGoes")).toBe("@noorgoes")
+    expect(firstNameLower("Noor Haddad")).toBe("Noor")
+    expect(handleText("NoorGoes")).toBe("@NoorGoes")
     expect(handleText("@awa")).toBe("@awa")
     expect(handleText(null)).toBe("")
   })
@@ -179,7 +179,7 @@ describe("profile page", () => {
   })
 
   it("has every state's words", () => {
-    for (const text of ["trips made", "times stolen", "follow {first}", "following {first}", "edit profile", "copy link", "add a bio and your city", "loading profile…"]) {
+    for (const text of ["trips made", "times stolen", "follow <span className=\"as-typed\">{first}</span>", "following <span className=\"as-typed\">{first}</span>", "edit profile", "copy link", "add a bio and your city", "loading profile…"]) {
       expect(page).toContain(text)
     }
   })

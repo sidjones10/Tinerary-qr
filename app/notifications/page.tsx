@@ -110,11 +110,11 @@ export default function NotificationsPage() {
                         className={cn("mt-[7px] h-2.5 w-2.5 flex-none rounded-full", alert.is_read ? "bg-transparent" : "bg-brand-pink")}
                       />
                       <div className="min-w-0 flex-1">
-                        <h2 className="break-words text-base font-semibold leading-6">
+                        <h2 className="as-typed break-words text-base font-semibold leading-6">
                           {!alert.is_read && <span className="sr-only">new: </span>}
                           {title}
                         </h2>
-                        {message && <p className="break-words text-sm leading-5 text-brand-muted">{message}</p>}
+                        {message && <p className="as-typed break-words text-sm leading-5 text-brand-muted">{message}</p>}
                         <p className="mt-1 text-[13px] leading-[18px] text-brand-muted">{alertTimeAgo(alert.created_at)}</p>
                       </div>
                     </div>

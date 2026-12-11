@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js"
 import { getSiteUrl } from "@/lib/site-url"
+import { eventWhenText, tripTimeZone } from "@/lib/stop-times"
 import { formatTripDates } from "@/lib/trip-dates"
 import { isTripSlug, tripUrl } from "@/lib/trip-link"
 
@@ -17,6 +18,7 @@ export interface SharedTrip {
   description: string | null
   location: string | null
   imageUrl: string | null
+  /** A trip: its date range. An event: its day and time, "sat, feb 7 · 7:30 pm". */
   dateRange: string | null
   /** The first few stops, in order, for the preview's description. */
   stops?: string[]
@@ -72,7 +74,7 @@ export async function getPublicTripForSharing(id: string): Promise<SharedTrip | 
 
   const { data } = await supabase
     .from("itineraries")
-    .select("id, slug, title, description, location, image_url, start_date, end_date, show_on_discover")
+    .select("id, slug, title, description, location, image_url, start_date, end_date, show_on_discover, kind, timezone")
     .eq("id", id)
     .eq("is_public", true)
     .maybeSingle()
@@ -89,6 +91,14 @@ export async function getPublicTripForSharing(id: string): Promise<SharedTrip | 
     .limit(PREVIEW_STOPS)
   const stops = (stopRows ?? []).map((row) => (row.title || "").trim()).filter(Boolean)
 
+  // An event is one day, so its preview says when it starts on the event's own
+  // clock. A trip keeps its date range.
+  const when =
+    data.kind === "event"
+      ? eventWhenText(data.start_date, (stopRows ?? []).map((row) => row.start_time), tripTimeZone(data)) ||
+        formatTripDates(data.start_date, data.end_date)
+      : formatTripDates(data.start_date, data.end_date)
+
   return {
     id: data.id,
     slug: data.slug ?? null,
@@ -96,7 +106,7 @@ export async function getPublicTripForSharing(id: string): Promise<SharedTrip | 
     description: data.description?.trim() || null,
     location: data.location?.trim() || null,
     imageUrl: data.image_url || null,
-    dateRange: formatTripDates(data.start_date, data.end_date) || null,
+    dateRange: when || null,
     stops,
     listed: data.show_on_discover === true,
   }

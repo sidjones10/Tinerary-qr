@@ -65,8 +65,8 @@ describe("what the header lists", () => {
     expect(countLabel("alerts", 3)).toBe("alerts, 3 new")
   })
 
-  it("names the person in lowercase, never by email address", () => {
-    expect(headerName("Riley Stone")).toBe("riley")
+  it("names the person as they typed it, never by email address", () => {
+    expect(headerName("Riley Stone")).toBe("Riley")
     expect(headerName("", "riley.stone@example.com")).toBe("riley")
     expect(headerName("riley@example.com")).toBe("riley")
     expect(headerName(null, null)).toBe("me")

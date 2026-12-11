@@ -264,7 +264,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground mb-2">
           <div className="flex items-center">
             <MapPin className="h-4 w-4 mr-1" />
-            {promotion.location}
+            <span className="as-typed">{promotion.location}</span>
           </div>
           {features.duration && (
             <div className="flex items-center">
@@ -295,7 +295,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
         </div>
         <div className="flex items-center text-sm">
           <span className="text-muted-foreground">Offered by</span>
-          <span className="font-medium ml-1">{promotion.business?.name}</span>
+          <span className="font-medium ml-1"><span className="as-typed">{promotion.business?.name}</span></span>
           {promotion.business?.website && (
             <>
               <Separator orientation="vertical" className="mx-2 h-4" />
@@ -325,7 +325,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
             <TabsContent value="overview" className="space-y-6">
               <div>
                 <h2 className="text-xl font-semibold mb-3">Description</h2>
-                <p className="text-brand-ink whitespace-pre-line">{promotion.description}</p>
+                <p className="text-brand-ink whitespace-pre-line"><span className="as-typed">{promotion.description}</span></p>
               </div>
 
               {features.highlights && (
@@ -447,7 +447,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
                                   )}
                                 </div>
                                 <div>
-                                  <p className="font-medium">{review.users.name}</p>
+                                  <p className="font-medium"><span className="as-typed">{review.users.name}</span></p>
                                   <p className="text-xs text-muted-foreground">
                                     {new Date(review.created_at).toLocaleDateString()}
                                   </p>
@@ -462,7 +462,7 @@ export default function PromotionPage({ params }: { params: { id: string } }) {
                                 ))}
                               </div>
                             </div>
-                            <p className="text-sm">{review.content}</p>
+                            <p className="text-sm"><span className="as-typed">{review.content}</span></p>
                           </CardContent>
                         </Card>
                       ))

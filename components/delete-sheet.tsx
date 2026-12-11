@@ -52,7 +52,7 @@ export function DeleteSheet({
         aria-describedby={bodyId}
         className="relative flex w-full max-w-md flex-col gap-4 rounded-t-3xl border-2 border-brand-ink bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] lowercase text-brand-ink sm:rounded-3xl sm:shadow-[4px_4px_0_var(--brand-ink)]"
       >
-        <h2 id={titleId} className="break-words font-display text-xl font-bold leading-6">
+        <h2 id={titleId} className="as-typed break-words font-display text-xl font-bold leading-6">
           {ask.title}
         </h2>
         <div id={bodyId} className="flex flex-col gap-1 text-[15px] leading-[22px]">

@@ -149,7 +149,7 @@ function HandleLine({ profile, className }: { profile: AuthorProfile; className?
     <p className={cn("flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-semibold", className)}>
       {handle && <span className="break-all">{handle}</span>}
       {profile.city && (
-        <span className="inline-flex items-center gap-1 lowercase">
+        <span className="inline-flex items-center gap-1">
           <MapPin className="h-3.5 w-3.5 flex-none" strokeWidth={2.5} role="img" aria-label="city" />
           {profile.city}
         </span>
@@ -164,7 +164,7 @@ function CompactIdentity({ profile }: { profile: AuthorProfile }) {
     <div className="flex items-center gap-3.5">
       <AvatarCircle profile={profile} className="h-16 w-16 bg-brand-soft text-[23px] shadow-[4px_4px_0_var(--brand-pink)]" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h1 className="break-words font-display text-[26px] font-bold lowercase leading-[1.15] tracking-[-0.02em] lg:text-[32px]">
+        <h1 className="break-words font-display text-[26px] font-bold leading-[1.15] tracking-[-0.02em] lg:text-[32px]">
           {profile.name}
         </h1>
         <HandleLine profile={profile} className="text-sm leading-5 text-brand-muted" />
@@ -183,7 +183,7 @@ function AuteurHeader({ profile, season, action }: { profile: AuthorProfile; sea
           <AvatarCircle profile={profile} className="h-[72px] w-[72px] bg-white text-[26px] shadow-[4px_4px_0_var(--brand-ink)]" />
           <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-1.5">
             <AuteurBadge season={season} onGradient />
-            <h1 className="mt-1 break-words font-display text-4xl font-bold lowercase leading-[1.1] tracking-[-0.02em] lg:text-[44px]">
+            <h1 className="mt-1 break-words font-display text-4xl font-bold leading-[1.1] tracking-[-0.02em] lg:text-[44px]">
               {profile.name}
             </h1>
             <HandleLine profile={profile} className="text-[15px] leading-[22px]" />
@@ -295,12 +295,12 @@ function FollowAction({ profile, viewerId }: { profile: AuthorProfile; viewerId:
       {following ? (
         <button type="button" aria-pressed="true" onClick={toggle} disabled={busy} className={OUTLINE}>
           <Check className="h-[18px] w-[18px]" strokeWidth={3} aria-hidden="true" />
-          following {first}
+          following <span className="as-typed">{first}</span>
         </button>
       ) : (
         <button type="button" aria-pressed="false" onClick={toggle} disabled={busy || following === null} className={PRIMARY}>
           <Plus className="h-[18px] w-[18px]" strokeWidth={3} aria-hidden="true" />
-          follow {first}
+          follow <span className="as-typed">{first}</span>
         </button>
       )}
       <p role="status" className={following || failed ? "text-center text-[13px] leading-[18px] text-brand-muted" : "sr-only"}>

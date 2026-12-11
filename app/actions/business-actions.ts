@@ -8,6 +8,7 @@ import type { BusinessTierSlug } from "@/lib/tiers"
 import type { EnterpriseBrandingConfig } from "@/lib/enterprise"
 import { STANDARD_PRICES, getEffectivePrice, type PricingOverride } from "@/lib/paywall"
 import type { BusinessSubscription } from "@/lib/business-tier-service"
+import { BILLING_EMAILS_ENABLED } from "@/lib/billing-emails"
 
 const VALID_TIERS: BusinessTierSlug[] = ["basic", "premium", "enterprise"]
 
@@ -572,6 +573,9 @@ export async function sendPlanChangeEmail(
   chargeAmount: number,
   periodEnd: string | null
 ): Promise<{ success: boolean; error?: string }> {
+  // Story 46: paid plans do not exist, so no plan-change email is sent.
+  if (!BILLING_EMAILS_ENABLED) return { success: false, error: "billing emails are off" }
+
   try {
     const supabase = await createClient()
     const {

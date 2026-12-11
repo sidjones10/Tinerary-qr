@@ -16,6 +16,10 @@ vi.mock("resend", () => ({
 }))
 
 // The slug lookup for /p/ links reads itineraries with the service role.
+// Story 46 switches billing emails off; the plan-change template is kept for
+// when billing is real, so this layout test turns the switch on to check it.
+// __tests__/billing-emails-off.test.ts proves the real switch is off.
+vi.mock("@/lib/billing-emails", () => ({ BILLING_EMAILS_ENABLED: true }))
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({
     from: (table: string) => ({

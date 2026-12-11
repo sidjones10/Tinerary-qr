@@ -1,7 +1,8 @@
 "use client"
 
 import { editHref } from "@/lib/start-flow"
-import { useEffect, useId, useRef, useState, type ReactNode } from "react"
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import * as DialogPrimitive from "@radix-ui/react-dialog"
 import Link from "next/link"
 import { AppHeader } from "@/components/app-header"
 import { Bookmark, Calendar, Check, CircleHelp, Copy, Link2, Loader2, MapPin, Pencil, Printer, X } from "lucide-react"
@@ -105,35 +106,177 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
+/** What the pinned bar shows in one line when its content needs more room than it has. */
+export interface PinnedSummary {
+  /** The line itself, e.g. "are you in?". */
+  label: string
+  /** The button that opens the full content above the page, e.g. "answer". */
+  action: string
+  /** Runs as the full content opens (e.g. "change" first reopens the question). */
+  onAction?: () => void
+  /** A row of its own in place of the line and its button, when nothing needs opening. */
+  row?: ReactNode
+}
+
+/** The most of the screen's height the pinned bar may take, at any text size. */
+export const PINNED_BAR_SHARE = 0.25
+
+const BAR_FRAME =
+  "inset-x-0 bottom-0 border-t-2 border-brand-ink bg-white px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3"
+
 /**
- * The bar pinned to the bottom of a phone screen. It is fixed, so the page
- * keeps a gap of the bar's own height underneath: nothing is ever hidden
- * behind it, however tall the bar gets (the first-name step adds a row).
+ * The bar pinned to the bottom of a phone screen. It takes at most a quarter
+ * of the screen's height. When its content needs more than that (large text,
+ * a short screen, the first-name step), it shows one line instead, with a
+ * button that opens the content in a panel above the page. It is fixed, so
+ * the page keeps a gap of the bar's own height underneath: the last stop is
+ * never hidden behind it.
  */
-function PinnedBar({ children }: { children: ReactNode }) {
+function PinnedBar({
+  children,
+  summary,
+  closeWhen = false,
+}: {
+  children: ReactNode
+  summary?: PinnedSummary
+  /** Closes the panel as this turns true (the answer was sent). */
+  closeWhen?: boolean
+}) {
   const bar = useRef<HTMLDivElement>(null)
+  const opener = useRef<HTMLButtonElement>(null)
+  const measure = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  /** When someone last tapped or typed in the bar. */
+  const touched = useRef(0)
   const [height, setHeight] = useState(112)
-  useEffect(() => {
+  const [fits, setFits] = useState(true)
+  const [open, setOpen] = useState(false)
+  const fitted = useRef(true)
+  const hasSummary = !!summary
+
+  // The bar's own height, for the gap under the page.
+  useLayoutEffect(() => {
     const el = bar.current
     if (!el) return
-    const measure = () => setHeight(el.offsetHeight)
-    measure()
+    const update = () => setHeight(el.offsetHeight)
+    update()
     if (typeof ResizeObserver === "undefined") return
-    const observer = new ResizeObserver(measure)
+    const observer = new ResizeObserver(update)
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
+
+  // Whether the full content fits in a quarter of the screen. It is measured
+  // in an invisible copy, so the answer is known whichever one is showing.
+  useLayoutEffect(() => {
+    const el = measure.current
+    if (!el || !hasSummary) return
+    const update = () => {
+      const room = window.innerHeight * PINNED_BAR_SHARE
+      const now = el.offsetHeight <= room + 0.5
+      // The content outgrew the bar while someone was using it (the first-name
+      // step appeared): carry on in the panel instead of making them find it.
+      // Content that fits again goes back into the bar.
+      if (fitted.current && !now && Date.now() - touched.current < 2000) setOpen(true)
+      if (now) setOpen(false)
+      fitted.current = now
+      setFits(now)
+    }
+    update()
+    window.addEventListener("resize", update)
+    if (typeof ResizeObserver === "undefined") return () => window.removeEventListener("resize", update)
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener("resize", update)
+    }
+  }, [hasSummary])
+
+  // Done (the answer was sent): the panel closes and the bar shows where things stand.
+  const [wasDone, setWasDone] = useState(closeWhen)
+  if (closeWhen !== wasDone) {
+    setWasDone(closeWhen)
+    if (closeWhen) setOpen(false)
+  }
+
+  const collapsed = !!summary && !fits
+  const onTouch = () => {
+    touched.current = Date.now()
+  }
+
   return (
     <div className="lg:hidden">
-      <div aria-hidden="true" style={{ height }} />
+      <div data-pinned-gap aria-hidden="true" style={{ height }} />
+      {summary && (
+        // The full content, laid out exactly as the bar would, never seen or reached.
+        <div ref={measure} aria-hidden="true" inert className={`pointer-events-none invisible fixed ${BAR_FRAME}`}>
+          {children}
+        </div>
+      )}
       <div
         ref={bar}
-        // Never taller than most of the screen: at large text it scrolls inside itself
-        // instead of sliding its top (who made this) under the site header.
-        className="fixed inset-x-0 bottom-0 z-30 max-h-[60dvh] overflow-y-auto overscroll-contain border-t-2 border-brand-ink bg-white px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3"
+        data-pinned-bar
+        onPointerDownCapture={onTouch}
+        onKeyDownCapture={onTouch}
+        // Never more than a quarter of the screen, whatever happens inside it.
+        className={`fixed z-30 max-h-[25dvh] overflow-y-auto overscroll-contain ${BAR_FRAME}`}
       >
-        {children}
+        {collapsed && summary.row ? (
+          <div data-pinned-summary>{summary.row}</div>
+        ) : collapsed ? (
+          <div data-pinned-summary className="flex items-center justify-between gap-3">
+            <span className="as-typed min-w-0 flex-1 break-words text-sm font-semibold leading-5">{summary.label}</span>
+            <button
+              ref={opener}
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              onClick={() => {
+                summary.onAction?.()
+                setOpen(true)
+              }}
+              className="bg-brand inline-flex min-h-[44px] shrink-0 items-center rounded-full px-4 font-display text-base font-bold text-brand-ink"
+            >
+              {summary.action}
+            </button>
+          </div>
+        ) : (
+          children
+        )}
       </div>
+      {summary && !summary.row && (
+        <DialogPrimitive.Root open={open && collapsed} onOpenChange={setOpen}>
+          <DialogPrimitive.Portal>
+            <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-brand-ink/50 lg:hidden" />
+            <DialogPrimitive.Content
+              ref={panel}
+              aria-describedby={undefined}
+              onOpenAutoFocus={(e) => {
+                // Straight into the first-name box when that is what's next.
+                const field = panel.current?.querySelector<HTMLElement>("input")
+                if (field) {
+                  e.preventDefault()
+                  field.focus()
+                }
+              }}
+              onCloseAutoFocus={(e) => {
+                // Back to the bar, not the top of the page: its button, or what replaced it.
+                e.preventDefault()
+                ;(opener.current ?? bar.current?.querySelector<HTMLElement>("button, a, input"))?.focus()
+              }}
+              className="brand-page fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col gap-3 overflow-y-auto overscroll-contain rounded-t-[28px] border-t-2 border-brand-ink bg-white px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 lowercase text-brand-ink lg:hidden"
+            >
+              {/* Named for screen readers only: "made by" comes before the question on screen. */}
+              <DialogPrimitive.Title className="sr-only">{summary.label}</DialogPrimitive.Title>
+              <DialogPrimitive.Close className="inline-flex min-h-[44px] shrink-0 items-center self-end pl-3 text-sm font-semibold underline underline-offset-[3px]">
+                close
+              </DialogPrimitive.Close>
+              {children}
+            </DialogPrimitive.Content>
+          </DialogPrimitive.Portal>
+        </DialogPrimitive.Root>
+      )}
     </div>
   )
 }
@@ -348,7 +491,8 @@ function Ask({
         <span className="text-sm font-semibold leading-5">are you in?</span>
         {!signedIn && <span className="text-[13px] leading-5 text-brand-muted">{hint}</span>}
       </div>
-      <div className="grid grid-cols-3 gap-2" role="group" aria-label="your answer">
+      {/* Three across; fewer per row once the words are too big to fit three. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6.5em),1fr))] gap-2 text-[15px]" role="group" aria-label="your answer">
         {ANSWERS.map((option) => {
           const on = rsvp.choice === option.value
           return (
@@ -358,7 +502,7 @@ function Ask({
               aria-pressed={on}
               disabled={rsvp.sending}
               onClick={() => rsvp.pick(option.value)}
-              className={`inline-flex h-[52px] min-w-0 items-center justify-center gap-[6px] rounded-full border-2 border-brand-ink text-[15px] font-semibold text-brand-ink transition disabled:opacity-60 ${
+              className={`inline-flex min-h-[52px] min-w-0 items-center justify-center gap-[6px] rounded-full border-2 border-brand-ink text-[15px] font-semibold text-brand-ink transition disabled:opacity-60 ${
                 on ? "bg-brand" : "bg-white hover:bg-brand-tint"
               }`}
             >
@@ -689,6 +833,34 @@ export function TripPageView({
     </div>
   )
 
+  // The bar's one line, for when its content needs more than a quarter of the screen.
+  const pinnedSummary: PinnedSummary | undefined =
+    kind === "owner"
+      ? { label: isOwner ? "you made this." : "this is what your friends see.", action: "edit or share" }
+      : asking
+        ? { label: "are you in?", action: "answer" }
+        : answered
+          ? { label: answeredText(rsvp.choice ?? "going", rsvp.name), action: "change", onAction: rsvp.change }
+          : kind === "visitor"
+            ? {
+                label: `steal this ${noun}`,
+                action: "",
+                // Both stay one tap away, just smaller.
+                row: (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={stealHref(trip.id)}
+                      className="bg-brand inline-flex min-h-[44px] min-w-[min(100%,10em)] flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-center font-display text-base font-bold leading-5 text-brand-ink"
+                    >
+                      <Copy className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+                      <span className="min-w-0">steal this {noun}</span>
+                    </Link>
+                    <SaveButton tripId={trip.id} userId={signedIn ? userId : null} className={`${PILL_OUTLINE} shrink-0`} />
+                  </div>
+                ),
+              }
+            : undefined
+
   return (
     <div className="brand-page flex min-h-screen flex-col lowercase">
       <AppHeader />
@@ -787,7 +959,7 @@ export function TripPageView({
         </main>
       </div>
 
-      <PinnedBar>
+      <PinnedBar summary={pinnedSummary} closeWhen={answered}>
         {kind === "owner" && <OwnerActions trip={trip} noun={noun} isOwner={isOwner} />}
         {asking && (
           <Ask rsvp={rsvp} signedIn={signedIn} hint="no sign-up. just a first name." madeBy={trip.host_name || "someone"} />

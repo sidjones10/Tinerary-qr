@@ -110,6 +110,10 @@ test.describe("signed out", () => {
       await page.setViewportSize({ width: page.viewportSize()!.width, height: 568 })
       await page.goto(`/p/${SLUG}?share=1`)
       if (size !== "as it is") await page.evaluate(() => { document.documentElement.style.fontSize = "200%" })
+      // Story 74: when the answers don't fit a quarter of the screen, the bar is one line that opens them.
+      await page.waitForTimeout(250)
+      const opener = page.locator("[data-pinned-bar]").getByRole("button", { name: "answer" })
+      if (await opener.count()) await opener.click()
       await page.getByRole("button", { name: "i’m in", exact: true }).filter({ visible: true }).click()
       const box = page.getByLabel("your first name").filter({ visible: true })
       await expect(box).toBeVisible()

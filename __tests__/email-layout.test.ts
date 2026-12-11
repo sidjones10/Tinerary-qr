@@ -150,11 +150,16 @@ describe("every sender uses the new layout", () => {
 
   const senders: Record<string, () => Promise<unknown>> = {
     welcome: () => mail.sendWelcomeEmail("a@example.com", "Alex"),
-    eventInvite: () => mail.sendEventInviteEmail("a@example.com", "Alex", "Austin Weekend", "2027-03-01", "austin", "Dana", "11111111-1111-1111-1111-111111111111"),
+    eventInvite: () =>
+      mail.sendInviteEmail({
+        recipientEmail: "a@example.com",
+        inviterName: "Dana",
+        trip: { id: "11111111-1111-1111-1111-111111111111", slug: "austin-weekend", title: "Austin Weekend", kind: "trip", location: "austin", start_date: "2027-03-01", end_date: "2027-03-03" },
+        stops: ["tacos", "barton springs"],
+      }),
     passwordReset: () => mail.sendPasswordResetEmail("a@example.com", `${EMAIL_ORIGIN}/auth/confirm?token_hash=tok&type=recovery`),
     signInLink: () => mail.sendSignInLinkEmail({ email: "a@example.com", tokenHash: "h", next: "/", reason: "first-plan" }),
     countdown: () => mail.sendCountdownReminderEmail({ email: "a@example.com", itineraryId: "11111111-1111-1111-1111-111111111111", name: "Alex", title: "Austin Weekend", kind: "trip", date: "monday, march 1, 2027", place: "austin", stops: [{ title: "tacos", time: "9:00 am" }], planUrl: `${EMAIL_ORIGIN}/p/austin-weekend`, printUrl: `${EMAIL_ORIGIN}/itinerary/11111111-1111-1111-1111-111111111111/print` }),
-    invitation: () => mail.sendInvitationEmail({ recipientEmail: "a@example.com", inviterName: "Dana", itineraryTitle: "Austin Weekend", itineraryId: "11111111-1111-1111-1111-111111111111" }),
     signInAlert: () => mail.sendSignInAlertEmail({ email: "a@example.com", name: "Alex", revokeToken: "t", signInTime: "2026-12-11T16:00:00Z" }),
     deletionWarning: () => mail.sendAccountDeletionWarningEmail({ email: "a@example.com", name: "Alex", deletionDate: "2027-01-10", daysRemaining: 7 }),
     tripCancelled: () => mail.sendTripCancelledEmail({ email: "a@example.com", owner: "Dana", title: "Austin Weekend", kind: "trip" }),

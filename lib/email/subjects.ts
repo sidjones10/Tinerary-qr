@@ -59,10 +59,6 @@ export const EMAIL_COPY = {
     subject: (v) => `${v.inviter} invited you to ${v.title}`,
     preheader: "answer i'm in, maybe or can't. no sign-up, just a first name.",
   },
-  invitation: {
-    subject: (v) => `${v.inviter} invited you to ${v.title}`,
-    preheader: "answer i'm in, maybe or can't. no sign-up, just a first name.",
-  },
   countdown_reminder: {
     subject: (v) => `${v.title} is ${v.when}`,
     preheader: "the date, the place and the plan, in one place.",

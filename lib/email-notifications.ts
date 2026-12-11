@@ -9,6 +9,7 @@ import { emailCopy } from "@/lib/email/subjects"
 import { EMAIL_ORIGIN, START_URL, planLink } from "@/lib/email/links"
 import { EmailSuppressedError, SUPPRESSED_ERROR, isSuppressionExempt, suppressedAmong } from "@/lib/email-suppression"
 import { cancelledEmail, deletionWarningEmail, passwordResetEmail, signInAlertEmail } from "@/lib/emails/account-security"
+import { buildInviteEmail, type InviteTrip } from "@/lib/invite-email"
 
 // ─── Preview capture (story 48) ───────────────────────────────────────
 // The admin email preview renders each template by calling the real send
@@ -255,104 +256,53 @@ export async function sendWelcomeEmail(email: string, name?: string | null) {
 }
 
 /**
- * Send event invitation email
+ * The invite email (story 42). One template for everyone the owner adds by
+ * email, with or without an account: no sign-up, and no link that carries
+ * their address or goes through /auth. See lib/invite-email.ts.
  */
-export async function sendEventInviteEmail(
-  recipientEmail: string,
-  recipientName: string,
-  eventTitle: string,
-  eventDate: string,
-  eventLocation: string,
-  inviterName: string,
-  eventId: string
-) {
+export async function sendInviteEmail(params: {
+  recipientEmail: string
+  inviterName?: string | null
+  trip: InviteTrip
+  stops?: string[]
+  userId?: string
+}) {
+  const { recipientEmail, trip } = params
+  const email = buildInviteEmail({
+    inviterName: params.inviterName,
+    trip,
+    stops: params.stops,
+    origin: APP_URL,
+  })
   try {
-    const eventUrl = await planLink(eventId)
-    const safeEventTitle = escapeHtml(eventTitle)
-    const safeEventDate = escapeHtml(eventDate)
-    const safeEventLocation = escapeHtml(eventLocation)
-    const safeInviterName = escapeHtml(inviterName)
-
-    const { subject, preheader } = emailCopy("event_invite", { inviter: inviterName, title: eventTitle })
     const { data: resendData } = await sendEmail("event_invite", {
       from: FROM_EMAIL,
       to: recipientEmail,
-      subject,
-      html: postcardEmail(`
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-
-        <!-- Hero block -->
-        <div style="background:#D4792C;padding:48px 36px;text-align:center;">
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:3px;color:rgba(252,250,248,0.7);margin-bottom:16px;">Guess What</div>
-          <h1 style="margin:0;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:40px;color:#FCFAF8;line-height:1.1;">You're Invited!</h1>
-        </div>
-
-        <!-- Event details block -->
-        <div style="background:#2c2420;padding:36px;text-align:center;">
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:11px;text-transform:uppercase;letter-spacing:3px;color:#D4792C;margin-bottom:16px;">The Event</div>
-          <h2 style="margin:0 0 20px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:28px;color:#FCFAF8;line-height:1.2;">${safeEventTitle}</h2>
-          <table width="100%" cellpadding="0" cellspacing="0">
-            <tr>
-              <td style="width:50%;padding:12px 8px;text-align:center;border:2px solid rgba(252,250,248,0.15);border-radius:12px 0 0 12px;">
-                <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:10px;text-transform:uppercase;letter-spacing:2px;color:#D4792C;margin-bottom:6px;">When</div>
-                <div style="font-family:'Nunito Sans',sans-serif;font-size:14px;font-weight:600;color:#FCFAF8;">${safeEventDate}</div>
-              </td>
-              <td style="width:50%;padding:12px 8px;text-align:center;border:2px solid rgba(252,250,248,0.15);border-left:none;border-radius:0 12px 12px 0;">
-                <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:10px;text-transform:uppercase;letter-spacing:2px;color:#D4792C;margin-bottom:6px;">Where</div>
-                <div style="font-family:'Nunito Sans',sans-serif;font-size:14px;font-weight:600;color:#FCFAF8;">${safeEventLocation}</div>
-              </td>
-            </tr>
-          </table>
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-
-        <!-- Invited by block -->
-        <div style="background:#F8F3EF;padding:32px 36px;text-align:center;">
-          <div style="font-family:'Nunito Sans',sans-serif;font-size:15px;color:#5C4F42;margin-bottom:4px;">Invited by</div>
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:22px;color:#2c2420;">${safeInviterName}</div>
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-
-        <!-- RSVP block -->
-        <div style="background:#F8F3EF;padding:36px;text-align:center;">
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:11px;text-transform:uppercase;letter-spacing:3px;color:#D4792C;margin-bottom:16px;">Are You Going?</div>
-          <table width="100%" cellpadding="0" cellspacing="0"><tr>
-            <td style="width:33%;padding:4px;text-align:center;">
-              <a href="${eventUrl}?rsvp=accept" style="display:inline-block;background:#16a34a;color:#FCFAF8;padding:14px 0;width:100%;max-width:140px;text-decoration:none;border-radius:24px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:14px;">Going</a>
-            </td>
-            <td style="width:33%;padding:4px;text-align:center;">
-              <a href="${eventUrl}?rsvp=tentative" style="display:inline-block;background:#d97706;color:#FCFAF8;padding:14px 0;width:100%;max-width:140px;text-decoration:none;border-radius:24px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:14px;">Maybe</a>
-            </td>
-            <td style="width:33%;padding:4px;text-align:center;">
-              <a href="${eventUrl}?rsvp=decline" style="display:inline-block;background:#dc2626;color:#FCFAF8;padding:14px 0;width:100%;max-width:140px;text-decoration:none;border-radius:24px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:14px;">Can't Go</a>
-            </td>
-          </tr></table>
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-
-        <!-- CTA block -->
-        <div style="background:#D4792C;padding:32px 36px;text-align:center;">
-          <p style="margin:0 0 20px;font-family:'Nunito Sans',sans-serif;font-size:15px;font-weight:600;color:#FCFAF8;line-height:1.5;">View the full trip and details</p>
-          <a href="${eventUrl}" style="display:inline-block;background:#FCFAF8;color:#D4792C;padding:14px 40px;text-decoration:none;border-radius:28px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:15px;letter-spacing:0.5px;">View Event</a>
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-      `, undefined, preheader),
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
     })
-    await logEmail({ recipientEmail, emailType: "event_invite", subject, status: "sent", resendId: resendData?.id, metadata: { eventId } })
+    await logEmail({
+      recipientEmail,
+      emailType: "event_invite",
+      subject: email.subject,
+      status: "sent",
+      resendId: resendData?.id,
+      userId: params.userId,
+      metadata: { itineraryId: trip.id },
+    })
     return { success: true }
   } catch (error: any) {
-    console.error("Error sending event invite email:", error)
-    await logEmail({ recipientEmail, emailType: "event_invite", subject: `You're invited to ${eventTitle}`, status: "failed", errorMessage: error.message })
+    console.error("Error sending invite email:", error)
+    await logEmail({
+      recipientEmail,
+      emailType: "event_invite",
+      subject: email.subject,
+      status: "failed",
+      errorMessage: error.message,
+      userId: params.userId,
+      metadata: { itineraryId: trip.id },
+    })
     return { success: false, error: error.message }
   }
 }
@@ -487,87 +437,6 @@ export async function sendCountdownReminderEmail(params: DayBeforeEmail & { emai
   } catch (error: any) {
     console.error("Error sending day-before reminder email:", error)
     await logEmail({ recipientEmail: email, emailType: "countdown_reminder", subject, status: "failed", errorMessage: error.message })
-    return { success: false, error: error.message }
-  }
-}
-
-/**
- * Send invitation email to a non-user (someone not yet on Tinerary)
- */
-export async function sendInvitationEmail(params: {
-  recipientEmail: string
-  inviterName: string
-  itineraryTitle: string
-  itineraryId: string
-  eventDate?: string
-  eventLocation?: string
-}) {
-  const { recipientEmail, inviterName, itineraryTitle, itineraryId, eventDate, eventLocation } = params
-  try {
-    const inviteUrl = `${APP_URL}/auth?invite=${encodeURIComponent(itineraryId)}&email=${encodeURIComponent(recipientEmail)}`
-    const safeTitle = escapeHtml(itineraryTitle)
-    const safeInviterName = escapeHtml(inviterName)
-    const safeEventDate = eventDate ? escapeHtml(eventDate) : null
-    const safeEventLocation = eventLocation ? escapeHtml(eventLocation) : null
-
-    const { subject, preheader } = emailCopy("invitation", { inviter: inviterName, title: itineraryTitle })
-    const { data: resendData } = await sendEmail("invitation", {
-      from: FROM_EMAIL,
-      to: recipientEmail,
-      subject,
-      html: postcardEmail(`
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-
-        <!-- Hero block -->
-        <div style="background:#D4792C;padding:48px 36px;text-align:center;">
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:3px;color:rgba(252,250,248,0.7);margin-bottom:16px;">You're Invited</div>
-          <h1 style="margin:0;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:36px;color:#FCFAF8;line-height:1.1;">${safeTitle}</h1>
-        </div>
-
-        <!-- Event details block -->
-        <div style="background:#2c2420;padding:36px;text-align:center;">
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:11px;text-transform:uppercase;letter-spacing:3px;color:#D4792C;margin-bottom:16px;">Invited By</div>
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:24px;color:#FCFAF8;margin-bottom:20px;">${safeInviterName}</div>
-          ${safeEventDate || safeEventLocation ? `
-          <table width="100%" cellpadding="0" cellspacing="0">
-            <tr>
-              ${safeEventDate ? `
-              <td style="${safeEventLocation ? 'width:50%;' : 'width:100%;'}padding:12px 8px;text-align:center;border:2px solid rgba(252,250,248,0.15);border-radius:${safeEventLocation ? '12px 0 0 12px' : '12px'};">
-                <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:10px;text-transform:uppercase;letter-spacing:2px;color:#D4792C;margin-bottom:6px;">When</div>
-                <div style="font-family:'Nunito Sans',sans-serif;font-size:14px;font-weight:600;color:#FCFAF8;">${safeEventDate}</div>
-              </td>
-              ` : ''}
-              ${safeEventLocation ? `
-              <td style="${safeEventDate ? 'width:50%;' : 'width:100%;'}padding:12px 8px;text-align:center;border:2px solid rgba(252,250,248,0.15);${safeEventDate ? 'border-left:none;' : ''}border-radius:${safeEventDate ? '0 12px 12px 0' : '12px'};">
-                <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:10px;text-transform:uppercase;letter-spacing:2px;color:#D4792C;margin-bottom:6px;">Where</div>
-                <div style="font-family:'Nunito Sans',sans-serif;font-size:14px;font-weight:600;color:#FCFAF8;">${safeEventLocation}</div>
-              </td>
-              ` : ''}
-            </tr>
-          </table>
-          ` : ''}
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-
-        <!-- CTA block -->
-        <div style="background:#D4792C;padding:40px 36px;text-align:center;">
-          <p style="margin:0 0 24px;font-family:'Nunito Sans',sans-serif;font-size:17px;font-weight:600;color:#FCFAF8;line-height:1.5;">Sign up for Tinerary to view the full trip and RSVP</p>
-          <a href="${inviteUrl}" style="display:inline-block;background:#FCFAF8;color:#D4792C;padding:16px 48px;text-decoration:none;border-radius:28px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:16px;letter-spacing:0.5px;">Join &amp; RSVP</a>
-        </div>
-
-        <!-- Divider -->
-        <div style="border-top:3px solid #2c2420;margin:0;"></div>
-      `, undefined, preheader),
-    })
-    await logEmail({ recipientEmail, emailType: "invitation", subject, status: "sent", resendId: resendData?.id, metadata: { itineraryId } })
-    return { success: true }
-  } catch (error: any) {
-    console.error("Error sending invitation email:", error)
-    await logEmail({ recipientEmail, emailType: "invitation", subject: `You're invited to ${itineraryTitle}`, status: "failed", errorMessage: error.message })
     return { success: false, error: error.message }
   }
 }

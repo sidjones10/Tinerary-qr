@@ -11,6 +11,7 @@ import * as email from "@/lib/email-notifications"
 import * as activity from "@/lib/activity-emails"
 import { sendMarketingEmail, type MarketingTemplate } from "@/lib/marketing-emails"
 import { digestLine } from "@/lib/activity-digest"
+import { SAMPLE_INVITE } from "@/lib/invite-email"
 
 /** Sample recipient. Previews never leave the server, and a test send replaces it. */
 const TO = "preview@example.com"
@@ -37,23 +38,8 @@ export interface PreviewTemplate {
 
 export const PREVIEW_TEMPLATES: Record<string, PreviewTemplate> = {
   welcome: { label: "welcome", send: (to) => email.sendWelcomeEmail(to, SAMPLE.name) },
-  eventInvite: {
-    label: "invite (has an account)",
-    send: (to) =>
-      email.sendEventInviteEmail(to, SAMPLE.name, SAMPLE.title, SAMPLE.dateLabel, SAMPLE.place, SAMPLE.inviter, SAMPLE.itineraryId),
-  },
-  invitation: {
-    label: "invite (no account)",
-    send: (to) =>
-      email.sendInvitationEmail({
-        recipientEmail: to,
-        inviterName: SAMPLE.inviter,
-        itineraryTitle: SAMPLE.title,
-        itineraryId: SAMPLE.itineraryId,
-        eventDate: SAMPLE.dateLabel,
-        eventLocation: SAMPLE.place,
-      }),
-  },
+  // One invite for everyone, account or not (story 42).
+  eventInvite: { label: "invite", send: (to) => email.sendInviteEmail({ recipientEmail: to, ...SAMPLE_INVITE }) },
   countdownReminder: {
     label: "day-before reminder",
     send: (to) =>

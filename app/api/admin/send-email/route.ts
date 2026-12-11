@@ -5,9 +5,10 @@ import {
   sendCountdownReminderEmail,
   sendSignInAlertEmail,
   sendAccountDeletionWarningEmail,
-  sendEventInviteEmail,
+  sendInviteEmail,
   APP_URL,
 } from "@/lib/email-notifications"
+import { SAMPLE_INVITE } from "@/lib/invite-email"
 import { sendActivityDigestEmail, sendCommentReplyEmail } from "@/lib/activity-emails"
 import { rateLimit, getClientIp } from "@/lib/rate-limit"
 import { writeAuditLog } from "@/lib/audit-log"
@@ -36,20 +37,7 @@ async function sendEmailByType(
       return sendWelcomeEmail(recipientEmail, recipientName || null)
 
     case "event_invite":
-      return sendEventInviteEmail(
-        recipientEmail,
-        recipientName,
-        "Sample Event",
-        new Date(Date.now() + 7 * 86400000).toLocaleDateString("en-US", {
-          weekday: "long",
-          month: "long",
-          day: "numeric",
-          year: "numeric",
-        }),
-        "Sample Location",
-        "Tinerary Admin",
-        "sample-event-id"
-      )
+      return sendInviteEmail({ recipientEmail, ...SAMPLE_INVITE })
 
     case "countdown_reminder":
       return sendCountdownReminderEmail({

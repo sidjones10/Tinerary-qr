@@ -64,6 +64,8 @@ export interface TripPageTrip {
   host_profile_open?: boolean
   /** False when the owner turned answers off: nobody is asked "are you in?". */
   answers_open?: boolean
+  /** Only for the owner: why an admin hid this from discover (story 78). */
+  hidden_reason?: string | null
   days: TripPageDay[]
 }
 
@@ -701,6 +703,29 @@ export function TripPageView({
 
         <main className="flex flex-1 flex-col gap-7 px-5 pb-6 pt-[22px] lg:flex-row lg:items-start lg:gap-x-12 lg:px-0 lg:pb-0 lg:pt-0">
           <div className="flex min-w-0 flex-col gap-7 lg:flex-[999_1_520px]">
+            {kind === "owner" && isOwner && trip.hidden_reason && (
+              <section
+                role="note"
+                aria-labelledby="hidden-heading"
+                data-hidden-from-discover
+                className="flex flex-col gap-1 rounded-[14px] border-2 border-brand-ink bg-white px-4 py-3"
+              >
+                <h2 id="hidden-heading" className="font-display text-lg font-bold leading-6">
+                  hidden from discover
+                </h2>
+                <p className="text-sm leading-5">
+                  tinerary took this {noun} off discover and explore. the reason given:
+                </p>
+                <p className="as-typed text-sm font-semibold leading-5">{trip.hidden_reason}</p>
+                <p className="text-sm leading-5 text-brand-muted">
+                  nothing else changed: your link, your people and your public or private setting are as they were.
+                  questions?{" "}
+                  <Link href="/settings?section=help" className="font-semibold text-brand-ink underline underline-offset-[3px]">
+                    get help
+                  </Link>
+                </p>
+              </section>
+            )}
             {plan}
             <TripExtras
               tripId={trip.id}

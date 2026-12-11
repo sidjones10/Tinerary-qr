@@ -41,14 +41,6 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -58,11 +50,33 @@ import {
 import { useAdminUsers } from "@/hooks/use-admin-stats"
 import { createClient } from "@/lib/supabase/client"
 import { toast } from "@/hooks/use-toast"
+import { useAuth } from "@/providers/auth-provider"
+import { AdminConfirmDialog } from "@/components/admin/admin-confirm-dialog"
+import {
+  planDeleteUser,
+  planMakeAdmin,
+  planRemoveAdmin,
+  planResetUser,
+  userMenuFor,
+  type AdminUserTarget,
+  type ConfirmPlan,
+  type UserDataCounts,
+} from "@/lib/admin-actions"
 
-interface UserAction {
-  type: "delete" | "reset" | "suspend" | "unsuspend"
-  userId: string
-  userName: string
+interface PendingAction {
+  plan: ConfirmPlan
+  user: AdminUserTarget
+}
+
+async function postJson(url: string, body: unknown) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  })
+  const result = await res.json().catch(() => ({}))
+  if (!res.ok || result.success === false) throw new Error(result.error || "that didn't work")
+  return result
 }
 
 export default function AdminUsersPage() {
@@ -70,7 +84,10 @@ export default function AdminUsersPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("")
   const [page, setPage] = useState(1)
   const [filterType, setFilterType] = useState<"all" | "admin" | "minor" | "suspended">("all")
-  const [pendingAction, setPendingAction] = useState<UserAction | null>(null)
+  const { user: me } = useAuth()
+  const [pending, setPending] = useState<PendingAction | null>(null)
+  const [counting, setCounting] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [isProcessing, setIsProcessing] = useState(false)
   const [refreshKey, setRefreshKey] = useState(0)
   const limit = 20
@@ -87,106 +104,48 @@ export default function AdminUsersPage() {
 
   const totalPages = Math.ceil(total / limit)
 
-  const handleToggleAdmin = async (userId: string, currentIsAdmin: boolean) => {
-    setIsProcessing(true)
-    const supabase = createClient()
-    const { error } = await supabase
-      .from("profiles")
-      .update({ is_admin: !currentIsAdmin, role: !currentIsAdmin ? "admin" : "user" })
-      .eq("id", userId)
-
-    setIsProcessing(false)
-    if (error) {
-      toast({ title: "Error", description: "Failed to update user role", variant: "destructive" })
-    } else {
-      toast({ title: "Success", description: `User ${!currentIsAdmin ? "promoted to" : "removed from"} admin` })
-      setRefreshKey(k => k + 1)
-    }
-  }
-
-  const handleDeleteUser = async () => {
-    if (!pendingAction || pendingAction.type !== "delete") return
-
-    setIsProcessing(true)
-
+  // Story 78: every one of these opens a confirm that says what it will do.
+  const openPlan = async (user: AdminUserTarget, kind: "make_admin" | "remove_admin" | "reset" | "delete") => {
+    setActionError(null)
+    if (kind === "make_admin") return setPending({ user, plan: planMakeAdmin(user) })
+    if (kind === "remove_admin") return setPending({ user, plan: planRemoveAdmin(user) })
+    const unknown: UserDataCounts = { plans: null, comments: null, saves: null, activity: null, alerts: null }
+    const build = (c: UserDataCounts) => (kind === "reset" ? planResetUser(user, c) : planDeleteUser(user, c))
+    setPending({ user, plan: build(unknown) })
+    setCounting(true)
     try {
-      const res = await fetch("/api/admin/delete-user", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: pendingAction.userId }),
-      })
-
-      const result = await res.json()
-
-      if (!res.ok || !result.success) {
-        throw new Error(result.error || "Failed to delete user")
+      const res = await fetch(`/api/admin/users/${user.id}`)
+      if (res.ok) {
+        const { counts } = await res.json()
+        setPending((p) => (p && p.user.id === user.id ? { user, plan: build(counts) } : p))
       }
-
-      toast({
-        title: "User Deleted",
-        description: `${pendingAction.userName}'s account and all data have been permanently deleted.`
-      })
-      setRefreshKey(k => k + 1)
-    } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to delete user",
-        variant: "destructive"
-      })
     } finally {
-      setIsProcessing(false)
-      setPendingAction(null)
+      setCounting(false)
     }
   }
 
-  const handleResetAccount = async () => {
-    if (!pendingAction || pendingAction.type !== "reset") return
-
+  const runPending = async ({ typed }: { typed: string; reason: string }) => {
+    if (!pending) return
+    const { plan, user } = pending
     setIsProcessing(true)
-    const supabase = createClient()
-
+    setActionError(null)
     try {
-      // Delete user's itineraries
-      await supabase.from("itineraries").delete().eq("user_id", pendingAction.userId)
-
-      // Delete user's saved items
-      await supabase.from("saved_itineraries").delete().eq("user_id", pendingAction.userId)
-
-      // Delete user's comments
-      await supabase.from("comments").delete().eq("user_id", pendingAction.userId)
-
-      // Delete user's interactions
-      await supabase.from("user_interactions").delete().eq("user_id", pendingAction.userId)
-
-      // Reset profile to defaults (keep account but clear data)
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          bio: null,
-          avatar_url: null,
-          cover_url: null,
-          location: null,
-          website: null,
-          updated_at: new Date().toISOString()
-        })
-        .eq("id", pendingAction.userId)
-
-      if (error) throw error
-
-      toast({
-        title: "Account Reset",
-        description: `${pendingAction.userName}'s account has been reset. Login credentials remain unchanged.`
-      })
-      setRefreshKey(k => k + 1)
+      if (plan.kind === "make_admin" || plan.kind === "remove_admin") {
+        await postJson(`/api/admin/users/${user.id}/admin`, { admin: plan.kind === "make_admin" })
+        toast({ title: plan.kind === "make_admin" ? "made admin" : "admin removed", description: plan.target })
+      } else if (plan.kind === "reset_user") {
+        await postJson(`/api/admin/users/${user.id}/reset`, { confirm: typed })
+        toast({ title: "account reset", description: plan.target })
+      } else if (plan.kind === "delete_user") {
+        await postJson("/api/admin/delete-user", { userId: user.id, confirm: typed })
+        toast({ title: "account deleted", description: plan.target })
+      }
+      setPending(null)
+      setRefreshKey((k) => k + 1)
     } catch (error: any) {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to reset account",
-        variant: "destructive"
-      })
+      setActionError(error.message || "that didn't work")
     } finally {
       setIsProcessing(false)
-      setPendingAction(null)
     }
   }
 
@@ -247,14 +206,6 @@ export default function AdminUsersPage() {
     if (filterType === "suspended") return user.is_suspended
     return true
   })
-
-  const confirmAction = () => {
-    if (pendingAction?.type === "delete") {
-      handleDeleteUser()
-    } else if (pendingAction?.type === "reset") {
-      handleResetAccount()
-    }
-  }
 
   return (
     <div className="p-4 lg:p-8 max-w-[1400px] mx-auto">
@@ -429,10 +380,18 @@ export default function AdminUsersPage() {
                             Send Email
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={() => handleToggleAdmin(user.id, user.is_admin)}>
-                            <Shield className="h-4 w-4 mr-2" />
-                            {user.is_admin ? "Remove Admin" : "Make Admin"}
-                          </DropdownMenuItem>
+                          {userMenuFor(user, me?.id ?? null).makeAdmin && (
+                            <DropdownMenuItem onClick={() => openPlan(user, "make_admin")}>
+                              <Shield className="h-4 w-4 mr-2" />
+                              make admin
+                            </DropdownMenuItem>
+                          )}
+                          {userMenuFor(user, me?.id ?? null).removeAdmin && (
+                            <DropdownMenuItem onClick={() => openPlan(user, "remove_admin")}>
+                              <Shield className="h-4 w-4 mr-2" />
+                              remove admin
+                            </DropdownMenuItem>
+                          )}
                           {user.is_suspended ? (
                             <DropdownMenuItem
                               onClick={() => handleSuspendUser(user.id, user.name || user.email, false)}
@@ -451,28 +410,18 @@ export default function AdminUsersPage() {
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            onClick={() => setPendingAction({
-                              type: "reset",
-                              userId: user.id,
-                              userName: user.name || user.email
-                            })}
-                            className="text-amber-600"
-                          >
-                            <RefreshCcw className="h-4 w-4 mr-2" />
-                            Reset Account
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => setPendingAction({
-                              type: "delete",
-                              userId: user.id,
-                              userName: user.name || user.email
-                            })}
-                            className="text-red-600"
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete User
-                          </DropdownMenuItem>
+                          {userMenuFor(user, me?.id ?? null).reset && (
+                            <DropdownMenuItem onClick={() => openPlan(user, "reset")} className="text-amber-600">
+                              <RefreshCcw className="h-4 w-4 mr-2" />
+                              reset account…
+                            </DropdownMenuItem>
+                          )}
+                          {userMenuFor(user, me?.id ?? null).delete && (
+                            <DropdownMenuItem onClick={() => openPlan(user, "delete")} className="text-red-600">
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              delete user…
+                            </DropdownMenuItem>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -511,76 +460,14 @@ export default function AdminUsersPage() {
         )}
       </div>
 
-      {/* Confirmation Dialog */}
-      <Dialog open={pendingAction !== null} onOpenChange={(open) => !open && setPendingAction(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {pendingAction?.type === "delete" ? (
-                <>
-                  <Trash2 className="h-5 w-5 text-red-500" />
-                  Delete User Account
-                </>
-              ) : (
-                <>
-                  <RefreshCcw className="h-5 w-5 text-amber-500" />
-                  Reset User Account
-                </>
-              )}
-            </DialogTitle>
-            <DialogDescription className="pt-2">
-              {pendingAction?.type === "delete" ? (
-                <>
-                  Are you sure you want to <strong>permanently delete</strong> <span className="as-typed">{pendingAction?.userName}</span>'s account?
-                  <br /><br />
-                  This will delete:
-                  <ul className="list-disc list-inside mt-2 text-red-600">
-                    <li>All trips created by this user</li>
-                    <li>All comments and interactions</li>
-                    <li>All saved items and preferences</li>
-                    <li>The user profile itself</li>
-                  </ul>
-                  <p className="mt-3 font-semibold text-red-600">This action cannot be undone.</p>
-                </>
-              ) : (
-                <>
-                  Are you sure you want to <strong>reset</strong> <span className="as-typed">{pendingAction?.userName}</span>'s account?
-                  <br /><br />
-                  This will delete:
-                  <ul className="list-disc list-inside mt-2 text-amber-600">
-                    <li>All trips created by this user</li>
-                    <li>All comments and interactions</li>
-                    <li>Profile bio, avatar, and cover image</li>
-                  </ul>
-                  <p className="mt-3">The user will keep their login credentials and can continue using the platform.</p>
-                </>
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => setPendingAction(null)} disabled={isProcessing}>
-              Cancel
-            </Button>
-            <Button
-              variant={pendingAction?.type === "delete" ? "destructive" : "default"}
-              onClick={confirmAction}
-              disabled={isProcessing}
-              className={pendingAction?.type === "reset" ? "bg-amber-500 hover:bg-amber-600" : ""}
-            >
-              {isProcessing ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Processing...
-                </>
-              ) : pendingAction?.type === "delete" ? (
-                "Delete User"
-              ) : (
-                "Reset Account"
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <AdminConfirmDialog
+        plan={pending?.plan ?? null}
+        loading={counting}
+        busy={isProcessing}
+        error={actionError}
+        onConfirm={runPending}
+        onCancel={() => setPending(null)}
+      />
     </div>
   )
 }

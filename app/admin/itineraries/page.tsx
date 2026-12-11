@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react"
 import Link from "next/link"
-import { ArrowLeft, Search, Loader2, MoreVertical, Eye, Heart, Bookmark, Share2, Globe, Lock, Trash2, ExternalLink, Star } from "lucide-react"
+import { ArrowLeft, Search, Loader2, MoreVertical, Eye, EyeOff, Heart, Bookmark, Share2, Globe, Lock, Trash2, ExternalLink, Star } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -25,6 +25,8 @@ import {
 import { useAdminItineraries } from "@/hooks/use-admin-stats"
 import { createClient } from "@/lib/supabase/client"
 import { toast } from "@/hooks/use-toast"
+import { AdminConfirmDialog } from "@/components/admin/admin-confirm-dialog"
+import { useAdminTripActions } from "@/components/admin/use-admin-trip-actions"
 
 export default function AdminItinerariesPage() {
   const [search, setSearch] = useState("")
@@ -44,20 +46,10 @@ export default function AdminItinerariesPage() {
 
   const totalPages = Math.ceil(total / limit)
 
-  const handleToggleVisibility = async (itineraryId: string, currentIsPublic: boolean) => {
-    const supabase = createClient()
-    const { error } = await supabase
-      .from("itineraries")
-      .update({ is_public: !currentIsPublic })
-      .eq("id", itineraryId)
-
-    if (error) {
-      toast({ title: "Error", description: "Failed to update visibility", variant: "destructive" })
-    } else {
-      toast({ title: "Success", description: `Trip is now ${!currentIsPublic ? "public" : "private"}` })
-      refetch()
-    }
-  }
+  // Story 78: delete and hide from discover each open a confirm that says
+  // what they do. Admins no longer flip a plan's public/private setting:
+  // that's the owner's choice. "hide from discover" is the admin's tool.
+  const tripActions = useAdminTripActions(refetch)
 
   const handleToggleFeatured = async (itineraryId: string, currentIsFeatured: boolean) => {
     const supabase = createClient()
@@ -82,24 +74,6 @@ export default function AdminItinerariesPage() {
         description: data.is_featured ? "Featured in the guest feed" : "Removed from the guest feed",
       })
       refetch()
-    }
-  }
-
-  const handleDelete = async (itineraryId: string) => {
-    if (!confirm("Are you sure you want to delete this trip or event? This action cannot be undone.")) {
-      return
-    }
-
-    const supabase = createClient()
-    const { error } = await supabase
-      .from("itineraries")
-      .delete()
-      .eq("id", itineraryId)
-
-    if (error) {
-      toast({ title: "Error", description: "Failed to delete trip", variant: "destructive" })
-    } else {
-      toast({ title: "Success", description: "Trip deleted" })
     }
   }
 
@@ -212,6 +186,12 @@ export default function AdminItinerariesPage() {
                             Private
                           </Badge>
                         )}
+                        {itinerary.hidden_from_discover && (
+                          <Badge variant="secondary" className="ml-1 bg-red-100 text-red-700 hover:bg-red-100" title="hidden from discover by an admin">
+                            <EyeOff className="h-3 w-3 mr-1" />
+                            hidden from discover
+                          </Badge>
+                        )}
                         {itinerary.is_featured && (
                           <Badge variant="secondary" className="ml-1 bg-orange-100 text-orange-800 hover:bg-orange-100">
                             <Star className="h-3 w-3 mr-1" />
@@ -236,20 +216,18 @@ export default function AdminItinerariesPage() {
                                 View Trip
                               </Link>
                             </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleToggleVisibility(itinerary.id, itinerary.is_public)}>
-                              {itinerary.is_public ? (
-                                <>
-                                  <Lock className="h-4 w-4 mr-2" />
-                                  Make Private
-                                </>
-                              ) : (
-                                <>
-                                  <Globe className="h-4 w-4 mr-2" />
-                                  Make Public
-                                </>
-                              )}
-                            </DropdownMenuItem>
-                            {itinerary.is_public && (
+                            {itinerary.hidden_from_discover ? (
+                              <DropdownMenuItem onClick={() => tripActions.open(itinerary, "unhide")}>
+                                <Eye className="h-4 w-4 mr-2" />
+                                unhide on discover
+                              </DropdownMenuItem>
+                            ) : (
+                              <DropdownMenuItem onClick={() => tripActions.open(itinerary, "hide")}>
+                                <EyeOff className="h-4 w-4 mr-2" />
+                                hide from discover…
+                              </DropdownMenuItem>
+                            )}
+                            {itinerary.is_public && !itinerary.hidden_from_discover && (
                               <DropdownMenuItem onClick={() => handleToggleFeatured(itinerary.id, !!itinerary.is_featured)}>
                                 <Star className="h-4 w-4 mr-2" />
                                 {itinerary.is_featured ? "Remove from guest feed" : "Feature in guest feed"}
@@ -257,11 +235,11 @@ export default function AdminItinerariesPage() {
                             )}
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
-                              onClick={() => handleDelete(itinerary.id)}
+                              onClick={() => tripActions.open(itinerary, "delete")}
                               className="text-red-600 focus:text-red-600"
                             >
                               <Trash2 className="h-4 w-4 mr-2" />
-                              Delete
+                              delete…
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -301,6 +279,7 @@ export default function AdminItinerariesPage() {
           </div>
         )}
       </div>
+      <AdminConfirmDialog {...tripActions.dialog} />
     </div>
   )
 }

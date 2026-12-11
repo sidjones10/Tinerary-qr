@@ -91,8 +91,7 @@ export function startMock() {
       if (!resolveLink(args?.p_slug)) misses[key] = (misses[key] || 0) + 1
       return true
     },
-    // Guest answers, with the rule of migration 108: first names are only
-    // given to a device that has answered this trip itself.
+    // Guest answers.
     guest_rsvp_respond: (args) => {
       const rows = table("guest_rsvps")
       const name = String(args?.p_first_name ?? "").replace(/\s+/g, " ").trim()
@@ -124,13 +123,14 @@ export function startMock() {
       table("guest_rsvps_removed").push(...rows.splice(at, 1))
       return true
     },
-    trip_whos_in: (args) => {
+    // The rule of migration 110: names go to the trip's owner and to a
+    // device that answered in or maybe. Everyone else gets empty names.
+    trip_whos_in: (args, user) => {
+      const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
       const rows = table("guest_rsvps").filter((r) => r.itinerary_id === args?.p_itinerary_id)
-      const onPlan = Boolean(args?.p_guest_token) && rows.some((r) => r.guest_token === args.p_guest_token)
-      return rows.map((r) => {
-        const isYou = Boolean(args?.p_guest_token) && r.guest_token === args.p_guest_token
-        return { first_name: onPlan || isYou ? r.first_name : "", response: r.response, is_you: isYou }
-      })
+      const mine = (r) => Boolean(args?.p_guest_token) && r.guest_token === args.p_guest_token
+      const entitled = Boolean(trip && user && trip.user_id === user) || rows.some((r) => mine(r) && r.response !== "no")
+      return rows.map((r) => ({ first_name: entitled || mine(r) ? r.first_name : "", response: r.response, is_you: mine(r) }))
     },
   }
 

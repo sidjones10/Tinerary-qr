@@ -16,6 +16,8 @@ import {
   tripPageDates,
   visitorKind,
   whosInGroups,
+  countsLine,
+  namesWithheld,
   NAME_PROMISE,
   NAMES_HIDDEN,
   type VisitorKind,
@@ -115,18 +117,23 @@ describe("who's in", () => {
     expect(maybe).toMatchObject({ label: "maybe", count: 1, names: "dev", yours: false })
     expect(no).toMatchObject({ label: "can’t", count: 0, names: "no one yet" })
   })
-  it("someone who is not on the plan gets the counts and no names", () => {
+  it("someone the names are kept from gets one line of counts", () => {
     // What the database gives a visitor who has not answered: an empty name in every row.
     const hidden: WhosInRow[] = [
       { first_name: "", response: "going" },
       { first_name: "", response: "going" },
       { first_name: "", response: "maybe" },
     ]
-    const [going, maybe, no] = whosInGroups(hidden)
-    expect(going).toMatchObject({ count: 2, names: NAMES_HIDDEN, yours: false })
-    expect(maybe).toMatchObject({ count: 1, names: NAMES_HIDDEN })
-    expect(no).toMatchObject({ count: 0, names: "no one yet" })
-    expect(NAMES_HIDDEN).toBe("names show once you answer")
+    expect(namesWithheld(hidden)).toBe(true)
+    expect(countsLine(hidden)).toBe("2 in · 1 maybe · 0 can’t")
+    // Someone who answered can't keeps their own name and still gets counts only.
+    const cant: WhosInRow[] = [...hidden, { first_name: "riley", response: "no", is_you: true }]
+    expect(namesWithheld(cant)).toBe(true)
+    expect(countsLine(cant)).toBe("2 in · 1 maybe · 1 can’t")
+    // Someone who is in was sent the names.
+    expect(namesWithheld(rows)).toBe(false)
+    expect(namesWithheld([{ first_name: "riley", response: "going", is_you: true }])).toBe(false)
+    expect(NAMES_HIDDEN).toBe("names show once you’re in or a maybe.")
     expect(NAME_PROMISE).toBe("only people on this plan see your name.")
   })
   it("what the bar says after answering", () => {

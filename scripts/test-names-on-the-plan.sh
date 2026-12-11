@@ -8,6 +8,6 @@ cd "$(dirname "$0")/.."
 : "${DATABASE_URL:?set DATABASE_URL to a test database}"
 run() { psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$1" >/dev/null; }
 run supabase/tests/names_on_the_plan/00_schema.sql
-run "${WHOS_IN:-supabase/migrations/108_names_on_the_plan.sql}"
+run "${WHOS_IN:-supabase/migrations/110_names_for_people_in.sql}"
 run supabase/tests/names_on_the_plan/01_checks.sql
 echo "names on the plan: all checks passed"

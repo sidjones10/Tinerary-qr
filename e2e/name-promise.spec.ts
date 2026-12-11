@@ -61,7 +61,7 @@ test("the line sits directly under the name box, and the old line stays above it
 test("a visitor who has not answered is told how many, never who", async ({ page }) => {
   await page.goto(`/p/${SLUG}`)
   const whosIn = page.getByRole("region", { name: /who’s in/ }).or(page.locator("section", { hasText: "who’s in" })).last()
-  await expect(page.getByText("names show once you answer").first()).toBeVisible()
+  await expect(page.getByText("names show once you’re in or a maybe.").filter({ visible: true }).first()).toBeVisible()
   const text = await page.evaluate(() => document.body.innerText)
   for (const name of GUESTS) expect(text).not.toContain(name)
   // The counts are still there: 2 in, 1 maybe.
@@ -78,7 +78,7 @@ test("once they answer they are on the plan, and see who else is", async ({ page
   await page.getByRole("button", { name: "send" }).filter({ visible: true }).click()
   await expect(page.getByText("you’re in, Riley").filter({ visible: true })).toBeVisible()
   for (const name of GUESTS) await expect(page.getByText(new RegExp(name)).first()).toBeVisible()
-  await expect(page.getByText("names show once you answer")).toHaveCount(0)
+  await expect(page.getByText("names show once you’re in or a maybe.")).toHaveCount(0)
   // Their own name went to the plan and nowhere else.
   const { tables } = await mock()
   expect(tables.guest_rsvps.filter((r: any) => r.first_name === "Riley")).toHaveLength(1)

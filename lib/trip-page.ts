@@ -105,11 +105,11 @@ export function summaryLine(stopNames: string[], ownerFirstName: string, shown =
 
 /** Under the first-name box: who will see what is typed there. */
 export const NAME_PROMISE = "only people on this plan see your name."
-/** In "who's in", for someone who is not on the plan yet: the counts are there, the names are not. */
-export const NAMES_HIDDEN = "names show once you answer"
+/** In "who's in", for someone who gets the counts and not the names. */
+export const NAMES_HIDDEN = "names show once you’re in or a maybe."
 
 export interface WhosInRow {
-  /** Empty when the viewer is not on the plan: they are told how many, never who. */
+  /** Empty unless the viewer made the plan or is in or a maybe: everyone else is told how many, never who. */
   first_name: string
   response: TripAnswer
   is_you?: boolean
@@ -149,6 +149,20 @@ export function whosInGroups(rows: WhosInRow[]): WhosInGroup[] {
       yours: people.some((r) => r.is_you),
     }
   })
+}
+
+/**
+ * True when the database kept other people's names back from this viewer:
+ * a visitor who has not answered, or someone who answered "can't".
+ */
+export function namesWithheld(rows: WhosInRow[]): boolean {
+  return rows.some((r) => !r.is_you && !r.first_name.trim())
+}
+
+/** "4 in · 2 maybe · 1 can’t": all that someone without the names is shown. */
+export function countsLine(rows: WhosInRow[]): string {
+  const n = (answer: TripAnswer) => rows.filter((r) => r.response === answer).length
+  return `${n("going")} in · ${n("maybe")} maybe · ${n("no")} can’t`
 }
 
 /** What the bar says once you have answered. */

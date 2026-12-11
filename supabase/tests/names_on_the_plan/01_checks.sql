@@ -1,4 +1,4 @@
--- Story 58: first names only reach people on the plan.
+-- Stories 58 and 69: first names only reach the person who made the plan and people who are in or a maybe.
 do $$
 declare
   trip uuid := '11111111-1111-4111-8111-111111111111';
@@ -10,6 +10,7 @@ declare
   guest_in uuid := 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
   guest_no uuid := 'ffffffff-ffff-4fff-8fff-ffffffffffff';
   guest_new uuid := '99999999-9999-4999-8999-999999999999';
+  guest_maybe uuid := '88888888-8888-4888-8888-888888888888';
   names text;
   n int;
 begin
@@ -19,12 +20,13 @@ begin
   insert into guest_rsvps values
     (trip, guest_in, 'Maya', 'going', now() - interval '2 hours'),
     (trip, guest_no, 'Dev', 'no', now() - interval '1 hour'),
+    (trip, guest_maybe, 'Mo', 'maybe', now() - interval '30 minutes'),
     (hidden, guest_in, 'Maya', 'going', now());
 
   -- A visitor with the link and no answer: the counts, and no names at all.
   perform set_config('test.uid', '', true);
   select count(*), string_agg(first_name, '') into n, names from trip_whos_in(trip, guest_new);
-  if n <> 3 then raise exception 'FAIL a visitor should still get 3 answers to count, got %', n; end if;
+  if n <> 4 then raise exception 'FAIL a visitor should still get 4 answers to count, got %', n; end if;
   if names <> '' then raise exception 'FAIL a visitor who is not on the plan was given names: %', names; end if;
   select string_agg(first_name, '') into names from trip_whos_in(trip, null);
   if names <> '' then raise exception 'FAIL a visitor with no device token was given names: %', names; end if;
@@ -39,19 +41,32 @@ begin
   -- A guest who answered sees everyone, and is marked as themselves.
   perform set_config('test.uid', '', true);
   select string_agg(first_name, ',' order by first_name) into names from trip_whos_in(trip, guest_in);
-  if names <> 'Dev,Ines,Maya' then raise exception 'FAIL a guest who is in should see every first name, got %', names; end if;
+  if names <> 'Dev,Ines,Maya,Mo' then raise exception 'FAIL a guest who is in should see every first name, got %', names; end if;
   select string_agg(first_name, ',') into names from trip_whos_in(trip, guest_in) where is_you;
   if names <> 'Maya' then raise exception 'FAIL a guest should be marked as themselves, got %', names; end if;
-  -- Saying "can't" is still an answer on this plan.
-  select string_agg(first_name, ',' order by first_name) into names from trip_whos_in(trip, guest_no);
-  if names <> 'Dev,Ines,Maya' then raise exception 'FAIL a guest who answered no should see the names, got %', names; end if;
+  -- Someone who answered "can't" gets the counts, their own name, and nobody else's.
+  select count(*), string_agg(first_name, '') into n, names from trip_whos_in(trip, guest_no);
+  if n <> 4 then raise exception 'FAIL someone who answered no should still get 4 answers to count, got %', n; end if;
+  if names <> 'Dev' then raise exception 'FAIL a guest who answered no should see only their own name, got %', names; end if;
+  -- A maybe is in enough to see names.
+  select string_agg(first_name, ',' order by first_name) into names from trip_whos_in(trip, guest_maybe);
+  if names <> 'Dev,Ines,Maya,Mo' then raise exception 'FAIL a guest who is a maybe should see every first name, got %', names; end if;
 
-  -- The organiser, someone who accepted and someone invited who has not answered yet all see names.
-  foreach stranger in array array[owner, invited, pending] loop
+  -- The person who made it always sees names. So does someone with an account who is in.
+  foreach stranger in array array[owner, invited] loop
     perform set_config('test.uid', stranger::text, true);
     select string_agg(first_name, ',' order by first_name) into names from trip_whos_in(trip, null);
-    if names <> 'Dev,Ines,Maya' then raise exception 'FAIL % is on the plan and should see names, got %', stranger, names; end if;
+    if names <> 'Dev,Ines,Maya,Mo' then raise exception 'FAIL % should see names, got %', stranger, names; end if;
   end loop;
+  -- Someone invited who has not answered yet: counts only.
+  perform set_config('test.uid', pending::text, true);
+  select count(*), string_agg(first_name, '') into n, names from trip_whos_in(trip, null);
+  if n <> 4 or names <> '' then raise exception 'FAIL someone invited who has not answered was given names: % (% rows)', names, n; end if;
+  -- Someone with an account who answered can't: their own name only.
+  update itinerary_invitations set status = 'declined' where itinerary_id = trip and invitee_id = pending;
+  select string_agg(first_name, '') into names from trip_whos_in(trip, null);
+  if names <> 'Pat' then raise exception 'FAIL an account that answered no should see only its own name, got %', names; end if;
+  update itinerary_invitations set status = 'pending' where itinerary_id = trip and invitee_id = pending;
 
   -- A trip that is not shared answers nothing to a visitor, even one who answered before.
   perform set_config('test.uid', '', true);

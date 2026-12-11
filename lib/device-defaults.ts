@@ -28,7 +28,6 @@ export type DateFormat = (typeof DATE_FORMATS)[number]
  */
 export const PREFS_VERSION = 2
 const OLD_TIME_ZONE_DEFAULT = "pacific"
-const OLD_DATE_FORMAT_DEFAULT = "mm/dd/yyyy"
 
 type StoredPrefs = Record<string, unknown> | null | undefined
 
@@ -43,11 +42,16 @@ export function chosenTimeZone(prefs: StoredPrefs): TimeZoneChoice | null {
   return value as TimeZoneChoice
 }
 
-/** The date format the person picked, or null when they never did. */
+/**
+ * The date format the person picked, or null when they never did. A date
+ * format in an old row is never treated as picked: the old form saved it with
+ * every save of the card and nothing in the app read it, so it is not a choice
+ * anyone can be held to. The row is left as it is; only how it is read changes.
+ */
 export function chosenDateFormat(prefs: StoredPrefs): DateFormat | null {
   const value = prefs?.dateFormat
   if (typeof value !== "string" || !(DATE_FORMATS as readonly string[]).includes(value)) return null
-  if (!isCurrent(prefs) && value === OLD_DATE_FORMAT_DEFAULT) return null
+  if (!isCurrent(prefs)) return null
   return value as DateFormat
 }
 

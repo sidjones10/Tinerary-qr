@@ -39,10 +39,18 @@ describe("only a real choice counts as chosen", () => {
     expect(chosenTimeZone(old)).toBeNull()
     expect(chosenDateFormat(old)).toBeNull()
   })
-  it("an old row holding anything else was picked and is kept", () => {
-    const old = { timeZone: "eastern", dateFormat: "yyyy/mm/dd" }
-    expect(chosenTimeZone(old)).toBe("eastern")
-    expect(chosenDateFormat(old)).toBe("yyyy/mm/dd")
+  it("an old row's other time zone was picked and is kept", () => {
+    expect(chosenTimeZone({ timeZone: "eastern" })).toBe("eastern")
+  })
+  it("an old row's date format is never a choice: the old form saved it on every save and nothing read it", () => {
+    // Live 11 Dec: the only saved row holds yyyy/mm/dd from before automatic existed,
+    // so settings showed yyyy/mm/dd instead of the device's mm/dd/yyyy.
+    for (const dateFormat of ["yyyy/mm/dd", "dd/mm/yyyy", "mm/dd/yyyy"]) {
+      expect(chosenDateFormat({ language: "english", timeZone: "pacific", dateFormat })).toBeNull()
+    }
+  })
+  it("a date format picked on the new form is kept", () => {
+    expect(chosenDateFormat(storedRegionChoices("central", "yyyy/mm/dd"))).toBe("yyyy/mm/dd")
   })
   it("pacific picked on the new form is a choice", () => {
     const saved = { ...storedRegionChoices("pacific", "mm/dd/yyyy") }

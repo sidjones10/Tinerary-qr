@@ -18,7 +18,9 @@ vi.mock("resend", () => ({
 process.env.RESEND_API_KEY = "test-key"
 delete process.env.NEXT_PUBLIC_SUPABASE_URL
 
-import { sendWelcomeEmail, welcomeEmailContent } from "@/lib/email-notifications"
+import { sendWelcomeEmail, welcomeEmailContent, APP_URL } from "@/lib/email-notifications"
+
+const START_URL = `${APP_URL}/start`
 
 function visibleText(html: string) {
   return html
@@ -57,7 +59,7 @@ describe("welcome email (story 49)", () => {
     const { html } = welcomeEmailContent("Alex")
     const buttons = html.match(/class="cta-btn"/g) || []
     expect(buttons).toHaveLength(1)
-    expect(html).toMatch(/href="https:\/\/www\.tinerary\.com\/start"[^>]*class="cta-btn"/)
+    expect(html).toContain(`href="${START_URL}" class="cta-btn"`)
   })
 
   it("has no hero photo and no images at all", () => {
@@ -105,7 +107,7 @@ describe("welcome email (story 49)", () => {
 
   it("sends a plain-text version and a preheader", async () => {
     await sendWelcomeEmail("a@example.com", "Alex")
-    expect(sent[0].text).toContain("https://www.tinerary.com/start")
+    expect(sent[0].text).toContain(START_URL)
     expect(sent[0].html).toContain('class="preheader"')
   })
 

@@ -9,23 +9,31 @@ export type TripAnswer = "going" | "maybe" | "no"
 export type VisitorKind = "owner" | "invited" | "visitor"
 
 /**
- * The owner sees their own bar. Someone who was sent the link is asked
- * "are you in?". Someone browsing (a public trip opened from discover or a
- * profile) is not asked; they can steal it or copy the link.
+ * The owner sees their own bar. Someone the plan was sent to is asked
+ * "are you in?". Anyone else who finds a public plan (discover, explore, a
+ * profile, a search engine, a link a stranger passed on) is not asked; they
+ * can steal it or save it. Story 83.
  */
 export function visitorKind(input: {
   isOwner: boolean
   isPublic: boolean
-  /** The address carries ?invite or ?rsvp. */
+  /** The address carries ?invite or ?rsvp (an email invitation). */
   hasInviteParam: boolean
-  /** They already hold an invitation or an answer for this trip. */
+  /** Signed in and added by the owner: an invitation or an answer on their account. */
   isInvitee: boolean
-  /** They got here by browsing the site, not by opening the link itself. */
-  arrivedInApp: boolean
+  /** They opened the plan's own shared link (?share), now or before on this device. */
+  cameByShareLink: boolean
+  /** This device already answered; they keep seeing their answer. */
+  answeredHere: boolean
+  /** False when the owner has turned answers off for this plan. */
+  answersOpen: boolean
 }): VisitorKind {
   if (input.isOwner) return "owner"
-  if (!input.isPublic || input.hasInviteParam || input.isInvitee) return "invited"
-  return input.arrivedInApp ? "visitor" : "invited"
+  if (!input.answersOpen) return "visitor"
+  // A private plan has no public address: the link itself was the invitation.
+  if (!input.isPublic) return "invited"
+  if (input.hasInviteParam || input.isInvitee || input.cameByShareLink || input.answeredHere) return "invited"
+  return "visitor"
 }
 
 /** First word of a display name; never an email address. */
@@ -179,30 +187,4 @@ export function answerFromParam(value?: string | null): TripAnswer | null {
   if (value === "tentative") return "maybe"
   if (value === "decline") return "no"
   return null
-}
-
-/**
- * Whether the visitor got to this trip by browsing the site rather than by
- * opening its link.
- *
- * The page they first loaded tells them apart: a link opened from a chat
- * loads the trip itself; a trip opened from discover or a profile was
- * reached from another page of the site.
- */
-export function arrivedInApp(input: {
-  /** Path of the document that was first loaded in this tab's current page. */
-  loadedPath: string | null
-  /** Path being shown now. */
-  currentPath: string
-  tripId: string
-  /** Path of a same-site page that linked here with a full page load, if any. */
-  sameSiteReferrerPath: string | null
-}): boolean {
-  const isThisTrip = (path: string) =>
-    path === input.currentPath || path.toLowerCase().includes(input.tripId.toLowerCase())
-  // Coming back from signing in, or from making a copy, is not browsing.
-  const browsing = (path: string | null) =>
-    !!path && !isThisTrip(path) && !path.startsWith("/auth") && !path.startsWith("/steal")
-
-  return browsing(input.loadedPath) || browsing(input.sameSiteReferrerPath)
 }

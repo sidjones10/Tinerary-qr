@@ -8,7 +8,7 @@ import { STARTER_COLUMNS, toStarter } from "@/lib/starters"
 import { useAuth } from "@/providers/auth-provider"
 import { createItinerary } from "@/lib/itinerary-service"
 import { compressImage, uploadImage } from "@/lib/storage-service"
-import { canonicalTripUrl } from "@/lib/trip-share"
+import { sharedTripUrl } from "@/lib/trip-share"
 import { LinkReady } from "@/components/start/link-ready"
 import { NameStep } from "@/components/name-step"
 import { useOwnName } from "@/hooks/use-own-name"
@@ -839,7 +839,7 @@ export function PlanEditor() {
     const made: SentPlan = {
       ...shareCard(draft),
       id: result.itinerary.id,
-      url: canonicalTripUrl(result.itinerary.id, window.location.origin, result.itinerary.slug),
+      url: sharedTripUrl(result.itinerary.id, window.location.origin, result.itinerary.slug),
     }
     saveSent(made)
     setSent(made)

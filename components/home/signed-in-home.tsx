@@ -26,7 +26,7 @@ import {
 } from "@/lib/home"
 import { answerInvitation, deleteHomeDraft, fetchHomeDrafts, fetchHomeName, fetchHomePlans } from "@/lib/home-data"
 import { draftHref } from "@/lib/start-flow"
-import { publicOrigin, tripPath, tripUrl } from "@/lib/trip-link"
+import { publicOrigin, tripPath, tripShareUrl } from "@/lib/trip-link"
 import { DELETED_LINE, deleteDraftAsk, takeFlash } from "@/lib/trip-delete"
 import type { TripAnswer } from "@/lib/trip-page"
 import { cn } from "@/lib/utils"
@@ -93,7 +93,8 @@ function PlanActions({
   const invited = !plan.isOwner
   // An invitation shows its link once answered, and only when the link opens for other people.
   const canCopy = plan.isOwner || (answer !== null && plan.isPublic)
-  const url = () => tripUrl(plan, publicOrigin())
+  // Their own plan, or one they were sent: the link asks friends "are you in?".
+  const url = () => tripShareUrl(plan, publicOrigin())
 
   const copy = async () => {
     logGrowthEvent("share_tapped", plan.id)

@@ -97,7 +97,7 @@ function seed({ expenses, payments = [], you, answer, youGoing = answer === "goi
 }
 
 async function open(page: Page) {
-  await page.goto(`/p/${SLUG}`)
+  await page.goto(`/p/${SLUG}?share=1`)
   await expect(page.getByRole("list", { name: "expenses" })).toBeVisible()
   await expect(page.getByText("$1,800.00").first()).toBeVisible()
 }

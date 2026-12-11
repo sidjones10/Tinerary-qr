@@ -6,7 +6,6 @@ import { describe, expect, it, vi } from "vitest"
 import {
   answerFromParam,
   answeredText,
-  arrivedInApp,
   dayLabel,
   firstName,
   lengthLine,
@@ -37,36 +36,27 @@ const root = path.resolve(__dirname, "..")
 const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8")
 
 describe("who is looking", () => {
-  const base = { isOwner: false, isPublic: true, hasInviteParam: false, isInvitee: false, arrivedInApp: false }
+  const base = {
+    isOwner: false,
+    isPublic: true,
+    hasInviteParam: false,
+    isInvitee: false,
+    cameByShareLink: false,
+    answeredHere: false,
+    answersOpen: true,
+  }
 
   it("the owner gets the owner's bar", () => {
     expect(visitorKind({ ...base, isOwner: true, hasInviteParam: true })).toBe("owner")
   })
-  it("a link that is not public, or carries the invite, is an invitation", () => {
-    expect(visitorKind({ ...base, isPublic: false, arrivedInApp: true })).toBe("invited")
-    expect(visitorKind({ ...base, hasInviteParam: true, arrivedInApp: true })).toBe("invited")
-    expect(visitorKind({ ...base, isInvitee: true, arrivedInApp: true })).toBe("invited")
+  it("a link that is not public, carries the invite, or was shared is an invitation", () => {
+    expect(visitorKind({ ...base, isPublic: false })).toBe("invited")
+    expect(visitorKind({ ...base, hasInviteParam: true })).toBe("invited")
+    expect(visitorKind({ ...base, isInvitee: true })).toBe("invited")
+    expect(visitorKind({ ...base, cameByShareLink: true })).toBe("invited")
   })
-  it("a public trip opened from discover or a profile is a visit", () => {
-    expect(visitorKind({ ...base, arrivedInApp: true })).toBe("visitor")
-  })
-  it("a public trip opened from its own link is an invitation", () => {
-    expect(visitorKind(base)).toBe("invited")
-  })
-
-  const trip = { currentPath: "/p/3-days-in-nyc", tripId: "a42dc7fe-4e09-4ee4-8310-834982d09e8d" }
-  it("opening the link itself is not browsing, whichever address it was", () => {
-    expect(arrivedInApp({ ...trip, loadedPath: "/p/3-days-in-nyc", sameSiteReferrerPath: null })).toBe(false)
-    expect(arrivedInApp({ ...trip, loadedPath: `/event/${trip.tripId}`, sameSiteReferrerPath: null })).toBe(false)
-  })
-  it("getting there from another page of the site is browsing", () => {
-    expect(arrivedInApp({ ...trip, loadedPath: "/browse", sameSiteReferrerPath: null })).toBe(true)
-    expect(arrivedInApp({ ...trip, loadedPath: "/p/3-days-in-nyc", sameSiteReferrerPath: "/user/abc" })).toBe(true)
-  })
-  it("coming back from signing in or stealing is not browsing", () => {
-    expect(arrivedInApp({ ...trip, loadedPath: "/auth", sameSiteReferrerPath: null })).toBe(false)
-    expect(arrivedInApp({ ...trip, loadedPath: "/p/3-days-in-nyc", sameSiteReferrerPath: "/auth" })).toBe(false)
-    expect(arrivedInApp({ ...trip, loadedPath: "/steal/other", sameSiteReferrerPath: null })).toBe(false)
+  it("a public trip opened any other way is a visit (story 83)", () => {
+    expect(visitorKind(base)).toBe("visitor")
   })
 })
 

@@ -47,3 +47,21 @@ export function publicOrigin(): string {
     (typeof window !== "undefined" ? window.location.origin : "")
   ).replace(/\/$/, "")
 }
+
+/**
+ * The mark the plan's own shares put on its link (story 83). Copy link from
+ * the owner, the send screen and add people hand out `/p/<slug>?share=1`;
+ * discover, explore and profile cards link to the plain address. Only
+ * someone who came by the shared link is asked "are you in?".
+ */
+export const SHARE_PARAM = "share"
+
+/** The link the owner (or someone on the plan) sends to friends. */
+export function tripShareUrl(trip: TripRef, origin: string): string {
+  return `${tripUrl(trip, origin)}?${SHARE_PARAM}=1`
+}
+
+/** True when the address carries the share mark. */
+export function cameByShareLink(search: string): boolean {
+  return new URLSearchParams(search).has(SHARE_PARAM)
+}

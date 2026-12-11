@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { Check, Link2 } from "lucide-react"
 import { Button, type ButtonProps } from "@/components/ui/button"
 import { countShare, logGrowthEvent } from "@/lib/growth"
-import { publicOrigin, tripUrl } from "@/lib/trip-link"
+import { publicOrigin, tripShareUrl, tripUrl } from "@/lib/trip-link"
 
 /**
  * The canonical URL for a trip: `/p/<slug>` on the public origin, with no
@@ -13,6 +13,11 @@ import { publicOrigin, tripUrl } from "@/lib/trip-link"
  */
 export function getCanonicalTripUrl(id: string, slug?: string | null): string {
   return tripUrl({ id, slug }, publicOrigin())
+}
+
+/** The link the owner sends: the canonical one plus the share mark (story 83). */
+export function getShareTripUrl(id: string, slug?: string | null): string {
+  return tripShareUrl({ id, slug }, publicOrigin())
 }
 
 async function copyText(text: string): Promise<boolean> {

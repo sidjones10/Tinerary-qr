@@ -11,7 +11,8 @@ import { EventPrivate } from "@/components/event-private"
 import { stolenFromHref } from "@/lib/trip-delete"
 import { TripPageSkeleton, TripPageView, type TripCredit, type TripPageTrip } from "@/components/trip-page/trip-page-view"
 import { useTripRsvp } from "@/components/trip-page/use-trip-rsvp"
-import { answerFromParam, arrivedInApp, visitorKind } from "@/lib/trip-page"
+import { answerFromParam, visitorKind } from "@/lib/trip-page"
+import { cameByShareLink } from "@/lib/trip-link"
 import { logGrowthEvent } from "@/lib/growth"
 import { censorText } from "@/lib/content-moderation"
 import { isTripKind, tripDateLine } from "@/lib/trip-type"
@@ -132,6 +133,7 @@ const getEventById = async (id: string) => {
     date_tbd: itineraryData.date_tbd ?? false,
       location: itineraryData.location,
       is_public: itineraryData.is_public,
+      invitations_enabled: itineraryData.invitations_enabled !== false,
       share_precise_location: itineraryData.share_precise_location ?? true,
       packing_list_public: itineraryData.packing_list_public,
       expenses_public: itineraryData.expenses_public,
@@ -255,6 +257,7 @@ const getEventByInviteLink = async (id: string): Promise<any> => {
     date_tbd: itineraryData.date_tbd ?? false,
     location: itineraryData.location,
     is_public: itineraryData.is_public,
+    invitations_enabled: itineraryData.invitations_enabled !== false,
     share_precise_location: itineraryData.share_precise_location ?? true,
     packing_list_public: itineraryData.packing_list_public,
     expenses_public: itineraryData.expenses_public,
@@ -444,6 +447,8 @@ interface EventData {
   destination: string | null
   user_id: string
   is_public: boolean
+  /** False when the owner turned answers off. */
+  invitations_enabled?: boolean
   packing_list_public?: boolean
   expenses_public?: boolean
   theme?: string
@@ -452,46 +457,23 @@ interface EventData {
   [key: string]: unknown
 }
 
-const ARRIVAL_KEY = "tinerary_trip_arrival:"
+const SHARED_KEY = "tinerary_shared_link:"
 
 /**
- * Whether this visitor was sent the link ("invited") or is browsing. Decided
- * once per trip per tab, so signing in and coming back does not change it.
+ * Whether this device opened the plan's own shared link (story 83). Kept per
+ * plan, so signing in, coming back from a copy, or opening the plain address
+ * later does not take the question away from someone it was sent to.
  */
-function readArrival(tripId: string, hasInviteParam: boolean): "invited" | "browsing" {
-  const key = ARRIVAL_KEY + tripId
+function readSharedLink(tripId: string, search: string): boolean {
+  const key = SHARED_KEY + tripId
+  const now = cameByShareLink(search)
   try {
-    const stored = sessionStorage.getItem(key)
-    if (stored === "invited" || (stored === "browsing" && !hasInviteParam)) return stored
+    if (now) localStorage.setItem(key, "1")
+    return now || localStorage.getItem(key) === "1"
   } catch {
-    // No storage: decide afresh each time.
+    // No storage: only this visit's address counts.
+    return now
   }
-
-  const pathOf = (url: string | undefined | null) => {
-    if (!url) return null
-    try {
-      const parsed = new URL(url)
-      return parsed.origin === window.location.origin ? parsed.pathname : null
-    } catch {
-      return null
-    }
-  }
-  const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined
-  const browsing =
-    !hasInviteParam &&
-    arrivedInApp({
-      loadedPath: pathOf(navigation?.name),
-      currentPath: window.location.pathname,
-      tripId,
-      sameSiteReferrerPath: pathOf(document.referrer),
-    })
-  const arrival = browsing ? "browsing" : "invited"
-  try {
-    sessionStorage.setItem(key, arrival)
-  } catch {
-    // Fine.
-  }
-  return arrival
 }
 
 /**
@@ -514,14 +496,18 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
   const [isInvitee, setIsInvitee] = useState(false)
   const [isCohost, setIsCohost] = useState(false)
   const [credit, setCredit] = useState<TripCredit | null>(null)
-  const [arrival, setArrival] = useState<{ invited: boolean; answer: ReturnType<typeof answerFromParam> } | null>(null)
+  const [arrival, setArrival] = useState<{
+    shared: boolean
+    hasInviteParam: boolean
+    answer: ReturnType<typeof answerFromParam>
+  } | null>(null)
 
   // How they got here, and any answer carried in the address.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    const hasInviteParam = params.has("invite") || params.has("rsvp")
     setArrival({
-      invited: readArrival(id, hasInviteParam) === "invited",
+      shared: readSharedLink(id, window.location.search),
+      hasInviteParam: params.has("invite") || params.has("rsvp"),
       answer: answerFromParam(params.get("rsvp")),
     })
   }, [id])
@@ -709,19 +695,24 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
 
   const ready = !!event && !loading && !authLoading && !!arrival
   const isOwner = !!user && !!event && user.id === event.user_id
-  const kind = visitorKind({
-    isOwner: isOwner || isCohost,
-    isPublic: event?.is_public !== false,
-    hasInviteParam: false, // already folded into `arrival`
-    isInvitee,
-    arrivedInApp: !arrival?.invited,
-  })
+  const answersOpen = event?.invitations_enabled !== false
 
   const rsvp = useTripRsvp({
     tripId: id,
     signedIn: !!user,
     enabled: ready && isValidUUID(id),
-    initialAnswer: kind === "invited" ? (arrival?.answer ?? null) : null,
+    // An answer in the address comes from an email invitation.
+    initialAnswer: answersOpen && arrival?.hasInviteParam ? (arrival.answer ?? null) : null,
+  })
+
+  const kind = visitorKind({
+    isOwner: isOwner || isCohost,
+    isPublic: event?.is_public !== false,
+    hasInviteParam: !!arrival?.hasInviteParam,
+    isInvitee,
+    cameByShareLink: !!arrival?.shared,
+    answeredHere: !!rsvp.rows?.some((r) => r.is_you),
+    answersOpen,
   })
 
   if (notFound) {
@@ -734,7 +725,7 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
 
   if (loading || authLoading || !arrival) {
     if (initial && !error) {
-      return <TripPageView trip={initial} kind="visitor" isOwner={false} signedIn={false} userId={null} credit={credit} rsvp={rsvp} />
+      return <TripPageView trip={initial} kind="visitor" isOwner={false} signedIn={false} userId={null} credit={credit} rsvp={rsvp} pending />
     }
     return <TripPageSkeleton />
   }
@@ -765,6 +756,7 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
     host_name: (event.host_name as string | undefined) ?? null,
     host_avatar: (event.host_avatar as string | undefined) ?? null,
     host_profile_open: (event.host_profile_open as boolean | undefined) ?? true,
+    answers_open: answersOpen,
     days: (event.days as TripPageTrip["days"] | undefined) ?? [],
   }
 

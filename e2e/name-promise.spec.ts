@@ -36,7 +36,7 @@ function seed() {
 test.beforeEach(seed)
 
 test("the line sits directly under the name box, and the old line stays above it", async ({ page }) => {
-  await page.goto(`/p/${SLUG}`)
+  await page.goto(`/p/${SLUG}?share=1`)
   const above = page.getByText("no sign-up. just a first name.").filter({ visible: true })
   await expect(above).toBeVisible()
   await page.getByRole("button", { name: "i’m in" }).filter({ visible: true }).click()
@@ -59,7 +59,7 @@ test("the line sits directly under the name box, and the old line stays above it
 })
 
 test("a visitor who has not answered is told how many, never who", async ({ page }) => {
-  await page.goto(`/p/${SLUG}`)
+  await page.goto(`/p/${SLUG}?share=1`)
   const whosIn = page.getByRole("region", { name: /who’s in/ }).or(page.locator("section", { hasText: "who’s in" })).last()
   await expect(page.getByText("names show once you’re in or a maybe.").filter({ visible: true }).first()).toBeVisible()
   const text = await page.evaluate(() => document.body.innerText)
@@ -72,7 +72,7 @@ test("a visitor who has not answered is told how many, never who", async ({ page
 })
 
 test("once they answer they are on the plan, and see who else is", async ({ page }) => {
-  await page.goto(`/p/${SLUG}`)
+  await page.goto(`/p/${SLUG}?share=1`)
   await page.getByRole("button", { name: "i’m in" }).filter({ visible: true }).click()
   await page.getByLabel("your first name").filter({ visible: true }).fill("Riley")
   await page.getByRole("button", { name: "send" }).filter({ visible: true }).click()

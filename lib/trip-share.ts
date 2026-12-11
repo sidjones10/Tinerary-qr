@@ -63,6 +63,23 @@ export async function resolveTripSlug(slug: string): Promise<string | null> {
   return typeof data === "string" ? data : null
 }
 
+/**
+ * Where an old readable link of a private plan leads now: the plan's current
+ * link, for someone on the plan (owner, added, invited), otherwise null. The
+ * database decides who (supabase/migrations/111_private_links_finish.sql), so
+ * pass a client carrying the visitor's own session.
+ */
+export async function resolveOldTripLink(
+  slug: string,
+  supabase: { rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }> },
+): Promise<string | null> {
+  const value = slug.trim().toLowerCase()
+  if (!isTripSlug(value)) return null
+  const { data, error } = await supabase.rpc("resolve_old_trip_link", { p_slug: value })
+  if (error || typeof data !== "string" || !isTripSlug(data)) return null
+  return data
+}
+
 /** How many stops a link preview names. */
 export const PREVIEW_STOPS = 3
 

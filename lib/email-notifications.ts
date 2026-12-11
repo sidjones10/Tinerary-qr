@@ -1272,7 +1272,7 @@ export async function sendAccountDeletionWarningEmail(params: {
 }) {
   const { email, name, username, deletionDate, daysRemaining } = params
   try {
-    const reactivateUrl = `${APP_URL}/settings/account`
+    const reactivateUrl = `${APP_URL}/settings?section=account`
 
     const subject = `Your Tinerary account will be deleted in ${daysRemaining} days`
     const resend = getResendClient()
@@ -1308,7 +1308,7 @@ export async function sendAccountDeletionWarningEmail(params: {
             </ul>
           </div>
 
-          <p><strong>Changed your mind?</strong> Just log in and we'll cancel the deletion &mdash; easy as that.</p>
+          <p><strong>Changed your mind?</strong> Sign in and press "keep my account". Signing in alone won't stop it.</p>
 
           <hr class="divider">
           <p style="text-align:center;">

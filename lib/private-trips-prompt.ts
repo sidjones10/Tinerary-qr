@@ -31,8 +31,6 @@ export function privateTripsQuestion(prompt: PrivateTripsPrompt): string {
     : `${count} of your ${noun(prompt)} are private. make them public?`
 }
 
-export const PRIVATE_TRIPS_WHY =
-  "profile privacy is gone: each trip and event is now private or public. what you had on discover is private until you say."
 export const PRIVATE_TRIPS_WARNING = "public means strangers can find and steal what you made. a link you already shared works either way."
 export const PRIVATE_TRIPS_YES = "make them public"
 export const PRIVATE_TRIPS_NO = "keep them private"

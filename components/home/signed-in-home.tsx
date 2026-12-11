@@ -7,7 +7,6 @@ import { DeleteSheet } from "@/components/delete-sheet"
 import { DeleteTrip } from "@/components/delete-trip"
 import { StartLink } from "@/components/start/start-link"
 import { HomeFeed } from "@/components/home/home-feed"
-import { PrivateTripsPrompt } from "@/components/home/private-trips-prompt"
 import { countShare, logGrowthEvent } from "@/lib/growth"
 import {
   countdown,
@@ -436,7 +435,6 @@ export function SignedInHome({ userId }: { userId: string }) {
       </div>
 
       <main className="px-[max(20px,5%)] pb-10 pt-[22px]">
-        <PrivateTripsPrompt userId={userId} />
         <p
           role="status"
           className={

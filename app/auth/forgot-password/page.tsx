@@ -16,6 +16,7 @@ import { toast } from "@/hooks/use-toast"
 export default function ForgotPasswordPage() {
   const searchParams = useSearchParams()
   const revoked = searchParams.get("revoked")
+  const notice = searchParams.get("message")
 
   const [email, setEmail] = useState("")
   const [isLoading, setIsLoading] = useState(false)
@@ -108,14 +109,21 @@ export default function ForgotPasswordPage() {
       <AppHeader />
       <div className="flex flex-1 items-center justify-center p-4">
       <Card className="brand-card w-full max-w-md">
+        {notice && !isRevoked && !isAlreadyRevoked && (
+          <div className="px-6 pt-6">
+            <Alert>
+              <AlertDescription>{notice}</AlertDescription>
+            </Alert>
+          </div>
+        )}
         {(isRevoked || isAlreadyRevoked) && (
           <div className="px-6 pt-6">
             <Alert variant="destructive">
               <ShieldAlert className="h-4 w-4" />
               <AlertDescription>
                 {isRevoked
-                  ? "Your account has been secured. All sessions have been signed out and your password has been reset. Check your email for a password reset link, or enter your email below to request a new one."
-                  : "This session was already revoked. If you still need to reset your password, enter your email below."}
+                  ? "you're signed out everywhere, and your old password no longer works. we've emailed you a link to pick a new one. no email? enter your address below."
+                  : "this was already done: you were signed out everywhere. to pick a new password, enter your email below."}
               </AlertDescription>
             </Alert>
           </div>

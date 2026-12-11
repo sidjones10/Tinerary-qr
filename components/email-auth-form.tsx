@@ -134,7 +134,7 @@ export default function EmailAuthForm() {
       const res = await fetch("/api/auth/signin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: formData.email, password: formData.password }),
+        body: JSON.stringify({ email: formData.email, password: formData.password , timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
       })
 
       const result = await res.json()
@@ -373,13 +373,15 @@ export default function EmailAuthForm() {
     setIsLoading(true)
 
     try {
-      const origin = typeof window !== "undefined" ? window.location.origin : ""
-      const { error } = await supabase.auth.resetPasswordForEmail(formData.email, {
-        redirectTo: `${origin}/auth/reset-password`,
+      // Story 45: the server sends our own reset email.
+      const res = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: formData.email }),
       })
-
-      if (error) {
-        throw error
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error(body.message || "Please try again")
       }
 
       toast({

@@ -12,6 +12,7 @@ import {
   bannerText,
   keptText,
 } from "@/lib/account-deletion"
+import { deletionWarningEmail } from "@/lib/emails/account-security"
 
 const read = (p: string) => readFileSync(p, "utf8")
 
@@ -108,9 +109,9 @@ describe("the signed-in reminder", () => {
 })
 
 describe("the warning email", () => {
-  const src = read("lib/email-notifications.ts")
-  const warning = src.slice(src.indexOf("export async function sendAccountDeletionWarningEmail"))
-  const body = warning.slice(0, warning.indexOf("\nexport async function", 10) > 0 ? warning.indexOf("\nexport async function", 10) : undefined)
+  // Story 45 moved the copy into lib/emails/account-security.ts; check what it renders.
+  const mail = deletionWarningEmail({ name: "maya", deletionDate: "2027-01-10T15:00:00Z", daysRemaining: 7 })
+  const body = mail.body + mail.text
 
   it("does not promise that logging in cancels", () => {
     expect(body).not.toMatch(/just log in/i)

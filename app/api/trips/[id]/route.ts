@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server"
 import { filesByBucket } from "@/lib/trip-delete"
+import { sendTripCancelledEmails } from "@/lib/server/trip-cancelled-emails"
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -24,6 +25,8 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
   } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: "sign in first" }, { status: 401 })
 
+  // A minute of slack for the gap between this server's clock and the database's.
+  const since = new Date(Date.now() - 60_000).toISOString()
   const { data, error } = await supabase.rpc("delete_trip", { p_id: id })
   if (error) {
     const status = error.code === "42501" ? 403 : 500
@@ -50,5 +53,17 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
     }
   }
 
-  return NextResponse.json({ deleted: true, notified: data.notified ?? 0, filesLeft })
+  // Story 45: the people who got the in-app "cancelled" alert also get it by
+  // email. Awaited, so the host doesn't stop the function mid-send.
+  let emailed = 0
+  if ((data.notified ?? 0) > 0) {
+    try {
+      const result = await sendTripCancelledEmails(createServiceRoleClient(), { ownerId: user.id, title: data.title, since })
+      emailed = result.sent
+    } catch (e) {
+      console.error(`delete trip ${id}: cancelled emails not sent:`, e)
+    }
+  }
+
+  return NextResponse.json({ deleted: true, notified: data.notified ?? 0, emailed, filesLeft })
 }

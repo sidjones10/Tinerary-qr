@@ -1,5 +1,15 @@
 import { NextRequest, NextResponse } from "next/server"
 import { postcardEmail, APP_URL } from "@/lib/email-notifications"
+import {
+  cancelledEmail,
+  deletionWarningEmail,
+  passwordResetEmail,
+  signInAlertEmail,
+  type RenderedEmail,
+} from "@/lib/emails/account-security"
+
+// Story 45's emails render from the same functions that send them.
+const render = (mail: RenderedEmail) => ({ subject: mail.subject, html: postcardEmail(mail.body) })
 
 // Sample data used across previews
 const SAMPLE = {
@@ -260,25 +270,7 @@ const templates: Record<string, { subject: string; html: string }> = {
     `),
   },
 
-  passwordReset: {
-    subject: "Reset your Tinerary password",
-    html: postcardEmail(`
-      <div class="masthead" style="background:#1A1A1A;">
-        <div class="stamp">Password Reset</div>
-        <h1>No worries, let's fix this</h1>
-      </div>
-      <div class="body-content">
-        <p>We got your request to reset your password. It happens to the best of us! Click below to pick a new one:</p>
-        <p style="text-align:center;margin:28px 0;">
-          <a href="${APP_URL}/auth/reset-password?token=${SAMPLE.resetToken}" class="cta-btn" style="background:#1A1A1A;border-radius:28px;">Reset Password</a>
-        </p>
-        <div class="info-card info-card-alert" style="border-radius:0 8px 8px 0;">
-          <strong>This link expires in 1 hour.</strong><br>
-          If you didn't request this, you can safely ignore this email &mdash; your password won't change.
-        </div>
-      </div>
-    `),
-  },
+  passwordReset: render(passwordResetEmail(`${APP_URL}/auth/confirm?token_hash=sample&type=recovery`)),
 
   countdownReminder: {
     subject: `${SAMPLE.timeRemaining} until ${SAMPLE.eventTitle}!`,
@@ -636,41 +628,9 @@ const templates: Record<string, { subject: string; html: string }> = {
     `, 'You received this because you signed up for Tinerary.'),
   },
 
-  accountDeletion: {
-    subject: `Your Tinerary account will be deleted in ${SAMPLE.daysRemaining} days`,
-    html: postcardEmail(`
-      <div class="masthead" style="background:#1A1A1A;">
-        <div class="stamp">Important Notice</div>
-        <h1>We'd hate to see you go</h1>
-      </div>
-      <div class="body-content">
-        <p>Hi ${SAMPLE.name},</p>
-        <div style="text-align:center;margin:24px 0;">
-          <div style="display:inline-block;background:#FEF0EC;border:2px solid #D4792C;border-radius:8px;padding:20px 36px;">
-            <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:42px;font-weight:700;color:#D4792C;line-height:1;">${SAMPLE.daysRemaining} days</div>
-            <div style="font-size:13px;color:#9B8E7E;margin-top:6px;">until permanent deletion</div>
-          </div>
-        </div>
-        <p>Your account is scheduled for deletion on <strong>Monday, March 23, 2026</strong>.</p>
-        <div class="info-card info-card-alert" style="border-radius:0 8px 8px 0;">
-          <p style="margin:0 0 10px;"><strong>What will be removed:</strong></p>
-          <ul style="margin:0;padding-left:20px;line-height:1.8;">
-            <li>All trips and events</li>
-            <li>Photos and media uploads</li>
-            <li>Comments and interactions</li>
-            <li>Follower connections</li>
-            <li>All account data</li>
-          </ul>
-        </div>
-        <p><strong>Changed your mind?</strong> Sign in and press "keep my account". Signing in alone won't stop it.</p>
-        <hr class="divider">
-        <p style="text-align:center;">
-          <a href="${APP_URL}/settings?section=account" class="cta-btn" style="background:#D4792C;">Keep My Account</a>
-        </p>
-        <p style="color:#9B8E7E;font-size:13px;margin-top:24px;">If you intended to delete your account, no action is needed. Your data will be permanently removed on the date above.</p>
-      </div>
-    `),
-  },
+  accountDeletion: render(deletionWarningEmail({ name: SAMPLE.name, deletionDate: "2027-01-10T15:00:00Z", daysRemaining: SAMPLE.daysRemaining, timeZone: "America/Chicago" })),
+  signInAlert: render(signInAlertEmail({ name: SAMPLE.name, device: "iPhone", ipAddress: "203.0.113.7", when: new Date(), timeZone: "America/Chicago", notMeUrl: `${APP_URL}/auth/not-me?token=sample` })),
+  tripCancelled: render(cancelledEmail({ owner: SAMPLE.name, title: SAMPLE.eventTitle, kind: "trip" })),
 }
 
 export async function GET(request: NextRequest) {

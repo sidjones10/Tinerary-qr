@@ -488,7 +488,7 @@ function Ask({
         </p>
       )}
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-sm font-semibold leading-5">are you in?</span>
+        <span data-question className="text-sm font-semibold leading-5">are you in?</span>
         {!signedIn && <span className="text-[13px] leading-5 text-brand-muted">{hint}</span>}
       </div>
       {/* Three across; fewer per row once the words are too big to fit three. */}

@@ -1,6 +1,12 @@
 /**
  * The one address a trip or event is shared as: /p/<slug>.
  *
+ * For a public trip the slug is readable, made from its title
+ * (/p/austin-weekend). For a private one it is random, 32 characters with
+ * nothing of the title in it (/p/3f0c…), so it cannot be guessed. The
+ * database decides which (supabase/migrations/105_private_links.sql); the
+ * `slug` a row carries is always the one to hand out.
+ *
  * /event/<id> still works and redirects here, so a link built from an id
  * alone (an old email, a notification) lands in the same place.
  */
@@ -14,6 +20,13 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 /** True for something that could be a slug: lowercase words joined by hyphens. */
 export function isTripSlug(value: string): boolean {
   return value.length <= 64 && SLUG.test(value)
+}
+
+const PRIVATE = /^[0-9a-f]{32}$/
+
+/** True for the random address of a private trip. */
+export function isPrivateTripLink(slug: string): boolean {
+  return PRIVATE.test(slug)
 }
 
 /** Path of the trip page: the short one when the slug is known. */

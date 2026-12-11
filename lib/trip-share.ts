@@ -46,6 +46,7 @@ export function canonicalTripUrl(id: string, origin: string = getSiteUrl(), slug
 
 /**
  * The id behind a /p/<slug> address, or null when there is no such plan.
+ * A private plan only answers to its random link, never to its title.
  * Answers for private plans too (the id says nothing about them); what the
  * visitor may then read is decided by row-level security as usual.
  */

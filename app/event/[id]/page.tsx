@@ -15,8 +15,8 @@ interface PageProps {
  * can see the trip it sends them on to /p/[slug], query string included.
  *
  * The lookup runs as the visitor. A trip they cannot read does not redirect,
- * so its slug, which is made from its title, is not handed to someone holding
- * only the id; the page below then shows the usual "not shared" state.
+ * so its link is not handed to someone holding only the id; the page below
+ * then shows the usual "not shared" state.
  *
  * An id with no trip behind it (deleted, or never there) is a 404.
  */

@@ -21,7 +21,11 @@ import {
   normalizeDraft,
   readySummary,
   removeDay,
-  setEndDate,
+  changeEndDate,
+  changeStartDate,
+  dateProblem,
+  endFieldValue,
+  typedDate,
   shiftStop,
   stopAfterEnter,
   stopsToSend,
@@ -141,24 +145,77 @@ describe("step 3: days and dates", () => {
   })
 
   it("a later end date adds empty days", () => {
-    const change = setEndDate(trip(), "2027-03-09")
+    const change = changeEndDate(trip(), "2027-03-09")
     expect(change.days).toHaveLength(5)
-    expect(change.message).toBe("")
+    expect(dateProblem({ ...trip(), ...change })).toBe("")
   })
 
   it("an earlier end date drops empty days but never a day with stops", () => {
     const draft = trip()
-    expect(setEndDate(draft, "2027-03-06").days).toHaveLength(2)
-    const stuck = setEndDate(draft, "2027-03-05")
+    expect(changeEndDate(draft, "2027-03-06").days).toHaveLength(2)
+    const stuck = { ...draft, ...changeEndDate(draft, "2027-03-05") }
     expect(names(stuck)).toEqual([["check in", "dinner"], ["hike"]])
-    expect(stuck.message).toBe("day 2 still has stops. move or delete them to end the trip sooner.")
+    expect(dateProblem(stuck)).toBe("day 2 still has stops. move or delete them to end the trip sooner.")
+    // What is saved still ends on the last day that has stops.
+    expect(endDateIso(stuck)).toBe("2027-03-06")
   })
 
-  it("refuses an end before the start, and counts back when there is no start", () => {
+  it("typing the end never changes the start", () => {
     const draft = trip()
-    expect(setEndDate(draft, "2027-03-01")).toMatchObject({ date: "2027-03-05", message: "the end date can’t be before the start date." })
-    expect(setEndDate({ ...draft, date: "" }, "2027-03-10").date).toBe("2027-03-08")
-    expect(setEndDate(draft, "2027-06-01").days).toBe(draft.days)
+    for (const end of ["2027-03-01", "2027-03-09", "2027-06-01", "0002-03-08", ""]) {
+      expect(changeEndDate(draft, end).date).toBe("2027-03-05")
+    }
+    // No start yet: the end is kept and the start stays empty for them to type.
+    const noStart = changeEndDate({ ...draft, date: "" }, "2027-03-10")
+    expect(noStart).toMatchObject({ date: "", end: "2027-03-10" })
+    expect(dateProblem({ ...draft, ...noStart })).toBe("add a start date to go with the end date.")
+  })
+
+  it("typing the start never changes an end that was given", () => {
+    const draft = { ...trip(), ...changeEndDate(trip(), "2027-03-09") }
+    for (const start of ["2027-03-06", "2027-03-20", "2026-01-01", ""]) {
+      expect(changeStartDate(draft, start).end).toBe("2027-03-09")
+    }
+    // The days follow once the two agree.
+    expect(changeStartDate(draft, "2027-03-08").days).toHaveLength(2)
+    // Clearing the start keeps the end the field was showing.
+    expect(changeStartDate(trip(), "")).toMatchObject({ date: "", end: "2027-03-07" })
+  })
+
+  it("with no end given, a new start moves the trip and keeps its length", () => {
+    const draft = trip()
+    const change = changeStartDate(draft, "2027-04-01")
+    expect(change.days).toBe(draft.days)
+    expect(endFieldValue({ ...draft, ...change })).toBe("2027-04-03")
+  })
+
+  it("an end before the start keeps both and says so", () => {
+    const draft = trip()
+    const change = changeEndDate(draft, "2027-03-01")
+    expect(change).toMatchObject({ date: "2027-03-05", end: "2027-03-01" })
+    expect(change.days).toBe(draft.days)
+    const kept = { ...draft, ...change }
+    expect(endFieldValue(kept)).toBe("2027-03-01")
+    expect(dateProblem(kept)).toBe("the end date can’t be before the start date.")
+    // Fixing the start afterwards clears the message without retyping the end.
+    const fixed = { ...kept, ...changeStartDate(kept, "2027-02-27") }
+    expect(dateProblem(fixed)).toBe("")
+    expect(fixed.days).toHaveLength(3)
+    // A trip that is too long is left as it is, with both dates kept.
+    const long = { ...draft, ...changeEndDate(draft, "2027-06-01") }
+    expect(long.days).toBe(draft.days)
+    expect(dateProblem(long)).toBe("a trip can have up to 30 days.")
+  })
+
+  it("the typed end survives being stored and read back", () => {
+    const kept = { ...trip(), ...changeEndDate(trip(), "2027-03-01") }
+    expect(normalizeDraft(JSON.parse(JSON.stringify(kept)))?.end).toBe("2027-03-01")
+    expect(normalizeDraft(JSON.parse(JSON.stringify(trip())))?.end).toBeUndefined()
+  })
+
+  it("a half-typed year is not a date yet", () => {
+    expect(typedDate("2027-03-08")).toBe("2027-03-08")
+    for (const partial of ["", "0002-03-08", "0020-03-08", "0202-03-08", "nope"]) expect(typedDate(partial)).toBe("")
   })
 })
 

@@ -66,6 +66,13 @@ export interface PlanDraft {
   title: string
   /** yyyy-mm-dd, or "" when no date has been chosen. For a trip this is the first day. */
   date: string
+  /**
+   * The end date as the person typed or picked it, or "" (or absent) when
+   * they gave none and the trip simply ends on its last day. Kept exactly as
+   * given, even when it is before the start, so neither field is ever cleared
+   * to make the other fit.
+   */
+  end?: string
   place: string
   /** A trip has one entry per day. An event always has exactly one. */
   days: PlanDay[]
@@ -279,8 +286,8 @@ export function dayDateIso(draft: Pick<PlanDraft, "date">, index: number): strin
 }
 
 /**
- * The end date. It is never stored on its own: a trip ends on its last day,
- * so it always agrees with the days on the screen.
+ * The end date that is saved: a trip ends on its last day, so what is stored
+ * always agrees with the days on the screen.
  */
 export function endDateIso(draft: Pick<PlanDraft, "date" | "days">): string {
   return addDaysIso(draft.date, draft.days.length - 1)
@@ -295,35 +302,74 @@ export function dayDateText(iso: string): string {
   return `${weekday}, ${month} ${date.getDate()}`.toLowerCase()
 }
 
-export interface EndDateChange {
-  date: string
-  days: PlanDay[]
-  /** Something to tell the person, or "". */
-  message: string
+/** What the end date field shows: the end as typed, otherwise the trip's last day. */
+export function endFieldValue(draft: Pick<PlanDraft, "date" | "days" | "end">): string {
+  return draft.end || endDateIso(draft)
+}
+
+/** Days from `start` to `end`, counting both, or null when either is not a date. */
+function spanDays(start: string, end: string): number | null {
+  const a = toDate(start)
+  const b = toDate(end)
+  return a && b ? Math.round((b.getTime() - a.getTime()) / 86_400_000) + 1 : null
 }
 
 /**
- * Picking an end date sets how many days the trip has. A later date adds
- * empty days. An earlier one drops empty days from the end, and stops at the
- * last day that still has stops rather than deleting them.
+ * The days a trip has once its dates say how long it is. Empty days are added
+ * at the end or dropped from it; a day that has stops is never dropped. When
+ * the two dates do not make a trip (one missing, backwards, too long) the days
+ * stay as they are.
  */
-export function setEndDate(draft: Pick<PlanDraft, "date" | "days">, end: string): EndDateChange {
-  const endDate = toDate(end)
-  if (!endDate) return { date: draft.date, days: draft.days, message: "" }
-  // No start yet: the days already here count back from the end.
-  if (!toDate(draft.date)) return { date: addDaysIso(end, -(draft.days.length - 1)), days: draft.days, message: "" }
+function fitDays(days: PlanDay[], start: string, end: string): PlanDay[] {
+  const wanted = spanDays(start, end)
+  if (wanted === null || wanted < 1 || wanted > MAX_DAYS || wanted === days.length) return days
+  let next = days.slice()
+  while (next.length < wanted) next.push(newDay())
+  while (next.length > wanted && next[next.length - 1].stops.length === 0) next = next.slice(0, -1)
+  return next
+}
 
-  const start = toDate(draft.date)!
-  const wanted = Math.round((endDate.getTime() - start.getTime()) / 86_400_000) + 1
-  if (wanted < 1) return { date: draft.date, days: draft.days, message: "the end date can’t be before the start date." }
-  if (wanted > MAX_DAYS) return { date: draft.date, days: draft.days, message: `a trip can have up to ${MAX_DAYS} days.` }
+export type DateChange = Pick<PlanDraft, "date" | "end" | "days">
 
-  let days = draft.days.slice()
-  while (days.length < wanted) days.push(newDay())
-  while (days.length > wanted && days[days.length - 1].stops.length === 0) days = days.slice(0, -1)
-  const message =
-    days.length > wanted ? `day ${days.length} still has stops. move or delete them to end the trip sooner.` : ""
-  return { date: draft.date, days, message }
+/**
+ * Typing or picking the start date. Only the start changes. An end date the
+ * person gave stays exactly where it is, and the days follow when the two
+ * agree; with no end given, the trip keeps its length and moves as a whole.
+ */
+export function changeStartDate(draft: Pick<PlanDraft, "date" | "days" | "end">, start: string): DateChange {
+  // Clearing the start must not blank the end the field was showing.
+  const end = draft.end || (!start && draft.date && draft.days.length > 1 ? endDateIso(draft) : "")
+  return { date: start, end, days: end ? fitDays(draft.days, start, end) : draft.days }
+}
+
+/**
+ * Typing or picking the end date. Only the end changes; the start is never
+ * touched. Clearing it goes back to ending on the last day.
+ */
+export function changeEndDate(draft: Pick<PlanDraft, "date" | "days" | "end">, end: string): DateChange {
+  return { date: draft.date, end, days: end ? fitDays(draft.days, draft.date, end) : draft.days }
+}
+
+/** What is wrong with the two dates as they stand, or "". Both dates stay on the screen either way. */
+export function dateProblem(draft: Pick<PlanDraft, "date" | "days" | "end">): string {
+  if (!draft.end) return ""
+  if (!draft.date) return "add a start date to go with the end date."
+  const wanted = spanDays(draft.date, draft.end)
+  if (wanted === null) return ""
+  if (wanted < 1) return "the end date can’t be before the start date."
+  if (wanted > MAX_DAYS) return `a trip can have up to ${MAX_DAYS} days.`
+  if (draft.days.length > wanted) return `day ${draft.days.length} still has stops. move or delete them to end the trip sooner.`
+  return ""
+}
+
+/**
+ * A complete date from a date field, or "" while one is still being typed.
+ * A browser reports each digit of the year as it arrives ("0002", "0020",
+ * "0202"): those are someone mid-way through "2027", not a date to act on.
+ */
+export function typedDate(value: string): string {
+  const m = ISO_DAY.exec(value)
+  return m && Number(m[1]) >= 1000 && toDate(value) ? value : ""
 }
 
 export function todayIso(now: Date = new Date()): string {
@@ -373,6 +419,7 @@ export function normalizeDraft(value: unknown): PlanDraft | null {
     kind: d.kind,
     title: d.title,
     date: d.date,
+    ...(d.kind === "trip" && typeof d.end === "string" && d.end ? { end: d.end } : {}),
     place: d.place,
     days,
     visibility: toVisibility(d.visibility),
@@ -440,8 +487,90 @@ export function stopsToSend(draft: Pick<PlanDraft, "kind" | "date" | "days">): S
   )
 }
 
+// ── Typing that has not reached the server yet ──────────────────────────────
+
+const UNSAVED_STORAGE_KEY = "tinerary.start.unsaved"
+
+/**
+ * A saved draft's newest state, kept in this browser from the moment it is
+ * typed until a save confirms it. If the page is closed or reloaded before
+ * that, this copy is what opens next, so the last words typed are not lost.
+ */
+export function saveUnsaved(id: string, draft: PlanDraft): void {
+  if (typeof window === "undefined") return
+  try {
+    window.localStorage.setItem(UNSAVED_STORAGE_KEY, JSON.stringify({ id, draft }))
+  } catch {
+    try {
+      // Too big with a photo that is still uploading: keep the words.
+      window.localStorage.setItem(UNSAVED_STORAGE_KEY, JSON.stringify({ id, draft: { ...draft, cover: "" }, noCover: true }))
+    } catch {
+      // nothing more to do
+    }
+  }
+}
+
+/** The unsaved copy of draft `id`, or null. `hasCover` is false when the copy could not hold the photo. */
+export function loadUnsaved(id: string): { draft: PlanDraft; hasCover: boolean } | null {
+  if (typeof window === "undefined") return null
+  try {
+    const raw = window.localStorage.getItem(UNSAVED_STORAGE_KEY)
+    const stored = raw ? JSON.parse(raw) : null
+    if (!stored || stored.id !== id) return null
+    const draft = normalizeDraft(stored.draft)
+    return draft ? { draft, hasCover: stored.noCover !== true } : null
+  } catch {
+    return null
+  }
+}
+
+/** Forget the unsaved copy: of draft `id`, or whichever it is when no id is given. */
+export function clearUnsaved(id?: string): void {
+  if (typeof window === "undefined") return
+  try {
+    if (id) {
+      const raw = window.localStorage.getItem(UNSAVED_STORAGE_KEY)
+      if (raw && JSON.parse(raw)?.id !== id) return
+    }
+    window.localStorage.removeItem(UNSAVED_STORAGE_KEY)
+  } catch {
+    // nothing to clear
+  }
+}
+
+const ROW_ID_STORAGE_KEY = "tinerary.start.draft.row"
+
+/**
+ * The id the draft in this browser will have as a row, chosen before its
+ * first save. If the page is reloaded while that save is on its way, the
+ * next save goes to the same row instead of leaving a second draft behind.
+ */
+export function pendingRowId(): string | undefined {
+  if (typeof window === "undefined" || typeof crypto === "undefined" || !crypto.randomUUID) return undefined
+  try {
+    const stored = window.localStorage.getItem(ROW_ID_STORAGE_KEY)
+    if (stored) return stored
+    const id = crypto.randomUUID()
+    window.localStorage.setItem(ROW_ID_STORAGE_KEY, id)
+    return id
+  } catch {
+    return undefined
+  }
+}
+
+/** A different draft is starting in this browser: it gets a row of its own. */
+export function forgetPendingRowId(): void {
+  if (typeof window === "undefined") return
+  try {
+    window.localStorage.removeItem(ROW_ID_STORAGE_KEY)
+  } catch {
+    // nothing to forget
+  }
+}
+
 export function clearDraft(): void {
   if (typeof window === "undefined") return
+  forgetPendingRowId()
   try {
     window.localStorage.removeItem(DRAFT_STORAGE_KEY)
   } catch {

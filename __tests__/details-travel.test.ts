@@ -86,8 +86,9 @@ describe("names are never restyled", () => {
     expect(read("components/brand/day-card.tsx")).toMatch(/<span className="as-typed[^"]*">\{stop\.title\}<\/span>/)
   })
 
-  it("the comment email does not capitalise the commenter's name", () => {
-    expect(read("lib/email-notifications.ts")).toContain('<span style="text-transform:none;letter-spacing:0;">${safeCommenterName}</span> says')
+  it("the comment reply email does not restyle anyone's name", () => {
+    // Story 44 replaced the one-by-one comment email with the reply email.
+    expect(read("lib/activity-emails.ts")).not.toContain("text-transform")
   })
 
   it("the cancelled alert names the organiser as typed", () => {

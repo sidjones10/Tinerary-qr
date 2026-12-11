@@ -15,6 +15,9 @@ import { tripDateLabel } from "@/lib/trip-dates"
 import { tripShareUrl, type TripRef } from "@/lib/trip-link"
 import { isTripKind, tripNoun } from "@/lib/trip-type"
 import { NO_NAME } from "@/lib/display-name"
+import { BRAND_INK } from "@/lib/brand"
+import { emailCard, emailLayout, EMAIL_HEADING_STACK } from "@/lib/email/layout"
+import { emailCopy } from "@/lib/email/subjects"
 import { tripTimeZone } from "@/lib/stop-times"
 import { buildTripDays } from "@/lib/trip-days"
 
@@ -30,7 +33,7 @@ export interface InviteTrip extends TripRef {
 export interface InviteEmail {
   subject: string
   preheader: string
-  /** The body, to go inside the shared email layout. */
+  /** The whole email, in the shared layout (story 41). */
   html: string
   text: string
   links: { going: string; maybe: string; cant: string; plan: string }
@@ -66,43 +69,34 @@ export function buildInviteEmail(input: {
     plan,
   }
 
-  const subject = `${inviter} invited you to ${title}`
+  const { subject } = emailCopy("event_invite", { inviter, title })
   const preheader = [noun, when, place].filter(Boolean).join(" · ")
 
   const e = escapeHtml
-  const attr = (url: string) => e(url)
-  const button = (href: string, label: string) =>
-    `<td style="padding:4px;text-align:center;width:33%;">` +
-    `<a href="${attr(href)}" style="display:block;min-height:44px;line-height:44px;padding:0 8px;border-radius:22px;background:#111111;color:#ffffff;text-decoration:none;font-size:16px;font-weight:700;">${label}</a>` +
+  const answer = (href: string, label: string) =>
+    `<td align="center" width="33%" style="padding:4px;">` +
+    `<a href="${e(href)}" class="em-btn" data-answer style="display:block;min-height:44px;line-height:44px;padding:0 8px;border:2px solid ${BRAND_INK};border-radius:9999px;background-color:#ffffff;color:${BRAND_INK};font-family:${EMAIL_HEADING_STACK};font-size:16px;font-weight:700;text-decoration:none;">${label}</a>` +
     `</td>`
 
-  const details = [
-    `<p style="margin:0 0 4px;font-size:14px;color:#6b6b6b;">${noun}</p>`,
-    `<p style="margin:0 0 4px;font-size:16px;">${e(when)}</p>`,
-    place ? `<p style="margin:0 0 4px;font-size:16px;">${e(place)}</p>` : "",
-  ].join("")
+  const details = emailCard(
+    [`<strong>${noun}</strong>`, e(when), place ? e(place) : ""].filter(Boolean).join("<br>"),
+  )
+  const stopList = stops.length ? `<ol>${stops.map((s) => `<li>${e(s)}</li>`).join("")}</ol>` : ""
 
-  const stopList = stops.length
-    ? `<ol style="margin:16px 0 0;padding:0 0 0 20px;font-size:16px;line-height:1.6;">${stops
-        .map((s) => `<li>${e(s)}</li>`)
-        .join("")}</ol>`
-    : ""
+  const body = `
+    <p style="font-size:20px;line-height:1.3;font-weight:700;">${e(title)}</p>
+    ${details}
+    ${stopList}
+    <h2>are you in?</h2>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px;"><tr>
+      ${answer(links.going, "i’m in")}${answer(links.maybe, "maybe")}${answer(links.cant, "can’t")}
+    </tr></table>
+    <p>no sign-up. just a first name.</p>
+    <p><a href="${e(links.plan)}">see the full plan</a></p>`
 
-  const html = `
-    <div style="display:none;max-height:0;overflow:hidden;">${e(preheader)}</div>
-    <div style="padding:32px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111111;">
-      <p style="margin:0 0 8px;font-size:16px;">${e(inviter)} invited you to</p>
-      <h1 style="margin:0 0 16px;font-size:28px;line-height:1.2;">${e(title)}</h1>
-      ${details}
-      ${stopList}
-      <p style="margin:28px 0 8px;font-size:18px;font-weight:700;">are you in?</p>
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-        ${button(links.going, "i’m in")}${button(links.maybe, "maybe")}${button(links.cant, "can’t")}
-      </tr></table>
-      <p style="margin:12px 0 0;font-size:14px;color:#6b6b6b;">no sign-up. just a first name.</p>
-      <p style="margin:24px 0 0;font-size:16px;"><a href="${attr(links.plan)}" style="color:#111111;">see the full plan</a></p>
-    </div>`
+  const rendered = emailLayout({ preheader, heading: `${inviter} invited you to`, body })
 
+  // The plain-text version, written out so every link sits beside its words.
   const text = [
     `${inviter} invited you to`,
     title,
@@ -121,6 +115,7 @@ export function buildInviteEmail(input: {
     `see the full plan: ${links.plan}`,
   ].join("\n")
 
+  const html = rendered.html
   return { subject, preheader, html, text, links }
 }
 

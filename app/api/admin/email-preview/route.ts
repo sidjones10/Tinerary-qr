@@ -78,7 +78,7 @@ const templates: Record<string, { subject: string; html: string }> = {
   // The one invite email (story 42), exactly as a friend gets it.
   eventInvite: (() => {
     const invite = buildInviteEmail({ ...SAMPLE_INVITE, origin: APP_URL })
-    return { subject: invite.subject, html: postcardEmail(invite.html) }
+    return { subject: invite.subject, html: invite.html }
   })(),
 
   eventReminder: {

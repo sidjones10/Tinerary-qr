@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
-import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import { notifyNewLike } from "@/lib/notification-service"
-import { sendNewLikeEmail } from "@/lib/email-notifications"
 
 // POST - Like an itinerary
 export async function POST(
@@ -94,52 +92,7 @@ export async function POST(
           user.id
         ).catch(err => console.error("Failed to send like notification:", err))
 
-        // Send email notification (use admin client to read recipient's prefs)
-        if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-          const adminClient = createSupabaseClient(
-            process.env.NEXT_PUBLIC_SUPABASE_URL!,
-            process.env.SUPABASE_SERVICE_ROLE_KEY,
-            { auth: { autoRefreshToken: false, persistSession: false } }
-          )
-
-          // Fire-and-forget: the like itself already succeeded, so a failure
-          // here must not fail the request. A PostgrestBuilder is only
-          // PromiseLike, so it has no .catch() to hang the handler off.
-          void (async () => {
-            try {
-              const { data: prefsRow } = await adminClient
-                .from("user_preferences")
-                .select("notification_preferences")
-                .eq("user_id", itinerary.user_id)
-                .single()
-
-              const prefs = {
-                email: true,
-                likesComments: true,
-                ...((prefsRow?.notification_preferences as Record<string, boolean>) || {}),
-              }
-              if (!prefs.email || !prefs.likesComments) return
-
-              const { data: ownerProfile } = await adminClient
-                .from("profiles")
-                .select("email, name")
-                .eq("id", itinerary.user_id)
-                .single()
-
-              if (ownerProfile?.email) {
-                await sendNewLikeEmail(
-                  ownerProfile.email,
-                  ownerProfile.name || "there",
-                  likerProfile?.name || "Someone",
-                  itinerary.title,
-                  itineraryId
-                )
-              }
-            } catch (err) {
-              console.error("Failed to send like notification email:", err)
-            }
-          })()
-        }
+        // No email for a like (story 44): the in-app alert is enough.
       }
     } catch (notifyError) {
       console.error("Notification error:", notifyError)

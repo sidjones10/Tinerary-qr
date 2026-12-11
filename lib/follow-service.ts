@@ -62,15 +62,7 @@ export async function followUser(
           followerProfile.avatar_url,
           userId
         )
-
-        // Email notification. The server looks up the recipient's address and
-        // preferences: another user's email is not readable from the browser,
-        // and sending needs the server-only mail key.
-        fetch("/api/notifications/email", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ type: "follow", recipientUserId: targetUserId }),
-        }).catch(err => console.error("Failed to send follower email:", err))
+        // No email for a follow (story 44): the in-app alert is enough.
       }
     } catch (notifyError) {
       // Don't fail the follow if notification fails

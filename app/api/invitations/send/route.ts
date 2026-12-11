@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
-import { formatTripDates } from "@/lib/trip-dates"
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server"
 import { createNotification } from "@/lib/notification-service"
-import { sendInvitationEmail, sendEventInviteEmail } from "@/lib/email-notifications"
+import { sendInviteEmail } from "@/lib/email-notifications"
+import { firstStopNames } from "@/lib/invite-email"
+import { shownName } from "@/lib/display-name"
+import { fetchTripOwner } from "@/lib/trip-owner"
+import { tripShareUrl } from "@/lib/trip-link"
 import { sendInvitationSMS, formatPhoneNumber } from "@/backend/services/twilio"
 import { computeInvitationExpiry } from "@/lib/invitation-expiry"
 
@@ -19,8 +22,6 @@ function isPhoneNumber(contact: string): boolean {
   return /^\d{7,15}$/.test(digitsOnly)
 }
 
-const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/
-
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient()
@@ -35,12 +36,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { itineraryId, emails, phoneNumbers, itineraryTitle, senderName, eventLocation } = body
-    // The plan's dates are calendar days ("YYYY-MM-DD"): the email shows them the
-    // way the trip page does, never shifted through a time zone (story 84).
-    const eventDate: string | undefined = DAY_ONLY.test(body.eventDate ?? "")
-      ? formatTripDates(body.eventDate, DAY_ONLY.test(body.eventEndDate ?? "") ? body.eventEndDate : null)
-      : body.eventDate || undefined
+    const { itineraryId, emails, phoneNumbers, itineraryTitle, senderName } = body
 
     // Support both separate arrays and a combined "emails" array that may contain phone numbers
     const contacts: string[] = []
@@ -54,7 +50,7 @@ export async function POST(request: NextRequest) {
     // Fetch itinerary and verify the current user owns it
     const { data: itineraryRow } = await supabase
       .from("itineraries")
-      .select("start_date, user_id")
+      .select("id, slug, title, kind, location, start_date, end_date, date_tbd, timezone, user_id")
       .eq("id", itineraryId)
       .single()
 
@@ -66,6 +62,30 @@ export async function POST(request: NextRequest) {
     }
 
     const expiresAt = computeInvitationExpiry(itineraryRow?.start_date)
+
+    // What every invite says comes from the plan itself, not from the request:
+    // the owner's name as the trip page shows it ("someone" if none, never an
+    // email address), the title, dates, place and first stops (story 42).
+    // The dates are calendar days and are never shifted through a time zone
+    // (story 84). Every link is the plan's own shared link (story 83), so the
+    // answer bar shows; none goes through /auth or carries an address.
+    const [{ data: activities }, owner] = await Promise.all([
+      supabase.from("activities").select("*").eq("itinerary_id", itineraryId).order("start_time", { ascending: true }),
+      fetchTripOwner(supabase, itineraryId),
+    ])
+    const inviterName = owner ? shownName(owner) : shownName({ name: senderName })
+    const inviteTrip = {
+      id: itineraryRow.id,
+      slug: itineraryRow.slug,
+      title: itineraryRow.title || itineraryTitle || "",
+      kind: itineraryRow.kind,
+      location: itineraryRow.location,
+      start_date: itineraryRow.start_date,
+      end_date: itineraryRow.end_date,
+      date_tbd: itineraryRow.date_tbd,
+    }
+    const stops = firstStopNames(itineraryRow, activities)
+    const shareUrl = tripShareUrl(inviteTrip, APP_URL)
 
     // Use service role client for creating notifications for other users
     // This bypasses RLS so the inviter can insert notifications for the invitee.
@@ -123,11 +143,11 @@ export async function POST(request: NextRequest) {
               }
 
               // Also send SMS
-              const inviteUrl = `${APP_URL}/event/${itineraryId}`
+              const inviteUrl = shareUrl
               const smsSent = await sendInvitationSMS({
                 phoneNumber: formattedPhone,
-                inviterName: senderName || "Someone",
-                itineraryTitle,
+                inviterName,
+                itineraryTitle: inviteTrip.title,
                 inviteUrl,
               })
 
@@ -151,12 +171,12 @@ export async function POST(request: NextRequest) {
             })
 
             if (!pendingError) {
-              const inviteUrl = `${APP_URL}/auth?invite=${itineraryId}&phone=${encodeURIComponent(formattedPhone)}`
+              const inviteUrl = shareUrl
 
               const smsSent = await sendInvitationSMS({
                 phoneNumber: formattedPhone,
-                inviterName: senderName || "Someone",
-                itineraryTitle,
+                inviterName,
+                itineraryTitle: inviteTrip.title,
                 inviteUrl,
               })
 
@@ -209,16 +229,10 @@ export async function POST(request: NextRequest) {
               console.error("Failed to create in-app notification for email user:", notifResult.error)
             }
 
-            // Send email notification to existing user
-            sendEventInviteEmail(
-              email,
-              existingUser.name || "there",
-              itineraryTitle,
-              eventDate || "TBD",
-              eventLocation || "TBD",
-              senderName || "Someone",
-              itineraryId,
-            ).catch((err) => console.error("Failed to send invite email to existing user:", err))
+            // The same invite email everyone gets (story 42).
+            sendInviteEmail({ recipientEmail: email, inviterName, trip: inviteTrip, stops, userId: existingUser.id }).catch(
+              (err) => console.error("Failed to send invite email to existing user:", err),
+            )
 
             results.push({ contact: email, status: "invited", type: "user" })
           } else {
@@ -236,14 +250,7 @@ export async function POST(request: NextRequest) {
             })
 
             if (!pendingError) {
-              const emailResult = await sendInvitationEmail({
-                recipientEmail: email,
-                inviterName: senderName || "Someone",
-                itineraryTitle,
-                itineraryId,
-                eventDate,
-                eventLocation,
-              })
+              const emailResult = await sendInviteEmail({ recipientEmail: email, inviterName, trip: inviteTrip, stops })
 
               results.push({
                 contact: email,

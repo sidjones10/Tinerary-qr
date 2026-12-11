@@ -11,10 +11,11 @@ import {
   sendNewCommentEmail,
   sendSignInAlertEmail,
   sendAccountDeletionWarningEmail,
-  sendEventInviteEmail,
+  sendInviteEmail,
   sendSummerPlanningEmail,
   sendEventPlanningEmail,
 } from "@/lib/email-notifications"
+import { SAMPLE_INVITE } from "@/lib/invite-email"
 import { rateLimit, getClientIp } from "@/lib/rate-limit"
 import { writeAuditLog } from "@/lib/audit-log"
 
@@ -50,20 +51,7 @@ async function sendEmailByType(
       return sendWhatsNewEmail({ email: recipientEmail, name: recipientName })
 
     case "event_invite":
-      return sendEventInviteEmail(
-        recipientEmail,
-        recipientName,
-        "Sample Event",
-        new Date(Date.now() + 7 * 86400000).toLocaleDateString("en-US", {
-          weekday: "long",
-          month: "long",
-          day: "numeric",
-          year: "numeric",
-        }),
-        "Sample Location",
-        "Tinerary Admin",
-        "sample-event-id"
-      )
+      return sendInviteEmail({ recipientEmail, ...SAMPLE_INVITE })
 
     case "event_reminder":
       return sendEventReminderEmail(

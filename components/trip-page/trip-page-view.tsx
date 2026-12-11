@@ -138,11 +138,18 @@ function PinnedBar({
   children,
   summary,
   closeWhen = false,
+  openWhen = false,
 }: {
   children: ReactNode
   summary?: PinnedSummary
   /** Closes the panel as this turns true (the answer was sent). */
   closeWhen?: boolean
+  /**
+   * Opens the panel once as this turns true: an answer arrived picked in the
+   * address (an invite email's button), so the first-name step is shown
+   * straight away rather than behind "answer" (story 42).
+   */
+  openWhen?: boolean
 }) {
   const bar = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
@@ -209,6 +216,14 @@ function PinnedBar({
   }
 
   const collapsed = !!summary && !fits
+
+  const openedForAddress = useRef(false)
+  useEffect(() => {
+    if (!openWhen || !collapsed || openedForAddress.current) return
+    openedForAddress.current = true
+    setOpen(true)
+  }, [openWhen, collapsed])
+
   const onTouch = () => {
     touched.current = Date.now()
   }
@@ -990,7 +1005,7 @@ export function TripPageView({
         </main>
       </div>
 
-      <PinnedBar summary={pinnedSummary} closeWhen={answered}>
+      <PinnedBar summary={pinnedSummary} closeWhen={answered} openWhen={asking && rsvp.asksName && !!rsvp.choice}>
         {kind === "owner" && <OwnerActions trip={trip} noun={noun} isOwner={isOwner} />}
         {asking && (
           <Ask rsvp={rsvp} signedIn={signedIn} hint="no sign-up. just a first name." madeBy={trip.host_name || "someone"} />

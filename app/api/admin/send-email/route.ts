@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { createClient } from "@/utils/supabase/server"
+import { createClient, createServiceRoleClient } from "@/utils/supabase/server"
 import {
   sendWelcomeEmail,
   sendWhatsNewEmail,
@@ -248,9 +248,10 @@ export async function POST(request: Request) {
       )
     }
 
-    // Fetch recipients
-    let query = supabase
-      .from("admin_profiles")
+    // Fetch recipients. Admins' own sessions only see masked addresses
+    // (story 81), so the addresses to send to are read with the service role.
+    let query = createServiceRoleClient()
+      .from("profiles")
       .select("id, email, name, username")
       .not("email", "is", null)
 

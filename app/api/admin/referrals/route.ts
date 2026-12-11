@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAdminClient } from "@/lib/auth/require-admin"
+import { maskEmailsDeep } from "@/lib/mask-email"
 
 
 export async function GET(request: NextRequest) {
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
     const totalRevenue = affiliateResult.data?.reduce((sum: number, a: any) => sum + (a.revenue || 0), 0) || 0
     const totalClickCount = affiliateResult.data?.reduce((sum: number, a: any) => sum + (a.click_count || 0), 0) || 0
 
-    return NextResponse.json({
+    return NextResponse.json(maskEmailsDeep({
       referrals: referralsResult.data || [],
       affiliateClicks: affiliateResult.data || [],
       stats: {
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
         totalRevenue,
         totalClickCount,
       },
-    })
+    }))
   } catch (error: any) {
     console.error("Admin referrals error:", error)
     return NextResponse.json({ error: "An unexpected error occurred" }, { status: 500 })

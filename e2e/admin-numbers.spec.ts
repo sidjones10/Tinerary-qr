@@ -71,6 +71,20 @@ async function seedAdmin() {
           created_at: "2026-12-09T00:00:00Z",
         },
       ],
+      admin_email_logs: [
+        { id: "e1", user_id: USER_ID, recipient_email: "t•••@example.com", email_type: "welcome", subject: "hi", status: "delivered", delivered_at: "2026-12-10T00:00:00Z", created_at: "2026-12-10T00:00:00Z" },
+        { id: "e2", user_id: null, recipient_email: "f•••@example.com", email_type: "event_invite", subject: "hi", status: "sent", created_at: "2026-12-10T00:00:00Z" },
+        {
+          id: "e3",
+          user_id: null,
+          recipient_email: "g•••@example.com",
+          email_type: "event_invite",
+          subject: "hi",
+          status: "delayed",
+          bounced_at: "2026-12-09T00:00:00Z",
+          created_at: "2026-12-09T00:00:00Z",
+        },
+      ],
     },
     {
       admin_metrics: PERIOD,
@@ -145,7 +159,9 @@ test("the email page counts by type from the timestamps and names bounces plainl
   await expect(every.locator("td").nth(1)).toContainText("1")
   await expect(every.locator("td").nth(4)).toContainText("1")
   await expect(table).toContainText("open and click tracking are off")
-  await expect(table).toContainText("gone@example.com")
+  // Story 81: the address stays masked here.
+  await expect(table).toContainText("g•••@example.com")
+  await expect(page.locator("body")).not.toContainText("gone@example.com")
   await expect(table).toContainText("the address doesn't exist")
   await expect(table).not.toContainText("550")
   await expect(page.locator("body")).not.toContainText("5.1.1")

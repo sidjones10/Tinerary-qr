@@ -196,6 +196,7 @@ export function planMetrics(embedded: unknown): PlanMetrics {
 // ---------------------------------------------------------------------------
 
 export interface EmailLogRow {
+  id?: string
   email_type: string
   status: string | null
   user_id?: string | null

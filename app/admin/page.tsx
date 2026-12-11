@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { CountingSwitch, MetricTile, useIncludeExcluded } from "@/components/admin/admin-numbers"
 import { TOTAL_METRICS, WEEKLY_METRICS } from "@/lib/admin-metrics"
+import { RevealEmail } from "@/components/admin/reveal-email"
 import { useAdminStats } from "@/hooks/use-admin-stats"
 
 function formatNumber(num: number): string {
@@ -207,7 +208,10 @@ function Dashboard() {
                 </Avatar>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-[#2c2420] truncate">{user.name}</p>
-                  <p className="text-xs text-[#2c2420]/60 truncate">{user.username ? `@${user.username}` : ""}</p>
+                  <p className="text-xs text-[#2c2420]/60 truncate">
+                    {user.username ? `@${user.username} · ` : ""}
+                    <RevealEmail userId={user.id} masked={user.email} />
+                  </p>
                 </div>
                 <div className="text-right shrink-0">
                   <div className="flex items-center gap-1 text-xs text-[#2c2420]/40">

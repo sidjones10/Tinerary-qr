@@ -46,6 +46,7 @@ const EMAIL_COLUMNS: { key: keyof EmailCounts; label: string }[] = [
   { key: "complained", label: "spam" },
   { key: "failed", label: "not sent" },
 ]
+import { RevealEmail } from "@/components/admin/reveal-email"
 
 interface EmailLog {
   id: string
@@ -53,15 +54,18 @@ interface EmailLog {
   email_type: string
   subject: string
   status: string
-  resend_id: string | null
-  error_message: string | null
   delivered_at: string | null
   opened_at: string | null
   clicked_at: string | null
   bounced_at: string | null
   complained_at: string | null
-  metadata: Record<string, unknown>
   created_at: string
+}
+
+interface EmailDetails {
+  messageId: string | null
+  error: string | null
+  payload: unknown
 }
 
 interface UserProfile {
@@ -178,11 +182,22 @@ function Communications() {
     }
     setIsSearching(true)
     const supabase = createClient()
+    // Addresses come back masked (story 81). A full address typed in still
+    // finds its person, by exact match on the server.
+    const safe = query.replace(/[,()]/g, " ")
+    const ors = [`name.ilike.%${safe}%`, `username.ilike.%${safe}%`]
+    if (query.includes("@")) {
+      const { data: ids } = await supabase.rpc("admin_user_ids_for_email", { p_email: query })
+      const found = ((ids as unknown as (string | { admin_user_ids_for_email: string })[]) || []).map((r) =>
+        typeof r === "string" ? r : r.admin_user_ids_for_email,
+      )
+      if (found.length > 0) ors.push(`id.in.(${found.join(",")})`)
+    }
     const { data } = await supabase
       .from("admin_profiles")
       .select("id, email, name, username, avatar_url")
       .not("email", "is", null)
-      .or(`name.ilike.%${query}%,email.ilike.%${query}%,username.ilike.%${query}%`)
+      .or(ors.join(","))
       .limit(20)
 
     const selectedIds = new Set(selectedUsers.map(u => u.id))
@@ -256,7 +271,7 @@ function Communications() {
     const supabase = createClient()
 
     let query = supabase
-      .from("email_logs")
+      .from("admin_email_logs")
       .select("*")
       .order("created_at", { ascending: false })
       .limit(200)
@@ -283,14 +298,20 @@ function Communications() {
     // Story 80: sent, delivered, opened, bounced and complained per email
     // type, counted by the definitions in lib/admin-metrics.ts. Mail to test
     // and staff accounts is left out unless the switch is on.
-    const [{ data: allData }, { data: excludedRows }] = await Promise.all([
+    // Admins read the masked view (story 81); bounce reasons come from the
+    // server in plain words, never the provider payload.
+    const [{ data: allData }, { data: excludedRows }, bounceReasons] = await Promise.all([
       supabase
-        .from("email_logs")
-        .select("user_id, recipient_email, status, email_type, error_message, created_at, delivered_at, opened_at, clicked_at, bounced_at, complained_at")
+        .from("admin_email_logs")
+        .select("id, user_id, recipient_email, status, email_type, created_at, delivered_at, opened_at, clicked_at, bounced_at, complained_at")
         .order("created_at", { ascending: false })
         .limit(10000),
       supabase.rpc("admin_excluded_accounts"),
+      fetch("/api/admin/email-bounces")
+        .then((r) => (r.ok ? r.json() : { reasons: [] }))
+        .catch(() => ({ reasons: [] })) as Promise<{ reasons: { id: string; reason: string }[] }>,
     ])
+    const reasonById = new Map((bounceReasons.reasons ?? []).map((r) => [r.id, r.reason]))
 
     if (allData) {
       const excluded = new Set(((excludedRows as { user_id: string }[] | null) ?? []).map((r) => r.user_id))
@@ -307,7 +328,7 @@ function Communications() {
         .map((r) => ({
           address: r.recipient_email ?? "",
           type: r.email_type,
-          reason: bounceReason(r.error_message),
+          reason: reasonById.get(r.id ?? "") ?? bounceReason(null),
           when: r.bounced_at ?? r.created_at ?? "",
         }))
       setStats({
@@ -451,7 +472,7 @@ function Communications() {
                     key={user.id}
                     className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-[#D4792C]/10 text-[#D4792C] text-xs font-medium"
                   >
-                    {user.name || user.username || user.email}
+                    {user.name || user.username || "someone"}
                     <button
                       onClick={() => removeUser(user.id)}
                       className="hover:text-[#2c2420] transition-colors"
@@ -691,7 +712,7 @@ function Communications() {
                     <p className="text-sm font-medium text-[#2c2420] truncate">{log.subject}</p>
                     <div className="flex items-center gap-3 mt-0.5 flex-wrap">
                       <p className="text-xs text-[#2c2420]/50">
-                        To: {log.recipient_email}
+                        to <RevealEmail emailLogId={log.id} masked={log.recipient_email} />
                       </p>
                       {log.delivered_at && (
                         <span className="text-xs text-green-600">
@@ -704,13 +725,7 @@ function Communications() {
                         </span>
                       )}
                     </div>
-                    {log.error_message && (
-                      <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
-                        <AlertCircle className="h-3 w-3 flex-shrink-0" />
-                        {/* Story 80: a bounce in plain words, never the provider payload. */}
-                        {log.bounced_at || log.status === "bounced" ? bounceReason(log.error_message) : log.error_message}
-                      </p>
-                    )}
+                    <TechnicalDetails logId={log.id} />
                   </div>
                   <span className="text-xs text-[#2c2420]/30 whitespace-nowrap">
                     {new Date(log.created_at).toLocaleString()}
@@ -722,28 +737,61 @@ function Communications() {
         </div>
       )}
 
-      {/* Webhook info */}
-      <div className="mt-8 bg-blue-50 border border-blue-200 rounded-xl p-4">
-        <div className="flex gap-3">
-          <AlertCircle className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
-          <div className="text-sm text-blue-800">
-            <strong>Resend Webhooks:</strong> Delivery, open, and bounce tracking is powered by Resend
-            webhooks. Configure your webhook URL in the{" "}
-            <span className="font-mono text-xs bg-blue-100 px-1 py-0.5 rounded">
-              Resend Dashboard &rarr; Webhooks
-            </span>{" "}
-            pointing to{" "}
-            <code className="bg-blue-100 px-1 py-0.5 rounded text-xs">
-              /api/webhooks/resend
-            </code>{" "}
-            and set{" "}
-            <code className="bg-blue-100 px-1 py-0.5 rounded text-xs">
-              RESEND_WEBHOOK_SECRET
-            </code>{" "}
-            in your environment.
-          </div>
+    </div>
+  )
+}
+
+/**
+ * Story 81: the provider's message id, error text and stored payload stay out
+ * of the list. They load for one email at a time, when asked for.
+ */
+function TechnicalDetails({ logId }: { logId: string }) {
+  const [open, setOpen] = useState(false)
+  const [details, setDetails] = useState<EmailDetails | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  async function toggle() {
+    const next = !open
+    setOpen(next)
+    if (next && !details) {
+      try {
+        const res = await fetch(`/api/admin/email-logs?id=${encodeURIComponent(logId)}`)
+        if (res.ok) setDetails(await res.json())
+        else setFailed(true)
+      } catch {
+        setFailed(true)
+      }
+    }
+  }
+
+  return (
+    <div className="mt-1">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={open}
+        className="text-xs text-[#2c2420]/50 underline inline-flex items-center gap-1"
+      >
+        <ChevronDown className={`h-3 w-3 transition-transform ${open ? "rotate-180" : ""}`} />
+        technical details
+      </button>
+      {open && (
+        <div className="mt-1 text-xs text-[#2c2420]/60 space-y-1 break-all">
+          {failed && <p>couldn&apos;t load the details</p>}
+          {!failed && !details && <p>loading…</p>}
+          {details && (
+            <>
+              <p>message id: {details.messageId || "none"}</p>
+              {details.error && <p>error: {details.error}</p>}
+              {details.payload != null && (
+                <pre className="bg-[#2c2420]/5 p-2 rounded whitespace-pre-wrap">
+                  {JSON.stringify(details.payload, null, 2)}
+                </pre>
+              )}
+            </>
+          )}
         </div>
-      </div>
+      )}
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server"
+import { maskEmailsDeep } from "@/lib/mask-email"
 
 // GET - List all reports (admin only)
 export async function GET(request: NextRequest) {
@@ -76,12 +77,12 @@ export async function GET(request: NextRequest) {
       count = fallback.count
     }
 
-    return NextResponse.json({
+    return NextResponse.json(maskEmailsDeep({
       reports: reports || [],
       total: count || 0,
       page,
       limit,
-    })
+    }))
   } catch (error: any) {
     console.error("Error in admin reports:", error)
     return NextResponse.json({ error: error.message }, { status: 500 })

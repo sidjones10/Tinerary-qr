@@ -5,7 +5,6 @@ import Link from "next/link"
 import { ArrowLeft, AlertCircle, Loader2, CheckCircle, XCircle, Clock, Code, Globe, User, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { createClient } from "@/lib/supabase/client"
 import { toast } from "@/hooks/use-toast"
 
@@ -289,15 +288,6 @@ export default function AdminErrorsPage() {
         </div>
       )}
 
-      {/* Info box */}
-      <Alert className="mt-8 bg-blue-50 border-blue-200">
-        <AlertCircle className="h-4 w-4 text-blue-600" />
-        <AlertDescription className="text-blue-800">
-          <strong>Tip:</strong> To integrate with Vercel error tracking, add the Vercel Analytics or connect
-          to Sentry for production-grade error monitoring. This page tracks errors logged via the
-          <code className="mx-1 px-1 py-0.5 bg-blue-100 rounded">logError()</code> function.
-        </AlertDescription>
-      </Alert>
     </div>
   )
 }

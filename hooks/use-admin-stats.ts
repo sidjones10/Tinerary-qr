@@ -17,6 +17,8 @@ export interface AdminStats {
     id: string
     name: string
     username: string
+    /** Masked by the server (story 81). */
+    email: string
     avatar_url: string | null
     joined: string
     plans: number
@@ -85,7 +87,9 @@ export function useAdminUsers(page = 1, limit = 20, search = "", refreshKey = 0)
     setIsLoading(true)
     const supabase = createClient()
 
-    // admin_profiles returns every column, but only to an admin
+    // admin_profiles returns every column, but only to an admin, and with
+    // email addresses masked (story 81). A full address typed into search
+    // still finds its person, by exact match on the server.
     let query = supabase
       .from("admin_profiles")
       .select("*", { count: "exact" })
@@ -93,7 +97,16 @@ export function useAdminUsers(page = 1, limit = 20, search = "", refreshKey = 0)
       .range((page - 1) * limit, page * limit - 1)
 
     if (search) {
-      query = query.or(`name.ilike.%${search}%,email.ilike.%${search}%,username.ilike.%${search}%`)
+      const safe = search.replace(/[,()]/g, " ")
+      const ors = [`name.ilike.%${safe}%`, `username.ilike.%${safe}%`]
+      if (search.includes("@")) {
+        const { data: ids } = await supabase.rpc("admin_user_ids_for_email", { p_email: search })
+        const found = ((ids as unknown as (string | { admin_user_ids_for_email: string })[]) || []).map((r) =>
+          typeof r === "string" ? r : r.admin_user_ids_for_email,
+        )
+        if (found.length > 0) ors.push(`id.in.(${found.join(",")})`)
+      }
+      query = query.or(ors.join(","))
     }
 
     const { data, count, error } = await query

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
 import { metricMap, planMetrics, rangeWindow, type MetricRow, type RangeKey } from "@/lib/admin-metrics"
+import { maskEmailsDeep } from "@/lib/mask-email"
 
 export async function GET(request: NextRequest) {
   try {
@@ -59,7 +60,7 @@ export async function GET(request: NextRequest) {
       metricsFor(previousFrom, previousTo),
       metricsFor("-infinity", "infinity"),
       supabase.rpc("admin_excluded_accounts"),
-      adminClient.from("profiles").select("id, name, username, avatar_url, created_at").order("created_at", { ascending: true }),
+      adminClient.from("profiles").select("id, name, username, email, avatar_url, created_at").order("created_at", { ascending: true }),
       adminClient.from("itineraries").select(`
         id, title, user_id,
         profiles!itineraries_user_id_fkey (name, username),
@@ -85,6 +86,7 @@ export async function GET(request: NextRequest) {
         id: u.id,
         name: u.name || u.username || "someone",
         username: u.username || "",
+        email: u.email || "",
         avatar_url: u.avatar_url,
         joined: formatRelativeTime(u.created_at),
         plans: Number(c?.plans) || 0,
@@ -110,7 +112,8 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => b.views - a.views)
       .slice(0, 4)
 
-    return NextResponse.json({
+    // Story 81: no full address leaves this route.
+    return NextResponse.json(maskEmailsDeep({
       range,
       includeExcluded,
       period,
@@ -120,7 +123,7 @@ export async function GET(request: NextRequest) {
       userGrowth,
       recentUsers,
       topItineraries,
-    })
+    }))
   } catch (error: any) {
     console.error("Admin stats error:", error)
     return NextResponse.json({ error: "An unexpected error occurred" }, { status: 500 })

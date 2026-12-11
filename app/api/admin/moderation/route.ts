@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAdminClient } from "@/lib/auth/require-admin"
+import { maskEmailsDeep } from "@/lib/mask-email"
 
 
 export async function GET(request: NextRequest) {
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
       adminClient.from("reports").select("*", { count: "exact", head: true }).eq("status", "resolved"),
     ])
 
-    return NextResponse.json({
+    return NextResponse.json(maskEmailsDeep({
       reports: reportsResult.data || [],
       recentContent: flaggedContentResult.data || [],
       recentComments: recentItinerariesResult.data || [],
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
         reviewed: reviewedCount.count || 0,
         resolved: resolvedCount.count || 0,
       },
-    })
+    }))
   } catch (error: any) {
     console.error("Admin moderation error:", error)
     return NextResponse.json({ error: "An unexpected error occurred" }, { status: 500 })

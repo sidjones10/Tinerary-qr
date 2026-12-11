@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getAdminClient } from "@/lib/auth/require-admin"
+import { maskEmailsDeep } from "@/lib/mask-email"
 
 
 export async function GET(request: NextRequest) {
@@ -27,14 +28,14 @@ export async function GET(request: NextRequest) {
       adminClient.from("support_tickets").select("*", { count: "exact", head: true }).eq("status", "closed"),
     ])
 
-    return NextResponse.json({
+    return NextResponse.json(maskEmailsDeep({
       tickets: ticketsResult.data || [],
       counts: {
         open: openCount.count || 0,
         in_progress: inProgressCount.count || 0,
         closed: closedCount.count || 0,
       },
-    })
+    }))
   } catch (error: any) {
     console.error("Admin tickets error:", error)
     return NextResponse.json({ error: "An unexpected error occurred" }, { status: 500 })

@@ -110,13 +110,15 @@ async function readAll<T>(
   return out
 }
 
+/** Everyone a bulk email would go to. Pass the service role client: real addresses are needed to send. */
 export async function loadBulkRecipients(
   db: Db,
 ): Promise<{ recipients: BulkRecipient[]; suppressed: number; tooMany: boolean }> {
   const all = await readAll<ProfileRow>(
     (from, to) =>
+      // `db` is the service role client: admin_profiles masks addresses.
       db
-        .from("admin_profiles")
+        .from("profiles")
         .select("id, email, name, username")
         .eq("marketing_consent", true)
         .not("email", "is", null)

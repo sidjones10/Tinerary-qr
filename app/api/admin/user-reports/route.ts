@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server"
+import { maskEmailsDeep } from "@/lib/mask-email"
 
 async function verifyAdmin(supabase: any) {
   const {
@@ -113,7 +114,7 @@ export async function GET(request: NextRequest) {
           .in("severity", ["critical", "high"]),
       ])
 
-    return NextResponse.json({
+    return NextResponse.json(maskEmailsDeep({
       reports: reports || [],
       total: count || 0,
       page,
@@ -124,7 +125,7 @@ export async function GET(request: NextRequest) {
         resolved: resolvedRes.count || 0,
         critical: criticalRes.count || 0,
       },
-    })
+    }))
   } catch (error: any) {
     console.error("Error in admin user reports:", error)
     return NextResponse.json({ error: error.message }, { status: 500 })

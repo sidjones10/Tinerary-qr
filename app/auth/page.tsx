@@ -13,6 +13,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useSearchParams } from "next/navigation"
 import { useAuth } from "@/providers/auth-provider"
 import { AppHeader } from "@/components/app-header"
+import { SignInLinkForm } from "@/components/sign-in-link-form"
 
 export default function AuthPage() {
   const [mounted, setMounted] = useState(false)
@@ -73,6 +74,7 @@ export default function AuthPage() {
           )}
 
           {/* Phone auth tab archived — will re-enable when phone provider is added */}
+          <SignInLinkForm next={redirectTo} />
           <EmailAuthForm />
         </CardContent>
       </Card>

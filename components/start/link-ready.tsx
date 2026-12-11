@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { failureText, kindNoun, linkPath, linkText, START_HREF, toVisibility, visibilityNote, type SendFailure, type ShareCard } from "@/lib/start-flow"
 import { Spinner, Wordmark } from "@/components/start/start-chrome"
+import { NamePrompt } from "@/components/start/name-prompt"
 
 const FOCUS = "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-ink"
 
@@ -265,6 +266,7 @@ export function LinkReady({ state, card, url = "", id = "", failure = "other", o
             </p>
             {ready && (
               <>
+                <NamePrompt />
                 <nav aria-label="what next" className="grid grid-cols-3 gap-2.5 md:flex md:flex-col">
                   {next.map((item) => (
                     <Link

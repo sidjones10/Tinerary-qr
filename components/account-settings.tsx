@@ -25,6 +25,9 @@ export function AccountSettings() {
   const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
 
+  // An account made from an email address alone has no password until one is set here.
+  const passwordless = user?.user_metadata?.signup === "send-link" && !user?.user_metadata?.has_password
+
   const validatePassword = (password: string): string | null => {
     if (password.length < 8) {
       return "Password must be at least 8 characters long"
@@ -47,7 +50,7 @@ export function AccountSettings() {
 
     try {
       // Validate all fields are filled
-      if (!currentPassword || !newPassword || !confirmPassword) {
+      if ((!passwordless && !currentPassword) || !newPassword || !confirmPassword) {
         throw new Error("All fields are required")
       }
 
@@ -66,6 +69,7 @@ export function AccountSettings() {
       const supabase = createClient()
       const { error } = await supabase.auth.updateUser({
         password: newPassword,
+        ...(passwordless ? { data: { has_password: true } } : {}),
       })
 
       if (error) {
@@ -108,17 +112,23 @@ export function AccountSettings() {
           </div>
 
           <form onSubmit={handlePasswordChange} className="space-y-4 pt-4 border-t">
-            <h3 className="font-medium">{t("settings.account.changePassword")}</h3>
-            <div className="space-y-2">
-              <Label htmlFor="currentPassword">{t("settings.account.currentPassword")}</Label>
-              <Input
-                id="currentPassword"
-                type="password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                required
-              />
-            </div>
+            <h3 className="font-medium">{passwordless ? "set a password (optional)" : t("settings.account.changePassword")}</h3>
+            {passwordless ? (
+              <p className="text-sm text-muted-foreground">
+                you sign in with a link we email you. add a password if you would rather type one.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                <Label htmlFor="currentPassword">{t("settings.account.currentPassword")}</Label>
+                <Input
+                  id="currentPassword"
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  required
+                />
+              </div>
+            )}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">

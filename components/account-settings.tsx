@@ -12,6 +12,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Loader2 } from "lucide-react"
 import { useToast } from "@/components/ui/use-toast"
 import { DeleteAccountDialog } from "@/components/delete-account-dialog"
+import { KeepAccountNotice } from "@/components/keep-account-notice"
+import { DELETE_SUMMARY } from "@/lib/account-deletion"
+import { usePendingDeletion } from "@/hooks/use-pending-deletion"
 import { MfaSettings } from "@/components/mfa-settings"
 import { createClient } from "@/lib/supabase/client"
 
@@ -20,6 +23,7 @@ export function AccountSettings() {
   const { user } = useAuth()
   const [isLoading, setIsLoading] = useState(false)
   const { toast } = useToast()
+  const pendingDeletion = usePendingDeletion().scheduledFor
 
   const [currentPassword, setCurrentPassword] = useState("")
   const [newPassword, setNewPassword] = useState("")
@@ -180,19 +184,11 @@ export function AccountSettings() {
 
       <Card className="border-destructive">
         <CardHeader>
-          <CardTitle className="text-destructive">{t("settings.account.dangerZone")}</CardTitle>
-          <CardDescription>{t("settings.account.dangerZoneDesc")}</CardDescription>
+          <CardTitle className="text-destructive">delete your account</CardTitle>
+          <CardDescription>{DELETE_SUMMARY}</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            <div>
-              <h3 className="font-medium mb-1">{t("settings.account.deleteAccount")}</h3>
-              <p className="text-sm text-muted-foreground mb-4">
-                {t("settings.account.deleteAccountDesc")}
-              </p>
-              <DeleteAccountDialog userId={user?.id || ""} userEmail={user?.email} />
-            </div>
-          </div>
+          {pendingDeletion ? <KeepAccountNotice /> : <DeleteAccountDialog />}
         </CardContent>
       </Card>
     </div>

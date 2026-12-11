@@ -247,6 +247,7 @@ export function startMock() {
     if (url.pathname.startsWith("/storage/v1/")) return send(200, { Key: "x" })
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const name = url.pathname.slice("/rest/v1/rpc/".length)
+      log.push({ method: "RPC", table: name, body })
       // A canned {__error: {code, message}} answers the way the API does when a function raises.
       if (name in rpcs) {
         if (rpcs[name]?.__error) return send(400, rpcs[name].__error)

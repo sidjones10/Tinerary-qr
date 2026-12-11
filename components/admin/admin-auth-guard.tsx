@@ -7,6 +7,7 @@ import { useAuth } from "@/providers/auth-provider"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
+import { reportAdminSignIn } from "@/lib/admin-audit-client"
 
 // List of admin email addresses
 // In production, this should be stored in the database or environment variables
@@ -61,6 +62,11 @@ export function AdminAuthGuard({ children }: AdminAuthGuardProps) {
 
     checkAdminStatus()
   }, [user, authLoading])
+
+  // Story 79: record signing in to admin, once per browser session.
+  useEffect(() => {
+    if (isAdmin && user?.id) reportAdminSignIn(user.id)
+  }, [isAdmin, user?.id])
 
   // Loading state
   if (authLoading || isChecking) {

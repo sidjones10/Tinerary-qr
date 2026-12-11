@@ -8,6 +8,7 @@ import {
   profileToForm,
   profileUpdate,
   saveButton,
+  settingsCard,
 } from "@/lib/profile-form"
 
 const row = {
@@ -121,5 +122,35 @@ describe("the words and the photo", () => {
 
   it('shows "remove" only when there is a photo', () => {
     expect(src).toContain("{avatarUrl && !avatarBroken && (")
+  })
+})
+
+describe("the card beside the form (story 70 holds here too)", () => {
+  const nav = readFileSync(join(process.cwd(), "components/settings-nav.tsx"), "utf8")
+
+  it("never shows a handle or a name made from the email", () => {
+    // Live 11 Dec: an account with no saved username showed "@dorseysa01", the email's handle.
+    expect(settingsCard({ email: "dorseysa01@gmail.com", user_metadata: { name: "Saf", username: "dorseysa01" } })).toEqual({
+      name: "Saf",
+      handle: null,
+    })
+    expect(settingsCard({ email: "qa-test-dani@example.com", user_metadata: { username: "qa-test-dani_cffaf7ad" } })).toEqual({
+      name: "someone",
+      handle: null,
+    })
+    expect(settingsCard({ email: "sam@example.com", user_metadata: {} }).name).toBe("someone")
+  })
+
+  it("shows the name and handle the person chose", () => {
+    expect(settingsCard({ email: "nhaddad@example.com", user_metadata: { name: "Noor", username: "noor_h" } })).toEqual({
+      name: "Noor",
+      handle: "@noor_h",
+    })
+  })
+
+  it("is what the settings card renders, with no email and no made-up \"@user\"", () => {
+    expect(nav).toContain("settingsCard(user)")
+    expect(nav).not.toContain("user?.email}")
+    expect(nav).not.toContain('|| "user"')
   })
 })

@@ -1,8 +1,7 @@
 "use client"
 
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { Trash2, AlertTriangle, Loader2 } from "lucide-react"
+import { useEffect, useState } from "react"
+import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -15,185 +14,122 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Checkbox } from "@/components/ui/checkbox"
-import { toast } from "@/components/ui/use-toast"
+import { toast } from "@/hooks/use-toast"
 import { createClient } from "@/lib/supabase/client"
+import { SIGNED_OUT_LINE, bannerText, confirmMatches, deleteAsk } from "@/lib/account-deletion"
 
-interface DeleteAccountDialogProps {
-  userId: string
-  userEmail?: string
-}
-
-export function DeleteAccountDialog({ userId, userEmail }: DeleteAccountDialogProps) {
+/**
+ * Story 36: the one place to delete an account (settings → account).
+ * It asks the server to schedule the deletion; the dates are set there.
+ */
+export function DeleteAccountDialog() {
   const [open, setOpen] = useState(false)
-  const [confirmText, setConfirmText] = useState("")
-  const [acknowledged, setAcknowledged] = useState(false)
-  const [isDeleting, setIsDeleting] = useState(false)
-  const router = useRouter()
+  const [username, setUsername] = useState<string | null>(null)
+  const [typed, setTyped] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [scheduled, setScheduled] = useState<string | null>(null)
 
-  const handleDeleteAccount = async () => {
-    if (confirmText.trim().toUpperCase() !== "DELETE MY ACCOUNT") {
-      toast({
-        title: "Incorrect confirmation",
-        description: "Please type 'DELETE MY ACCOUNT' exactly to confirm",
-        variant: "destructive",
-      })
-      return
+  useEffect(() => {
+    if (!open) return
+    setTyped("")
+    let cancelled = false
+    const supabase = createClient()
+    supabase.auth.getUser().then(async ({ data }: { data: { user: { id: string } | null } }) => {
+      if (!data.user) return
+      const { data: profile } = await supabase.from("my_profile").select("username").eq("id", data.user.id).maybeSingle()
+      if (!cancelled) setUsername(profile?.username ?? null)
+    })
+    return () => {
+      cancelled = true
     }
+  }, [open])
 
-    if (!acknowledged) {
-      toast({
-        title: "Please acknowledge",
-        description: "You must acknowledge that this action cannot be undone",
-        variant: "destructive",
-      })
-      return
-    }
+  const ask = deleteAsk(username)
+  const ready = confirmMatches(typed, username)
 
-    setIsDeleting(true)
-
+  const schedule = async () => {
+    if (!ready) return
+    setBusy(true)
     try {
       const supabase = createClient()
-
-      // Soft delete: Mark account as deleted and schedule permanent deletion
-      const deletionDate = new Date()
-      const scheduledDeletion = new Date()
-      scheduledDeletion.setDate(scheduledDeletion.getDate() + 30) // 30 days grace period
-
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .update({
-          account_deleted_at: deletionDate.toISOString(),
-          deletion_scheduled_for: scheduledDeletion.toISOString(),
-        })
-        .eq("id", userId)
-
-      if (profileError) throw profileError
-
-      // Sign out the user
-      await supabase.auth.signOut()
-
-      toast({
-        title: "Account deletion scheduled",
-        description: "Your account has been scheduled for deletion in 30 days. You can cancel this by logging in again.",
-      })
-
-      // Redirect to home page
-      router.push("/")
-    } catch (error: any) {
-      console.error("Error deleting account:", error)
-      toast({
-        title: "Error",
-        description: error.message || "Failed to delete account. Please try again.",
-        variant: "destructive",
-      })
+      const { data, error } = await supabase.rpc("request_account_deletion")
+      if (error) throw error
+      setScheduled(String(data))
+    } catch {
+      toast({ title: "that didn't work", description: "nothing was deleted. try again.", variant: "destructive" })
     } finally {
-      setIsDeleting(false)
+      setBusy(false)
     }
   }
 
+  /** After scheduling: sign out and go home, with a full page load so nothing signed-in lingers. */
+  const finish = async () => {
+    setBusy(true)
+    await createClient().auth.signOut().catch(() => null)
+    window.location.assign("/")
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(next) => (scheduled ? null : setOpen(next))}>
       <DialogTrigger asChild>
-        <Button variant="destructive" className="w-full gap-2">
-          <Trash2 className="h-4 w-4" />
-          Delete Account
+        <Button variant="destructive" className="min-h-[44px] w-full lowercase">
+          delete my account
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-destructive">
-            <AlertTriangle className="h-5 w-5" />
-            Delete Account
-          </DialogTitle>
-          <DialogDescription>
-            This action will permanently delete your account and all associated data.
-          </DialogDescription>
-        </DialogHeader>
+      <DialogContent className="max-w-lg grid-cols-[minmax(0,1fr)] text-left lowercase [overflow-wrap:anywhere]">
+        {scheduled ? (
+          <>
+            <DialogHeader className="pr-8 text-left">
+              <DialogTitle>deletion scheduled</DialogTitle>
+              <DialogDescription asChild>
+                <div className="space-y-2 text-sm text-brand-ink">
+                  <p>{bannerText(scheduled)}</p>
+                  <p>{SIGNED_OUT_LINE}</p>
+                </div>
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button className="min-h-[44px]" onClick={finish} disabled={busy}>
+                ok
+              </Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <>
+            <DialogHeader className="pr-8 text-left">
+              <DialogTitle>{ask.title}</DialogTitle>
+              <DialogDescription asChild>
+                <div className="space-y-2 text-sm text-brand-ink">
+                  {ask.body.map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
+                </div>
+              </DialogDescription>
+            </DialogHeader>
 
-        <div className="space-y-4 py-4">
-          <Alert variant="destructive">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertDescription>
-              <strong>Warning:</strong> This action cannot be undone. All your data will be permanently deleted:
-            </AlertDescription>
-          </Alert>
-
-          <div className="space-y-2 text-sm">
-            <p className="font-medium">The following will be deleted:</p>
-            <ul className="list-disc list-inside space-y-1 text-muted-foreground ml-2">
-              <li>All your trips (public and private)</li>
-              <li>All activities and plans</li>
-              <li>Packing lists and expenses</li>
-              <li>Comments and interactions</li>
-              <li>Profile information and settings</li>
-            </ul>
-          </div>
-
-          <div className="space-y-3 pt-4 border-t">
-            <div className="flex items-start space-x-2">
-              <Checkbox
-                id="acknowledge"
-                checked={acknowledged}
-                onCheckedChange={(checked) => setAcknowledged(checked as boolean)}
-              />
-              <label
-                htmlFor="acknowledge"
-                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-              >
-                I understand that this action cannot be undone and all my data will be permanently deleted after 30 days
-              </label>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="confirm-text">
-                Type <span className="font-mono font-bold">DELETE MY ACCOUNT</span> to confirm
-              </Label>
+            <div className="space-y-2 py-2">
+              <Label htmlFor="delete-confirm">{ask.confirmLabel}</Label>
               <Input
-                id="confirm-text"
-                value={confirmText}
-                onChange={(e) => setConfirmText(e.target.value)}
-                placeholder="DELETE MY ACCOUNT"
-                className="font-mono"
+                id="delete-confirm"
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
               />
             </div>
 
-            {userEmail && (
-              <div className="space-y-2">
-                <p className="text-xs text-muted-foreground">
-                  You have 30 days to cancel this deletion by logging in with {userEmail}
-                </p>
-                <p className="text-xs text-primary bg-brand-tint p-2 rounded">
-                  You'll receive a warning email 7 days before permanent deletion
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)} disabled={isDeleting}>
-            Cancel
-          </Button>
-          <Button
-            variant="destructive"
-            onClick={handleDeleteAccount}
-            disabled={isDeleting || confirmText.trim().toUpperCase() !== "DELETE MY ACCOUNT" || !acknowledged}
-          >
-            {isDeleting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Deleting...
-              </>
-            ) : (
-              <>
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete My Account
-              </>
-            )}
-          </Button>
-        </DialogFooter>
+            <DialogFooter className="gap-2">
+              <Button variant="outline" className="min-h-[44px]" onClick={() => setOpen(false)} disabled={busy}>
+                {ask.no}
+              </Button>
+              <Button variant="destructive" className="min-h-[44px]" onClick={schedule} disabled={busy || !ready}>
+                {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+                {ask.yes}
+              </Button>
+            </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   )

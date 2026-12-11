@@ -957,23 +957,16 @@ export async function sendEventStartedEmail(params: {
 }
 
 /**
- * Send "What's New" marketing email to users
+ * Build the subject and HTML for WhatsNew. The send function and the
+ * admin preview both use this, so the preview is exactly what recipients get.
  */
-export async function sendWhatsNewEmail(params: {
-  email: string
-  name?: string
-}) {
-  const { email, name } = params
-  try {
-    const safeName = escapeHtml(name || "there")
+export function renderWhatsNewEmail(name?: string): { subject: string; html: string } {
+  const safeName = escapeHtml(name || "there")
 
-    const subject = "Postcards from the team: what's new on Tinerary"
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
-      from: FROM_EMAIL,
-      to: email,
-      subject,
-      html: postcardEmail(`
+  const subject = "Postcards from the team: what's new on Tinerary"
+  return {
+    subject,
+    html: postcardEmail(`
         <div class="masthead" style="background:#1A1A1A;">
           <h1 style="font-size:36px;line-height:1.1;">Your Tinerary<br><span style="font-style:italic;font-weight:400;">in Motion</span></h1>
           <p class="subtitle">What's new &amp; what's next for your travels</p>
@@ -1065,6 +1058,25 @@ export async function sendWhatsNewEmail(params: {
           </div>
         </div>
       `, 'You received this because you signed up for Tinerary.'),
+  }
+}
+
+/**
+ * Send "What's New" marketing email to users
+ */
+export async function sendWhatsNewEmail(params: {
+  email: string
+  name?: string
+}) {
+  const { email, name } = params
+  try {
+    const { subject, html } = renderWhatsNewEmail(name)
+    const resend = getResendClient()
+    const { data: resendData } = await resend.emails.send({
+      from: FROM_EMAIL,
+      to: email,
+      subject,
+      html,
     })
     await logEmail({ recipientEmail: email, emailType: "whats_new", subject, status: "sent", resendId: resendData?.id })
     return { success: true }
@@ -1509,23 +1521,16 @@ export async function sendRsvpNotificationEmail(
 }
 
 /**
- * Send summer trip planning email encouraging users to plan their next adventures
+ * Build the subject and HTML for SummerPlanning. The send function and the
+ * admin preview both use this, so the preview is exactly what recipients get.
  */
-export async function sendSummerPlanningEmail(params: {
-  email: string
-  name?: string
-}) {
-  const { email, name } = params
-  try {
-    const safeName = escapeHtml(name || "traveler")
+export function renderSummerPlanningEmail(name?: string): { subject: string; html: string } {
+  const safeName = escapeHtml(name || "traveler")
 
-    const subject = "What will your summer 2026 look like?"
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
-      from: FROM_EMAIL,
-      to: email,
-      subject,
-      html: postcardEmail(`
+  const subject = "What will your summer 2026 look like?"
+  return {
+    subject,
+    html: postcardEmail(`
         <!-- Logo banner -->
         <div style="background:#F8F3EF;padding:28px 36px;text-align:center;">
           <img src="${APP_URL}/email/tinerary-logo.png" alt="Tinerary" style="width:180px;height:auto;" width="180">
@@ -1622,6 +1627,25 @@ export async function sendSummerPlanningEmail(params: {
           </div>
         </div>
       `, 'You received this because you signed up for Tinerary. Ready to see the world.'),
+  }
+}
+
+/**
+ * Send summer trip planning email encouraging users to plan their next adventures
+ */
+export async function sendSummerPlanningEmail(params: {
+  email: string
+  name?: string
+}) {
+  const { email, name } = params
+  try {
+    const { subject, html } = renderSummerPlanningEmail(name)
+    const resend = getResendClient()
+    const { data: resendData } = await resend.emails.send({
+      from: FROM_EMAIL,
+      to: email,
+      subject,
+      html,
     })
     await logEmail({ recipientEmail: email, emailType: "summer_planning", subject, status: "sent", resendId: resendData?.id })
     return { success: true }
@@ -1633,23 +1657,16 @@ export async function sendSummerPlanningEmail(params: {
 }
 
 /**
- * Send event planning email encouraging users to create and share events
+ * Build the subject and HTML for EventPlanning. The send function and the
+ * admin preview both use this, so the preview is exactly what recipients get.
  */
-export async function sendEventPlanningEmail(params: {
-  email: string
-  name?: string
-}) {
-  const { email, name } = params
-  try {
-    const safeName = escapeHtml(name || "traveler")
+export function renderEventPlanningEmail(name?: string): { subject: string; html: string } {
+  const safeName = escapeHtml(name || "traveler")
 
-    const subject = "Do you have a new event coming up?"
-    const resend = getResendClient()
-    const { data: resendData } = await resend.emails.send({
-      from: FROM_EMAIL,
-      to: email,
-      subject,
-      html: postcardEmail(`
+  const subject = "Do you have a new event coming up?"
+  return {
+    subject,
+    html: postcardEmail(`
         <!-- Logo banner -->
         <div style="background:#F8F3EF;padding:28px 36px;text-align:center;">
           <img src="${APP_URL}/email/tinerary-logo.png" alt="Tinerary" style="width:180px;height:auto;" width="180">
@@ -1778,6 +1795,25 @@ export async function sendEventPlanningEmail(params: {
           </div>
         </div>
       `, 'You received this because you signed up for Tinerary.'),
+  }
+}
+
+/**
+ * Send event planning email encouraging users to create and share events
+ */
+export async function sendEventPlanningEmail(params: {
+  email: string
+  name?: string
+}) {
+  const { email, name } = params
+  try {
+    const { subject, html } = renderEventPlanningEmail(name)
+    const resend = getResendClient()
+    const { data: resendData } = await resend.emails.send({
+      from: FROM_EMAIL,
+      to: email,
+      subject,
+      html,
     })
     await logEmail({ recipientEmail: email, emailType: "event_planning", subject, status: "sent", resendId: resendData?.id })
     return { success: true }

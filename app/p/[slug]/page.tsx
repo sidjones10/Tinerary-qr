@@ -1,9 +1,10 @@
 import type { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import { TripPageClient } from "@/components/trip-page-client"
 import { tripMetadata } from "@/lib/trip-metadata"
 import { loadPublicTripPage } from "@/lib/trip-page-server"
-import { resolveTripSlug } from "@/lib/trip-share"
+import { createClient } from "@/lib/supabase/server"
+import { resolveOldTripLink, resolveTripSlug } from "@/lib/trip-share"
 
 interface PageProps {
   params: Promise<{ slug: string }>
@@ -28,7 +29,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function ShortTripPage({ params }: PageProps) {
   const { slug } = await params
   const id = await resolveTripSlug(slug)
-  if (!id) notFound()
+  if (!id) {
+    // A private plan's old readable link leads on to its random link, but
+    // only for someone already on the plan. Anyone else: not found, as for
+    // any link that leads nowhere.
+    const now = await resolveOldTripLink(slug, await createClient()).catch(() => null)
+    if (now) redirect(`/p/${now}`)
+    notFound()
+  }
   const initial = await loadPublicTripPage(id)
   return <TripPageClient id={id} initial={initial} />
 }

@@ -152,6 +152,7 @@ function PinnedBar({
   const [fits, setFits] = useState(true)
   const [open, setOpen] = useState(false)
   const fitted = useRef(true)
+  const check = useRef<() => void>(() => {})
   const hasSummary = !!summary
 
   // The bar's own height, for the gap under the page.
@@ -182,6 +183,7 @@ function PinnedBar({
       fitted.current = now
       setFits(now)
     }
+    check.current = update
     update()
     window.addEventListener("resize", update)
     if (typeof ResizeObserver === "undefined") return () => window.removeEventListener("resize", update)
@@ -192,6 +194,10 @@ function PinnedBar({
       window.removeEventListener("resize", update)
     }
   }, [hasSummary])
+
+  // Look again after every change, before the screen is drawn: the first-name
+  // step goes straight into the panel, never showing in the bar for a frame.
+  useLayoutEffect(() => check.current())
 
   // Done (the answer was sent): the panel closes and the bar shows where things stand.
   const [wasDone, setWasDone] = useState(closeWhen)

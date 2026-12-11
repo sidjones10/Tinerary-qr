@@ -115,8 +115,6 @@ test.describe("signed out", () => {
       const opener = page.locator("[data-pinned-bar]").getByRole("button", { name: "answer" })
       if (await opener.count()) await opener.click()
       await page.getByRole("button", { name: "i’m in", exact: true }).filter({ visible: true }).click()
-      // Story 74: if the first-name step makes the bar too tall, it moves into a panel a frame later.
-      await page.waitForTimeout(300)
       const box = page.getByLabel("your first name").filter({ visible: true })
       await expect(box).toBeVisible()
       // With the panel open, "made by <name>" is on the screen, uncovered, and above the question.

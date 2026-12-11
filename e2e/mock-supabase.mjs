@@ -61,7 +61,13 @@ export function startMock() {
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, MOCK_URL)
     const chunks = []
-    for await (const chunk of req) chunks.push(chunk)
+    try {
+      for await (const chunk of req) chunks.push(chunk)
+    } catch {
+      // The browser gave up on the request part-way (a cancelled save, a page
+      // that was closed). Nothing arrived, so nothing is stored.
+      return
+    }
     const text = Buffer.concat(chunks).toString()
     const body = text ? JSON.parse(text) : null
     const send = (status, value) => {

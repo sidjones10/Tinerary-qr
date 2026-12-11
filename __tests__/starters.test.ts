@@ -167,7 +167,7 @@ describe("multi-day trip starters (story 25)", () => {
   })
 
   it("adds the column without touching starters already there, and every trip has at least two days", () => {
-    const sql = read("supabase/migrations/114_multi_day_starters.sql")
+    const sql = read("supabase/migrations/115_multi_day_starters.sql")
     expect(sql).toMatch(/add column if not exists default_days jsonb/)
     expect(sql).not.toMatch(/delete from|drop table|truncate|drop column/i)
     for (const slug of ["weekend-away", "cabin-trip", "beach-trip"]) expect(sql).toContain(`'${slug}'`)

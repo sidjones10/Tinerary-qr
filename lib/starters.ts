@@ -7,7 +7,7 @@ import { dayCountText, stopCountText, storedKind, type StartKind, type Starter }
 
 /**
  * Every column, so a row is read the same before and after a migration adds
- * one (114 added `default_days`). The table holds nothing private.
+ * one (115 added `default_days`). The table holds nothing private.
  */
 export const STARTER_COLUMNS = "*"
 

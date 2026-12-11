@@ -6,6 +6,7 @@ import { useAuth } from "@/providers/auth-provider"
 import { User, Shield, Bell, Palette, Lock, Globe, HelpCircle, LogOut, ExternalLink, Briefcase, LockKeyhole } from "lucide-react"
 import { PHASE_2_ENABLED } from "@/lib/phase2"
 import { Button } from "@/components/ui/button"
+import { settingsCard } from "@/lib/profile-form"
 
 interface SettingsNavProps {
   activeSection: string
@@ -15,6 +16,7 @@ interface SettingsNavProps {
 export function SettingsNav({ activeSection, setActiveSection }: SettingsNavProps) {
   const { t } = useTranslation()
   const { user, signOut } = useAuth()
+  const card = settingsCard(user)
 
   const navItems = [
     { id: "profile", label: t("settings.nav.editProfile"), icon: <User className="w-4 h-4" /> },
@@ -44,8 +46,8 @@ export function SettingsNav({ activeSection, setActiveSection }: SettingsNavProp
           )}
         </div>
         <div>
-          <p className="font-medium normal-case">{user?.user_metadata?.name || user?.email}</p>
-          <p className="text-sm normal-case text-muted-foreground">@{user?.user_metadata?.username || "user"}</p>
+          <p className="font-medium normal-case">{card.name}</p>
+          {card.handle && <p className="text-sm normal-case text-muted-foreground">{card.handle}</p>}
         </div>
         <Button variant="outline" size="sm" className="mt-2 gap-1" asChild>
           <Link href="/profile">

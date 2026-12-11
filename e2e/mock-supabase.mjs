@@ -73,6 +73,23 @@ export function startMock() {
       if (!resolveLink(args?.p_slug)) misses[key] = (misses[key] || 0) + 1
       return true
     },
+    // Guest answers, with the rule of migration 108: first names are only
+    // given to a device that has answered this trip itself.
+    guest_rsvp_respond: (args) => {
+      const rows = table("guest_rsvps")
+      const mine = rows.find((r) => r.itinerary_id === args?.p_itinerary_id && r.guest_token === args?.p_guest_token)
+      if (mine) Object.assign(mine, { first_name: args.p_first_name, response: args.p_response })
+      else rows.push({ itinerary_id: args.p_itinerary_id, guest_token: args.p_guest_token, first_name: args.p_first_name, response: args.p_response })
+      return [{ first_name: args.p_first_name, response: args.p_response }]
+    },
+    trip_whos_in: (args) => {
+      const rows = table("guest_rsvps").filter((r) => r.itinerary_id === args?.p_itinerary_id)
+      const onPlan = Boolean(args?.p_guest_token) && rows.some((r) => r.guest_token === args.p_guest_token)
+      return rows.map((r) => {
+        const isYou = Boolean(args?.p_guest_token) && r.guest_token === args.p_guest_token
+        return { first_name: onPlan || isYou ? r.first_name : "", response: r.response, is_you: isYou }
+      })
+    },
   }
 
   const server = http.createServer(async (req, res) => {

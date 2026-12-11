@@ -16,6 +16,8 @@ import {
   tripPageDates,
   visitorKind,
   whosInGroups,
+  NAME_PROMISE,
+  NAMES_HIDDEN,
   type VisitorKind,
   type WhosInRow,
 } from "@/lib/trip-page"
@@ -112,6 +114,20 @@ describe("who's in", () => {
     expect(going).toMatchObject({ label: "in", count: 3, names: "jo, sam, riley (you)", yours: true })
     expect(maybe).toMatchObject({ label: "maybe", count: 1, names: "dev", yours: false })
     expect(no).toMatchObject({ label: "can’t", count: 0, names: "no one yet" })
+  })
+  it("someone who is not on the plan gets the counts and no names", () => {
+    // What the database gives a visitor who has not answered: an empty name in every row.
+    const hidden: WhosInRow[] = [
+      { first_name: "", response: "going" },
+      { first_name: "", response: "going" },
+      { first_name: "", response: "maybe" },
+    ]
+    const [going, maybe, no] = whosInGroups(hidden)
+    expect(going).toMatchObject({ count: 2, names: NAMES_HIDDEN, yours: false })
+    expect(maybe).toMatchObject({ count: 1, names: NAMES_HIDDEN })
+    expect(no).toMatchObject({ count: 0, names: "no one yet" })
+    expect(NAMES_HIDDEN).toBe("names show once you answer")
+    expect(NAME_PROMISE).toBe("only people on this plan see your name.")
   })
   it("what the bar says after answering", () => {
     expect(answeredText("going", "riley")).toBe("you’re in, riley")
@@ -264,6 +280,18 @@ describe("the trip page", () => {
   it("leaves photos, packing, expenses and comments off the page", () => {
     const source = read("components/trip-page/trip-page-view.tsx") + read("components/trip-page-client.tsx").split("export function TripPageClient")[1]
     expect(source).not.toMatch(/Photo|Packing|Expense|Comment/)
+  })
+
+  it("who's in gives first names only to people on the plan", () => {
+    const sql = read("supabase/migrations/108_names_on_the_plan.sql")
+    expect(sql).toContain("returns table(first_name text, response text, is_you boolean)")
+    expect(sql).toMatch(/case when coalesce\(v\.on_plan, false\) or e\.is_you then e\.first_name else '' end/)
+    expect(sql).not.toMatch(/\bemail\b(?! address)/)
+    // The promise is on the page, under the box, and the old line is still above it.
+    const page = read("components/trip-page/trip-page-view.tsx")
+    expect(page).toContain("{NAME_PROMISE}")
+    expect(page).not.toContain("no sign-up needed.")
+    expect(page.match(/hint="no sign-up\. just a first name\."/g)).toHaveLength(2)
   })
 
   it("who's in only ever hands out first names", () => {

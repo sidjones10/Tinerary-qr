@@ -115,3 +115,8 @@ jobs:
         run: scripts/test-private-links.sh
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+
+      - name: Names on the plan
+        run: scripts/test-names-on-the-plan.sh
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres

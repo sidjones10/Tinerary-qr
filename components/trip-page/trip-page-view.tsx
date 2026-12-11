@@ -11,6 +11,7 @@ import { publicOrigin, tripUrl } from "@/lib/trip-link"
 import { stealHref } from "@/lib/steal"
 import {
   answeredText,
+  NAME_PROMISE,
   dayLabel,
   firstName,
   lengthLine,
@@ -180,6 +181,7 @@ const ANSWERS: { value: TripAnswer; label: string; icon: ReactNode }[] = [
 function Ask({ rsvp, signedIn, hint }: { rsvp: TripRsvp; signedIn: boolean; hint: string }) {
   const nameId = useId()
   const errorId = useId()
+  const promiseId = useId()
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-2">
@@ -227,7 +229,7 @@ function Ask({ rsvp, signedIn, hint }: { rsvp: TripRsvp; signedIn: boolean; hint
               value={rsvp.name}
               onChange={(e) => rsvp.setName(e.target.value)}
               aria-invalid={!!rsvp.error}
-              aria-describedby={rsvp.error ? errorId : undefined}
+              aria-describedby={rsvp.error ? `${promiseId} ${errorId}` : promiseId}
               className="h-[52px] min-w-0 flex-1 rounded-full border-2 border-brand-ink bg-white px-4 text-base normal-case text-brand-ink placeholder:text-brand-muted focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-ink"
             />
             <button
@@ -238,6 +240,9 @@ function Ask({ rsvp, signedIn, hint }: { rsvp: TripRsvp; signedIn: boolean; hint
               send
             </button>
           </div>
+          <p id={promiseId} className="text-[13px] leading-[18px] text-brand-muted">
+            {NAME_PROMISE}
+          </p>
         </form>
       )}
       <p id={errorId} role="alert" className={rsvp.error ? "text-sm font-medium text-primary" : "sr-only"}>
@@ -564,7 +569,7 @@ export function TripPageView({
               )}
               {asking && (
                 <div className="hidden lg:block">
-                  <Ask rsvp={rsvp} signedIn={signedIn} hint="no sign-up needed." />
+                  <Ask rsvp={rsvp} signedIn={signedIn} hint="no sign-up. just a first name." />
                 </div>
               )}
               {answered && (

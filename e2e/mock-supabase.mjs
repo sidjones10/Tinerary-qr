@@ -93,6 +93,9 @@ export function startMock() {
     },
     // Guest answers.
     guest_rsvp_respond: (args) => {
+      // Migration 111: no answers while the owner has them turned off.
+      const plan = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
+      if (plan?.invitations_enabled === false) return { __error: { code: "42501", message: "This plan is not taking answers." } }
       const rows = table("guest_rsvps")
       const name = String(args?.p_first_name ?? "").replace(/\s+/g, " ").trim()
       const mine = rows.find((r) => r.itinerary_id === args?.p_itinerary_id && r.guest_token === args?.p_guest_token)
@@ -243,7 +246,8 @@ export function startMock() {
       const name = url.pathname.slice("/rest/v1/rpc/".length)
       // A canned {__error: {code, message}} answers the way the API does when a function raises.
       if (name in rpcs) return rpcs[name]?.__error ? send(400, rpcs[name].__error) : send(200, rpcs[name])
-      return send(200, builtIn[name] ? builtIn[name](body, tokenSub(req)) : null)
+      const result = builtIn[name] ? builtIn[name](body, tokenSub(req)) : null
+      return result?.__error ? send(400, result.__error) : send(200, result)
     }
 
     if (url.pathname.startsWith("/rest/v1/")) {

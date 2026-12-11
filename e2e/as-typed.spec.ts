@@ -94,7 +94,7 @@ for (const who of ["signed out", "signed in as a guest", "signed in as the organ
     })
 
     test("the trip page shows the title, place, stops and host as typed", async ({ page }) => {
-      await page.goto(`/p/${SLUG}`)
+      await page.goto(`/p/${SLUG}?share=1`)
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
       const shown = await shownTyped(page, TYPED)
       // Each typed thing is on the page, spelled as typed and not restyled.

@@ -125,3 +125,8 @@ jobs:
         run: scripts/test-guest-answers.sh
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+
+      - name: Answers off
+        run: scripts/test-answers-off.sh
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres

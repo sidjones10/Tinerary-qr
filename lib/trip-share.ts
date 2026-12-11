@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js"
 import { getSiteUrl } from "@/lib/site-url"
 import { eventWhenText, tripTimeZone } from "@/lib/stop-times"
 import { formatTripDates } from "@/lib/trip-dates"
-import { isTripSlug, tripUrl } from "@/lib/trip-link"
+import { isTripSlug, tripShareUrl, tripUrl } from "@/lib/trip-link"
 
 /**
  * What a link preview is allowed to say about a trip.
@@ -44,6 +44,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  */
 export function canonicalTripUrl(id: string, origin: string = getSiteUrl(), slug?: string | null): string {
   return tripUrl({ id, slug }, origin)
+}
+
+/**
+ * The link the owner sends to friends: the canonical link plus the share
+ * mark, so whoever opens it is asked "are you in?" (story 83).
+ */
+export function sharedTripUrl(id: string, origin: string = getSiteUrl(), slug?: string | null): string {
+  return tripShareUrl({ id, slug }, origin)
 }
 
 /**

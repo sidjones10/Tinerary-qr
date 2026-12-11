@@ -47,7 +47,7 @@ async function answer(page: Page, choice: string, name?: string) {
 test.describe("signed out, a guest", () => {
   test("answering twice from one device leaves one answer, with the name tidied", async ({ page }) => {
     await seed(OTHER_OWNER)
-    await page.goto(`/p/${SLUG}`)
+    await page.goto(`/p/${SLUG}?share=1`)
     await answer(page, "i’m in", "  test    priya  ")
     await expect(page.getByText("you’re in, test priya").filter({ visible: true })).toBeVisible()
     expect((await answersOnTrip()).map((r: any) => r.first_name)).toEqual(["test priya"])
@@ -69,7 +69,7 @@ test.describe("signed out, a guest", () => {
 
   test("the name box stops at 40 characters", async ({ page }) => {
     await seed(OTHER_OWNER)
-    await page.goto(`/p/${SLUG}`)
+    await page.goto(`/p/${SLUG}?share=1`)
     await page.getByRole("button", { name: "i’m in", exact: true }).filter({ visible: true }).click()
     const box = page.getByLabel("your first name").filter({ visible: true })
     await box.pressSequentially("x".repeat(45))
@@ -78,7 +78,7 @@ test.describe("signed out, a guest", () => {
 
   test("is told to wait when too many answers came from here, and nothing is saved", async ({ page }) => {
     await seed(OTHER_OWNER, [], { guest_rsvp_respond: { __error: { code: "TR429", message: "Too many answers from here." } } })
-    await page.goto(`/p/${SLUG}`)
+    await page.goto(`/p/${SLUG}?share=1`)
     await answer(page, "i’m in", "Priya")
     const alert = page.getByRole("alert").filter({ hasText: "that’s a lot of answers from here. wait a few minutes and try again." }).filter({ visible: true })
     await expect(alert).toBeVisible()
@@ -90,7 +90,7 @@ test.describe("signed out, a guest", () => {
 
   test("never sees the organiser's list", async ({ page }) => {
     await seed(OTHER_OWNER, [{ name: "test priya" }, { name: "test priya" }])
-    await page.goto(`/p/${SLUG}`)
+    await page.goto(`/p/${SLUG}?share=1`)
     await expect(page.getByRole("heading", { name: "who’s in" }).filter({ visible: true })).toBeVisible()
     await expect(page.getByText("answers from your link")).toHaveCount(0)
     await expect(page.getByText("possible duplicate")).toHaveCount(0)
@@ -104,7 +104,7 @@ test.describe("signed in", () => {
 
   test("the person who made it sees two devices with one name marked, and can remove any answer", async ({ page }) => {
     await seed(USER_ID, [{ name: "test priya" }, { name: "Test  Priya" }, { name: "Dev", response: "maybe" }])
-    await page.goto(`/p/${SLUG}`)
+    await page.goto(`/p/${SLUG}?share=1`)
     const list = page.getByRole("list", { name: "answers from your link" })
     await expect(list).toBeVisible()
     const rows = list.getByRole("listitem")
@@ -143,7 +143,7 @@ test.describe("signed in", () => {
 
   test("someone else signed in does not get the list", async ({ page }) => {
     await seed(OTHER_OWNER, [{ name: "test priya" }, { name: "test priya" }])
-    await page.goto(`/p/${SLUG}`)
+    await page.goto(`/p/${SLUG}?share=1`)
     await expect(page.getByRole("heading", { name: "who’s in" }).filter({ visible: true })).toBeVisible()
     await expect(page.getByText("answers from your link")).toHaveCount(0)
   })

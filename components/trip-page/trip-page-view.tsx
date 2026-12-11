@@ -4,10 +4,11 @@ import { editHref } from "@/lib/start-flow"
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { AppHeader } from "@/components/app-header"
-import { Calendar, Check, CircleHelp, Copy, Link2, Loader2, MapPin, Pencil, Printer, X } from "lucide-react"
+import { Bookmark, Calendar, Check, CircleHelp, Copy, Link2, Loader2, MapPin, Pencil, Printer, X } from "lucide-react"
+import { createClient } from "@/lib/supabase/client"
 import { DayCard, TypeLabel } from "@/components/brand"
 import { countShare, logGrowthEvent } from "@/lib/growth"
-import { publicOrigin, tripUrl } from "@/lib/trip-link"
+import { publicOrigin, tripShareUrl, tripUrl } from "@/lib/trip-link"
 import { stealHref } from "@/lib/steal"
 import {
   answeredText,
@@ -61,6 +62,8 @@ export interface TripPageTrip {
   host_avatar?: string | null
   /** False when the owner's profile is not open to this viewer: "made by" then has no link. */
   host_profile_open?: boolean
+  /** False when the owner turned answers off: nobody is asked "are you in?". */
+  answers_open?: boolean
   days: TripPageDay[]
 }
 
@@ -136,11 +139,20 @@ function PinnedBar({ children }: { children: ReactNode }) {
 }
 
 /** Copies the trip's short link and says so. */
-function CopyLink({ trip, className }: { trip: { id: string; slug?: string | null }; className: string }) {
+function CopyLink({
+  trip,
+  className,
+  shared = false,
+}: {
+  trip: { id: string; slug?: string | null }
+  className: string
+  /** The plan's own share (owner, or someone it was sent to): the link asks "are you in?". */
+  shared?: boolean
+}) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle")
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
-  const url = () => tripUrl(trip, publicOrigin())
+  const url = () => (shared ? tripShareUrl(trip, publicOrigin()) : tripUrl(trip, publicOrigin()))
 
   const onClick = async () => {
     logGrowthEvent("share_tapped", trip.id)
@@ -165,6 +177,129 @@ function CopyLink({ trip, className }: { trip: { id: string; slug?: string | nul
         {state === "failed" && `couldn’t copy. the link is ${url()}`}
       </span>
     </>
+  )
+}
+
+/** "save" for a visitor: keeps the plan in their saved list. Signing in comes first. */
+function SaveButton({ tripId, userId, className }: { tripId: string; userId: string | null; className: string }) {
+  const [saved, setSaved] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    if (!userId) return
+    let cancelled = false
+    createClient()
+      .from("saved_itineraries")
+      .select("itinerary_id")
+      .eq("user_id", userId)
+      .eq("itinerary_id", tripId)
+      .eq("type", "save")
+      .limit(1)
+      .then(({ data }) => {
+        if (!cancelled) setSaved(Array.isArray(data) && data.length > 0)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [tripId, userId])
+
+  const onClick = async () => {
+    if (!userId) {
+      const back = `${window.location.pathname}${window.location.search}`
+      window.location.assign(`/auth?tab=signup&redirectTo=${encodeURIComponent(back)}`)
+      return
+    }
+    if (busy) return
+    setBusy(true)
+    setFailed(false)
+    const next = !saved
+    setSaved(next)
+    const { data, error } = await createClient().rpc("toggle_save", { user_uuid: userId, itinerary_uuid: tripId })
+    if (error) {
+      setSaved(!next)
+      setFailed(true)
+    } else {
+      const stored = Array.isArray(data) ? data[0]?.is_saved : (data as { is_saved?: boolean } | null)?.is_saved
+      if (typeof stored === "boolean") setSaved(stored)
+    }
+    setBusy(false)
+  }
+
+  return (
+    <>
+      <button type="button" aria-pressed={saved} onClick={onClick} className={className}>
+        <Bookmark className="h-4 w-4" strokeWidth={2.5} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
+        {saved ? "saved" : "save"}
+      </button>
+      <span role="status" className={failed ? "basis-full text-sm normal-case text-primary" : "sr-only"}>
+        {failed && "that didn’t save. try again."}
+      </span>
+    </>
+  )
+}
+
+/**
+ * The owner's switch for answers. Off: nobody is asked "are you in?", not
+ * even someone holding the shared link; answers already given stay.
+ */
+function AnswersSwitch({ trip }: { trip: TripPageTrip }) {
+  const [open, setOpen] = useState(trip.answers_open !== false)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const id = useId()
+
+  const onChange = async () => {
+    if (busy) return
+    const next = !open
+    setBusy(true)
+    setFailed(false)
+    setOpen(next)
+    try {
+      const res = await fetch(`/api/itineraries/${trip.id}/invitations-toggle`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: next }),
+      })
+      if (!res.ok) throw new Error(String(res.status))
+    } catch {
+      setOpen(!next)
+      setFailed(true)
+    }
+    setBusy(false)
+  }
+
+  return (
+    <div className="flex flex-col gap-1 rounded-[14px] border-[1.5px] border-brand-ink px-3 py-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor={id} className="text-[15px] font-semibold leading-5">
+          take answers
+        </label>
+        <button
+          id={id}
+          type="button"
+          role="switch"
+          aria-checked={open}
+          aria-describedby={`${id}-note`}
+          disabled={busy}
+          onClick={onChange}
+          className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border-2 border-brand-ink transition ${open ? "bg-brand" : "bg-white"}`}
+        >
+          <span
+            aria-hidden="true"
+            className={`inline-block h-5 w-5 rounded-full bg-brand-ink transition-transform ${open ? "translate-x-7" : "translate-x-1"}`}
+          />
+        </button>
+      </div>
+      <p id={`${id}-note`} className="text-[13px] leading-[18px] text-brand-muted">
+        {open
+          ? "people you send the link to can say i’m in, maybe or can’t."
+          : "nobody is asked. everyone sees steal this " + (trip.isTrip ? "trip" : "event") + " instead."}
+      </p>
+      <span role="status" className={failed ? "text-sm normal-case text-primary" : "sr-only"}>
+        {failed && "that didn’t change. try again."}
+      </span>
+    </div>
   )
 }
 
@@ -303,7 +438,7 @@ function OwnerActions({ trip, noun, isOwner }: { trip: TripPageTrip; noun: strin
         edit {noun}
       </Link>
       <div className="flex flex-wrap gap-2">
-        <CopyLink trip={trip} className={`${PILL_OUTLINE} min-h-[48px] flex-1`} />
+        <CopyLink trip={trip} shared className={`${PILL_OUTLINE} min-h-[48px] flex-1`} />
         <Link href={`/itinerary/${trip.id}/print`} className={`${PILL_OUTLINE} min-h-[48px] flex-1`}>
           <Printer className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
           print cards
@@ -352,11 +487,11 @@ function WhosIn({ rows, invited }: { rows: WhosInRow[]; invited: boolean }) {
 }
 
 /** The site header holds the logo now; what is left above the title is "copy link". */
-function TopBar({ trip }: { trip?: TripPageTrip | null }) {
+function TopBar({ trip, shared }: { trip?: TripPageTrip | null; shared: boolean }) {
   if (!trip) return null
   return (
     <div className="flex justify-end lg:order-last lg:self-end">
-      <CopyLink trip={trip} className={`${PILL_OUTLINE} lg:min-w-[132px] lg:px-4 lg:text-[15px]`} />
+      <CopyLink trip={trip} shared={shared} className={`${PILL_OUTLINE} lg:min-w-[132px] lg:px-4 lg:text-[15px]`} />
     </div>
   )
 }
@@ -553,7 +688,7 @@ export function TripPageView({
       <AppHeader />
       <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col lg:gap-6 lg:px-[5%] lg:pb-12 lg:pt-5 xl:px-0">
         <div className="bg-brand flex flex-col gap-[18px] rounded-b-[28px] px-5 pb-6 pt-3 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-x-8 lg:gap-y-6 lg:rounded-[28px] lg:px-9 lg:pb-9 lg:pt-8">
-          <TopBar trip={trip} />
+          <TopBar trip={trip} shared={kind !== "visitor"} />
           {header}
           <MadeBy trip={trip} credit={credit} className="mt-1.5 lg:mt-0 lg:shrink-0" />
         </div>
@@ -600,6 +735,7 @@ export function TripPageView({
               ) : (
                 <WhosIn rows={rows} invited={invited} />
               )}
+              {kind === "owner" && isOwner && signedIn && <AnswersSwitch trip={trip} />}
               {isOwner && signedIn && rows !== null && (
                 <GuestAnswers tripId={trip.id} refreshKey={String(rows.length)} onChanged={rsvp.reload} />
               )}
@@ -620,7 +756,16 @@ export function TripPageView({
                 <OwnerActions trip={trip} noun={noun} isOwner={isOwner} />
               </div>
             ) : (
-              (stops.length > 0 || answered) && <div className="hidden flex-col gap-1 lg:flex">{wantYourOwn}</div>
+              (stops.length > 0 || answered || kind === "visitor") && (
+                <div className="hidden flex-col gap-1 lg:flex">
+                  {wantYourOwn}
+                  {kind === "visitor" && (
+                    <div className="mt-1 flex flex-wrap gap-2">
+                      <SaveButton tripId={trip.id} userId={signedIn ? userId : null} className={`${PILL_OUTLINE} min-h-[48px] flex-1`} />
+                    </div>
+                  )}
+                </div>
+              )
             )}
           </aside>
 
@@ -652,7 +797,7 @@ export function TripPageView({
             <div className="min-w-0 flex-1">
               <StealButton tripId={trip.id} noun={noun} />
             </div>
-            <CopyLink trip={trip} className={BIG_OUTLINE} />
+            <SaveButton tripId={trip.id} userId={signedIn ? userId : null} className={BIG_OUTLINE} />
           </div>
         )}
       </PinnedBar>

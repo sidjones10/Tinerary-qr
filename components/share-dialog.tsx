@@ -20,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useToast } from "@/components/ui/use-toast"
 import { recordInteraction } from "@/lib/feed-service"
 import { countShare, logGrowthEvent } from "@/lib/growth"
-import { getCanonicalTripUrl } from "@/components/copy-trip-link-button"
+import { getCanonicalTripUrl, getShareTripUrl } from "@/components/copy-trip-link-button"
 
 interface ShareDialogProps {
   /** "trip" or "event": the word used for this one. */
@@ -45,8 +45,10 @@ export function ShareDialog({ noun = "trip", itineraryId, slug, title, descripti
   const [togglingInvites, setTogglingInvites] = useState(false)
   const { toast } = useToast()
 
-  const shareUrl = getCanonicalTripUrl(itineraryId, slug)
-  const inviteUrl = `${shareUrl}?invite=true`
+  // The owner's share carries the share mark, so friends are asked "are you in?";
+  // anyone else passing it on shares the plain address (story 83).
+  const shareUrl = isOwner ? getShareTripUrl(itineraryId, slug) : getCanonicalTripUrl(itineraryId, slug)
+  const inviteUrl = `${getCanonicalTripUrl(itineraryId, slug)}?invite=true`
   const inviteMessage = `You're invited to ${title}! 🎉\n${inviteUrl}`
   const [inviteCopied, setInviteCopied] = useState(false)
 

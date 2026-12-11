@@ -103,9 +103,16 @@ describe("sending to a suppressed address", () => {
     expect(logFor("comment_reply")[0].status).toBe("suppressed")
   })
 
-  it("a marketing email is not sent", async () => {
-    const { sendWhatsNewEmail } = await import("@/lib/email-notifications")
-    await sendWhatsNewEmail({ email: "gone@example.com", name: "dani" })
+  it("a marketing email is not sent, not even an admin's test", async () => {
+    // Story 47: marketing emails live in lib/marketing-emails.ts and are
+    // paused; a test to an admin's own address still goes through sendEmail().
+    const { sendMarketingEmail } = await import("@/lib/marketing-emails")
+    const r = await sendMarketingEmail({
+      template: "whats_new",
+      userId: "u1",
+      test: { email: "gone@example.com", name: "dani" },
+    })
+    expect(r.success).toBe(false)
     expect(resendSend).not.toHaveBeenCalled()
   })
 

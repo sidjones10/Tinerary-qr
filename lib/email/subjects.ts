@@ -89,11 +89,12 @@ export const EMAIL_COPY = {
   },
   whats_new: {
     subject: "what's new on tinerary",
-    preheader: "what changed since you last looked.",
+    preheader: "start something, send one link, see who's in.",
   },
-  summer_planning: {
-    subject: "where are you going next",
-    preheader: "start a trip and send the link to your people.",
+  // Story 47: the season comes from the send date (v.when), never hardcoded.
+  season_planning: {
+    subject: (v) => `what are you planning this ${v.when}`,
+    preheader: (v) => `${v.when} plans start with one link.`,
   },
   event_planning: {
     subject: "got an event coming up",

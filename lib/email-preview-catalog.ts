@@ -9,6 +9,7 @@
  */
 import * as email from "@/lib/email-notifications"
 import * as activity from "@/lib/activity-emails"
+import { sendMarketingEmail, type MarketingTemplate } from "@/lib/marketing-emails"
 import { digestLine } from "@/lib/activity-digest"
 import { SAMPLE_INVITE } from "@/lib/invite-email"
 
@@ -24,6 +25,10 @@ const SAMPLE = {
   place: "barcelona",
   itineraryId: "00000000-0000-4000-8000-000000000000",
   comment: "count me in for the market on saturday.",
+}
+
+function marketing(template: MarketingTemplate, to: string) {
+  return sendMarketingEmail({ template, userId: "preview", test: { email: to, name: SAMPLE.name } })
 }
 
 export interface PreviewTemplate {
@@ -112,12 +117,11 @@ export const PREVIEW_TEMPLATES: Record<string, PreviewTemplate> = {
     label: "trip cancelled",
     send: (to) => email.sendTripCancelledEmail({ email: to, owner: SAMPLE.inviter, title: SAMPLE.title, kind: "trip" }),
   },
-  whatsNew: { label: "what's new", send: (to) => email.sendWhatsNewEmail({ email: to, name: SAMPLE.name }) },
-  eventPlanning: {
-    label: "new event coming up?",
-    send: (to) => email.sendEventPlanningEmail({ email: to, name: SAMPLE.name }),
-  },
-  summerPlanning: { label: "seasonal", send: (to) => email.sendSummerPlanningEmail({ email: to, name: SAMPLE.name }) },
+  // Story 47: marketing emails render through the same sender as a real
+  // send (an admin test), with a sample unsubscribe link. Paused for users.
+  whatsNew: { label: "what's new (marketing, paused)", send: (to) => marketing("whats_new", to) },
+  eventPlanning: { label: "got an event coming up (marketing, paused)", send: (to) => marketing("event_planning", to) },
+  seasonPlanning: { label: "season planning (marketing, paused)", send: (to) => marketing("season_planning", to) },
 }
 
 /** Render one template as it would be sent, without sending or logging it. */

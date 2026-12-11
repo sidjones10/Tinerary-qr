@@ -18,7 +18,9 @@ const TEMPLATE_LABELS: Record<string, string> = {
   passwordReset: "Password Reset",
   countdownReminder: "Countdown",
   eventStarted: "Event Started",
-  whatsNew: "What's New",
+  whatsNew: "what's new (marketing, paused)",
+  eventPlanning: "got something coming up? (marketing, paused)",
+  seasonPlanning: "season planning (marketing, paused)",
   accountDeletion: "Account Deletion",
 }
 

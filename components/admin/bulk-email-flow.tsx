@@ -14,8 +14,8 @@ import { bulkSendReady } from "@/lib/bulk-email-gate"
 
 const TEMPLATES = [
   { value: "whats_new", label: "what's new" },
-  { value: "summer_planning", label: "summer planning" },
-  { value: "event_planning", label: "event planning" },
+  { value: "event_planning", label: "got something coming up?" },
+  { value: "season_planning", label: "season planning (season from the send date)" },
 ]
 
 interface Recipient {
@@ -78,6 +78,8 @@ export function BulkEmailFlow({ onSent }: { onSent?: () => void }) {
   const [busy, setBusy] = useState<null | "preview" | "test" | "dry_run" | "send">(null)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<{ sent: number; failed: number } | null>(null)
+  // What still stops a real send (story 47): the pause, no postal address.
+  const [blockers, setBlockers] = useState<string[]>([])
 
   const startOver = (next: string) => {
     setTemplate(next)
@@ -94,6 +96,7 @@ export function BulkEmailFlow({ onSent }: { onSent?: () => void }) {
     setError(null)
     const { ok, data } = await call({ action, template })
     setBusy(null)
+    if (Array.isArray(data.blockers)) setBlockers(data.blockers)
     if (!ok) return setError(data.error || "something went wrong")
     if (action === "preview") setPreview({ subject: data.subject, html: data.html })
     if (action === "test") setTestSentTo(data.sentTo)
@@ -109,6 +112,7 @@ export function BulkEmailFlow({ onSent }: { onSent?: () => void }) {
     dryRunCount: dryRun?.count ?? null,
     typed,
     sending: busy === "send",
+    blocked: blockers.length > 0,
   })
 
   const send = async () => {
@@ -117,6 +121,7 @@ export function BulkEmailFlow({ onSent }: { onSent?: () => void }) {
     setError(null)
     const { ok, data } = await call({ action: "send", template, confirmCount: typed })
     setBusy(null)
+    if (Array.isArray(data.blockers)) setBlockers(data.blockers)
     if (!ok) {
       // The audience changed since the dry run: make them look again.
       if (typeof data.count === "number") {
@@ -151,6 +156,17 @@ export function BulkEmailFlow({ onSent }: { onSent?: () => void }) {
         goes only to people with marketing emails on, minus addresses that bounced or marked us as
         spam.
       </p>
+
+      {blockers.length > 0 && (
+        <div role="status" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3">
+          <p className="text-sm font-semibold text-[#2c2420] mb-1">sending is off</p>
+          <ul className="list-disc pl-5 text-sm text-[#2c2420]/80 space-y-1">
+            {blockers.map((b) => (
+              <li key={b}>{b}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <ol className="space-y-4">
         <Step n={1} done={!!preview} title="pick the email">

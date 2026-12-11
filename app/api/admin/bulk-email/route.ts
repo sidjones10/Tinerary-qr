@@ -11,6 +11,28 @@ import {
   loadBulkRecipients,
   MAX_BULK_RECIPIENTS,
 } from "@/lib/bulk-email"
+import {
+  isMarketingPaused,
+  MARKETING_PAUSED_MESSAGE,
+  postalAddress,
+  sendMarketingEmail,
+} from "@/lib/marketing-emails"
+import { unsubscribeUrl } from "@/lib/marketing-unsubscribe"
+
+/**
+ * What still stops a real send (story 47), in words for the admin page.
+ * Preview, dry run and a test to yourself work either way.
+ */
+function sendBlockers(): string[] {
+  const out: string[] = []
+  if (isMarketingPaused()) out.push(MARKETING_PAUSED_MESSAGE)
+  if (!postalAddress()) {
+    out.push(
+      "no postal address yet. add MARKETING_POSTAL_ADDRESS in vercel (a po box or virtual mailbox works) before anything can send",
+    )
+  }
+  return out
+}
 
 /**
  * The only way to email everyone (story 77). One endpoint, four steps:
@@ -18,7 +40,9 @@ import {
  *   preview  the exact subject and HTML recipients get, rendered for you
  *   test     sends that email to your own address, and nobody else
  *   dry_run  lists who would receive it (marketing on, minus suppressed); sends nothing
- *   send     needs a test in the last 2 hours and the recipient count typed back
+ *   send     needs a test in the last 2 hours and the recipient count typed back,
+ *            and is refused while marketing emails are paused or no postal
+ *            address is set (story 47)
  *
  * Every dry run, test and send is written to the admin audit log. A send is
  * refused if its audit row cannot be written.
@@ -68,15 +92,24 @@ export async function POST(request: Request) {
 
     const t = BULK_TEMPLATES[template]
     const adminName = profile.name || profile.username || "there"
-    const { subject, html } = t.render(adminName)
+    const { subject, html } = t.render({
+      name: adminName,
+      unsubscribeUrl: unsubscribeUrl(user.id),
+      postalAddress: postalAddress(),
+    })
+    const blockers = sendBlockers()
 
     if (action === "preview") {
-      return NextResponse.json({ success: true, subject, html })
+      return NextResponse.json({ success: true, subject, html, blockers })
     }
 
     if (action === "test") {
       if (!user.email) return fail(400, "your account has no email to send a test to")
-      const result = await t.send({ email: user.email, name: adminName })
+      const result = await sendMarketingEmail({
+        template,
+        userId: user.id,
+        test: { email: user.email, name: adminName },
+      })
       if (!result.success) return fail(502, result.error || "the test did not send")
       await writeAuditLog({
         actor_id: user.id,
@@ -87,9 +120,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, sentTo: user.email })
     }
 
+    // Paused, or no postal address: refuse before reading anyone's address.
+    if (action === "send" && blockers.length > 0) {
+      return fail(423, blockers[0], { blockers })
+    }
+
     // Admins' own sessions only see masked addresses (story 81); the real
     // ones are read with the service role, after the admin check above.
-    const { recipients, suppressed, tooMany } = await loadBulkRecipients(createServiceRoleClient())
+    const service = createServiceRoleClient()
+    const { recipients, suppressed, tooMany } = await loadBulkRecipients(service)
     if (tooMany) {
       return fail(
         413,
@@ -109,6 +148,7 @@ export async function POST(request: Request) {
         subject,
         count: recipients.length,
         suppressed,
+        blockers,
         recipients: recipients.map((r) => ({ id: r.id, email: maskEmail(r.email), name: r.name })),
       })
     }
@@ -142,7 +182,8 @@ export async function POST(request: Request) {
     let sent = 0
     const errors: { email: string; error: string }[] = []
     for (const r of recipients) {
-      const result = await t.send({ email: r.email, name: r.name || undefined })
+      // Checks consent, suppression, pause and address again for each person.
+      const result = await sendMarketingEmail({ template, userId: r.id, db: service })
       if (result.success) sent++
       else errors.push({ email: r.email, error: result.error || "unknown error" })
       if (recipients.length > 1) await new Promise((res) => setTimeout(res, 100))

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { postcardEmail, APP_URL } from "@/lib/email-notifications"
+import { MARKETING_TEMPLATES, postalAddress } from "@/lib/marketing-emails"
 
 // Sample data used across previews
 const SAMPLE = {
@@ -333,309 +334,6 @@ const templates: Record<string, { subject: string; html: string }> = {
     `),
   },
 
-  whatsNew: {
-    subject: "Fresh off the press: what's new on Tinerary",
-    html: postcardEmail(`
-      <div class="masthead" style="background:#1A1A1A;">
-        <h1 style="font-size:36px;line-height:1.1;">Your Tinerary<br><span style="font-style:italic;font-weight:400;">in Motion</span></h1>
-        <p class="subtitle">What's new &amp; what's next for your travels</p>
-      </div>
-      <div class="body-content">
-        <p>Hi ${SAMPLE.name},</p>
-        <p>Here's your latest dispatch from Tinerary HQ &mdash; new features, improvements, and a few things we think you'll love.</p>
-        <table width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0;">
-          <tr>
-            <td style="width:50%;padding-right:8px;vertical-align:top;">
-              <div style="border:2px solid #1A1A1A;border-radius:16px;padding:24px;text-align:center;">
-                <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:32px;font-weight:700;color:#D4792C;line-height:1;">4</div>
-                <div style="font-size:15px;font-weight:700;color:#1A1A1A;margin:12px 0 8px;">New features this month</div>
-                <div style="display:inline-block;background:#1A1A1A;border-radius:8px;padding:4px 10px;">
-                  <span style="color:#FCFAF8;font-size:12px;font-weight:700;">Just shipped</span>
-                </div>
-              </div>
-            </td>
-            <td style="width:50%;padding-left:8px;vertical-align:top;">
-              <div style="border:2px solid #1A1A1A;border-radius:16px;padding:24px;text-align:center;">
-                <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:32px;font-weight:700;color:#D4792C;line-height:1;">3x</div>
-                <div style="font-size:15px;font-weight:700;color:#1A1A1A;margin:12px 0 8px;">Faster trip planning</div>
-                <div style="display:inline-block;background:#1A1A1A;border-radius:8px;padding:4px 10px;">
-                  <span style="color:#FCFAF8;font-size:12px;font-weight:700;">&#8593; Improved</span>
-                </div>
-              </div>
-            </td>
-          </tr>
-        </table>
-        <div style="margin:28px 0;">
-          <div style="border:2px solid #1A1A1A;border-radius:16px;overflow:hidden;margin-bottom:16px;">
-            <div style="background:#D4792C;padding:12px 20px;"><span style="color:#FCFAF8;font-weight:700;font-size:14px;letter-spacing:0.5px;">Enhanced Event Planning</span></div>
-            <div style="padding:16px 20px;"><p style="margin:0;color:#1A1A1A;font-size:15px;line-height:1.6;">Create beautiful trips with interactive maps, photo galleries, and detailed day-by-day schedules.</p></div>
-          </div>
-          <div style="border:2px solid #1A1A1A;border-radius:16px;overflow:hidden;margin-bottom:16px;">
-            <div style="background:#D4792C;padding:12px 20px;"><span style="color:#FCFAF8;font-weight:700;font-size:14px;letter-spacing:0.5px;">Smart Reminders</span></div>
-            <div style="padding:16px 20px;"><p style="margin:0;color:#1A1A1A;font-size:15px;line-height:1.6;">Countdown reminders at 5 days, 2 days, 1 day, and 2 hours before departure so you're never caught off guard.</p></div>
-          </div>
-          <div style="border:2px solid #1A1A1A;border-radius:16px;overflow:hidden;margin-bottom:16px;">
-            <div style="background:#D4792C;padding:12px 20px;"><span style="color:#FCFAF8;font-weight:700;font-size:14px;letter-spacing:0.5px;">Travel Together</span></div>
-            <div style="padding:16px 20px;"><p style="margin:0;color:#1A1A1A;font-size:15px;line-height:1.6;">Follow friends, share events, and collaborate on trip planning in real time.</p></div>
-          </div>
-          <div style="border:2px solid #1A1A1A;border-radius:16px;overflow:hidden;">
-            <div style="background:#D4792C;padding:12px 20px;"><span style="color:#FCFAF8;font-weight:700;font-size:14px;letter-spacing:0.5px;">Expense Tracking</span></div>
-            <div style="padding:16px 20px;"><p style="margin:0;color:#1A1A1A;font-size:15px;line-height:1.6;">Log costs on the go and split expenses with your travel companions &mdash; no awkward math required.</p></div>
-          </div>
-        </div>
-        <div style="border:2px solid #1A1A1A;border-radius:16px;overflow:hidden;margin:28px 0;">
-          <div style="padding:16px 20px 0 20px;">
-            <div style="display:inline-block;background:#1A1A1A;border-radius:8px;padding:5px 12px;">
-              <span style="color:#FCFAF8;font-size:14px;font-weight:700;">&#10003; Travel tip</span>
-            </div>
-          </div>
-          <div style="padding:12px 20px 20px;">
-            <p style="margin:0;font-size:15px;line-height:1.6;">Share your trip link with friends before a trip &mdash; they can RSVP, add suggestions, and follow along without needing an account.</p>
-          </div>
-        </div>
-        <div style="background:#F8F3EF;border:2px solid #1A1A1A;border-radius:16px;padding:24px;text-align:center;margin:28px 0;">
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:20px;font-weight:700;color:#1A1A1A;margin-bottom:8px;">Spread the wanderlust</div>
-          <p style="margin:0 0 16px;font-size:15px;color:#5C4F42;">Know someone planning a trip? Share Tinerary and plan together.</p>
-          <a href="${APP_URL}/" class="cta-btn">Explore Tinerary</a>
-        </div>
-      </div>
-    `, "You received this because you signed up for Tinerary."),
-  },
-
-  summerPlanning: {
-    subject: "What will your summer 2026 look like?",
-    html: postcardEmail(`
-      <!-- Logo banner -->
-      <div style="background:#F8F3EF;padding:28px 36px;text-align:center;">
-        <img src="${APP_URL}/email/tinerary-logo.png" alt="Tinerary" style="width:180px;height:auto;" width="180">
-      </div>
-
-      <!-- Hero image section -->
-      <div style="position:relative;background:#2c2420;">
-        <img src="${APP_URL}/email/summer-planning-hero.jpg" alt="Experience your best travel moments" style="width:100%;height:auto;display:block;" width="600">
-        <div style="background:#2c2420;padding:0;">
-          <div style="border-top:3px solid #D4792C;margin:0;"></div>
-        </div>
-      </div>
-
-      <!-- Main heading block -->
-      <div style="background:#1A1A1A;padding:40px 36px 32px;text-align:center;">
-        <div style="display:inline-block;background:rgba(212,121,44,0.15);border-radius:20px;padding:5px 18px;margin-bottom:16px;">
-          <span style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:#D4792C;">Summer 2026</span>
-        </div>
-        <h1 style="margin:0 0 12px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:32px;color:#FCFAF8;line-height:1.15;">Planning your trips has<br>never been easier</h1>
-        <p style="margin:0;font-size:16px;color:rgba(252,250,248,0.7);line-height:1.6;">What will your summer 2026 look like?</p>
-      </div>
-
-      <!-- Body content -->
-      <div class="body-content">
-        <p>Hi ${SAMPLE.name},</p>
-        <p>Summer is just around the corner, and the best trips start with a plan. Whether you're dreaming of sandy beaches, mountain getaways, or city adventures &mdash; Tinerary makes it effortless to bring your travel ideas to life.</p>
-
-        <!-- Three feature cards -->
-        <table width="100%" cellpadding="0" cellspacing="0" style="margin:28px 0;">
-          <tr>
-            <td style="padding-right:6px;vertical-align:top;width:33%;">
-              <div style="border:2px solid #1A1A1A;border-radius:16px;padding:20px 16px;text-align:center;height:100%;">
-                <div style="font-size:28px;margin-bottom:8px;">&#9992;&#65039;</div>
-                <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:14px;font-weight:700;color:#1A1A1A;margin-bottom:4px;">Plan</div>
-                <div style="font-size:13px;color:#5C4F42;line-height:1.4;">Plan trips day by day</div>
-              </div>
-            </td>
-            <td style="padding:0 3px;vertical-align:top;width:33%;">
-              <div style="border:2px solid #1A1A1A;border-radius:16px;padding:20px 16px;text-align:center;height:100%;">
-                <div style="font-size:28px;margin-bottom:8px;">&#128101;</div>
-                <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:14px;font-weight:700;color:#1A1A1A;margin-bottom:4px;">Invite</div>
-                <div style="font-size:13px;color:#5C4F42;line-height:1.4;">Bring friends and family along for the ride</div>
-              </div>
-            </td>
-            <td style="padding-left:6px;vertical-align:top;width:33%;">
-              <div style="border:2px solid #1A1A1A;border-radius:16px;padding:20px 16px;text-align:center;height:100%;">
-                <div style="font-size:28px;margin-bottom:8px;">&#127758;</div>
-                <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:14px;font-weight:700;color:#1A1A1A;margin-bottom:4px;">Experience</div>
-                <div style="font-size:13px;color:#5C4F42;line-height:1.4;">Your best travel moments, organised</div>
-              </div>
-            </td>
-          </tr>
-        </table>
-
-        <hr class="divider">
-
-        <!-- Inspiration prompts -->
-        <h2 style="text-align:center;">Need some inspiration?</h2>
-
-        <div style="border:2px solid #1A1A1A;border-radius:16px;overflow:hidden;margin-bottom:14px;">
-          <div style="background:#D4792C;padding:12px 20px;">
-            <span style="color:#FCFAF8;font-weight:700;font-size:14px;letter-spacing:0.5px;">Beach Getaway</span>
-          </div>
-          <div style="padding:14px 20px;">
-            <p style="margin:0;font-size:14px;color:#1A1A1A;line-height:1.6;">Sun, sand, and zero stress. Plan your coastal escape and invite your crew to join.</p>
-          </div>
-        </div>
-
-        <div style="border:2px solid #1A1A1A;border-radius:16px;overflow:hidden;margin-bottom:14px;">
-          <div style="background:#D4792C;padding:12px 20px;">
-            <span style="color:#FCFAF8;font-weight:700;font-size:14px;letter-spacing:0.5px;">Festival Season</span>
-          </div>
-          <div style="padding:14px 20px;">
-            <p style="margin:0;font-size:14px;color:#1A1A1A;line-height:1.6;">Music, food, culture &mdash; create a shared trip so everyone knows where to be and when.</p>
-          </div>
-        </div>
-
-        <div style="border:2px solid #1A1A1A;border-radius:16px;overflow:hidden;margin-bottom:14px;">
-          <div style="background:#D4792C;padding:12px 20px;">
-            <span style="color:#FCFAF8;font-weight:700;font-size:14px;letter-spacing:0.5px;">Road Trip</span>
-          </div>
-          <div style="padding:14px 20px;">
-            <p style="margin:0;font-size:14px;color:#1A1A1A;line-height:1.6;">Map out your stops, share the route with friends, and keep everyone in the loop as you go.</p>
-          </div>
-        </div>
-
-        <hr class="divider">
-
-        <!-- CTA block -->
-        <div style="background:#F8F3EF;border:2px solid #1A1A1A;border-radius:16px;padding:28px;text-align:center;margin:28px 0;">
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:22px;font-weight:700;color:#1A1A1A;margin-bottom:8px;">Start planning your summer</div>
-          <p style="margin:0 0 20px;font-size:15px;color:#5C4F42;">Create your first summer trip in minutes. It's free.</p>
-          <a href="${APP_URL}/create" class="cta-btn">Plan Your Trip</a>
-        </div>
-      </div>
-    `, 'You received this because you signed up for Tinerary. Ready to see the world.'),
-  },
-
-  eventPlanning: {
-    subject: "Do you have a new event coming up?",
-    html: postcardEmail(`
-      <!-- Logo banner -->
-      <div style="background:#F8F3EF;padding:28px 36px;text-align:center;">
-        <img src="${APP_URL}/email/tinerary-logo.png" alt="Tinerary" style="width:180px;height:auto;" width="180">
-      </div>
-
-      <!-- Divider -->
-      <div style="border-top:3px solid #2c2420;margin:0;"></div>
-
-      <!-- Santorini hero image -->
-      <div style="background:#2c2420;position:relative;">
-        <img src="${APP_URL}/email/welcome-hero.jpg" alt="Santorini, Greece" style="width:100%;height:auto;display:block;max-height:320px;object-fit:cover;" width="600">
-      </div>
-
-      <!-- Heading block with orange top accent -->
-      <div style="background:#D4792C;height:4px;"></div>
-      <div style="background:#2c2420;padding:40px 36px 36px;text-align:center;">
-        <div style="display:inline-block;background:rgba(212,121,44,0.2);border-radius:20px;padding:5px 18px;margin-bottom:20px;">
-          <span style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:#D4792C;">Got Plans?</span>
-        </div>
-        <h1 style="margin:0 0 12px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:36px;color:#FCFAF8;line-height:1.15;">Do you have a new<br>event coming up?</h1>
-        <p style="margin:0;font-size:16px;color:rgba(252,250,248,0.65);line-height:1.6;">Plan it in Tinerary and share with your friends</p>
-      </div>
-
-      <!-- Divider -->
-      <div style="border-top:3px solid #D4792C;margin:0;"></div>
-
-      <!-- Body content -->
-      <div class="body-content">
-        <p>Hi ${SAMPLE.name},</p>
-        <p>Whether it's a birthday party, a weekend getaway, a concert, or a group holiday &mdash; Tinerary is the easiest way to plan it, organise it, and share it with everyone who matters.</p>
-
-        <!-- How it works steps -->
-        <h2 style="text-align:center;margin-top:28px;">Here's how it works</h2>
-
-        <table width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0;">
-          <tr>
-            <td style="padding:16px 0;vertical-align:top;">
-              <table width="100%" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td style="width:48px;vertical-align:top;">
-                    <div style="width:40px;height:40px;border-radius:50%;background:#D4792C;text-align:center;line-height:40px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:18px;color:#FCFAF8;">1</div>
-                  </td>
-                  <td style="vertical-align:top;padding-left:12px;">
-                    <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:16px;color:#1A1A1A;margin-bottom:4px;">Create your event</div>
-                    <div style="font-size:14px;color:#5C4F42;line-height:1.6;">Add a title, date, location, and all the details your guests need to know.</div>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:16px 0;border-top:1px solid #E8DDD4;vertical-align:top;">
-              <table width="100%" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td style="width:48px;vertical-align:top;">
-                    <div style="width:40px;height:40px;border-radius:50%;background:#D4792C;text-align:center;line-height:40px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:18px;color:#FCFAF8;">2</div>
-                  </td>
-                  <td style="vertical-align:top;padding-left:12px;">
-                    <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:16px;color:#1A1A1A;margin-bottom:4px;">Invite your crew</div>
-                    <div style="font-size:14px;color:#5C4F42;line-height:1.6;">Share a link or send invites directly. Friends can RSVP with a single tap.</div>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:16px 0;border-top:1px solid #E8DDD4;vertical-align:top;">
-              <table width="100%" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td style="width:48px;vertical-align:top;">
-                    <div style="width:40px;height:40px;border-radius:50%;background:#D4792C;text-align:center;line-height:40px;font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:18px;color:#FCFAF8;">3</div>
-                  </td>
-                  <td style="vertical-align:top;padding-left:12px;">
-                    <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-weight:700;font-size:16px;color:#1A1A1A;margin-bottom:4px;">Everyone stays in the loop</div>
-                    <div style="font-size:14px;color:#5C4F42;line-height:1.6;">Automatic reminders, real-time updates, and all the info in one place.</div>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-        </table>
-
-        <hr class="divider">
-
-        <!-- Event ideas -->
-        <h2 style="text-align:center;">What are you planning?</h2>
-
-        <table width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;">
-          <tr>
-            <td style="width:50%;padding-right:6px;vertical-align:top;">
-              <div style="border:2px solid #1A1A1A;border-radius:16px;padding:20px 16px;text-align:center;margin-bottom:12px;">
-                <div style="font-size:32px;margin-bottom:8px;">&#127881;</div>
-                <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:14px;font-weight:700;color:#1A1A1A;">Birthday Party</div>
-              </div>
-            </td>
-            <td style="width:50%;padding-left:6px;vertical-align:top;">
-              <div style="border:2px solid #1A1A1A;border-radius:16px;padding:20px 16px;text-align:center;margin-bottom:12px;">
-                <div style="font-size:32px;margin-bottom:8px;">&#127926;</div>
-                <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:14px;font-weight:700;color:#1A1A1A;">Concert / Festival</div>
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td style="width:50%;padding-right:6px;vertical-align:top;">
-              <div style="border:2px solid #1A1A1A;border-radius:16px;padding:20px 16px;text-align:center;margin-bottom:12px;">
-                <div style="font-size:32px;margin-bottom:8px;">&#9992;&#65039;</div>
-                <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:14px;font-weight:700;color:#1A1A1A;">Group Trip</div>
-              </div>
-            </td>
-            <td style="width:50%;padding-left:6px;vertical-align:top;">
-              <div style="border:2px solid #1A1A1A;border-radius:16px;padding:20px 16px;text-align:center;margin-bottom:12px;">
-                <div style="font-size:32px;margin-bottom:8px;">&#127860;</div>
-                <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:14px;font-weight:700;color:#1A1A1A;">Dinner / Brunch</div>
-              </div>
-            </td>
-          </tr>
-        </table>
-
-        <hr class="divider">
-
-        <!-- CTA block -->
-        <div style="background:#F8F3EF;border:2px solid #1A1A1A;border-radius:16px;padding:28px;text-align:center;margin:28px 0;">
-          <div style="font-family:'Nohemi','Nunito Sans',sans-serif;font-size:22px;font-weight:700;color:#1A1A1A;margin-bottom:8px;">Ready to get started?</div>
-          <p style="margin:0 0 20px;font-size:15px;color:#5C4F42;">Create your event in under a minute. Your friends will thank you.</p>
-          <a href="${APP_URL}/create" class="cta-btn">Create an Event</a>
-        </div>
-      </div>
-    `, 'You received this because you signed up for Tinerary.'),
-  },
-
   accountDeletion: {
     subject: `Your Tinerary account will be deleted in ${SAMPLE.daysRemaining} days`,
     html: postcardEmail(`
@@ -673,6 +371,24 @@ const templates: Record<string, { subject: string; html: string }> = {
   },
 }
 
+/**
+ * Marketing emails are rendered by the same code that sends them (story 47),
+ * so this preview cannot drift from what recipients would get.
+ */
+function marketingPreviews(): Record<string, { subject: string; html: string }> {
+  const out: Record<string, { subject: string; html: string }> = {}
+  const keys = { whats_new: "whatsNew", event_planning: "eventPlanning", season_planning: "seasonPlanning" } as const
+  for (const [template, key] of Object.entries(keys)) {
+    const { subject, html } = MARKETING_TEMPLATES[template as keyof typeof keys].render({
+      name: "alex",
+      unsubscribeUrl: `${APP_URL}/unsubscribe?u=sample&t=sample`,
+      postalAddress: postalAddress(),
+    })
+    out[key] = { subject, html }
+  }
+  return out
+}
+
 export async function GET(request: NextRequest) {
   // Require authentication and admin role
   const { createClient } = await import("@/utils/supabase/server")
@@ -693,19 +409,20 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 })
   }
 
+  const all = { ...templates, ...marketingPreviews() }
   const template = request.nextUrl.searchParams.get("template")
 
   // If no template specified, return the list
   if (!template) {
     return NextResponse.json({
-      templates: Object.keys(templates).map((key) => ({
+      templates: Object.keys(all).map((key) => ({
         id: key,
-        subject: templates[key].subject,
+        subject: all[key].subject,
       })),
     })
   }
 
-  const entry = templates[template]
+  const entry = all[template]
   if (!entry) {
     return NextResponse.json({ error: `Unknown template: ${template}` }, { status: 404 })
   }

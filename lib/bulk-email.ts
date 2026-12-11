@@ -9,35 +9,21 @@
  */
 
 import {
-  renderWhatsNewEmail,
-  renderSummerPlanningEmail,
-  renderEventPlanningEmail,
-  sendWhatsNewEmail,
-  sendSummerPlanningEmail,
-  sendEventPlanningEmail,
-} from "@/lib/email-notifications"
+  MARKETING_TEMPLATES,
+  isMarketingTemplate,
+  type MarketingTemplate,
+} from "@/lib/marketing-emails"
 import { confirmationMatches, bulkSendReady } from "@/lib/bulk-email-gate"
 
 export { confirmationMatches, bulkSendReady }
 
-export const BULK_TEMPLATES = {
-  whats_new: { label: "what's new", render: renderWhatsNewEmail, send: sendWhatsNewEmail },
-  summer_planning: {
-    label: "summer planning",
-    render: renderSummerPlanningEmail,
-    send: sendSummerPlanningEmail,
-  },
-  event_planning: {
-    label: "event planning",
-    render: renderEventPlanningEmail,
-    send: sendEventPlanningEmail,
-  },
-} as const
+/** Only marketing emails can go to everyone (story 47 keeps them in lib/marketing-emails.ts). */
+export const BULK_TEMPLATES = MARKETING_TEMPLATES
 
-export type BulkTemplate = keyof typeof BULK_TEMPLATES
+export type BulkTemplate = MarketingTemplate
 
 export function isBulkTemplate(value: unknown): value is BulkTemplate {
-  return typeof value === "string" && Object.prototype.hasOwnProperty.call(BULK_TEMPLATES, value)
+  return isMarketingTemplate(value)
 }
 
 /** Email statuses that mean an address must never be mailed in bulk again. */

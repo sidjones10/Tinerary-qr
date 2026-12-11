@@ -99,6 +99,7 @@ const emailTypeLabels: Record<string, string> = {
   signin_alert: "Sign-In Alert",
   account_deletion_warning: "Deletion Warning",
   summer_planning: "Summer Planning",
+  season_planning: "Season Planning",
   event_planning: "Event Planning",
 }
 
@@ -116,6 +117,7 @@ const emailTypeColors: Record<string, string> = {
   signin_alert: "bg-slate-100 text-slate-700",
   account_deletion_warning: "bg-red-100 text-red-700",
   summer_planning: "bg-sky-100 text-sky-700",
+  season_planning: "bg-sky-100 text-sky-700",
   event_planning: "bg-indigo-100 text-indigo-700",
 }
 
@@ -130,7 +132,6 @@ const statusConfig: Record<string, { label: string; className: string; icon: typ
 
 const sendableEmailTypes: { value: string; label: string; description: string }[] = [
   { value: "welcome", label: "Welcome", description: "New user onboarding email with feature highlights" },
-  { value: "whats_new", label: "What's New", description: "Feature announcements and travel tips" },
   { value: "event_invite", label: "Event Invite", description: "Sample event invitation with RSVP buttons" },
   { value: "event_reminder", label: "Event Reminder", description: "Reminder about an upcoming event" },
   { value: "countdown_reminder", label: "Countdown Reminder", description: "Countdown to event start" },
@@ -140,8 +141,6 @@ const sendableEmailTypes: { value: string; label: string; description: string }[
   { value: "new_comment", label: "New Comment", description: "New comment on trip notification" },
   { value: "signin_alert", label: "Sign-In Alert", description: "New device sign-in security alert" },
   { value: "account_deletion_warning", label: "Deletion Warning", description: "Account scheduled for deletion warning" },
-  { value: "summer_planning", label: "Summer Planning", description: "Encourage users to plan their summer 2026 trips and events" },
-  { value: "event_planning", label: "Event Planning", description: "Encourage users to plan and share upcoming events" },
 ]
 
 export default function AdminCommunicationsPage() {

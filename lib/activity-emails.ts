@@ -10,7 +10,7 @@
 // shown exactly as typed.
 
 import { escapeHtml } from "@/lib/sanitize"
-import { APP_URL, getResendClient, logEmail, postcardEmail, FROM_EMAIL } from "@/lib/email-notifications"
+import { APP_URL, sendEmail, logEmail, postcardEmail, FROM_EMAIL } from "@/lib/email-notifications"
 
 /** Where the switches for these emails live. */
 export const notificationSettingsUrl = () => `${APP_URL}/settings?section=notifications`
@@ -96,7 +96,8 @@ export function renderCommentReplyEmail(p: {
 
 async function send(to: string, email: RenderedEmail, emailType: string, userId: string | undefined, metadata: Record<string, unknown>) {
   try {
-    const { data } = await getResendClient().emails.send({
+    // sendEmail holds back addresses on the suppression list (story 50).
+    const { data } = await sendEmail(emailType, {
       from: FROM_EMAIL,
       to,
       subject: email.subject,

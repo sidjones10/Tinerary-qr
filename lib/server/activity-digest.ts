@@ -4,7 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { runActivityDigest, type DigestDeps, type DigestItem, type DigestResult } from "@/lib/activity-digest"
 import { sendActivityDigestEmail } from "@/lib/activity-emails"
-import { SUPPRESSED_STATUSES } from "@/lib/bulk-email"
+import { suppressedAmong } from "@/lib/email-suppression"
 import { APP_URL } from "@/lib/email-notifications"
 
 type ItemRow = {
@@ -20,14 +20,18 @@ type ItemRow = {
   comments: number
 }
 
-/** True when this address bounced or marked us as spam; it gets only security email. */
+/**
+ * True when this address is on the suppression list (story 50); it gets only
+ * security email. Also true when the list can't be read: fail closed, as
+ * sendEmail() does.
+ */
 export async function isSuppressedAddress(admin: SupabaseClient, email: string): Promise<boolean> {
-  const { count } = await admin
-    .from("email_logs")
-    .select("id", { count: "exact", head: true })
-    .ilike("recipient_email", email.trim().replace(/[\\%_]/g, "\\$&"))
-    .in("status", SUPPRESSED_STATUSES as unknown as string[])
-  return (count ?? 0) > 0
+  try {
+    return (await suppressedAmong(admin, [email])).size > 0
+  } catch (error) {
+    console.error("Suppression check failed:", error)
+    return true
+  }
 }
 
 export function supabaseDigestDeps(admin: SupabaseClient): DigestDeps {

@@ -54,10 +54,19 @@ export const GUEST_RESPONSES: { value: GuestResponse; label: string; done: strin
   { value: "no", label: "Can't", done: "You can't make it" },
 ]
 
-/** Trimmed first name, or an error message to show inline. */
+/** Spaces off both ends, and any run of whitespace inside becomes one space. */
+export function tidyFirstName(raw: string): string {
+  return raw.replace(/\s+/g, " ").trim()
+}
+
+/** Tidied first name, or an error message to show inline. */
 export function validateFirstName(raw: string): { name: string } | { error: string } {
-  const name = raw.trim()
+  const name = tidyFirstName(raw)
   if (!name) return { error: "Add your first name so the organiser knows who's answering." }
   if (name.length > 40) return { error: "That name is too long. Keep it to 40 characters." }
   return { name }
 }
+
+/** What the database answers when a device or an address has sent too many answers. */
+export const TOO_MANY_ANSWERS_CODE = "TR429"
+export const TOO_MANY_ANSWERS = "that’s a lot of answers from here. wait a few minutes and try again."

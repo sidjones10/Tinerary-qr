@@ -171,6 +171,7 @@ const rsvp = (over: Partial<TripRsvp> = {}): TripRsvp => ({
   setName: () => {},
   send: () => {},
   change: () => {},
+  reload: () => {},
   ...over,
 })
 

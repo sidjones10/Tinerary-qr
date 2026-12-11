@@ -120,3 +120,8 @@ jobs:
         run: scripts/test-names-on-the-plan.sh
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+
+      - name: Guest answers
+        run: scripts/test-guest-answers.sh
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres

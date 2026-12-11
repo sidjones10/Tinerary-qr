@@ -7,6 +7,7 @@
 export type AdminIcon =
   | "dashboard"
   | "growth"
+  | "weekly-report"
   | "analytics"
   | "users"
   | "user-reports"
@@ -48,6 +49,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     heading: "overview",
     items: [
       { key: "dashboard", label: "dashboard", href: "/admin" },
+      { key: "weekly-report", label: "weekly report", href: "/admin/weekly-report" },
       { key: "growth", label: "growth", href: "/admin/growth" },
       { key: "analytics", label: "analytics", href: "/admin/analytics" },
     ],

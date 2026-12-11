@@ -1,9 +1,10 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { Suspense, useEffect, useState } from "react"
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/client"
-import { GROWTH_EVENT_LABELS, GROWTH_EVENT_ORDER, pivotWeekly, type WeeklyRow } from "@/lib/growth"
+import { CountingSwitch, useIncludeExcluded } from "@/components/admin/admin-numbers"
+import { WeeklyHistoryTable, useWeeklyReport } from "@/components/admin/weekly-report"
 
 interface TripRow {
   itinerary_id: string
@@ -22,31 +23,37 @@ interface TripRow {
  * it to admin accounts, and the database functions refuse anyone else.
  */
 export default function GrowthPage() {
-  const [weekly, setWeekly] = useState<WeeklyRow[] | null>(null)
+  return (
+    <Suspense>
+      <Growth />
+    </Suspense>
+  )
+}
+
+function Growth() {
+  const [includeExcluded, setIncludeExcluded] = useIncludeExcluded()
+  // Story 80: the weekly history is the weekly report's figures, 8 weeks back.
+  const { weeks, error: weeklyError } = useWeeklyReport(7, includeExcluded)
   const [trips, setTrips] = useState<TripRow[] | null>(null)
   const [error, setError] = useState("")
 
   useEffect(() => {
     const supabase = createClient()
-    Promise.all([supabase.rpc("growth_weekly_counts", { p_weeks: 8 }), supabase.rpc("growth_by_trip")]).then(
-      ([w, t]) => {
-        if (w.error || t.error) {
-          setError("Couldn't load the numbers. Refresh to try again.")
-          return
-        }
-        setWeekly((w.data as WeeklyRow[]) ?? [])
-        setTrips((t.data as TripRow[]) ?? [])
-      },
-    )
+    supabase.rpc("growth_by_trip").then((t) => {
+      if (t.error) {
+        setError("couldn't load the numbers. refresh to try again.")
+        return
+      }
+      setTrips((t.data as TripRow[]) ?? [])
+    })
   }, [])
 
-  const weeks = weekly ? pivotWeekly(weekly) : []
 
   return (
     <div className="mx-auto max-w-6xl p-6">
       <h1 className="text-2xl font-bold">Growth</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Shares, opens, guest RSVPs, saves, steals and referred sign-ups. Weeks start on Monday (UTC). Counted in
+        Shares, opens, guest RSVPs, saves, steals and referred sign-ups. Counted in
         Tinerary&apos;s own database; no third-party trackers.
       </p>
 
@@ -56,42 +63,25 @@ export default function GrowthPage() {
         </p>
       )}
 
-      <h2 className="mt-8 text-lg font-semibold">Weekly counts</h2>
-      <div className="mt-3 overflow-x-auto rounded-lg border bg-card">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left">
-              <th scope="col" className="px-3 py-2">Week of</th>
-              {GROWTH_EVENT_ORDER.map((type) => (
-                <th key={type} scope="col" className="px-3 py-2 text-right">
-                  {GROWTH_EVENT_LABELS[type]}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {weekly === null && !error && (
-              <tr>
-                <td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">Loading…</td>
-              </tr>
-            )}
-            {weekly !== null && weeks.length === 0 && (
-              <tr>
-                <td colSpan={7} className="px-3 py-6 text-center text-muted-foreground">
-                  Nothing recorded in the last 8 weeks yet.
-                </td>
-              </tr>
-            )}
-            {weeks.map((row) => (
-              <tr key={row.week} className="border-b last:border-0">
-                <th scope="row" className="px-3 py-2 text-left font-medium">{row.week}</th>
-                {GROWTH_EVENT_ORDER.map((type) => (
-                  <td key={type} className="px-3 py-2 text-right tabular-nums">{row.counts[type] ?? 0}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="mt-6">
+        <CountingSwitch include={includeExcluded} onChange={setIncludeExcluded} />
+      </div>
+      <h2 className="mt-8 text-lg font-semibold">weekly, monday to sunday (central time)</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        the same figures as the{" "}
+        <Link href={`/admin/weekly-report${includeExcluded ? "?include=all" : ""}`} className="underline underline-offset-2">
+          weekly report
+        </Link>
+        . hover a heading for its definition.
+      </p>
+      <div className="mt-3">
+        {weeklyError && (
+          <p role="alert" className="text-sm text-red-700">
+            {weeklyError}
+          </p>
+        )}
+        {!weeks && !weeklyError && <p className="text-sm text-muted-foreground">loading…</p>}
+        {weeks && <WeeklyHistoryTable weeks={weeks} />}
       </div>
 
       <h2 className="mt-10 text-lg font-semibold">By trip (all time)</h2>
@@ -101,7 +91,7 @@ export default function GrowthPage() {
             <tr className="border-b text-left">
               <th scope="col" className="px-3 py-2">Trip</th>
               <th scope="col" className="px-3 py-2 text-right">Shares</th>
-              <th scope="col" className="px-3 py-2 text-right">Opens</th>
+              <th scope="col" className="px-3 py-2 text-right" title="logged-out opens from the shared link, same rule as the weekly report">Shared link opens</th>
               <th scope="col" className="px-3 py-2 text-right">Opens per share</th>
               <th scope="col" className="px-3 py-2 text-right">Guest RSVPs</th>
               <th scope="col" className="px-3 py-2 text-right">Saves</th>

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback, useRef } from "react"
+import { Suspense, useState, useEffect, useCallback, useRef } from "react"
 import Link from "next/link"
 import {
   ArrowLeft,
@@ -25,6 +25,27 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { createClient } from "@/lib/supabase/client"
 import { BulkEmailFlow } from "@/components/admin/bulk-email-flow"
+import { CountingSwitch, useIncludeExcluded } from "@/components/admin/admin-numbers"
+import {
+  EMAIL_HELP,
+  bounceReason,
+  emailCounts,
+  emailCountsByType,
+  emailTypeLabel,
+  rateText,
+  type EmailCounts,
+  type EmailLogRow,
+} from "@/lib/admin-metrics"
+
+const EMAIL_COLUMNS: { key: keyof EmailCounts; label: string }[] = [
+  { key: "sent", label: "sent" },
+  { key: "delivered", label: "delivered" },
+  { key: "noReport", label: "no report" },
+  { key: "opened", label: "opened" },
+  { key: "bounced", label: "bounced" },
+  { key: "complained", label: "spam" },
+  { key: "failed", label: "not sent" },
+]
 import { RevealEmail } from "@/components/admin/reveal-email"
 
 interface EmailLog {
@@ -56,15 +77,12 @@ interface UserProfile {
 }
 
 interface EmailStats {
-  total: number
-  sent: number
-  delivered: number
-  opened: number
-  bounced: number
-  failed: number
-  byType: Record<string, { sent: number; delivered: number; failed: number }>
+  all: EmailCounts
+  byType: { type: string; counts: EmailCounts }[]
+  bounces: { address: string; type: string; reason: string; when: string }[]
   last24h: number
   last7d: number
+  anyOpens: boolean
 }
 
 const emailTypeLabels: Record<string, string> = {
@@ -127,6 +145,15 @@ const sendableEmailTypes: { value: string; label: string; description: string }[
 ]
 
 export default function AdminCommunicationsPage() {
+  return (
+    <Suspense>
+      <Communications />
+    </Suspense>
+  )
+}
+
+function Communications() {
+  const [includeExcluded, setIncludeExcluded] = useIncludeExcluded()
   const [logs, setLogs] = useState<EmailLog[]>([])
   const [stats, setStats] = useState<EmailStats | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -268,50 +295,54 @@ export default function AdminCommunicationsPage() {
 
     setLogs(data || [])
 
-    // Compute stats from all data (unfiltered)
-    const { data: allData } = await supabase
-      .from("admin_email_logs")
-      .select("status, email_type, created_at, opened_at")
-      .order("created_at", { ascending: false })
-      .limit(5000)
+    // Story 80: sent, delivered, opened, bounced and complained per email
+    // type, counted by the definitions in lib/admin-metrics.ts. Mail to test
+    // and staff accounts is left out unless the switch is on.
+    // Admins read the masked view (story 81); bounce reasons come from the
+    // server in plain words, never the provider payload.
+    const [{ data: allData }, { data: excludedRows }, bounceReasons] = await Promise.all([
+      supabase
+        .from("admin_email_logs")
+        .select("id, user_id, recipient_email, status, email_type, created_at, delivered_at, opened_at, clicked_at, bounced_at, complained_at")
+        .order("created_at", { ascending: false })
+        .limit(10000),
+      supabase.rpc("admin_excluded_accounts"),
+      fetch("/api/admin/email-bounces")
+        .then((r) => (r.ok ? r.json() : { reasons: [] }))
+        .catch(() => ({ reasons: [] })) as Promise<{ reasons: { id: string; reason: string }[] }>,
+    ])
+    const reasonById = new Map((bounceReasons.reasons ?? []).map((r) => [r.id, r.reason]))
 
     if (allData) {
-      const now = new Date()
-      const h24 = new Date(now.getTime() - 24 * 60 * 60 * 1000)
-      const d7 = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
-
-      const byType: Record<string, { sent: number; delivered: number; failed: number }> = {}
-      let sent = 0
-      let delivered = 0
-      let opened = 0
-      let bounced = 0
-      let failed = 0
-      let last24h = 0
-      let last7d = 0
-
-      for (const row of allData) {
-        if (row.status === "delivered") delivered++
-        else if (row.status === "sent" || row.status === "delayed") sent++
-        else if (row.status === "bounced") bounced++
-        else failed++
-
-        if (row.opened_at) opened++
-
-        const created = new Date(row.created_at)
-        if (created >= h24) last24h++
-        if (created >= d7) last7d++
-
-        if (!byType[row.email_type]) byType[row.email_type] = { sent: 0, delivered: 0, failed: 0 }
-        if (row.status === "delivered") byType[row.email_type].delivered++
-        else if (row.status === "sent" || row.status === "delayed") byType[row.email_type].sent++
-        else byType[row.email_type].failed++
-      }
-
-      setStats({ total: allData.length, sent, delivered, opened, bounced, failed, byType, last24h, last7d })
+      const excluded = new Set(((excludedRows as { user_id: string }[] | null) ?? []).map((r) => r.user_id))
+      const rows = (allData as EmailLogRow[]).filter(
+        (row) =>
+          includeExcluded ||
+          !((row.user_id && excluded.has(row.user_id)) || /@tinerary\.invalid$/i.test(row.recipient_email ?? "")),
+      )
+      const now = Date.now()
+      const last24h = rows.filter((r) => now - new Date(r.created_at ?? 0).getTime() < 86400000).length
+      const last7d = rows.filter((r) => now - new Date(r.created_at ?? 0).getTime() < 7 * 86400000).length
+      const bounces = rows
+        .filter((r) => r.bounced_at || r.status === "bounced")
+        .map((r) => ({
+          address: r.recipient_email ?? "",
+          type: r.email_type,
+          reason: reasonById.get(r.id ?? "") ?? bounceReason(null),
+          when: r.bounced_at ?? r.created_at ?? "",
+        }))
+      setStats({
+        all: emailCounts(rows),
+        byType: emailCountsByType(rows),
+        bounces,
+        last24h,
+        last7d,
+        anyOpens: (allData as EmailLogRow[]).some((r) => !!r.opened_at),
+      })
     }
 
     setIsLoading(false)
-  }, [filter, typeFilter])
+  }, [filter, typeFilter, includeExcluded])
 
   useEffect(() => {
     fetchLogs()
@@ -331,16 +362,6 @@ export default function AdminCommunicationsPage() {
     if (diffDays < 7) return `${diffDays}d ago`
     return date.toLocaleDateString()
   }
-
-  const deliveryRate =
-    stats && stats.total > 0
-      ? (((stats.delivered + stats.sent) / stats.total) * 100).toFixed(1)
-      : "0"
-
-  const openRate =
-    stats && (stats.delivered + stats.sent) > 0
-      ? ((stats.opened / (stats.delivered + stats.sent)) * 100).toFixed(1)
-      : "0"
 
   return (
     <div className="p-4 lg:p-8 max-w-[1400px] mx-auto">
@@ -512,81 +533,81 @@ export default function AdminCommunicationsPage() {
         </div>
       </div>
 
-      {/* Stats cards */}
-      {stats && (
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-          <div className="bg-white/70 dark:bg-card/70 backdrop-blur rounded-2xl border border-[#2c2420]/5 p-4">
-            <div className="flex items-center gap-2 text-[#2c2420]/50 mb-1">
-              <Send className="h-4 w-4" />
-              <span className="text-xs font-medium">Total Emails</span>
-            </div>
-            <p className="text-2xl font-bold text-[#2c2420]">{stats.total.toLocaleString()}</p>
-            <p className="text-xs text-[#2c2420]/40 mt-1">
-              {stats.last24h} today &middot; {stats.last7d} this week
-            </p>
-          </div>
-          <div className="bg-white/70 dark:bg-card/70 backdrop-blur rounded-2xl border border-[#2c2420]/5 p-4">
-            <div className="flex items-center gap-2 text-green-600/70 mb-1">
-              <Inbox className="h-4 w-4" />
-              <span className="text-xs font-medium">Delivered</span>
-            </div>
-            <p className="text-2xl font-bold text-[#2c2420]">{stats.delivered.toLocaleString()}</p>
-            <p className="text-xs text-[#2c2420]/40 mt-1">{deliveryRate}% delivery rate</p>
-          </div>
-          <div className="bg-white/70 dark:bg-card/70 backdrop-blur rounded-2xl border border-[#2c2420]/5 p-4">
-            <div className="flex items-center gap-2 text-blue-600/70 mb-1">
-              <Eye className="h-4 w-4" />
-              <span className="text-xs font-medium">Opened</span>
-            </div>
-            <p className="text-2xl font-bold text-[#2c2420]">{stats.opened.toLocaleString()}</p>
-            <p className="text-xs text-[#2c2420]/40 mt-1">{openRate}% open rate</p>
-          </div>
-          <div className="bg-white/70 dark:bg-card/70 backdrop-blur rounded-2xl border border-[#2c2420]/5 p-4">
-            <div className="flex items-center gap-2 text-red-500/70 mb-1">
-              <Ban className="h-4 w-4" />
-              <span className="text-xs font-medium">Bounced</span>
-            </div>
-            <p className="text-2xl font-bold text-[#2c2420]">{stats.bounced.toLocaleString()}</p>
-            <p className="text-xs text-[#2c2420]/40 mt-1">{stats.failed} failed to send</p>
-          </div>
-          <div className="bg-white/70 dark:bg-card/70 backdrop-blur rounded-2xl border border-[#2c2420]/5 p-4">
-            <div className="flex items-center gap-2 text-[#2c2420]/50 mb-1">
-              <TrendingUp className="h-4 w-4" />
-              <span className="text-xs font-medium">Success Rate</span>
-            </div>
-            <p className="text-2xl font-bold text-[#2c2420]">{deliveryRate}%</p>
-            <p className="text-xs text-[#2c2420]/40 mt-1">delivered or in transit</p>
-          </div>
-        </div>
-      )}
+      <div className="mb-6">
+        <CountingSwitch include={includeExcluded} onChange={setIncludeExcluded} />
+      </div>
 
-      {/* Breakdown by type */}
-      {stats && Object.keys(stats.byType).length > 0 && (
-        <div className="bg-white/70 dark:bg-card/70 backdrop-blur rounded-2xl border border-[#2c2420]/5 p-4 mb-6">
-          <h3 className="text-sm font-semibold text-[#2c2420] mb-3">Breakdown by Type</h3>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-            {Object.entries(stats.byType)
-              .sort(([, a], [, b]) => (b.sent + b.delivered + b.failed) - (a.sent + a.delivered + a.failed))
-              .map(([type, counts]) => (
-                <div key={type} className="flex items-center justify-between p-2 rounded-lg bg-white/50 dark:bg-card/50">
-                  <Badge className={emailTypeColors[type] || "bg-gray-100 text-gray-700"} variant="secondary">
-                    {emailTypeLabels[type] || type}
-                  </Badge>
-                  <div className="text-right text-xs">
-                    {counts.delivered > 0 && (
-                      <span className="text-green-600 font-semibold">{counts.delivered} delivered</span>
-                    )}
-                    {counts.sent > 0 && (
-                      <span className="text-blue-600 font-semibold ml-1">{counts.sent} sent</span>
-                    )}
-                    {counts.failed > 0 && (
-                      <span className="text-red-500 ml-1">({counts.failed} failed)</span>
-                    )}
-                  </div>
-                </div>
-              ))}
+      {/* Story 80: one table, per email type, from email_logs. */}
+      {stats && (
+        <section aria-labelledby="email-numbers" className="mb-6 rounded-2xl border border-[#2c2420]/10 bg-white/70 p-4 dark:bg-card/70">
+          <h2 id="email-numbers" className="text-lg font-semibold text-[#2c2420] dark:text-foreground">
+            email by type
+          </h2>
+          <p className="mt-1 text-xs text-[#2c2420]/60 dark:text-foreground/60">
+            {stats.last24h} sent in the last 24 hours · {stats.last7d} in the last 7 days. rates are shares of sent.
+          </p>
+          {!stats.anyOpens && (
+            <p className="mt-2 text-sm text-[#2c2420] dark:text-foreground">
+              no opens have ever been recorded. open and click tracking are off for tinerary.com in resend, so opened stays at 0 until
+              they are turned on.
+            </p>
+          )}
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[640px] text-sm">
+              <thead>
+                <tr className="border-b border-[#2c2420]/10 text-left">
+                  <th scope="col" className="py-2 pr-3">email</th>
+                  {EMAIL_COLUMNS.map((c) => (
+                    <th key={c.key} scope="col" className="px-2 py-2 text-right" title={EMAIL_HELP[c.key]}>
+                      {c.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {[{ type: "all", counts: stats.all }, ...stats.byType].map(({ type, counts }) => (
+                  <tr key={type} className={`border-b border-[#2c2420]/5 last:border-0 ${type === "all" ? "font-semibold" : ""}`}>
+                    <th scope="row" className="py-2 pr-3 text-left font-medium">
+                      {type === "all" ? "every email" : emailTypeLabel(type)}
+                    </th>
+                    {EMAIL_COLUMNS.map((c) => (
+                      <td key={c.key} className="px-2 py-2 text-right tabular-nums">
+                        {counts[c.key].toLocaleString()}
+                        {c.key !== "sent" && c.key !== "failed" && (
+                          <span className="block text-xs font-normal text-[#2c2420]/60 dark:text-foreground/60">{rateText(counts[c.key], counts.sent)}</span>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </div>
+          <dl className="mt-3 grid gap-1 text-xs text-[#2c2420]/60 dark:text-foreground/60 sm:grid-cols-2">
+            {EMAIL_COLUMNS.map((c) => (
+              <div key={c.key}>
+                <dt className="inline font-semibold">{c.label}: </dt>
+                <dd className="inline">{EMAIL_HELP[c.key]}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <h3 className="mt-6 text-base font-semibold text-[#2c2420] dark:text-foreground">bounces</h3>
+          {stats.bounces.length === 0 ? (
+            <p className="mt-1 text-sm text-[#2c2420]/60">no bounces.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-[#2c2420]/10">
+              {stats.bounces.map((b, i) => (
+                <li key={`${b.address}-${i}`} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2 text-sm">
+                  <span className="min-w-0 break-all font-medium">{b.address}</span>
+                  <span className="text-[#2c2420]/70 dark:text-foreground/70">
+                    {b.reason} · {emailTypeLabel(b.type)} · {b.when ? new Date(b.when).toLocaleDateString() : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
 
       {/* Filters */}

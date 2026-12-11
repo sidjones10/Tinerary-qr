@@ -9,18 +9,24 @@ import { getGuestToken } from "@/lib/guest-identity"
  */
 export type ClientGrowthEvent = "share_tapped" | "link_opened_logged_out"
 
-export function logGrowthEvent(eventType: ClientGrowthEvent, tripId: string) {
+export function logGrowthEvent(eventType: ClientGrowthEvent, tripId: string, options: { viaShareLink?: boolean } = {}) {
   try {
-    void createClient()
-      .rpc("log_growth_event", {
-        p_event_type: eventType,
-        p_itinerary_id: tripId,
-        p_visitor_id: getGuestToken(),
-      })
-      .then(
-        () => undefined,
-        () => undefined,
-      )
+    const supabase = createClient()
+    const base = { p_event_type: eventType, p_itinerary_id: tripId, p_visitor_id: getGuestToken() }
+    const args = typeof options.viaShareLink === "boolean" ? { ...base, p_via_share_link: options.viaShareLink } : base
+    void supabase.rpc("log_growth_event", args).then(
+      ({ error }) => {
+        // Before migration 119 reaches the database the function has no
+        // p_via_share_link. Log the open without the mark rather than lose it.
+        if (error && args !== base && (error.code === "PGRST202" || /p_via_share_link|function/i.test(error.message ?? ""))) {
+          void supabase.rpc("log_growth_event", base).then(
+            () => undefined,
+            () => undefined,
+          )
+        }
+      },
+      () => undefined,
+    )
   } catch {
     // ignore
   }

@@ -1,15 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { Suspense, useState } from "react"
 import Link from "next/link"
 import {
-  Users,
-  Map,
   Eye,
   Heart,
   Share2,
-  Activity,
-  TrendingUp,
   ArrowUpRight,
   Clock,
   Loader2,
@@ -27,7 +23,8 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { StatCard } from "@/components/admin/stat-card"
+import { CountingSwitch, MetricTile, useIncludeExcluded } from "@/components/admin/admin-numbers"
+import { TOTAL_METRICS, WEEKLY_METRICS } from "@/lib/admin-metrics"
 import { RevealEmail } from "@/components/admin/reveal-email"
 import { useAdminStats } from "@/hooks/use-admin-stats"
 
@@ -41,8 +38,19 @@ function formatNumber(num: number): string {
 }
 
 export default function AdminDashboard() {
+  return (
+    <Suspense>
+      <Dashboard />
+    </Suspense>
+  )
+}
+
+const RANGE_LABEL = { "7d": "last 7 days", "30d": "last 30 days", "90d": "last 90 days" } as const
+
+function Dashboard() {
   const [timeRange, setTimeRange] = useState<"7d" | "30d" | "90d">("30d")
-  const { stats, isLoading, error } = useAdminStats(timeRange)
+  const [includeExcluded, setIncludeExcluded] = useIncludeExcluded()
+  const { stats, isLoading, error } = useAdminStats(timeRange, includeExcluded)
 
   if (isLoading) {
     return (
@@ -74,10 +82,10 @@ export default function AdminDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
         <div>
           <h1 className="text-2xl lg:text-3xl font-bold text-[#2c2420] tracking-tight">
-            Admin Dashboard
+            dashboard
           </h1>
-          <p className="text-[#2c2420]/50 text-sm mt-1">
-            Real-time overview of Tinerary platform metrics
+          <p className="text-[#2c2420]/60 text-sm mt-1">
+            every number here is defined once and matches the weekly report.
           </p>
         </div>
         <div className="flex gap-1 bg-white/60 dark:bg-card/60 rounded-xl p-1 border border-[#2c2420]/5">
@@ -85,79 +93,55 @@ export default function AdminDashboard() {
             <button
               key={range}
               onClick={() => setTimeRange(range)}
+              aria-pressed={timeRange === range}
               className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all ${
                 timeRange === range
                   ? "bg-[#2c2420] text-white shadow-sm"
                   : "text-[#2c2420]/50 hover:text-[#2c2420]/80"
               }`}
             >
-              {range === "7d" ? "7 Days" : range === "30d" ? "30 Days" : "90 Days"}
+              {range === "7d" ? "7 days" : range === "30d" ? "30 days" : "90 days"}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 mb-4">
-        <StatCard
-          title="Total Users"
-          value={formatNumber(stats?.totalUsers || 0)}
-          icon={Users}
-          trend={{ value: stats?.userTrend || 0, label: "vs last period" }}
-          variant="peach"
-        />
-        <StatCard
-          title="Trips"
-          value={formatNumber(stats?.totalItineraries || 0)}
-          icon={Map}
-          trend={{ value: stats?.itineraryTrend || 0, label: "vs last period" }}
-          variant="coral"
-        />
-        <StatCard
-          title="Total Views"
-          value={formatNumber(stats?.totalViews || 0)}
-          icon={Eye}
-          trend={{ value: stats?.viewsTrend || 0, label: "vs last period" }}
-          variant="cream"
-        />
-        <StatCard
-          title="Total Likes"
-          value={formatNumber(stats?.totalLikes || 0)}
-          icon={Heart}
-          trend={{ value: 0, label: "all time" }}
-          variant="sage"
-        />
+      <div className="mb-6">
+        <CountingSwitch include={includeExcluded} onChange={setIncludeExcluded} excludedCount={stats?.excludedCount} />
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 mb-8">
-        <StatCard
-          title="Total Shares"
-          value={formatNumber(stats?.totalShares || 0)}
-          icon={Share2}
-          trend={{ value: 0, label: "all time" }}
-          variant="peach"
-        />
-        <StatCard
-          title="Interactions"
-          value={formatNumber(stats?.totalSearches || 0)}
-          icon={Activity}
-          trend={{ value: 0, label: "this period" }}
-          variant="coral"
-        />
+
+      {/* Story 80: the same figures as the weekly report, for the chosen period. */}
+      <h2 className="mb-3 text-lg font-semibold text-[#2c2420]">{RANGE_LABEL[timeRange]}</h2>
+      <div className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+        {WEEKLY_METRICS.map((def) => (
+          <MetricTile
+            key={def.key}
+            def={def}
+            value={stats?.period[def.key] ?? 0}
+            previous={stats?.previous[def.key] ?? 0}
+            previousLabel="the period before"
+          />
+        ))}
       </div>
+      <h2 className="mb-3 text-lg font-semibold text-[#2c2420]">all time</h2>
+      <div className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:gap-4">
+        {TOTAL_METRICS.map((def) => (
+          <MetricTile key={def.key} def={def} value={stats?.totals[def.key] ?? 0} />
+        ))}
+      </div>
+      <p className="mb-8 text-sm text-[#2c2420]/70">
+        <Link href={`/admin/weekly-report${includeExcluded ? "?include=all" : ""}`} className="font-medium underline underline-offset-2">
+          monday report: last week beside the week before
+        </Link>
+      </p>
 
       {/* User growth chart */}
       <div className="bg-white/70 dark:bg-card/70 backdrop-blur rounded-2xl border border-[#2c2420]/5 p-5 mb-8">
         <div className="flex items-center justify-between mb-5">
           <div>
-            <h3 className="font-semibold text-[#2c2420]">User Growth</h3>
-            <p className="text-xs text-[#2c2420]/40 mt-0.5">Cumulative registered users</p>
+            <h3 className="font-semibold text-[#2c2420]">people over time</h3>
+            <p className="text-xs text-[#2c2420]/40 mt-0.5">every account, month by month, by the same rule as "people"</p>
           </div>
-          {stats?.userTrend !== undefined && stats.userTrend > 0 && (
-            <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
-              <TrendingUp className="h-3 w-3" />
-              +{stats.userTrend}%
-            </div>
-          )}
         </div>
         <div className="h-[260px]">
           <ResponsiveContainer width="100%" height="100%">
@@ -200,8 +184,8 @@ export default function AdminDashboard() {
         <div className="bg-white/70 dark:bg-card/70 backdrop-blur rounded-2xl border border-[#2c2420]/5 p-5">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="font-semibold text-[#2c2420]">Recent Users</h3>
-              <p className="text-xs text-[#2c2420]/40 mt-0.5">Newest members on the platform</p>
+              <h3 className="font-semibold text-[#2c2420]">newest people</h3>
+              <p className="text-xs text-[#2c2420]/40 mt-0.5">"public" is what their profile shows everyone else</p>
             </div>
             <Button variant="ghost" size="sm" className="text-xs text-[#ffb88c] hover:text-[#d97a4a] hover:bg-[#ffb88c]/10 bg-transparent" asChild>
               <Link href="/admin/users">
@@ -224,14 +208,19 @@ export default function AdminDashboard() {
                 </Avatar>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-[#2c2420] truncate">{user.name}</p>
-                  <p className="text-xs text-[#2c2420]/40 truncate"><RevealEmail userId={user.id} masked={user.email} /></p>
+                  <p className="text-xs text-[#2c2420]/60 truncate">
+                    {user.username ? `@${user.username} · ` : ""}
+                    <RevealEmail userId={user.id} masked={user.email} />
+                  </p>
                 </div>
                 <div className="text-right shrink-0">
                   <div className="flex items-center gap-1 text-xs text-[#2c2420]/40">
                     <Clock className="h-3 w-3" />
                     {user.joined}
                   </div>
-                  <p className="text-xs text-[#2c2420]/50 mt-0.5">{user.itineraryCount} trips</p>
+                  <p className="text-xs text-[#2c2420]/60 mt-0.5" title="trips and events: every plan, private and public. public: what their profile shows.">
+                    {user.plans} {user.plans === 1 ? "plan" : "plans"} · {user.publicPlans} public
+                  </p>
                 </div>
               </div>
             ))}

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createClient as createSupabaseClient } from "@supabase/supabase-js"
+import { planMetrics } from "@/lib/admin-metrics"
 import { maskEmailsDeep } from "@/lib/mask-email"
 
 export async function GET(request: NextRequest) {
@@ -107,7 +108,9 @@ export async function GET(request: NextRequest) {
 
     // Merge real counts into the response, preferring actual data over stale metrics
     const enrichedData = (data || []).map((item: any) => {
-      const metrics = item.itinerary_metrics?.[0] || {}
+      // One metrics row per plan: Supabase embeds it as an object, not a
+      // list. Reading [0] is why every stat on the trips page was 0 (story 80).
+      const metrics = planMetrics(item.itinerary_metrics)
       const real = realCounts[item.id] || { likes: 0, saves: 0 }
 
       return {

@@ -1,0 +1,309 @@
+/**
+ * Story 80: every number the admin pages show is defined here, once.
+ *
+ * The counting itself happens in Supabase (admin_metrics() in migration
+ * 119), so the dashboard, the weekly report, the growth page and analytics
+ * all read the same figures. This file holds the names, the plain-words
+ * definitions shown beside each number, and the small pure helpers the pages
+ * share. Test and staff accounts are left out of every count unless the
+ * admin turns on "count test and staff accounts".
+ */
+
+export const REPORT_TIME_ZONE = "America/Chicago"
+
+export type MetricKey =
+  | "signups"
+  | "people_made_plan"
+  | "links_shared"
+  | "shared_link_opens"
+  | "guest_answers"
+  | "steals"
+  | "public_plans_added"
+  | "people_total"
+  | "plans_total"
+  | "public_plans_total"
+
+export interface MetricDefinition {
+  key: MetricKey
+  label: string
+  help: string
+}
+
+/**
+ * The weekly report's rows, in order. Story 68b adds per-view discover
+ * figures later: add rows here and to admin_metrics(), nothing else changes.
+ */
+export const WEEKLY_METRICS: MetricDefinition[] = [
+  {
+    key: "signups",
+    label: "signups",
+    help: "accounts created in the period.",
+  },
+  {
+    key: "people_made_plan",
+    label: "people who made a trip or event",
+    help: "people who started at least one trip or event in the period. stolen copies don't count here; they count as steals.",
+  },
+  {
+    key: "links_shared",
+    label: "links copied or shared",
+    help: "taps on copy link, share or add people, by anyone, signed in or not.",
+  },
+  {
+    key: "shared_link_opens",
+    label: "shared links opened by someone logged out",
+    help: "a logged-out visitor opening a plan from its shared link (the one with ?share=1). one per device per plan per half hour. opens recorded before 11 dec 2026 weren't marked shared or not, so they are counted.",
+  },
+  {
+    key: "guest_answers",
+    label: "guest answers",
+    help: "first answers (i'm in, maybe, can't) from guests without an account. changing an answer isn't a new one.",
+  },
+  {
+    key: "steals",
+    label: "steals",
+    help: "copies made with steal this trip or steal this event.",
+  },
+  {
+    key: "public_plans_added",
+    label: "public plans added",
+    help: "trips and events started in the period that are public and listed on discover now.",
+  },
+]
+
+export const TOTAL_METRICS: MetricDefinition[] = [
+  { key: "people_total", label: "people", help: "every account." },
+  {
+    key: "plans_total",
+    label: "trips and events",
+    help: "every trip and event, private and public, including stolen copies.",
+  },
+  {
+    key: "public_plans_total",
+    label: "public plans",
+    help: "public and listed on discover. this is what a person's profile shows to everyone else.",
+  },
+]
+
+export const EXCLUDED_HELP =
+  "test accounts (qa addresses, or marked test) and staff (admins) are left out unless you turn this on. for plans, opens and guest answers on a test account's plan are left out too."
+
+const ALL = [...WEEKLY_METRICS, ...TOTAL_METRICS]
+
+export function metricDefinition(key: MetricKey): MetricDefinition {
+  const found = ALL.find((m) => m.key === key)
+  if (!found) throw new Error(`unknown metric ${key}`)
+  return found
+}
+
+export interface MetricRow {
+  metric: string
+  value: number | string
+}
+
+/** admin_metrics() rows as a map, with every known metric present (0 when missing). */
+export function metricMap(rows: MetricRow[] | null | undefined): Record<MetricKey, number> {
+  const out = Object.fromEntries(ALL.map((m) => [m.key, 0])) as Record<MetricKey, number>
+  for (const row of rows ?? []) {
+    if (row.metric in out) out[row.metric as MetricKey] = Number(row.value) || 0
+  }
+  return out
+}
+
+export interface WeeklyMetricRow extends MetricRow {
+  week_start: string
+}
+
+export interface WeekColumn {
+  weekStart: string
+  values: Record<MetricKey, number>
+}
+
+/** admin_weekly_report() rows as one column per week, newest first. */
+export function weekColumns(rows: WeeklyMetricRow[] | null | undefined): WeekColumn[] {
+  const byWeek = new Map<string, MetricRow[]>()
+  for (const row of rows ?? []) {
+    const list = byWeek.get(row.week_start) ?? []
+    list.push(row)
+    byWeek.set(row.week_start, list)
+  }
+  return [...byWeek.entries()]
+    .sort(([a], [b]) => (a < b ? 1 : -1))
+    .map(([weekStart, list]) => ({ weekStart, values: metricMap(list) }))
+}
+
+/** "mon dec 1 – sun dec 7" for a week starting on the given date (yyyy-mm-dd). */
+export function weekLabel(weekStart: string): string {
+  const [y, m, d] = weekStart.split("-").map(Number)
+  const start = new Date(Date.UTC(y, m - 1, d))
+  const end = new Date(Date.UTC(y, m - 1, d + 6))
+  const fmt = (date: Date) =>
+    date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).toLowerCase().replace(",", "")
+  return `${fmt(start)} – ${fmt(end)}`
+}
+
+/** The change from last week, in words: "+3", "−2", "same". */
+export function changeText(now: number, before: number): string {
+  const diff = now - before
+  if (diff === 0) return "same"
+  return diff > 0 ? `+${diff}` : `−${Math.abs(diff)}`
+}
+
+/** The admin date filter: how many days back each choice reaches. */
+export const RANGE_DAYS = { "7d": 7, "30d": 30, "90d": 90 } as const
+export type RangeKey = keyof typeof RANGE_DAYS
+
+/** The period a filter covers and the same length just before it. */
+export function rangeWindow(range: RangeKey, now: Date = new Date()) {
+  const days = RANGE_DAYS[range] ?? 30
+  const ms = days * 24 * 60 * 60 * 1000
+  const to = new Date(now.getTime())
+  const from = new Date(to.getTime() - ms)
+  const previousFrom = new Date(from.getTime() - ms)
+  return { from, to, previousFrom, previousTo: from }
+}
+
+/** Percent change, or null when there is nothing to compare with. */
+export function trendPercent(now: number, before: number): number | null {
+  if (before <= 0) return null
+  return Math.round(((now - before) / before) * 100)
+}
+
+/**
+ * itinerary_metrics has one row per plan (UNIQUE itinerary_id), so Supabase
+ * embeds it as an object, not a list. Reading `[0]` of an object is why the
+ * trips page showed all zeros. Accept both shapes.
+ */
+export interface PlanMetrics {
+  view_count: number
+  like_count: number
+  save_count: number
+  share_count: number
+}
+
+export function planMetrics(embedded: unknown): PlanMetrics {
+  const row = (Array.isArray(embedded) ? embedded[0] : embedded) as Partial<PlanMetrics> | null | undefined
+  return {
+    view_count: Number(row?.view_count) || 0,
+    like_count: Number(row?.like_count) || 0,
+    save_count: Number(row?.save_count) || 0,
+    share_count: Number(row?.share_count) || 0,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Email
+// ---------------------------------------------------------------------------
+
+export interface EmailLogRow {
+  id?: string
+  email_type: string
+  status: string | null
+  user_id?: string | null
+  recipient_email?: string | null
+  error_message?: string | null
+  delivered_at?: string | null
+  opened_at?: string | null
+  clicked_at?: string | null
+  bounced_at?: string | null
+  complained_at?: string | null
+  created_at?: string | null
+}
+
+export interface EmailCounts {
+  sent: number
+  delivered: number
+  noReport: number
+  opened: number
+  bounced: number
+  complained: number
+  failed: number
+}
+
+export const EMAIL_HELP: Record<keyof EmailCounts, string> = {
+  sent: "handed to resend.",
+  delivered: "resend reported the receiving server accepted it.",
+  noReport: "sent, but resend never reported back (no delivery, bounce or complaint).",
+  opened: "opened at least once. only recorded when open tracking is on in resend.",
+  bounced: "the receiving server refused it for good, or gave up.",
+  complained: "the recipient marked it as spam.",
+  failed: "resend refused to send it at all.",
+}
+
+/**
+ * Counted from the timestamps the webhook sets, never from `status`: a later
+ * webhook used to overwrite the status (a "delayed" report replaced
+ * "bounced"), and "opened" never changed it at all.
+ */
+export function emailCounts(rows: EmailLogRow[]): EmailCounts {
+  const c: EmailCounts = { sent: 0, delivered: 0, noReport: 0, opened: 0, bounced: 0, complained: 0, failed: 0 }
+  for (const row of rows) {
+    if (row.status === "failed") {
+      c.failed++
+      continue
+    }
+    c.sent++
+    const bounced = !!row.bounced_at || row.status === "bounced"
+    const complained = !!row.complained_at || row.status === "complained"
+    const delivered = !bounced && (!!row.delivered_at || row.status === "delivered" || !!row.opened_at || !!row.clicked_at)
+    if (bounced) c.bounced++
+    if (complained) c.complained++
+    if (delivered) c.delivered++
+    if (row.opened_at) c.opened++
+    if (!bounced && !complained && !delivered) c.noReport++
+  }
+  return c
+}
+
+export function emailCountsByType(rows: EmailLogRow[]): { type: string; counts: EmailCounts }[] {
+  const byType = new Map<string, EmailLogRow[]>()
+  for (const row of rows) {
+    const list = byType.get(row.email_type) ?? []
+    list.push(row)
+    byType.set(row.email_type, list)
+  }
+  return [...byType.entries()]
+    .map(([type, list]) => ({ type, counts: emailCounts(list) }))
+    .sort((a, b) => b.counts.sent + b.counts.failed - (a.counts.sent + a.counts.failed))
+}
+
+/** A share of sent, as "12%", or "–" when nothing was sent. */
+export function rateText(part: number, whole: number): string {
+  if (whole <= 0) return "–"
+  return `${Math.round((part / whole) * 1000) / 10}%`
+}
+
+/** "signin_alert" → "signin alert". */
+export function emailTypeLabel(type: string): string {
+  return type.replace(/_/g, " ")
+}
+
+/**
+ * A bounce in plain words, from the provider payload the webhook stored.
+ * The payload itself is never shown.
+ */
+export function bounceReason(errorMessage: string | null | undefined): string {
+  if (!errorMessage) return "the receiving server refused it"
+  let bounce: { type?: string; subType?: string; diagnosticCode?: unknown } | undefined
+  try {
+    const parsed = JSON.parse(errorMessage)
+    bounce = parsed?.bounce ?? parsed
+  } catch {
+    bounce = undefined
+  }
+  const diagnostic = JSON.stringify(bounce?.diagnosticCode ?? errorMessage).toLowerCase()
+  const type = (bounce?.type ?? "").toLowerCase()
+  const sub = (bounce?.subType ?? "").toLowerCase()
+
+  if (/lookup dns|domain not found|no such domain|nxdomain|host not found/.test(diagnostic)) return "the email domain doesn't exist"
+  if (sub === "suppressed" || sub === "onaccountsuppressionlist") return "resend won't send here: it bounced or was marked spam before"
+  if (sub === "mailboxfull" || /mailbox full|over quota/.test(diagnostic)) return "the mailbox is full"
+  if (sub === "messagetoolarge") return "the email was too large"
+  if (sub === "contentrejected") return "the receiving server rejected the content"
+  if (/user unknown|no such user|does not exist|unknown recipient|recipient address rejected/.test(diagnostic) || sub === "noemail")
+    return "the address doesn't exist"
+  if (type === "permanent") return "the address doesn't accept email"
+  if (/expired|unable to deliver in/.test(diagnostic)) return "the receiving server didn't accept it in time"
+  if (type === "transient") return "the mailbox was unavailable for a while"
+  return "the receiving server refused it"
+}

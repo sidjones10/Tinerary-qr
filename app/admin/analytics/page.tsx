@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { Suspense, useState, useEffect } from "react"
 import Link from "next/link"
 import {
   ArrowLeft,
@@ -62,6 +62,8 @@ import { createClient } from "@/lib/supabase/client"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { usePredictiveAnalytics } from "@/hooks/use-predictive-analytics"
 import { formatDuration, formatCompactNumber } from "@/lib/analytics-utils"
+import { metricMap, type MetricRow } from "@/lib/admin-metrics"
+import { CountingSwitch, useIncludeExcluded } from "@/components/admin/admin-numbers"
 
 // ─── Types ──────────────────────────────────────────────────────────
 
@@ -70,6 +72,7 @@ interface AnalyticsData {
   categoryBreakdown: { name: string; value: number; color: string }[]
   topLocations: { location: string; count: number }[]
   engagementStats: {
+    totalViews: number
     totalLikes: number
     totalComments: number
     totalSaves: number
@@ -169,6 +172,15 @@ function CardHeader({ title, subtitle }: { title: string; subtitle?: string }) {
 // ─── Main Page ──────────────────────────────────────────────────────
 
 export default function AdminAnalyticsPage() {
+  return (
+    <Suspense>
+      <AnalyticsPage />
+    </Suspense>
+  )
+}
+
+function AnalyticsPage() {
+  const [includeExcluded, setIncludeExcluded] = useIncludeExcluded()
   const [timeRange, setTimeRange] = useState<"7d" | "30d" | "90d">("30d")
   const [baseData, setBaseData] = useState<AnalyticsData | null>(null)
   const [isBaseLoading, setIsBaseLoading] = useState(true)
@@ -264,14 +276,25 @@ export default function AdminAnalyticsPage() {
       const likeCommentRatio = (totalComments || 0) > 0 ? (totalLikes / (totalComments || 1)) : totalLikes
 
       // User metrics
-      const { count: totalUsers } = await supabase.from("profiles").select("id", { count: "exact", head: true })
-      const { count: newUsers } = await supabase.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", startDate.toISOString())
+      // Story 80: people and plan counts come from admin_metrics(), the same
+      // definitions as the dashboard and the weekly report.
+      const metricsFor = async (from: string, to: string) => {
+        const { data } = await supabase.rpc("admin_metrics", { p_from: from, p_to: to, p_include_excluded: includeExcluded })
+        return metricMap(data as MetricRow[])
+      }
+      const nowIso = new Date().toISOString()
+      const [mNow, mPrev, mAll] = await Promise.all([
+        metricsFor(startDate.toISOString(), nowIso),
+        metricsFor(previousStartDate.toISOString(), startDate.toISOString()),
+        metricsFor("-infinity", "infinity"),
+      ])
+      const newUsers = mNow.signups
       const { data: activeUserIds } = await supabase.from("user_interactions").select("user_id").gte("created_at", startDate.toISOString())
       const uniqueActiveUsers = new Set(activeUserIds?.map((u) => u.user_id) || []).size
 
       // Content
-      const { count: totalItineraryCount } = await supabase.from("itineraries").select("*", { count: "exact", head: true })
-      const { count: publicItineraries } = await supabase.from("itineraries").select("*", { count: "exact", head: true }).eq("is_public", true)
+      const totalItineraryCount = mAll.plans_total
+      const publicItineraries = mAll.public_plans_total
 
       const { data: creatorsData } = await supabase.from("itineraries").select("user_id, profiles!itineraries_user_id_fkey(name, avatar_url)")
       const creatorCount: Record<string, { count: number; name: string; avatar?: string }> = {}
@@ -290,16 +313,16 @@ export default function AdminAnalyticsPage() {
       }
 
       // Growth
-      const { count: previousUsers } = await supabase.from("profiles").select("id", { count: "exact", head: true }).lt("created_at", startDate.toISOString()).gte("created_at", previousStartDate.toISOString())
-      const { count: previousItineraries } = await supabase.from("itineraries").select("*", { count: "exact", head: true }).lt("created_at", startDate.toISOString()).gte("created_at", previousStartDate.toISOString())
-      const { count: currentItineraries } = await supabase.from("itineraries").select("*", { count: "exact", head: true }).gte("created_at", startDate.toISOString())
+      const previousUsers = mPrev.signups
+      const previousItineraries = mPrev.people_made_plan
+      const currentItineraries = mNow.people_made_plan
 
       const userGrowth = (previousUsers || 0) > 0 ? Math.round((((newUsers || 0) - (previousUsers || 0)) / (previousUsers || 1)) * 100) : (newUsers || 0) > 0 ? 100 : 0
       const contentGrowth = (previousItineraries || 0) > 0 ? Math.round((((currentItineraries || 0) - (previousItineraries || 0)) / (previousItineraries || 1)) * 100) : (currentItineraries || 0) > 0 ? 100 : 0
 
       setBaseData({
         dailyActivity, categoryBreakdown, topLocations,
-        engagementStats: { totalLikes, totalComments: totalComments || 0, totalSaves, avgViewsPerItinerary, engagementRate: Math.round(engagementRate * 100) / 100, likeCommentRatio: Math.round(likeCommentRatio * 10) / 10 },
+        engagementStats: { totalViews, totalLikes, totalComments: totalComments || 0, totalSaves, avgViewsPerItinerary, engagementRate: Math.round(engagementRate * 100) / 100, likeCommentRatio: Math.round(likeCommentRatio * 10) / 10 },
         userMetrics: { activeUsers: uniqueActiveUsers, newUsers: newUsers || 0, returningUsers: uniqueActiveUsers - (newUsers || 0) },
         contentMetrics: { totalItineraries: totalItineraryCount || 0, publicItineraries: publicItineraries || 0, privateItineraries: (totalItineraryCount || 0) - (publicItineraries || 0), topCreators },
         retentionData, hourlyActivity, weekdayActivity,
@@ -308,7 +331,7 @@ export default function AdminAnalyticsPage() {
       setIsBaseLoading(false)
     }
     fetchAnalytics()
-  }, [timeRange])
+  }, [timeRange, includeExcluded])
 
   const isLoading = isBaseLoading || isPredLoading
 
@@ -346,6 +369,13 @@ export default function AdminAnalyticsPage() {
         </div>
       </div>
 
+      <div className="mb-6">
+        <CountingSwitch include={includeExcluded} onChange={setIncludeExcluded} />
+        <p className="mt-2 text-xs text-[#2c2420]/60 dark:text-foreground/60">
+          signups, trips and events, and public plans here use the same definitions as the dashboard and the weekly report.
+        </p>
+      </div>
+
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <div className="overflow-x-auto -mx-4 px-4 pb-1">
@@ -377,10 +407,10 @@ export default function AdminAnalyticsPage() {
         {/* ═══════════════ OVERVIEW TAB ═══════════════ */}
         <TabsContent value="overview" className="space-y-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <MiniStat title="Total Views" value={baseData?.engagementStats.avgViewsPerItinerary ? (baseData.engagementStats.avgViewsPerItinerary * (baseData?.contentMetrics.totalItineraries || 0)).toLocaleString() : "0"} icon={Eye} trend={{ value: 12, label: "vs last period" }} color="peach" />
+            <MiniStat title="Total Views" value={(baseData?.engagementStats.totalViews ?? 0).toLocaleString()} icon={Eye} color="peach" />
             <MiniStat title="Active Users" value={baseData?.userMetrics.activeUsers.toLocaleString() || "0"} icon={Users} trend={{ value: baseData?.growthMetrics.userGrowth || 0, label: "vs last period" }} color="blue" />
             <MiniStat title="Engagement Rate" value={`${baseData?.engagementStats.engagementRate || 0}%`} icon={Activity} color="green" />
-            <MiniStat title="Content Created" value={baseData?.contentMetrics.totalItineraries.toLocaleString() || "0"} icon={Map} trend={{ value: baseData?.growthMetrics.contentGrowth || 0, label: "vs last period" }} color="coral" />
+            <MiniStat title="trips and events" value={baseData?.contentMetrics.totalItineraries.toLocaleString() || "0"} icon={Map} color="coral" />
           </div>
 
           <Card>
@@ -564,7 +594,7 @@ export default function AdminAnalyticsPage() {
         <TabsContent value="users" className="space-y-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <MiniStat title="Active Users" value={baseData?.userMetrics.activeUsers.toLocaleString() || "0"} icon={Users} color="blue" />
-            <MiniStat title="New Users" value={baseData?.userMetrics.newUsers.toLocaleString() || "0"} icon={TrendingUp} trend={{ value: baseData?.growthMetrics.userGrowth || 0, label: "vs last period" }} color="green" />
+            <MiniStat title="signups" value={baseData?.userMetrics.newUsers.toLocaleString() || "0"} icon={TrendingUp} trend={{ value: baseData?.growthMetrics.userGrowth || 0, label: "vs last period" }} color="green" />
             <MiniStat title="Returning Users" value={baseData?.userMetrics.returningUsers.toLocaleString() || "0"} icon={Activity} color="purple" />
             <MiniStat title="Avg Pages/Session" value={predictive?.avgPagesPerSession.toFixed(1) || "—"} icon={Layers} color="peach" />
           </div>
@@ -594,8 +624,8 @@ export default function AdminAnalyticsPage() {
         {/* ═══════════════ CONTENT TAB ═══════════════ */}
         <TabsContent value="content" className="space-y-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <MiniStat title="Total Trips" value={baseData?.contentMetrics.totalItineraries.toLocaleString() || "0"} icon={Map} color="peach" />
-            <MiniStat title="Public" value={baseData?.contentMetrics.publicItineraries.toLocaleString() || "0"} icon={Globe} color="green" />
+            <MiniStat title="trips and events" value={baseData?.contentMetrics.totalItineraries.toLocaleString() || "0"} icon={Map} color="peach" />
+            <MiniStat title="public plans" value={baseData?.contentMetrics.publicItineraries.toLocaleString() || "0"} icon={Globe} color="green" />
             <MiniStat title="Private" value={baseData?.contentMetrics.privateItineraries.toLocaleString() || "0"} icon={Eye} color="amber" />
             <MiniStat title="Content Growth" value={`${baseData?.growthMetrics.contentGrowth || 0}%`} icon={TrendingUp} color="blue" />
           </div>
@@ -628,7 +658,7 @@ export default function AdminAnalyticsPage() {
             <div className="flex flex-col sm:flex-row items-stretch gap-8">
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm text-[#2c2420]/70">Public</span>
+                  <span className="text-sm text-[#2c2420]/70">public (on discover)</span>
                   <span className="text-sm font-medium text-[#2c2420]">{baseData?.contentMetrics.totalItineraries ? Math.round((baseData.contentMetrics.publicItineraries / baseData.contentMetrics.totalItineraries) * 100) : 0}%</span>
                 </div>
                 <div className="h-3 bg-[#2c2420]/5 rounded-full overflow-hidden">
@@ -637,7 +667,7 @@ export default function AdminAnalyticsPage() {
               </div>
               <div className="flex-1">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm text-[#2c2420]/70">Private</span>
+                  <span className="text-sm text-[#2c2420]/70">private or not listed</span>
                   <span className="text-sm font-medium text-[#2c2420]">{baseData?.contentMetrics.totalItineraries ? Math.round((baseData.contentMetrics.privateItineraries / baseData.contentMetrics.totalItineraries) * 100) : 0}%</span>
                 </div>
                 <div className="h-3 bg-[#2c2420]/5 rounded-full overflow-hidden">

@@ -669,11 +669,13 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
     return () => controller.abort()
   }, [event?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Count the open of a shared link by someone with no account.
+  // Count a logged-out open, marked with whether it came by the plan's own
+  // shared link (story 83's ?share=1, or an invite link). The admin numbers
+  // count only those as "shared links opened" (story 80).
   useEffect(() => {
-    if (!event || authLoading || user) return
-    logGrowthEvent("link_opened_logged_out", event.id)
-  }, [event?.id, authLoading, user]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!event || authLoading || user || !arrival) return
+    logGrowthEvent("link_opened_logged_out", event.id, { viaShareLink: arrival.shared || arrival.hasInviteParam })
+  }, [event?.id, authLoading, user, !!arrival]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // "stolen from [author]" when this is a copy.
   useEffect(() => {

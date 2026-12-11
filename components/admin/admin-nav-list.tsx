@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import {
+  CalendarDays,
   Activity,
   ArrowLeft,
   BarChart3,
@@ -37,6 +38,7 @@ import { createClient } from "@/lib/supabase/client"
 const ICONS: Record<AdminIcon, LucideIcon> = {
   dashboard: LayoutDashboard,
   growth: TrendingUp,
+  "weekly-report": CalendarDays,
   analytics: BarChart3,
   users: Users,
   "user-reports": UserX,

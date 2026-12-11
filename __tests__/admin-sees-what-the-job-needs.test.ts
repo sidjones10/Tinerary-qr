@@ -88,6 +88,8 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({
     auth: { getUser: async () => ({ data: { user: ADMIN } }) },
     from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: { is_admin: true } }) }) }) }),
+    // Story 80: the counts come from admin_metrics() and friends.
+    rpc: async () => ({ data: [], error: null }),
   })),
   createServiceRoleClient: vi.fn(() => fakeDb()),
 }))

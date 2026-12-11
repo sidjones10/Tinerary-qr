@@ -143,11 +143,14 @@ function CopyLink({
   trip,
   className,
   shared = false,
+  pending = false,
 }: {
   trip: { id: string; slug?: string | null }
   className: string
   /** The plan's own share (owner, or someone it was sent to): the link asks "are you in?". */
   shared?: boolean
+  /** Not yet known whether this is the owner's share: wait, so the owner never copies the plain link. */
+  pending?: boolean
 }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle")
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -164,7 +167,7 @@ function CopyLink({
 
   return (
     <>
-      <button type="button" onClick={onClick} className={className}>
+      <button type="button" onClick={onClick} disabled={pending} aria-busy={pending || undefined} className={`${className} disabled:opacity-60`}>
         {state === "copied" ? (
           <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
         ) : (
@@ -487,11 +490,11 @@ function WhosIn({ rows, invited }: { rows: WhosInRow[]; invited: boolean }) {
 }
 
 /** The site header holds the logo now; what is left above the title is "copy link". */
-function TopBar({ trip, shared }: { trip?: TripPageTrip | null; shared: boolean }) {
+function TopBar({ trip, shared, pending }: { trip?: TripPageTrip | null; shared: boolean; pending: boolean }) {
   if (!trip) return null
   return (
     <div className="flex justify-end lg:order-last lg:self-end">
-      <CopyLink trip={trip} shared={shared} className={`${PILL_OUTLINE} lg:min-w-[132px] lg:px-4 lg:text-[15px]`} />
+      <CopyLink trip={trip} shared={shared} pending={pending} className={`${PILL_OUTLINE} lg:min-w-[132px] lg:px-4 lg:text-[15px]`} />
     </div>
   )
 }
@@ -561,6 +564,7 @@ export function TripPageView({
   userId = null,
   credit,
   rsvp,
+  pending = false,
 }: {
   trip: TripPageTrip
   kind: VisitorKind
@@ -571,6 +575,8 @@ export function TripPageView({
   userId?: string | null
   credit: TripCredit | null
   rsvp: TripRsvp
+  /** True while the page is still finding out who is looking (the server's first HTML). */
+  pending?: boolean
 }) {
   const noun = trip.isTrip ? "trip" : "event"
   const owner = firstName(trip.host_name) || "the organiser"
@@ -688,7 +694,7 @@ export function TripPageView({
       <AppHeader />
       <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col lg:gap-6 lg:px-[5%] lg:pb-12 lg:pt-5 xl:px-0">
         <div className="bg-brand flex flex-col gap-[18px] rounded-b-[28px] px-5 pb-6 pt-3 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-x-8 lg:gap-y-6 lg:rounded-[28px] lg:px-9 lg:pb-9 lg:pt-8">
-          <TopBar trip={trip} shared={kind !== "visitor"} />
+          <TopBar trip={trip} shared={kind !== "visitor"} pending={pending} />
           {header}
           <MadeBy trip={trip} credit={credit} className="mt-1.5 lg:mt-0 lg:shrink-0" />
         </div>

@@ -724,7 +724,7 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
 
   if (loading || authLoading || !arrival) {
     if (initial && !error) {
-      return <TripPageView trip={initial} kind="visitor" isOwner={false} signedIn={false} userId={null} credit={credit} rsvp={rsvp} />
+      return <TripPageView trip={initial} kind="visitor" isOwner={false} signedIn={false} userId={null} credit={credit} rsvp={rsvp} pending />
     }
     return <TripPageSkeleton />
   }

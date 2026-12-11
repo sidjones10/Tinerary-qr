@@ -5,6 +5,7 @@ import { logAdminAction } from "@/lib/admin-audit"
 import { deployEnvironment } from "@/lib/deploy-environment"
 import { renderPreview } from "@/lib/email-preview-catalog"
 import { escapeHtml } from "@/lib/sanitize"
+import { SUPPRESSED_ERROR, suppressedAmong } from "@/lib/email-suppression"
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://www.tinerary.com"
 
@@ -116,6 +117,12 @@ export async function POST(request: Request) {
   }
 
   try {
+    // Story 50: the suppression list applies to test sends too.
+    const blocked = await suppressedAmong(auth.adminClient, [ownAddress])
+    if (blocked.size > 0) {
+      return NextResponse.json({ success: false, error: SUPPRESSED_ERROR }, { status: 409 })
+    }
+
     const resend = new Resend(process.env.RESEND_API_KEY)
     const result = await resend.emails.send({
       from: fromEmail,

@@ -27,10 +27,35 @@ vi.mock("resend", () => ({
 // logEmail() writes email_logs through a service-role client; previews must never reach it.
 const supabaseInsert = vi.fn(async () => ({ error: null }))
 vi.mock("@supabase/supabase-js", () => ({
-  createClient: () => ({ from: () => ({ insert: supabaseInsert }) }),
+  createClient: () => ({
+    from: () => {
+      const q: any = {
+        insert: supabaseInsert,
+        select: () => q,
+        eq: () => q,
+        in: () => q,
+        maybeSingle: async () => ({ data: null, error: null }),
+        single: async () => ({ data: null, error: null }),
+        then: (res: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(res),
+      }
+      return q
+    },
+  }),
 }))
 
 const ADMIN = { id: "admin-1", email: "Sid@Example.com" }
+// Story 50: test sends check email_suppressions too.
+let suppressed: string[] = []
+const suppressionDb = {
+  from: () => ({
+    select: () => ({
+      in: async (_col: string, wanted: string[]) => ({
+        data: suppressed.filter((e) => wanted.includes(e)).map((email) => ({ email })),
+        error: null,
+      }),
+    }),
+  }),
+}
 let authState: "admin" | "member" | "signed-out" = "admin"
 vi.mock("@/lib/auth/require-admin", async () => {
   const { NextResponse } = await import("next/server")
@@ -40,7 +65,7 @@ vi.mock("@/lib/auth/require-admin", async () => {
         return { ok: false, response: NextResponse.json({ error: "Authentication required" }, { status: 401 }) }
       if (authState === "member")
         return { ok: false, response: NextResponse.json({ error: "Admin access required" }, { status: 403 }) }
-      return { ok: true, user: { ...ADMIN }, adminClient: {} }
+      return { ok: true, user: { ...ADMIN }, adminClient: suppressionDb }
     }),
   }
 })
@@ -77,6 +102,7 @@ const savedEnv = { ...process.env }
 
 beforeEach(() => {
   authState = "admin"
+  suppressed = []
   resendSend.mockClear()
   supabaseInsert.mockClear()
   audit.length = 0
@@ -133,6 +159,12 @@ describe("test emails go only to the admin who asks", () => {
   it("accepts the admin's own address typed in a different case", async () => {
     expect((await post({ email: " sid@example.COM " })).status).toBe(200)
     expect(resendSend.mock.calls[0][0].to).toBe(ADMIN.email)
+  })
+
+  it("a suppressed admin address gets nothing (story 50)", async () => {
+    suppressed = ["sid@example.com"]
+    expect((await post({})).status).toBe(409)
+    expect(resendSend).not.toHaveBeenCalled()
   })
 
   it("the test reminder goes to the admin too", async () => {

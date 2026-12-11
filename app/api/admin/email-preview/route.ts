@@ -20,13 +20,11 @@ export async function GET(request: NextRequest) {
   const template = request.nextUrl.searchParams.get("template")
 
   if (!template) {
-    const templates = await Promise.all(
-      Object.entries(PREVIEW_TEMPLATES).map(async ([id, t]) => ({
-        id,
-        label: t.label,
-        subject: (await renderPreview(id))?.subject ?? "",
-      })),
-    )
+    // One at a time: each render may read a plan's link from the database.
+    const templates: Array<{ id: string; label: string; subject: string }> = []
+    for (const [id, t] of Object.entries(PREVIEW_TEMPLATES)) {
+      templates.push({ id, label: t.label, subject: (await renderPreview(id))?.subject ?? "" })
+    }
     return NextResponse.json({ templates })
   }
 

@@ -42,11 +42,14 @@ const EMAIL_COLUMNS: { key: keyof EmailCounts; label: string }[] = [
   { key: "delivered", label: "delivered" },
   { key: "noReport", label: "no report" },
   { key: "opened", label: "opened" },
+  { key: "clicked", label: "clicked" },
   { key: "bounced", label: "bounced" },
   { key: "complained", label: "spam" },
   { key: "failed", label: "not sent" },
+  { key: "suppressed", label: "held back" },
 ]
 import { RevealEmail } from "@/components/admin/reveal-email"
+import { SUPPRESSION_REASON_TEXT, type SuppressionReason } from "@/lib/email-suppression"
 
 interface EmailLog {
   id: string
@@ -83,6 +86,9 @@ interface EmailStats {
   last24h: number
   last7d: number
   anyOpens: boolean
+  anyClicks: boolean
+  // Story 50: addresses we no longer email, masked.
+  suppressions: { email: string; reason: SuppressionReason; created_at: string }[]
 }
 
 const emailTypeLabels: Record<string, string> = {
@@ -92,6 +98,8 @@ const emailTypeLabels: Record<string, string> = {
   new_follower: "New Follower",
   new_like: "New Like",
   new_comment: "New Comment",
+  activity_digest: "Daily Digest",
+  comment_reply: "Comment Reply",
   password_reset: "Password Reset",
   countdown_reminder: "Countdown",
   event_started: "Event Started",
@@ -109,6 +117,8 @@ const emailTypeColors: Record<string, string> = {
   new_follower: "bg-purple-100 text-purple-700",
   new_like: "bg-rose-100 text-rose-700",
   new_comment: "bg-teal-100 text-teal-700",
+  activity_digest: "bg-orange-100 text-orange-700",
+  comment_reply: "bg-teal-100 text-teal-700",
   password_reset: "bg-gray-100 text-gray-700",
   countdown_reminder: "bg-orange-100 text-orange-700",
   event_started: "bg-emerald-100 text-emerald-700",
@@ -135,9 +145,8 @@ const sendableEmailTypes: { value: string; label: string; description: string }[
   { value: "event_reminder", label: "Event Reminder", description: "Reminder about an upcoming event" },
   { value: "countdown_reminder", label: "Countdown Reminder", description: "Countdown to event start" },
   { value: "event_started", label: "Event Started", description: "Notification that an event is happening now" },
-  { value: "new_follower", label: "New Follower", description: "Someone started following notification" },
-  { value: "new_like", label: "New Like", description: "Someone liked your trip notification" },
-  { value: "new_comment", label: "New Comment", description: "New comment on trip notification" },
+  { value: "activity_digest", label: "Daily Digest", description: "Evening email: answers and comments on one plan that day" },
+  { value: "comment_reply", label: "Comment Reply", description: "Someone replied to your comment (at most once an hour per thread)" },
   { value: "signin_alert", label: "Sign-In Alert", description: "New device sign-in security alert" },
   { value: "account_deletion_warning", label: "Deletion Warning", description: "Account scheduled for deletion warning" },
   { value: "summer_planning", label: "Summer Planning", description: "Encourage users to plan their summer 2026 trips and events" },
@@ -300,7 +309,7 @@ function Communications() {
     // and staff accounts is left out unless the switch is on.
     // Admins read the masked view (story 81); bounce reasons come from the
     // server in plain words, never the provider payload.
-    const [{ data: allData }, { data: excludedRows }, bounceReasons] = await Promise.all([
+    const [{ data: allData }, { data: excludedRows }, bounceReasons, { data: suppressionRows }] = await Promise.all([
       supabase
         .from("admin_email_logs")
         .select("id, user_id, recipient_email, status, email_type, created_at, delivered_at, opened_at, clicked_at, bounced_at, complained_at")
@@ -310,6 +319,11 @@ function Communications() {
       fetch("/api/admin/email-bounces")
         .then((r) => (r.ok ? r.json() : { reasons: [] }))
         .catch(() => ({ reasons: [] })) as Promise<{ reasons: { id: string; reason: string }[] }>,
+      supabase
+        .from("admin_email_suppressions")
+        .select("email, reason, created_at")
+        .order("created_at", { ascending: false })
+        .limit(1000),
     ])
     const reasonById = new Map((bounceReasons.reasons ?? []).map((r) => [r.id, r.reason]))
 
@@ -338,6 +352,8 @@ function Communications() {
         last24h,
         last7d,
         anyOpens: (allData as EmailLogRow[]).some((r) => !!r.opened_at),
+        anyClicks: (allData as EmailLogRow[]).some((r) => !!r.clicked_at),
+        suppressions: (suppressionRows as EmailStats["suppressions"] | null) ?? [],
       })
     }
 
@@ -546,10 +562,11 @@ function Communications() {
           <p className="mt-1 text-xs text-[#2c2420]/60 dark:text-foreground/60">
             {stats.last24h} sent in the last 24 hours · {stats.last7d} in the last 7 days. rates are shares of sent.
           </p>
-          {!stats.anyOpens && (
+          {(!stats.anyOpens || !stats.anyClicks) && (
             <p className="mt-2 text-sm text-[#2c2420] dark:text-foreground">
-              no opens have ever been recorded. open and click tracking are off for tinerary.com in resend, so opened stays at 0 until
-              they are turned on.
+              no {!stats.anyOpens && !stats.anyClicks ? "opens or clicks have" : !stats.anyOpens ? "opens have" : "clicks have"} ever been
+              recorded. open and click tracking are off for tinerary.com in resend, so these stay at 0 until they are turned on (resend,
+              domains, tinerary.com, configuration).
             </p>
           )}
           <div className="mt-3 overflow-x-auto">
@@ -573,7 +590,7 @@ function Communications() {
                     {EMAIL_COLUMNS.map((c) => (
                       <td key={c.key} className="px-2 py-2 text-right tabular-nums">
                         {counts[c.key].toLocaleString()}
-                        {c.key !== "sent" && c.key !== "failed" && (
+                        {c.key !== "sent" && c.key !== "failed" && c.key !== "suppressed" && (
                           <span className="block text-xs font-normal text-[#2c2420]/60 dark:text-foreground/60">{rateText(counts[c.key], counts.sent)}</span>
                         )}
                       </td>
@@ -610,15 +627,43 @@ function Communications() {
         </section>
       )}
 
+      {/* Story 50: the one suppression list every send checks. */}
+      {stats && (
+        <section aria-labelledby="email-suppressed" className="mb-6 rounded-2xl border border-[#2c2420]/10 bg-white/70 p-4 dark:bg-card/70">
+          <h2 id="email-suppressed" className="text-lg font-semibold text-[#2c2420] dark:text-foreground">
+            addresses we no longer email
+          </h2>
+          <p className="mt-1 text-xs text-[#2c2420]/60 dark:text-foreground/60">
+            after a hard bounce, 3 bounces of any kind, or a spam complaint, an address gets nothing except password resets, sign-in links
+            and security alerts. its marketing emails are switched off.
+          </p>
+          {stats.suppressions.length === 0 ? (
+            <p className="mt-2 text-sm text-[#2c2420]/60">nobody yet.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-[#2c2420]/10">
+              {stats.suppressions.map((row, i) => (
+                <li key={`${row.email}-${i}`} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2 text-sm">
+                  <span className="min-w-0 break-all font-medium">{row.email}</span>
+                  <span className="text-[#2c2420]/70 dark:text-foreground/70">
+                    {SUPPRESSION_REASON_TEXT[row.reason] ?? row.reason} · since {new Date(row.created_at).toLocaleDateString()}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
       {/* Filters */}
       <div className="flex flex-wrap gap-2 mb-6">
         <div className="flex gap-2 flex-wrap">
-          {(["all", "sent", "delivered", "bounced", "failed"] as const).map((f) => {
+          {(["all", "sent", "delivered", "bounced", "failed", "suppressed"] as const).map((f) => {
             const icons: Record<string, typeof CheckCircle> = {
               sent: Send,
               delivered: Inbox,
               bounced: Ban,
               failed: XCircle,
+              suppressed: Ban,
             }
             const Icon = icons[f]
             return (

@@ -2,13 +2,14 @@
  * Story 48: every email the admin preview can show, rendered by calling the
  * real send function with sample data inside captureEmails(). Nothing is sent
  * or logged, and the preview can never drift from what users receive: when a
- * template changes (story 41's new layout, 42–47, 49), the preview changes
- * with it.
+ * template changes, the preview changes with it.
  *
  * If you rename, merge or remove a send function, update its entry here.
  * Billing emails are left out on purpose (story 46): paid plans don't exist.
  */
 import * as email from "@/lib/email-notifications"
+import * as activity from "@/lib/activity-emails"
+import { digestLine } from "@/lib/activity-digest"
 
 /** Sample recipient. Previews never leave the server, and a test send replaces it. */
 const TO = "preview@example.com"
@@ -79,21 +80,31 @@ export const PREVIEW_TEMPLATES: Record<string, PreviewTemplate> = {
         eventType: "trip",
       }),
   },
-  rsvpNotification: {
-    label: "someone answered",
-    send: (to) => email.sendRsvpNotificationEmail(to, SAMPLE.name, SAMPLE.inviter, "accepted", SAMPLE.title, SAMPLE.itineraryId),
+  activityDigest: {
+    label: "evening digest",
+    send: (to) =>
+      activity.sendActivityDigestEmail({
+        to,
+        itineraryId: SAMPLE.itineraryId,
+        name: SAMPLE.name,
+        title: SAMPLE.title,
+        line: digestLine({ going: 3, maybe: 0, cant: 1, comments: 2 }) ?? "",
+        url: `${email.APP_URL}/p/sample`,
+      }),
   },
-  newComment: {
-    label: "new comment",
-    send: (to) => email.sendNewCommentEmail(to, SAMPLE.name, SAMPLE.inviter, SAMPLE.comment, SAMPLE.title, SAMPLE.itineraryId),
-  },
-  newLike: {
-    label: "new like",
-    send: (to) => email.sendNewLikeEmail(to, SAMPLE.name, SAMPLE.inviter, SAMPLE.title, SAMPLE.itineraryId),
-  },
-  newFollower: {
-    label: "new follower",
-    send: (to) => email.sendNewFollowerEmail(to, SAMPLE.name, SAMPLE.inviter, SAMPLE.inviter, null),
+  commentReply: {
+    label: "reply to your comment",
+    send: (to) =>
+      activity.sendCommentReplyEmail({
+        to,
+        itineraryId: SAMPLE.itineraryId,
+        commentId: "sample-comment",
+        name: SAMPLE.name,
+        replierName: SAMPLE.inviter,
+        title: SAMPLE.title,
+        reply: SAMPLE.comment,
+        url: `${email.APP_URL}/p/sample`,
+      }),
   },
   passwordReset: { label: "password reset", send: (to) => email.sendPasswordResetEmail(to, "sample-token") },
   signInLink: {

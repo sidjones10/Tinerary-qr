@@ -6,6 +6,7 @@ import {
   EXPENSE_CATEGORIES,
   SPLIT_TYPES,
   balanceLine,
+  guestShareLine,
   settleLine,
   viewerIsIn,
   buildSplits,
@@ -419,11 +420,16 @@ export function TripExpenses({
   const [editing, setEditing] = useState<TripExpense | "new" | null>(null)
   const [error, setError] = useState("")
 
-  // No balance line at all for someone who has not said "i'm in".
-  const mine = balanceLine(expenses, payments, extras.you, viewerIsIn(extras, answer), extras.currency)
+  // No money line at all for someone who has not said "i'm in". The owner gets
+  // the full balance; everyone else one plain line about their share.
+  const isIn = viewerIsIn(extras, answer)
+  const isOwner = extras.role === "owner"
+  const mine = isOwner ? balanceLine(expenses, payments, extras.you, isIn, extras.currency) : null
+  const share = isOwner ? null : guestShareLine(expenses, extras.you, isIn, extras.currency)
+  const hasLine = !!(mine || share)
   const debts = settleUp(expenses, payments)
   const nothingDue = settleLine(expenses, payments)
-  const shownTab = mine ? tab : "expenses"
+  const shownTab = hasLine ? tab : "expenses"
 
   const exportCsv = () => {
     const url = URL.createObjectURL(new Blob([expensesCsv(expenses, people)], { type: "text/csv" }))
@@ -462,9 +468,19 @@ export function TripExpenses({
     />
   )
 
+  const shareCard = share && (
+    <p
+      data-testid="your-share"
+      className="rounded-[18px] bg-brand-ink px-4 py-3 font-display text-xl font-bold leading-7 text-white"
+    >
+      {share}
+    </p>
+  )
+
   if (expenses.length === 0) {
     return (
       <>
+        {shareCard}
         <div className={EXTRAS_DASHED}>
           <p className="font-display text-lg font-bold leading-6">no expenses yet</p>
           <p className="text-sm leading-5 text-brand-muted">
@@ -489,7 +505,9 @@ export function TripExpenses({
         </div>
       )}
 
-      {mine && (
+      {shareCard}
+
+      {hasLine && (
         <div className="grid grid-cols-2 gap-2">
           {(["expenses", "balances"] as const).map((t) => (
             <button

@@ -8,7 +8,7 @@
  */
 import { authorDisplayName } from "@/lib/author-profile"
 import { printQrUrl, printShortUrl } from "@/lib/print-link"
-import { formatStopTime, groupStopsByDay } from "@/lib/stop-times"
+import { formatStopTime, groupStopsByDay, tripTimeZone } from "@/lib/stop-times"
 import { formatTripDates, hasTripDate, PRINT_NO_DATE_LABEL } from "@/lib/trip-dates"
 import { dayLabel, firstName, tripDayCount } from "@/lib/trip-page"
 
@@ -84,6 +84,8 @@ export interface PocketTrip {
   end_date?: string | null
   date_tbd?: boolean | null
   location?: string | null
+  /** The trip's own time zone: stop times print on its clock. */
+  timezone?: string | null
 }
 
 export interface PocketActivity {
@@ -129,7 +131,7 @@ export function buildCards(
   const dated = hasTripDate(trip.start_date, trip.date_tbd)
   const start = dated ? parseDay(trip.start_date) : null
   const span = dated ? tripDayCount(trip.start_date, trip.end_date) || 1 : 1
-  const groups = groupStopsByDay(activities.filter((a) => (a.title || "").trim()))
+  const groups = groupStopsByDay(activities.filter((a) => (a.title || "").trim()), tripTimeZone(trip))
 
   // Where each day falls in the trip's own dates: "day 2 of 5" even when only
   // some days have stops. Days outside the dates fall back to counting cards.
@@ -169,7 +171,7 @@ export function buildCards(
     const stops = group.stops.map((s, n) => ({
       n: n + 1,
       name: (s.title || "").trim().toLowerCase(),
-      time: formatStopTime(s.start_time).toLowerCase(),
+      time: formatStopTime(s.start_time, tripTimeZone(trip)).toLowerCase(),
     }))
     for (let from = 0; from < stops.length; from += MAX_STOPS) {
       cards.push({

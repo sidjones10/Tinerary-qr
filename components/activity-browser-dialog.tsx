@@ -1,5 +1,6 @@
 "use client"
 
+import { formatStopTime, tripTimeZone } from "@/lib/stop-times"
 import { tripDateLine } from "@/lib/trip-type"
 import { useState, useEffect } from "react"
 import {
@@ -156,7 +157,8 @@ export function ActivityBrowserDialog({
         targetItineraryId,
         user.id,
         selectedActivities,
-        targetStartDate
+        targetStartDate,
+        selectedItinerary?.timezone,
       )
 
       if (result.success) {
@@ -183,10 +185,7 @@ export function ActivityBrowserDialog({
   }
 
   const formatTime = (timeString: string) => {
-    return new Date(timeString).toLocaleTimeString(undefined, {
-      hour: "2-digit",
-      minute: "2-digit",
-    })
+    return formatStopTime(timeString, tripTimeZone(selectedItinerary))
   }
 
   return (

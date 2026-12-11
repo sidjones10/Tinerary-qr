@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { draftExtras, draftFromRow, draftFromTrip, EDITOR_VERSION, rowFromDraft, tripChanges } from "@/lib/draft-store"
+import { stopStartTime } from "@/lib/stop-times"
 import { createRedirect, draftHref, editHref, newDay, newStop, saveStateText, stopsToSend, type PlanDraft } from "@/lib/start-flow"
 
 // A draft as the old /create form saved it.
@@ -112,8 +113,9 @@ describe("saving a draft from step 3", () => {
 const A = "11111111-1111-4111-8111-111111111111"
 const B = "22222222-2222-4222-8222-222222222222"
 const C = "33333333-3333-4333-8333-333333333333"
-const at = (day: number, hour: number) => new Date(2027, 2, day, hour, 30).toISOString()
-const trip = { id: "t", title: "austin", location: "austin, tx", start_date: "2027-03-05", end_date: "2027-03-07", kind: null, date_tbd: false, is_public: true, show_on_discover: true, image_url: "https://x/c.jpg" }
+const TZ = "America/Chicago"
+const at = (day: number, hour: number) => stopStartTime(`2027-03-0${day}`, `${hour}:30`, TZ)
+const trip = { id: "t", title: "austin", location: "austin, tx", start_date: "2027-03-05", end_date: "2027-03-07", kind: null, date_tbd: false, is_public: true, show_on_discover: true, image_url: "https://x/c.jpg", timezone: TZ }
 const activities = [
   { id: B, title: "dinner", location: "s congress", description: "book", start_time: at(5, 19), day: "Day 1", order_index: 1 },
   { id: A, title: "check in", location: null, description: null, start_time: at(5, 15), day: "Day 1", order_index: 0 },
@@ -139,7 +141,7 @@ describe("a made trip opens in step 3", () => {
   })
 
   it("saving with no edits changes nothing about the stops", () => {
-    const changes = tripChanges(draft, [A, B, C], { makePublic: false, dateChanged: false })
+    const changes = tripChanges(draft, [A, B, C], { makePublic: false, tripTimeZone: TZ })
     expect(changes.insert).toEqual([])
     expect(changes.remove).toEqual([])
     expect(changes.update.map((u) => u.id)).toEqual([A, B, C])
@@ -155,7 +157,7 @@ describe("a made trip opens in step 3", () => {
       ...draft,
       days: [newDay([{ ...draft.days[0].stops[0], name: "  " }]), newDay([newStop("hike")]), draft.days[2]],
     }
-    const changes = tripChanges(edited, [A, B, C], { makePublic: true, dateChanged: true, timezone: "America/Chicago" })
+    const changes = tripChanges(edited, [A, B, C], { makePublic: true, tripTimeZone: null, viewerTimeZone: TZ })
     expect(changes.remove).toEqual([B])
     expect(changes.update.map((u) => u.id)).toEqual([C])
     expect(changes.insert).toEqual([{ title: "hike", location: null, description: null, start_time: null, day: "Day 2", order_index: 1 }])
@@ -164,7 +166,7 @@ describe("a made trip opens in step 3", () => {
 
   it("moving a stop to another day moves its date with it", () => {
     const moved: PlanDraft = { ...draft, days: [newDay([draft.days[0].stops[0]]), newDay([draft.days[0].stops[1]]), draft.days[2]] }
-    const dinner = tripChanges(moved, [A, B, C], { makePublic: false, dateChanged: false }).update.find((u) => u.id === B)!
+    const dinner = tripChanges(moved, [A, B, C], { makePublic: false, tripTimeZone: TZ }).update.find((u) => u.id === B)!
     expect(dinner.values).toMatchObject({ day: "Day 2", start_time: at(6, 19) })
   })
 })

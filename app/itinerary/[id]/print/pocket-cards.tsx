@@ -43,7 +43,7 @@ async function loadCards(id: string): Promise<Loaded> {
   const [{ data: trip, error }, { data: activities, error: stopsError }] = await Promise.all([
     supabase
       .from("itineraries")
-      .select("id, slug, title, start_date, end_date, date_tbd, kind, location, user_id")
+      .select("id, slug, title, start_date, end_date, date_tbd, kind, location, user_id, timezone")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("activities").select("id, title, start_time, order_index, day").eq("itinerary_id", id),

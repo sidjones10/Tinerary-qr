@@ -38,7 +38,7 @@ import { PartifulRsvpModal } from "@/components/partiful-rsvp-modal"
 import { CohostManager } from "@/components/cohost-manager"
 import { cn, parseLocalDate } from "@/lib/utils"
 import { tripDateLine } from "@/lib/trip-type"
-import { formatStopTime } from "@/lib/stop-times"
+import { formatStopTime, tripTimeZone } from "@/lib/stop-times"
 
 interface Activity {
   id: string
@@ -1137,7 +1137,7 @@ export function EventDetail({ event }: EventDetailProps) {
                                   <div className="flex items-center text-sm text-muted-foreground mt-1">
                                     <Clock className="h-3 w-3 mr-1" />
                                     <span>
-                                      {formatStopTime(activity.start_time)}
+                                      {formatStopTime(activity.start_time, tripTimeZone(event as { timezone?: string | null }))}
                                     </span>
                                   </div>
                                 )}
@@ -1170,7 +1170,7 @@ export function EventDetail({ event }: EventDetailProps) {
                               <div className="flex items-center text-sm text-muted-foreground mt-1">
                                 <Clock className="h-3 w-3 mr-1" />
                                 <span>
-                                  {formatStopTime(activity.start_time)}
+                                  {formatStopTime(activity.start_time, tripTimeZone(event as { timezone?: string | null }))}
                                 </span>
                               </div>
                             )}

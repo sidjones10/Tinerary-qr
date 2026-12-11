@@ -14,7 +14,7 @@ import { answerFromParam, arrivedInApp, visitorKind } from "@/lib/trip-page"
 import { logGrowthEvent } from "@/lib/growth"
 import { censorText } from "@/lib/content-moderation"
 import { isTripKind, tripDateLine } from "@/lib/trip-type"
-import { sortStops } from "@/lib/stop-times"
+import { sortStops, tripTimeZone } from "@/lib/stop-times"
 import { buildTripDays } from "@/lib/trip-days"
 import { loadTripRow, tripLoadMessage, TRIP_LOAD_FAILED_MESSAGE, TripLoadError, TripNotFoundError } from "@/lib/event-load"
 
@@ -103,7 +103,7 @@ const getEventById = async (id: string) => {
     // Determine if this is a trip or event based on date fields
     const isTrip = isTripKind(itineraryData.kind, itineraryData.start_date, itineraryData.end_date)
 
-    const days = buildTripDays(activitiesData, isTrip, itineraryData.start_date)
+    const days = buildTripDays(activitiesData, isTrip, itineraryData.start_date, tripTimeZone(itineraryData))
 
     // Extract owner information
     const owner = Array.isArray(itineraryData.owner) ? itineraryData.owner[0] : itineraryData.owner
@@ -235,7 +235,7 @@ const getEventByInviteLink = async (id: string): Promise<any> => {
   // Reuse the same formatting logic as getEventById
   const isTrip = isTripKind(itineraryData.kind, itineraryData.start_date, itineraryData.end_date)
 
-  const days = buildTripDays(activitiesData, isTrip, itineraryData.start_date)
+  const days = buildTripDays(activitiesData, isTrip, itineraryData.start_date, tripTimeZone(itineraryData))
 
   const owner = Array.isArray(itineraryData.owner) ? itineraryData.owner[0] : itineraryData.owner
   const metrics = Array.isArray(itineraryData.metrics) ? itineraryData.metrics[0] : itineraryData.metrics

@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/client"
 import { locationMatchesSearch, extractState } from "@/lib/location-utils"
-import { stopStartTime, stopTimeInputValue } from "@/lib/stop-times"
+import { stopStartTime, stopTimeInputValue, tripTimeZone } from "@/lib/stop-times"
 import { isMultiDayTrip } from "@/lib/trip-dates"
 
 export interface Activity {
@@ -21,6 +21,8 @@ export interface ItineraryWithActivities {
   start_date: string
   end_date: string
   image_url?: string
+  /** The trip's own time zone: its stops' times are read on this clock. */
+  timezone?: string | null
   activities: Activity[]
 }
 
@@ -43,6 +45,7 @@ export async function getUserItinerariesWithActivities(
         start_date,
         end_date,
         image_url,
+        timezone,
         activities (
           id,
           title,
@@ -90,6 +93,7 @@ export async function getSavedItinerariesWithActivities(
           start_date,
           end_date,
           image_url,
+          timezone,
           activities (
             id,
             title,
@@ -130,7 +134,9 @@ export async function copyActivitiesToItinerary(
   targetItineraryId: string,
   userId: string,
   activities: Activity[],
-  targetStartDate?: string
+  targetStartDate?: string,
+  /** The time zone of the trip the stops come from. */
+  sourceTimeZone?: string | null,
 ): Promise<{ success: boolean; copiedActivities?: Activity[]; error?: string }> {
   try {
     const supabase = createClient()
@@ -138,7 +144,7 @@ export async function copyActivitiesToItinerary(
     // Verify user owns the target itinerary
     const { data: itinerary, error: verifyError } = await supabase
       .from("itineraries")
-      .select("user_id, start_date")
+      .select("user_id, start_date, timezone")
       .eq("id", targetItineraryId)
       .single()
 
@@ -165,7 +171,11 @@ export async function copyActivitiesToItinerary(
     const targetDate = targetStartDate || itinerary.start_date
 
     const activitiesToInsert = activities.map((activity, index) => {
-      const newStartTime = stopStartTime(targetDate, stopTimeInputValue(activity.start_time))
+      const newStartTime = stopStartTime(
+        targetDate,
+        stopTimeInputValue(activity.start_time, tripTimeZone({ timezone: sourceTimeZone })),
+        tripTimeZone(itinerary),
+      )
 
       return {
         itinerary_id: targetItineraryId,

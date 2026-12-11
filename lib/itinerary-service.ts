@@ -3,7 +3,7 @@ import { createNotification, notifyFirstPost } from "@/lib/notification-service"
 import { moderateItineraryContent, censorText } from "@/lib/content-moderation"
 import { viewerTimeZone } from "@/lib/device-defaults"
 import { isValidTripDateRange, localToday, TRIP_DATE_ORDER_ERROR } from "@/lib/trip-dates"
-import { stopStartTime } from "@/lib/stop-times"
+import { stopStartTime, tripTimeZone } from "@/lib/stop-times"
 
 import { mentionAlert, sentAlert } from "@/lib/alerts"
 /**
@@ -161,6 +161,9 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
       }
     }
 
+    // The trip's time zone, set once: every stop time is a wall-clock time on it.
+    const tripZone: string | null = data.timezone || viewerTimeZone()
+
     // 1. Create the main itinerary
     const { data: itinerary, error: itineraryError } = await supabase
       .from("itineraries")
@@ -181,7 +184,7 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
         time: data.time || null,
         // The date and time above are wall-clock values; reminders need the
         // zone they were entered in to know the real start instant.
-        timezone: data.timezone || viewerTimeZone(),
+        timezone: tripZone,
         is_template: false,
         ...(data.kind ? { kind: data.kind } : {}),
         ...(data.showOnDiscover !== undefined ? { show_on_discover: data.showOnDiscover } : {}),
@@ -207,7 +210,7 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
         .filter((a) => a.title)
         .map((activity, index) => {
           // A stop has a time only when one was typed; never "now".
-          const startTime = stopStartTime(activity.date || data.startDate, activity.time)
+          const startTime = stopStartTime(activity.date || data.startDate, activity.time, tripTimeZone({ timezone: tripZone }))
 
           return {
             itinerary_id: itineraryId,
@@ -453,7 +456,7 @@ export async function updateItinerary(
     // Verify ownership
     const { data: existing, error: checkError } = await supabase
       .from("itineraries")
-      .select("user_id, start_date, end_date")
+      .select("user_id, start_date, end_date, timezone")
       .eq("id", itineraryId)
       .single()
 
@@ -497,11 +500,11 @@ export async function updateItinerary(
     if (data.font !== undefined) updateData.font = data.font
     if (data.countdownRemindersEnabled !== undefined) updateData.countdown_reminders_enabled = data.countdownRemindersEnabled
     if (data.time !== undefined) updateData.time = data.time || null
-    // Keep the timezone in step with whoever last set the date or time
-    if (data.startDate || data.time !== undefined) {
-      const timezone = data.timezone || viewerTimeZone()
-      if (timezone) updateData.timezone = timezone
-    }
+    // A trip keeps the time zone it was made in: its stops are read on that
+    // clock, so changing it would move every one of them. Only a trip from
+    // before zones were saved gets one now.
+    const tripZone: string | null = existing.timezone || data.timezone || viewerTimeZone()
+    if (!existing.timezone && tripZone) updateData.timezone = tripZone
     if (data.imageUrl !== undefined) updateData.image_url = data.imageUrl
 
     const { data: itinerary, error: updateError } = await supabase
@@ -526,7 +529,7 @@ export async function updateItinerary(
           .filter((a) => a.title)
           .map((activity, index) => {
             // A stop has a time only when one was typed; never "now".
-            const startTime = stopStartTime(data.startDate || updateData.start_date || existing.start_date, activity.time)
+            const startTime = stopStartTime(data.startDate || updateData.start_date || existing.start_date, activity.time, tripTimeZone({ timezone: tripZone }))
 
             return {
               itinerary_id: itineraryId,

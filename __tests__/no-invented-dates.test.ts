@@ -34,6 +34,9 @@ afterEach(() => {
 
 const ZONES = ["Pacific/Honolulu", "America/Chicago", "UTC", "Asia/Tokyo", "Pacific/Kiritimati"]
 
+/** The trip's own time zone. Stop times are read and written on its clock, whatever zone the code runs in. */
+const TZ = "America/Chicago"
+
 describe("a trip with no date", () => {
   it("says so instead of showing a date", () => {
     expect(NO_DATE_LABEL).toBe("no date yet")
@@ -66,20 +69,20 @@ describe("a trip with no date", () => {
 
 describe("stops without a time", () => {
   it("are stored with no time, never 'now'", () => {
-    expect(stopStartTime("2026-12-09", "")).toBeNull()
-    expect(stopStartTime("2026-12-09", undefined)).toBeNull()
-    expect(stopStartTime("2026-12-09", "sometime")).toBeNull()
+    expect(stopStartTime("2026-12-09", "", TZ)).toBeNull()
+    expect(stopStartTime("2026-12-09", undefined, TZ)).toBeNull()
+    expect(stopStartTime("2026-12-09", "sometime", TZ)).toBeNull()
   })
 
   it("have no time to store when the trip has no date either", () => {
-    expect(stopStartTime(null, "19:30")).toBeNull()
-    expect(stopStartTime(undefined, undefined)).toBeNull()
+    expect(stopStartTime(null, "19:30", TZ)).toBeNull()
+    expect(stopStartTime(undefined, undefined, TZ)).toBeNull()
   })
 
   it("are shown with no time", () => {
-    expect(formatStopTime(null)).toBe("")
-    expect(formatStopTime(undefined)).toBe("")
-    expect(stopTimeInputValue(null)).toBe("")
+    expect(formatStopTime(null, TZ)).toBe("")
+    expect(formatStopTime(undefined, TZ)).toBe("")
+    expect(stopTimeInputValue(null, TZ)).toBe("")
   })
 
   it("keep the organiser's order and are not dropped from a day", () => {
@@ -89,7 +92,7 @@ describe("stops without a time", () => {
       { title: "after", start_time: null, order_index: 2 },
     ]
     expect(sortStops([stops[2], stops[0], stops[1]]).map((s) => s.title)).toEqual(["dinner", "drinks", "after"])
-    const days = groupStopsByDay(stops)
+    const days = groupStopsByDay(stops, TZ)
     expect(days).toHaveLength(1)
     expect(days[0].date).toBeNull()
     expect(days[0].stops).toHaveLength(3)
@@ -154,10 +157,10 @@ describe("a date near midnight", () => {
   it("keeps an 11:30 pm stop on its own day", () => {
     for (const zone of ZONES) {
       inZone(zone, () => {
-        const stored = stopStartTime("2026-12-09", "23:30")!
-        expect(stopTimeInputValue(stored)).toBe("23:30")
-        expect(formatStopTime(stored)).toBe("11:30 PM")
-        const [day] = groupStopsByDay([{ start_time: stored, order_index: 0 }])
+        const stored = stopStartTime("2026-12-09", "23:30", TZ)!
+        expect(stopTimeInputValue(stored, TZ)).toBe("23:30")
+        expect(formatStopTime(stored, TZ)).toBe("11:30 PM")
+        const [day] = groupStopsByDay([{ start_time: stored, order_index: 0 }], TZ)
         expect(day.date?.getDate()).toBe(9)
         expect(day.date?.getMonth()).toBe(11)
       })
@@ -167,9 +170,9 @@ describe("a date near midnight", () => {
   it("keeps a just-after-midnight stop on the next day", () => {
     inZone("America/Chicago", () => {
       const days = groupStopsByDay([
-        { start_time: stopStartTime("2026-12-09", "23:30"), order_index: 0 },
-        { start_time: stopStartTime("2026-12-10", "00:15"), order_index: 1 },
-      ])
+        { start_time: stopStartTime("2026-12-09", "23:30", TZ), order_index: 0 },
+        { start_time: stopStartTime("2026-12-10", "00:15", TZ), order_index: 1 },
+      ], TZ)
       expect(days.map((d) => d.date?.getDate())).toEqual([9, 10])
     })
   })

@@ -3,6 +3,7 @@ import { join } from "node:path"
 import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
+import { stopStartTime } from "@/lib/stop-times"
 import { PocketCard, PocketSheet } from "@/components/pocket-cards/pocket-card"
 import {
   buildCards,
@@ -25,8 +26,9 @@ import {
   type TemplateKey,
 } from "@/lib/pocket-cards"
 
-const TRIP = { id: "1a2b3c4d-1111-4222-8333-444455556666", slug: "lisbon", title: "Lisbon in a Day", location: "Lisbon, Portugal" }
-const at = (day: string, time: string) => new Date(`${day}T${time}:00`).toISOString()
+const TZ = "America/Chicago"
+const TRIP = { id: "1a2b3c4d-1111-4222-8333-444455556666", slug: "lisbon", title: "Lisbon in a Day", location: "Lisbon, Portugal", timezone: TZ }
+const at = (day: string, time: string) => stopStartTime(day, time, TZ)
 const stop = (title: string, start_time: string | null = null, order_index = 0, day: string | null = null) => ({
   title,
   start_time,

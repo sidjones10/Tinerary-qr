@@ -9,16 +9,17 @@ interface MockState {
 }
 
 /** Read or change the stand-in backend. */
-export async function mock(body?: { reset?: boolean; delayMs?: number; seed?: Record<string, any[]> }): Promise<MockState> {
+export async function mock(body?: { reset?: boolean; delayMs?: number; seed?: Record<string, any[]>; rpc?: Record<string, unknown> }): Promise<MockState> {
   const res = await fetch(`${MOCK_URL}/__control`, body ? { method: "POST", body: JSON.stringify(body) } : undefined)
   return res.json()
 }
 
 /** A clean backend with the test account in it, answering after `delayMs`. */
-export async function resetMock(delayMs = 0, seed: Record<string, any[]> = {}): Promise<void> {
+export async function resetMock(delayMs = 0, seed: Record<string, any[]> = {}, rpc: Record<string, unknown> = {}): Promise<void> {
   await mock({
     reset: true,
     delayMs,
+    rpc,
     seed: {
       profiles: [{ id: USER_ID, name: "tester", username: "tester" }],
       my_profile: [

@@ -3,8 +3,8 @@
  * happening by accident. Shared by /api/admin/bulk-email and the admin page.
  *
  * Only marketing templates can go to everyone, and only to people with
- * marketing emails on, minus any address that has bounced or marked us as
- * spam. A real send needs a test to the admin first and the recipient count
+ * marketing emails on, minus any address on the suppression list (story 50:
+ * it bounced for good, bounced repeatedly, or marked us as spam). A real send needs a test to the admin first and the recipient count
  * typed back exactly.
  */
 
@@ -17,6 +17,7 @@ import {
   sendEventPlanningEmail,
 } from "@/lib/email-notifications"
 import { confirmationMatches, bulkSendReady } from "@/lib/bulk-email-gate"
+import { loadSuppressedSet } from "@/lib/email-suppression"
 
 export { confirmationMatches, bulkSendReady }
 
@@ -39,9 +40,6 @@ export type BulkTemplate = keyof typeof BULK_TEMPLATES
 export function isBulkTemplate(value: unknown): value is BulkTemplate {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(BULK_TEMPLATES, value)
 }
-
-/** Email statuses that mean an address must never be mailed in bulk again. */
-export const SUPPRESSED_STATUSES = ["bounced", "complained"] as const
 
 /** A test to the admin's own inbox must have happened within this window. */
 export const TEST_SEND_WINDOW_MS = 2 * 60 * 60 * 1000
@@ -128,18 +126,8 @@ export async function loadBulkRecipients(
     MAX_BULK_RECIPIENTS,
   )
 
-  const bad = await readAll<{ recipient_email: string }>(
-    (from, to) =>
-      db
-        .from("email_logs")
-        .select("recipient_email")
-        .in("status", SUPPRESSED_STATUSES as unknown as string[])
-        .order("created_at", { ascending: true })
-        .range(from, to),
-    1_000_000,
-  )
-
-  const suppressed = new Set<string>(bad.map((r) => String(r.recipient_email).trim().toLowerCase()))
+  // Story 50: the one suppression list every send checks.
+  const suppressed = await loadSuppressedSet(db)
   const recipients = filterRecipients(all, suppressed)
   const withEmail = new Set(all.filter((r) => r.email).map((r) => r.email!.trim().toLowerCase()))
   const suppressedCount = [...withEmail].filter((e) => suppressed.has(e)).length

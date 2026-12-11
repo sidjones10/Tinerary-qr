@@ -84,7 +84,10 @@ async function seedAdmin() {
           bounced_at: "2026-12-09T00:00:00Z",
           created_at: "2026-12-09T00:00:00Z",
         },
+        // story 50: held back by the suppression list, never sent
+        { id: "e4", user_id: null, recipient_email: "g•••@example.com", email_type: "new_like", subject: "hi", status: "suppressed", created_at: "2026-12-10T00:00:00Z" },
       ],
+      admin_email_suppressions: [{ email: "g•••@example.com", reason: "hard_bounce", created_at: "2026-12-09T00:00:00Z" }],
     },
     {
       admin_metrics: PERIOD,
@@ -157,7 +160,10 @@ test("the email page counts by type from the timestamps and names bounces plainl
   // 3 sent: 1 delivered, 1 with no report, 1 bounced (status said "delayed").
   await expect(every.locator("td").nth(0)).toHaveText("3")
   await expect(every.locator("td").nth(1)).toContainText("1")
-  await expect(every.locator("td").nth(4)).toContainText("1")
+  // columns: sent, delivered, no report, opened, clicked, bounced, spam, not sent, held back
+  await expect(every.locator("td").nth(5)).toContainText("1")
+  await expect(table.getByRole("columnheader", { name: "clicked" })).toBeVisible()
+  await expect(table.getByRole("columnheader", { name: "held back" })).toBeVisible()
   await expect(table).toContainText("open and click tracking are off")
   // Story 81: the address stays masked here.
   await expect(table).toContainText("g•••@example.com")
@@ -165,5 +171,14 @@ test("the email page counts by type from the timestamps and names bounces plainl
   await expect(table).toContainText("the address doesn't exist")
   await expect(table).not.toContainText("550")
   await expect(page.locator("body")).not.toContainText("5.1.1")
+  // Story 50: the held-back send isn't counted as sent; the list names why, masked.
+  await expect(every.locator("td").nth(8)).toHaveText("1")
+  const list = page.locator("section[aria-labelledby=email-suppressed]")
+  await expect(list.getByRole("heading", { name: "addresses we no longer email" })).toBeVisible()
+  await expect(list).toContainText("g•••@example.com")
+  await expect(list).toContainText("bounced: the address can't receive email")
+  await page.addStyleTag({ content: "html { font-size: 200% !important; }" })
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(overflow).toBeLessThanOrEqual(1)
   await page.screenshot({ path: `/tmp/shots/email-numbers-${info.project.name}.png`, fullPage: true })
 })

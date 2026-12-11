@@ -93,7 +93,7 @@ export function startMock() {
     },
     // Guest answers.
     guest_rsvp_respond: (args) => {
-      // Migration 111: no answers while the owner has them turned off.
+      // Migration 112: no answers while the owner has them turned off.
       const plan = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
       if (plan?.invitations_enabled === false) return { __error: { code: "42501", message: "This plan is not taking answers." } }
       const rows = table("guest_rsvps")

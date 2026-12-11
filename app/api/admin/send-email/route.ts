@@ -2,9 +2,7 @@ import { NextResponse } from "next/server"
 import { createClient, createServiceRoleClient } from "@/utils/supabase/server"
 import {
   sendWelcomeEmail,
-  sendEventReminderEmail,
   sendCountdownReminderEmail,
-  sendEventStartedEmail,
   sendSignInAlertEmail,
   sendAccountDeletionWarningEmail,
   sendEventInviteEmail,
@@ -22,9 +20,7 @@ const MAX_BATCH_SIZE = 500
 type EmailType =
   | "welcome"
   | "event_invite"
-  | "event_reminder"
   | "countdown_reminder"
-  | "event_started"
   | "activity_digest"
   | "comment_reply"
   | "signin_alert"
@@ -37,7 +33,7 @@ async function sendEmailByType(
 ): Promise<{ success: boolean; error?: string }> {
   switch (emailType) {
     case "welcome":
-      return sendWelcomeEmail(recipientEmail, recipientName || "traveler")
+      return sendWelcomeEmail(recipientEmail, recipientName || null)
 
     case "event_invite":
       return sendEventInviteEmail(
@@ -55,43 +51,21 @@ async function sendEmailByType(
         "sample-event-id"
       )
 
-    case "event_reminder":
-      return sendEventReminderEmail(
-        recipientEmail,
-        recipientName,
-        "Your Upcoming Event",
-        new Date(Date.now() + 86400000).toLocaleDateString("en-US", {
-          weekday: "long",
-          month: "long",
-          day: "numeric",
-          year: "numeric",
-        }),
-        "Event Location",
-        "sample-event-id",
-        24
-      )
-
     case "countdown_reminder":
       return sendCountdownReminderEmail({
         email: recipientEmail,
         name: recipientName,
-        itineraryTitle: "Sample Trip",
         itineraryId: "sample-id",
-        timeRemaining: "2 days",
-        eventDate: new Date(Date.now() + 2 * 86400000).toLocaleDateString(
-          "en-US",
-          { weekday: "long", month: "long", day: "numeric", year: "numeric" }
-        ),
-        location: "Sample Location",
-      })
-
-    case "event_started":
-      return sendEventStartedEmail({
-        email: recipientEmail,
-        name: recipientName,
-        itineraryTitle: "Sample Event",
-        itineraryId: "sample-id",
-        location: "Sample Location",
+        title: "sample trip",
+        kind: "trip",
+        date: "saturday, december 12",
+        place: "austin, tx",
+        stops: [
+          { title: "breakfast tacos", time: "9:00 am", location: "east austin" },
+          { title: "barton springs", time: "11:30 am", location: null },
+        ],
+        planUrl: `${APP_URL}/p/sample-trip`,
+        printUrl: `${APP_URL}/itinerary/sample-id/print`,
       })
 
     case "activity_digest":
@@ -209,7 +183,7 @@ export async function POST(request: Request) {
 
     // Marketing emails never go out one by one from here: that skipped the
     // marketing-emails-on check and the unsubscribe footer (story 47).
-    if (isMarketingTemplate(emailType) || emailType === ("summer_planning" as EmailType)) {
+    if (isMarketingTemplate(emailType) || (emailType as string) === "summer_planning") {
       return NextResponse.json(
         {
           success: false,

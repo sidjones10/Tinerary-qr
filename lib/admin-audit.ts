@@ -45,6 +45,7 @@ export const ADMIN_ACTION_LABELS = {
   trip_deleted: "deleted a plan",
   settings_changed: "changed a site setting",
   send_email: "sent an email",
+  test_email_sent: "sent a test email to themselves",
   bulk_email_test: "sent a bulk email test to themselves",
   bulk_email_dry_run: "ran a bulk email dry run",
   bulk_email_send: "sent a bulk email",

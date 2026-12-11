@@ -534,6 +534,7 @@ export function TripPageView({
               tripTitle={trip.title}
               userId={userId}
               refreshKey={`${rsvp.done}:${rsvp.choice ?? ""}`}
+              answer={rsvp.done ? rsvp.choice : null}
             />
             <p className="hidden text-[13px] leading-[18px] text-brand-muted lg:block">
               tinerary is a free way to plan trips and nights out with friends.{" "}

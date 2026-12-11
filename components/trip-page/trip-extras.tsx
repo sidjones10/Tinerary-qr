@@ -460,12 +460,15 @@ export function TripExtras({
   tripTitle,
   userId,
   refreshKey = "",
+  answer = null,
 }: {
   tripId: string
   tripTitle: string
   userId: string | null
   /** Changes when the visitor's answer does, so the group's sections appear. */
   refreshKey?: string
+  /** The answer this person gave on the plan, if any. */
+  answer?: string | null
 }) {
   const [extras, setExtras] = useState<Extras | null>(null)
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading")
@@ -549,7 +552,7 @@ export function TripExtras({
   const panels: Record<ExtraSection, ReactNode> = {
     photos: <Photos {...panelProps} />,
     packing: <Packing {...panelProps} />,
-    expenses: <TripExpenses tripId={tripId} tripTitle={tripTitle} extras={extras} reload={reload} />,
+    expenses: <TripExpenses tripId={tripId} tripTitle={tripTitle} extras={extras} answer={answer} reload={reload} />,
     comments: <Comments {...panelProps} />,
   }
   const OpenIcon = open ? ICONS[open] : null

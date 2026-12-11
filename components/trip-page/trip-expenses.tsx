@@ -5,7 +5,9 @@ import { Check, Download, Plus } from "lucide-react"
 import {
   EXPENSE_CATEGORIES,
   SPLIT_TYPES,
-  balanceHeadline,
+  balanceLine,
+  settleLine,
+  viewerIsIn,
   buildSplits,
   categoryLabel,
   categoryTotals,
@@ -14,7 +16,6 @@ import {
   expensesCsv,
   isEqualSplit,
   money,
-  myBalance,
   paymentText,
   settleUp,
   everyoneBalances,
@@ -400,11 +401,14 @@ export function TripExpenses({
   tripId,
   tripTitle,
   extras,
+  answer = null,
   reload,
 }: {
   tripId: string
   tripTitle: string
   extras: TripExtras
+  /** The answer this person gave on the plan, if any. */
+  answer?: string | null
   reload: () => Promise<void>
 }) {
   const expenses = extras.expenses ?? []
@@ -415,8 +419,11 @@ export function TripExpenses({
   const [editing, setEditing] = useState<TripExpense | "new" | null>(null)
   const [error, setError] = useState("")
 
-  const balance = myBalance(expenses, extras.you, payments)
+  // No balance line at all for someone who has not said "i'm in".
+  const mine = balanceLine(expenses, payments, extras.you, viewerIsIn(extras, answer), extras.currency)
   const debts = settleUp(expenses, payments)
+  const nothingDue = settleLine(expenses, payments)
+  const shownTab = mine ? tab : "expenses"
 
   const exportCsv = () => {
     const url = URL.createObjectURL(new Blob([expensesCsv(expenses, people)], { type: "text/csv" }))
@@ -474,32 +481,31 @@ export function TripExpenses({
 
   return (
     <>
-      {extras.you && (
+      {mine && (
         <div className="flex flex-col gap-0.5 rounded-[18px] bg-brand-ink px-4 py-3 text-white">
           <p className="text-[13px] font-semibold">your balance</p>
-          <p className="font-display text-2xl font-bold leading-8">{balanceHeadline(balance, extras.currency)}</p>
-          <p className="text-[13px] leading-[18px]">
-            total {money(balance.total, extras.currency)} · you paid {money(balance.paid, extras.currency)} · your share{" "}
-            {money(balance.share, extras.currency)}
-          </p>
+          <p className="font-display text-2xl font-bold leading-8">{mine.headline}</p>
+          {mine.detail && <p className="text-[13px] leading-[18px]">{mine.detail}</p>}
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2">
-        {(["expenses", "balances"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            aria-pressed={tab === t}
-            onClick={() => setTab(t)}
-            className={`inline-flex min-h-[44px] items-center justify-center rounded-full border-2 border-brand-ink px-4 text-sm font-semibold transition ${tab === t ? "bg-brand" : "bg-white hover:bg-brand-tint"} ${EXTRAS_FOCUS}`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+      {mine && (
+        <div className="grid grid-cols-2 gap-2">
+          {(["expenses", "balances"] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              aria-pressed={tab === t}
+              onClick={() => setTab(t)}
+              className={`inline-flex min-h-[44px] items-center justify-center rounded-full border-2 border-brand-ink px-4 text-sm font-semibold transition ${tab === t ? "bg-brand" : "bg-white hover:bg-brand-tint"} ${EXTRAS_FOCUS}`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {tab === "expenses" ? (
+      {shownTab === "expenses" ? (
         <>
           <ul className="flex flex-col" aria-label="expenses">
             {expenses.map((e) => (
@@ -556,8 +562,8 @@ export function TripExpenses({
       ) : (
         <>
           <h4 className="font-display text-base font-bold">to settle up</h4>
-          {debts.length === 0 ? (
-            <p className="text-sm leading-5 text-brand-muted">everyone’s settled up.</p>
+          {nothingDue ? (
+            <p className="text-sm leading-5 text-brand-muted">{nothingDue}</p>
           ) : (
             <ul className="flex flex-col" aria-label="to settle up">
               {debts.map((d) => (

@@ -201,6 +201,12 @@ export function CommentsSection({ itineraryId, currentUserId, itineraryOwnerId }
         setComments(prev => prev.map(c =>
           c.id === optimisticId ? ({ ...data, replies: [] } as unknown as Comment) : c
         ))
+        // Tell the owner, and email the person replied to (story 44).
+        fetch('/api/notifications/email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'comment', commentId: data.id }),
+        }).catch((err) => console.error('Failed to send comment notification:', err))
       }
 
       toast({
@@ -295,6 +301,12 @@ export function CommentsSection({ itineraryId, currentUserId, itineraryOwnerId }
 
       // Replace optimistic reply with real one
       if (data) {
+        // Tell the owner, and email the person replied to (story 44).
+        fetch('/api/notifications/email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'comment', commentId: data.id }),
+        }).catch((err) => console.error('Failed to send comment notification:', err))
         setComments(prev => prev.map(comment => {
           if (comment.id === parentId) {
             return {

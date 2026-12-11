@@ -75,22 +75,6 @@ export const EMAIL_COPY = {
     subject: (v) => `${v.title} starts today`,
     preheader: "open the plan for today's stops.",
   },
-  new_follower: {
-    subject: (v) => `${v.name} followed you`,
-    preheader: "see their trips and events.",
-  },
-  new_like: {
-    subject: (v) => `${v.name} liked ${v.title}`,
-    preheader: "see your plan.",
-  },
-  new_comment: {
-    subject: (v) => `${v.name} commented on ${v.title}`,
-    preheader: "read it and reply on the plan.",
-  },
-  rsvp_notification: {
-    subject: (v) => `${v.name} answered "${v.answer}" to ${v.title}`,
-    preheader: "see who's in.",
-  },
   password_reset: {
     subject: "reset your password",
     preheader: "this link expires in 1 hour. if you didn't ask for this, ignore it.",

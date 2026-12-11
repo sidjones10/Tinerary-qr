@@ -20,6 +20,8 @@ vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({
     from: (table: string) => ({
       select: () => ({
+        // story 50's suppression check: nobody is suppressed
+        in: async () => ({ data: [], error: null }),
         eq: () => ({
           maybeSingle: async () =>
             table === "itineraries" ? { data: { slug: "austin-weekend" }, error: null } : { data: null, error: null },
@@ -145,9 +147,6 @@ describe("every sender uses the new layout", () => {
     welcome: () => mail.sendWelcomeEmail("a@example.com", "Alex"),
     eventInvite: () => mail.sendEventInviteEmail("a@example.com", "Alex", "Austin Weekend", "2027-03-01", "austin", "Dana", "11111111-1111-1111-1111-111111111111"),
     eventReminder: () => mail.sendEventReminderEmail("a@example.com", "Alex", "Austin Weekend", "2027-03-01", "austin", "11111111-1111-1111-1111-111111111111", 24),
-    newFollower: () => mail.sendNewFollowerEmail("a@example.com", "Alex", "Dana", "dana", null),
-    newLike: () => mail.sendNewLikeEmail("a@example.com", "Alex", "Dana", "Austin Weekend", "11111111-1111-1111-1111-111111111111"),
-    newComment: () => mail.sendNewCommentEmail("a@example.com", "Alex", "Dana", "so good", "Austin Weekend", "11111111-1111-1111-1111-111111111111"),
     passwordReset: () => mail.sendPasswordResetEmail("a@example.com", "tok"),
     signInLink: () => mail.sendSignInLinkEmail({ email: "a@example.com", tokenHash: "h", next: "/", reason: "first-plan" }),
     countdown: () => mail.sendCountdownReminderEmail({ email: "a@example.com", name: "Alex", itineraryTitle: "Austin Weekend", itineraryId: "11111111-1111-1111-1111-111111111111", timeRemaining: "1 day", eventDate: "2027-03-01" }),
@@ -157,7 +156,6 @@ describe("every sender uses the new layout", () => {
     signInAlert: () => mail.sendSignInAlertEmail({ email: "a@example.com", name: "Alex", revokeToken: "t", signInTime: "2026-12-11T16:00:00Z" }),
     deletionWarning: () => mail.sendAccountDeletionWarningEmail({ email: "a@example.com", name: "Alex", deletionDate: "2027-01-10", daysRemaining: 7 }),
     planChange: () => mail.sendPlanChangeReceiptEmail("a@example.com", "upgrade", "free", "basic", 49, null),
-    rsvp: () => mail.sendRsvpNotificationEmail("a@example.com", "Alex", "Dana", "accepted", "Austin Weekend", "11111111-1111-1111-1111-111111111111"),
     summer: () => mail.sendSummerPlanningEmail({ email: "a@example.com", name: "Alex" }),
     eventPlanning: () => mail.sendEventPlanningEmail({ email: "a@example.com", name: "Alex" }),
   }

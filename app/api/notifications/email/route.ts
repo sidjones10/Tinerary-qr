@@ -1,180 +1,157 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
-import { createClient as createSupabaseClient } from "@supabase/supabase-js"
-import { sendNewLikeEmail, sendNewCommentEmail, sendNewFollowerEmail } from "@/lib/email-notifications"
-import { rateLimit } from "@/lib/rate-limit"
-
+import { adminClient } from "@/lib/server/admin-client"
 import { commentAlert } from "@/lib/alerts"
-const FOLLOW_EMAIL_RATE_LIMIT = { maxRequests: 1, windowSeconds: 24 * 60 * 60 }
+import { emailPrefs, replyRecipient } from "@/lib/activity-digest"
+import { sendCommentReplyEmail } from "@/lib/activity-emails"
+import { isSuppressedAddress } from "@/lib/server/activity-digest"
+import { APP_URL } from "@/lib/email-notifications"
+import { tripUrl } from "@/lib/trip-link"
+
+// A comment is told about only while it is new; an old id can't be replayed.
+const FRESH_MS = 10 * 60 * 1000
+// How far up a chain of replies to look for the comment that started it.
+const MAX_DEPTH = 20
 
 /**
- * Server-side endpoint for sending notification emails and in-app notifications.
- * This exists because:
- * 1. Email sending requires RESEND_API_KEY (only available server-side)
- * 2. In-app notification inserts for OTHER users are blocked by RLS on the
- *    client (auth.uid() != recipient user_id), so we use a service-role client.
- * 3. Reading another user's preferences is also blocked by RLS, so we use the
- *    service-role client for that too.
+ * Called after someone posts a comment (story 44).
+ *
+ *   * The plan's owner gets an in-app alert. Their email waits for the
+ *     evening digest (/api/cron/activity-digest).
+ *   * When the comment replies to someone else's comment, that person may be
+ *     emailed at once, at most once an hour per thread.
+ *
+ * Likes and follows send no email any more. The route reads the comment
+ * itself, so a caller can't make it say anything that wasn't posted.
  */
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient()
-
-    // Verify the caller is authenticated
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser()
     if (authError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const body = await request.json()
-    const { type, recipientUserId, eventId, eventTitle, content, senderAvatarUrl } = body
+    const body = await request.json().catch(() => ({}))
+    const { type, commentId } = body as { type?: string; commentId?: string }
 
-    // A follow is not about an event; likes and comments are.
-    if (!type || !recipientUserId || (type !== "follow" && !eventId)) {
+    if (type === "like" || type === "follow") {
+      return NextResponse.json({ success: true, skipped: true, reason: "no email for likes or follows" })
+    }
+    if (type !== "comment" || typeof commentId !== "string") {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
     }
 
-    // Don't send notifications to yourself
-    if (recipientUserId === user.id) {
-      return NextResponse.json({ success: true, skipped: true })
-    }
-
-    // Service-role client bypasses RLS — needed to read another user's
-    // preferences and to insert notifications for another user.
-    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const admin = adminClient()
+    if (!admin) {
       console.error("SUPABASE_SERVICE_ROLE_KEY is not set")
       return NextResponse.json({ error: "Server configuration error" }, { status: 500 })
     }
 
-    const adminClient = createSupabaseClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY,
-      { auth: { autoRefreshToken: false, persistSession: false } }
-    )
+    const { data: comment } = await admin
+      .from("comments")
+      .select("id, itinerary_id, user_id, parent_comment_id, content, created_at, hidden_at")
+      .eq("id", commentId)
+      .maybeSingle()
 
-    // Check recipient's notification preferences
-    const { data: prefsRow } = await adminClient
-      .from("user_preferences")
-      .select("notification_preferences")
-      .eq("user_id", recipientUserId)
-      .single()
-
-    const prefs = {
-      email: true,
-      likesComments: true,
-      ...((prefsRow?.notification_preferences as Record<string, boolean>) || {}),
+    if (!comment || comment.user_id !== user.id || comment.hidden_at) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 })
+    }
+    if (Date.now() - new Date(comment.created_at).getTime() > FRESH_MS) {
+      return NextResponse.json({ success: true, skipped: true, reason: "not new" })
     }
 
-    // New follower: email only. The in-app notification is created by the
-    // caller; this route exists for it because the recipient's address is not
-    // readable from the browser.
-    if (type === "follow") {
-      if (!prefs.email) {
-        return NextResponse.json({ success: true, skipped: true, reason: "email disabled" })
-      }
+    const [{ data: plan }, { data: commenter }] = await Promise.all([
+      admin.from("itineraries").select("id, user_id, title, slug").eq("id", comment.itinerary_id).maybeSingle(),
+      admin.from("profiles").select("name, avatar_url").eq("id", user.id).maybeSingle(),
+    ])
+    if (!plan) return NextResponse.json({ error: "Not found" }, { status: 404 })
 
-      // Only email about a follow that actually exists
-      const { data: follow } = await adminClient
-        .from("user_follows")
-        .select("follower_id")
-        .eq("follower_id", user.id)
-        .eq("following_id", recipientUserId)
+    const commenterName = commenter?.name?.trim() || "someone"
+    const title = plan.title?.trim() || "your plan"
+    const url = tripUrl({ id: plan.id, slug: plan.slug }, APP_URL)
+
+    // 1. In-app alert for the owner. No email: that waits for the digest.
+    if (plan.user_id && plan.user_id !== user.id) {
+      const { data: ownerPrefs } = await admin
+        .from("user_preferences")
+        .select("notification_preferences")
+        .eq("user_id", plan.user_id)
+        .maybeSingle()
+      const inApp = (ownerPrefs?.notification_preferences as Record<string, unknown> | null)?.likesComments !== false
+      if (inApp) {
+        await admin.from("notifications").insert({
+          user_id: plan.user_id,
+          type: "new_comment",
+          ...commentAlert({ name: commenterName, title, preview: comment.content || "" }),
+          link_url: url.replace(APP_URL, ""),
+          image_url: commenter?.avatar_url || null,
+          metadata: { itineraryTitle: plan.title },
+          is_read: false,
+        })
+      }
+    }
+
+    // 2. A direct reply: email the person replied to, at most once an hour per thread.
+    let replied: "sent" | "skipped" | "none" = "none"
+    if (comment.parent_comment_id) {
+      const { data: parent } = await admin
+        .from("comments")
+        .select("id, user_id, parent_comment_id")
+        .eq("id", comment.parent_comment_id)
         .maybeSingle()
 
-      if (!follow) {
-        return NextResponse.json({ success: true, skipped: true, reason: "not following" })
-      }
+      const recipientId = parent
+        ? replyRecipient({ userId: user.id, parentAuthorId: parent.user_id })
+        : null
 
-      // One email per follower and recipient per day, so unfollowing and
-      // following again cannot be used to flood someone's inbox.
-      const rl = await rateLimit(`follow-email:${user.id}:${recipientUserId}`, FOLLOW_EMAIL_RATE_LIMIT)
-      if (!rl.allowed) {
-        return NextResponse.json({ success: true, skipped: true, reason: "already emailed" })
-      }
+      if (parent && recipientId) {
+        replied = "skipped"
+        // The thread is the top-level comment the chain started from.
+        let threadId: string = parent.id
+        let up: string | null = parent.parent_comment_id
+        for (let depth = 0; up && depth < MAX_DEPTH; depth++) {
+          threadId = up
+          const { data: next } = await admin.from("comments").select("parent_comment_id").eq("id", up).maybeSingle()
+          up = next?.parent_comment_id ?? null
+        }
 
-      const [{ data: follower }, { data: recipient }] = await Promise.all([
-        supabase.from("profiles").select("name, username, avatar_url").eq("id", user.id).single(),
-        adminClient.from("profiles").select("email, name").eq("id", recipientUserId).single(),
-      ])
+        const [{ data: recipient }, { data: prefsRow }] = await Promise.all([
+          admin.from("profiles").select("email, name").eq("id", recipientId).maybeSingle(),
+          admin.from("user_preferences").select("notification_preferences").eq("user_id", recipientId).maybeSingle(),
+        ])
+        const prefs = emailPrefs(prefsRow?.notification_preferences as Record<string, unknown> | null)
 
-      if (recipient?.email) {
-        await sendNewFollowerEmail(
-          recipient.email,
-          recipient.name || "there",
-          follower?.name || "Someone",
-          follower?.username || user.id,
-          follower?.avatar_url ?? null
-        )
-      }
-
-      return NextResponse.json({ success: true })
-    }
-
-    // If likes/comments category is off, skip both in-app and email
-    if (!prefs.likesComments) {
-      return NextResponse.json({ success: true, skipped: true, reason: "likesComments disabled" })
-    }
-
-    // Fetch sender profile (own profile — safe to use regular client)
-    const { data: senderProfile } = await supabase
-      .from("profiles")
-      .select("name")
-      .eq("id", user.id)
-      .single()
-
-    const senderName = senderProfile?.name || "Someone"
-
-    // Create in-app notification for comment
-    if (type === "comment") {
-      const commentPreview = (content || "").length > 100
-        ? (content || "").substring(0, 100) + "..."
-        : (content || "")
-
-      await adminClient.from("notifications").insert({
-        user_id: recipientUserId,
-        type: "new_comment",
-        ...commentAlert({ name: senderName, title: eventTitle, preview: content || "" }),
-        link_url: `/event/${eventId}`,
-        image_url: senderAvatarUrl || null,
-        metadata: { itineraryTitle: eventTitle },
-        is_read: false,
-        created_at: new Date().toISOString(),
-      })
-    }
-
-    // Send email only if email preference is enabled
-    if (prefs.email) {
-      const { data: recipientProfile } = await adminClient
-        .from("profiles")
-        .select("email, name")
-        .eq("id", recipientUserId)
-        .single()
-
-      if (recipientProfile?.email) {
-        if (type === "like") {
-          await sendNewLikeEmail(
-            recipientProfile.email,
-            recipientProfile.name || "there",
-            senderName,
-            eventTitle || "your trip",
-            eventId
-          )
-        } else if (type === "comment") {
-          await sendNewCommentEmail(
-            recipientProfile.email,
-            recipientProfile.name || "there",
-            senderName,
-            content || "",
-            eventTitle || "your trip",
-            eventId
-          )
+        if (recipient?.email && prefs.commentReplies && !(await isSuppressedAddress(admin, recipient.email))) {
+          const { data: claimed } = await admin.rpc("claim_comment_reply_email", {
+            p_thread_id: threadId,
+            p_recipient_id: recipientId,
+            p_comment_id: comment.id,
+          })
+          if (claimed === true) {
+            const sent = await sendCommentReplyEmail({
+              to: recipient.email,
+              userId: recipientId,
+              itineraryId: plan.id,
+              commentId: comment.id,
+              name: recipient.name,
+              replierName: commenterName,
+              title,
+              reply: comment.content || "",
+              url,
+            })
+            if (sent.success) replied = "sent"
+          }
         }
       }
     }
 
-    return NextResponse.json({ success: true })
+    return NextResponse.json({ success: true, reply: replied })
   } catch (error: any) {
-    console.error("Error sending notification email:", error)
-    return NextResponse.json({ error: "Failed to send email" }, { status: 500 })
+    console.error("Error in comment notification:", error)
+    return NextResponse.json({ error: "Failed to notify" }, { status: 500 })
   }
 }

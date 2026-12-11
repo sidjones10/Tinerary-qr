@@ -2,7 +2,7 @@
  * Story 80: every number the admin pages show is defined here, once.
  *
  * The counting itself happens in Supabase (admin_metrics() in migration
- * 116), so the dashboard, the weekly report, the growth page and analytics
+ * 119), so the dashboard, the weekly report, the growth page and analytics
  * all read the same figures. This file holds the names, the plain-words
  * definitions shown beside each number, and the small pure helpers the pages
  * share. Test and staff accounts are left out of every count unless the

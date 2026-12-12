@@ -32,6 +32,8 @@ interface Item {
   url?: string
   /** Picked here and not uploaded yet. */
   blob?: Blob
+  /** Story 87: the plan's own cover photo (from the editor), copied in when saved. */
+  fromPlan?: string
   width?: number
   height?: number
 }
@@ -43,9 +45,18 @@ interface Trip {
   kind: "trip" | "event"
   user_id: string
   is_public: boolean
+  image_url: string | null
 }
 
 const PILL = "inline-flex h-11 items-center justify-center gap-1.5 rounded-full border-2 border-brand-ink bg-white px-4 text-sm font-semibold hover:bg-brand-tint"
+
+/** Story 87: the plan's own cover photo, fetched so it can be saved as cover media. */
+async function fetchAsFile(url: string): Promise<File> {
+  const res = await fetch(url)
+  if (!res.ok) throw new Error("no image")
+  const blob = await res.blob()
+  return new File([blob], "cover", { type: blob.type || "image/jpeg" })
+}
 
 /** Read a picked photo and shrink it so its longest side is 2000px, as a jpg. */
 async function shrink(file: File): Promise<{ blob: Blob; width: number; height: number }> {
@@ -92,7 +103,7 @@ export default function CoverMediaPage() {
     let cancelled = false
     const supabase = createClient()
     ;(async () => {
-      const { data } = await supabase.from("itineraries").select("id, slug, title, kind, user_id, is_public").eq("id", id).maybeSingle()
+      const { data } = await supabase.from("itineraries").select("id, slug, title, kind, user_id, is_public, image_url").eq("id", id).maybeSingle()
       if (cancelled) return
       setTrip(data ? ({ ...data, kind: data.kind === "event" ? "event" : "trip" } as Trip) : null)
       if (!data || data.user_id !== user.id) return
@@ -102,7 +113,15 @@ export default function CoverMediaPage() {
       ])
       if (cancelled) return
       const stored = [...(rows ?? [])].sort((a: any, b: any) => a.position - b.position)
-      setItems(stored.map((r: any) => ({ key: r.id, preview: r.url, url: r.url, storagePath: r.storage_path, width: r.width, height: r.height })))
+      const plan = typeof data.image_url === "string" && /^https?:\/\//.test(data.image_url) ? data.image_url : null
+      setItems(
+        stored.length > 0
+          ? stored.map((r: any) => ({ key: r.id, preview: r.url, url: r.url, storagePath: r.storage_path, width: r.width, height: r.height }))
+          : // Story 87: the cover photo picked in the editor is photo 1 here, so the next one added is photo 2.
+            plan
+            ? [{ key: "plan-cover", preview: plan, fromPlan: plan }]
+            : [],
+      )
       setCard(cards[0] ?? null)
     })()
     return () => {
@@ -143,13 +162,25 @@ export default function CoverMediaPage() {
     try {
       const list = mode === "none" ? [] : items
       const payload = []
+      const previews: string[] = []
       for (const item of list) {
-        if (item.blob) {
+        previews.push(item.preview)
+        let { blob, width, height } = item
+        if (!blob && item.fromPlan) {
+          // A cover from somewhere the site can't fetch is left as the plan's cover only.
+          const copied = await fetchAsFile(item.fromPlan).then(shrink).catch(() => null)
+          if (!copied) {
+            previews.pop()
+            continue
+          }
+          ;({ blob, width, height } = copied)
+        }
+        if (blob) {
           const path = coverPath(trip.id, crypto.randomUUID(), "jpg")
-          const { error } = await bucket.upload(path, item.blob, { contentType: "image/jpeg", upsert: false })
+          const { error } = await bucket.upload(path, blob, { contentType: "image/jpeg", upsert: false })
           if (error) throw error
           uploaded.push(path)
-          payload.push({ storage_path: path, url: bucket.getPublicUrl(path).data.publicUrl, kind: "photo", width: item.width, height: item.height })
+          payload.push({ storage_path: path, url: bucket.getPublicUrl(path).data.publicUrl, kind: "photo", width, height })
         } else {
           payload.push({ storage_path: item.storagePath, url: item.url, kind: "photo", width: item.width, height: item.height })
         }
@@ -157,8 +188,13 @@ export default function CoverMediaPage() {
       const { data: unused, error } = await supabase.rpc("set_cover_media", { p_itinerary_id: trip.id, p_items: payload })
       if (error) throw error
       if (Array.isArray(unused) && unused.length > 0) await bucket.remove(unused as string[])
+      // Story 87: one set of cover photos. The first is the plan's cover everywhere, the editor included.
+      if (payload[0]?.url && payload[0].url !== trip.image_url) {
+        const { error: coverError } = await supabase.from("itineraries").update({ image_url: payload[0].url }).eq("id", trip.id)
+        if (!coverError) setTrip({ ...trip, image_url: payload[0].url })
+      }
       setItems(
-        payload.map((p, i) => ({ key: p.storage_path!, preview: list[i].preview, storagePath: p.storage_path, url: p.url, width: p.width, height: p.height })),
+        payload.map((p, i) => ({ key: p.storage_path!, preview: previews[i], storagePath: p.storage_path, url: p.url, width: p.width, height: p.height })),
       )
       setState("saved")
     } catch {
@@ -218,6 +254,7 @@ export default function CoverMediaPage() {
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <p className="font-display text-base font-bold">{coverSlotLabel(i)}</p>
+                  {item.fromPlan && <p className="text-sm leading-5 text-brand-muted">{COVER_COPY.fromPlan}</p>}
                   <div className="flex flex-wrap gap-2">
                     {i > 0 && (
                       <button type="button" className={PILL} onClick={() => setItems((l) => moveItem(l, i, -1))} aria-label={`move photo ${i + 1} up`}>

@@ -91,7 +91,10 @@ describe("seed plans for discover", () => {
     expect(sql).toContain("null, null, true,\n     true, true, false)")
     expect(sql).toMatch(/if exists \(select 1 from public\.itineraries where user_id = v_owner and title = 'thailand on a backpacker budget'\)/)
     expect(sql.match(/\(v_id, v_owner, /g)).toHaveLength(14)
-    expect(sql).not.toMatch(/\bdelete\b|\bupdate\b|\btruncate\b/i)
+    expect(sql).not.toMatch(/\bdelete\b|\btruncate\b/i)
+    // The only update is turning on story 90's switch on the plan just made.
+    expect(sql.match(/\bupdate\b/gi)).toEqual(["update"])
+    expect(sql).toContain("update public.itineraries set show_notes_public = true where id = $1' using v_id")
   })
 
   it("escapes quotes in stop text", () => {

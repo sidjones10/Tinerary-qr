@@ -62,6 +62,13 @@ begin
     (v_owner, ${lit(plan.title)}, ${lit(plan.line)}, ${lit(plan.place)}, ${lit(plan.kind)}, null, null, true,
      true, true, false)
   returning id into v_id;
+  -- Story 90 (migration 130) hides notes from visitors unless the owner turns
+  -- on show_notes_public. These notes are written to be public, so turn it on
+  -- for the plan just made, when the column exists.
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'itineraries' and column_name = 'show_notes_public') then
+    execute 'update public.itineraries set show_notes_public = true where id = $1' using v_id;
+  end if;
   insert into public.activities
     (itinerary_id, user_id, title, description, location, day, order_index, type)
   values

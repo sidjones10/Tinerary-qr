@@ -35,4 +35,12 @@ check "stop owner is the house account" "select count(*) from activities a join 
 check "thailand ends on day 14" "select max(a.day) from activities a join itineraries i on i.id=a.itinerary_id join profiles p on p.id=i.user_id and p.username='tinerarypicks' where i.title='thailand on a backpacker budget' and a.order_index=13" "Day 14"
 check "the other person's plan untouched" "select count(*) from itineraries i join profiles p on p.id=i.user_id and p.username='someone'" 1
 check "Joe's kept its apostrophe" "select count(*) from activities where title = 'Joe''s Stone Crab'" 1
+check "no notes switch before migration 130" "select count(*) from information_schema.columns where table_name='itineraries' and column_name='show_notes_public'" 0
+
+# 3. After story 90's migration 130 adds show_notes_public, new picks get it on.
+q "alter table itineraries add column show_notes_public boolean not null default false"
+q "delete from itineraries i using profiles p where p.id = i.user_id and p.username = 'tinerarypicks' and i.title = 'la food tour'"
+node scripts/seed-discover-picks.mjs | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q >/dev/null
+check "notes public on the reloaded plan" "select count(*) $H where i.show_notes_public" 1
+check "still 14 plans" "select count(*) $H" 14
 echo "discover picks: all checks passed"

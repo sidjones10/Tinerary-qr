@@ -275,7 +275,8 @@ test.describe("with cover photos (story 66)", () => {
   test.beforeEach(async () => {
     await resetMock(
       0,
-      { itinerary_cover_media: [photo(0), photo(1)] },
+      // Story 93: photos view needs a share of plans with photos; the setting says always.
+      { itinerary_cover_media: [photo(0), photo(1)], site_content: [{ key: "discover.photos_switch_min_percent", title: "x", body: "0" }] },
       { discover_cards: ALL, log_discover_event: null, discover_card_origins: [] },
     )
   })

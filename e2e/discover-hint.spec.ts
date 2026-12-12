@@ -42,11 +42,15 @@ const SIZES = [
   ["a phone", { width: 375, height: 800 }],
   ["a phone on its side", { width: 800, height: 375 }],
   ["a tablet", { width: 1024, height: 768 }],
-  ["a desktop", { width: 1280, height: 900 }],
+  ["a big tablet", { width: 1280, height: 900 }],
 ] as const
 
+// Story 93: phones and tablets are known by what they are (touch, no
+// keyboard), not by their size, so the touch runs here look like one.
+const IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+
 async function open(browser: Browser, baseURL: string, viewport: { width: number; height: number }, touch: boolean) {
-  const context = await browser.newContext({ baseURL, viewport, hasTouch: touch, isMobile: touch })
+  const context = await browser.newContext({ baseURL, viewport, hasTouch: touch, isMobile: touch, ...(touch ? { userAgent: IPHONE_UA } : {}) })
   const page = await context.newPage()
   await page.goto("/discover")
   await expect(page.getByText("trip number 1").first()).toBeVisible()
@@ -110,7 +114,7 @@ test("the same computer shows the arrow-key hint once a key is pressed", async (
 })
 
 test("a phone that is tapped keeps the swipe hint", async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ baseURL, viewport: { width: 375, height: 800 }, hasTouch: true, isMobile: true })
+  const context = await browser.newContext({ baseURL, viewport: { width: 375, height: 800 }, hasTouch: true, isMobile: true, userAgent: IPHONE_UA })
   const page = await context.newPage()
   await page.goto("/discover")
   await expect(page.getByText("trip number 1").first()).toBeVisible()

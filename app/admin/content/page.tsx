@@ -9,6 +9,7 @@ const WHERE: Record<string, string> = {
   "about.auteur": "/about, the “auteur” explainer (one paragraph)",
   "about.season": "/about, the “season” explainer (one paragraph)",
   "about.issue": "/about, the “issue” explainer (one paragraph)",
+  "discover.photos_switch_min_percent": "Discover: % of plans that need cover photos before the plans / photos switch shows (body is the number; also on Settings)",
 }
 
 /** Internal: edit the site copy that lives in site_content. Admin accounts only (enforced in the database). */

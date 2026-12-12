@@ -93,3 +93,51 @@ export function mediaLabel(card: DiscoverCardData): string | null {
   if (media.some((m) => m.kind === "video")) return "1 video"
   return media.length === 1 ? "1 photo" : `${media.length} photos`
 }
+
+/**
+ * Story 93: the switch only means something when there are photos to see.
+ * Until at least this share of the plans on discover have cover photos, the
+ * switch is hidden and everyone gets the plans view. Sid can change the
+ * number on /admin/settings; it is kept in site_content under this key.
+ */
+export const PHOTOS_SWITCH_SETTING_KEY = "discover.photos_switch_min_percent"
+export const DEFAULT_PHOTOS_SWITCH_MIN_PERCENT = 33
+
+/** The stored number as a whole percent from 0 to 100, or the default when it is missing or not a number. */
+export function parseSwitchPercent(value: unknown): number {
+  const n = typeof value === "number" ? value : typeof value === "string" && value.trim() !== "" ? Number(value.trim().replace(/%$/, "")) : NaN
+  if (!Number.isFinite(n)) return DEFAULT_PHOTOS_SWITCH_MIN_PERCENT
+  return Math.min(100, Math.max(0, Math.round(n)))
+}
+
+/** How many of these plans have cover photos, as a percent (0 when there are none). */
+export function coverPercent(cards: DiscoverCardData[]): number {
+  if (cards.length === 0) return 0
+  return (cards.filter(hasMedia).length / cards.length) * 100
+}
+
+/** Whether to show the plans / photos switch: some plan has photos and enough of them do. */
+export function photosSwitchShown(cards: DiscoverCardData[], minPercent: number): boolean {
+  if (!cards.some(hasMedia)) return false
+  return coverPercent(cards) >= minPercent
+}
+
+/**
+ * The order cards are drawn in. In "photos" the plans with cover photos come
+ * first and the plans without sit after them, each group keeping the ranked
+ * order. "plans" is the ranked order as it is.
+ */
+export function orderForView(view: DiscoverView, cards: DiscoverCardData[]): DiscoverCardData[] {
+  if (view !== "photos") return cards
+  return [...cards.filter(hasMedia), ...cards.filter((card) => !hasMedia(card))]
+}
+
+/**
+ * Whether → does anything on this card, so the → hint is worth showing: the
+ * card has photo panels to move through (photos view), or there are more
+ * plans for its place.
+ */
+export function hasMoreSideways(view: DiscoverView, card: DiscoverCardData | undefined, morePlansForPlace: number): boolean {
+  if (!card) return false
+  return slideFor(view, card) === "media" || morePlansForPlace > 0
+}

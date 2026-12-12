@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test"
-import { mock, resetMock, signIn, USER_ID } from "./helpers"
+import { bringCard, mock, resetMock, signIn, USER_ID } from "./helpers"
 
 /**
  * Story 66: discover cards lead with the owner's photos.
@@ -165,11 +165,16 @@ test("only the first photo loads with the card; the rest wait until the card is 
   // one photo each to keep plan 4 far down the feed.
   await mock({ seed: { itinerary_cover_media: [...media(2, 1), ...media(3, 1)] } })
   await page.goto("/discover?view=photos") // story 68b: media cards are the "photos" view
+  await expect(cardFor(page, CARDS[0].title)).toBeVisible()
   const far = page.locator(`[data-card-id="${id(4)}"]`)
+  // Story 88: three plans away it is an empty slot, with nothing fetched.
+  await expect(far).toHaveCount(0)
+  // Two plans away it is drawn, with its first photo only.
+  await page.keyboard.press("ArrowDown")
   await expect(far).toBeAttached()
   await expect(far.locator("img[data-cover]")).toHaveCount(1)
   // Bring it on screen: the second photo is fetched now.
-  await far.scrollIntoViewIfNeeded()
+  await bringCard(page, id(4))
   await expect(far.locator("img[data-cover]")).toHaveCount(2)
 })
 

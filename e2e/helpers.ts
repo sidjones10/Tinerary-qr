@@ -52,3 +52,15 @@ export async function savedDraft(): Promise<any | null> {
   const { tables } = await mock()
   return tables.drafts?.[0] ?? null
 }
+
+/**
+ * Story 88: discover only draws the cards near the screen; the rest are empty
+ * slots of the same height. This moves the feed to a plan's slot, as a swipe
+ * would, and waits for its card to be drawn.
+ */
+export async function bringCard(page: Page, id: string): Promise<void> {
+  const slot = page.locator(`li[data-slide][data-plan="${id}"]`)
+  await slot.waitFor({ state: "attached" })
+  await slot.evaluate((el) => el.scrollIntoView({ block: "start" }))
+  await page.locator(`li[data-slide][data-plan="${id}"] [data-card-id="${id}"]`).first().waitFor({ state: "attached" })
+}

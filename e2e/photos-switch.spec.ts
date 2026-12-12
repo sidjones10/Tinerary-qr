@@ -54,7 +54,8 @@ const setting = (percent: string) => [{ key: SETTING, title: "discover: photos s
 
 const toggle = (page: Page) => page.getByRole("group", { name: "discover view" })
 const order = (page: Page) =>
-  page.locator("li[data-slide] [data-card-id]").evaluateAll((els) => [...new Set(els.map((el) => el.getAttribute("data-card-id")))])
+  // Every plan has a slot in the feed; only the ones near the screen are drawn (story 88).
+  page.locator("li[data-slide][data-plan]").evaluateAll((els) => els.map((el) => el.getAttribute("data-plan")))
 const slide = (page: Page, n: number) => page.locator("li[data-slide]").filter({ has: page.locator(`[data-card-id="${card(n).id}"]`) })
 
 async function openDiscover(page: Page, path = "/discover") {

@@ -123,14 +123,26 @@ export function MediaCard({
     el.scrollTo({ left: index * el.clientWidth, behavior: smooth ? "smooth" : "auto" })
   }, [])
 
+  // Story 88: the dots follow the finger, but anything heavier (story 67
+  // turns the feed into this plan's place) waits until the row has come to
+  // rest on the plan panel, so the snap is never interrupted by a redraw.
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const onPlan = useRef(false)
+  useEffect(() => () => void (settle.current && clearTimeout(settle.current)), [])
   const onScroll = () => {
     const el = row.current
     if (!el) return
     const at = panelAt(el.scrollLeft, el.clientWidth, panels.length)
-    if (at !== current) {
-      setCurrent(at)
-      if (at === last) onEnterPlan?.()
-    }
+    if (at !== current) setCurrent(at)
+    if (settle.current) clearTimeout(settle.current)
+    settle.current = setTimeout(() => {
+      const now = row.current
+      if (!now) return
+      const rested = panelAt(now.scrollLeft, now.clientWidth, panels.length)
+      const was = onPlan.current
+      onPlan.current = rested === last
+      if (onPlan.current && !was) onEnterPlan?.()
+    }, 120)
   }
 
   // ← and →: between panels. Past the first panel, ← leaves (when someone
@@ -280,7 +292,7 @@ export function MediaCard({
           // A swipe back while already on the first panel: out.
           if (start.left <= 1 && dx > 60 && dx > dy * 1.5) onExitLeft()
         }}
-        className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain motion-reduce:scroll-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {panels.map((panel) =>
           panel.type === "media" ? (
@@ -299,7 +311,10 @@ export function MediaCard({
                   src={panel.media.url}
                   alt=""
                   draggable={false}
-                  loading={panel.index === 0 ? "lazy" : "eager"}
+                  // In the feed only the cards beside the screen are drawn at all, so
+                  // the first photo is fetched ahead of the swipe that needs it.
+                  loading={panel.index > 0 || nearProp !== undefined ? "eager" : "lazy"}
+                  fetchPriority={active && panel.index === 0 ? "high" : undefined}
                   decoding="async"
                   className="absolute inset-0 h-full w-full object-cover"
                 />
@@ -308,7 +323,7 @@ export function MediaCard({
                   then this layer scrolls over the photo, so nothing is cut off. */}
               <div
                 data-panel-body
-                className="absolute inset-0 flex flex-col overflow-y-auto overscroll-y-contain"
+                className="absolute inset-0 flex flex-col overflow-y-auto"
               >
                 <div className="relative flex flex-none justify-end px-2 pt-1.5">
                   {reportable && (

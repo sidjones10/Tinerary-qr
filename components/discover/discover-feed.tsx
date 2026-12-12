@@ -79,6 +79,11 @@ export function DiscoverFeed(props: { viewerId: string | null; className?: strin
 // down, for it to count as a swipe into (or back out of) a plan's place.
 const SWIPE_MIN = 60
 const SWIPE_RATIO = 1.5
+// Story 88: only the card on screen and this many either side are drawn. The
+// rest keep an empty slot of the same height, so the feed scrolls the same
+// distance and a phone is never asked to lay out 200 cards at once. Being
+// drawn also fetches a card's first photo, two cards before it is needed.
+const DRAWN_EITHER_SIDE = 2
 const PLACE_RETURN_KEY = "discover_place_return_to"
 
 /**
@@ -97,7 +102,7 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
   const [failed, setFailed] = useState(false)
   const [filter, setFilter] = useState<DiscoverFilter>("all")
   const [selected, setSelected] = useState(0)
-  const [height, setHeight] = useState<number | null>(null)
+  const [top, setTop] = useState<number | null>(null)
   const [origins, setOrigins] = useState<Record<string, { id: string; slug: string | null }>>({})
   const inputKind = useInputKind()
   const hint = hintClasses(inputKind)
@@ -172,8 +177,10 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
     const measure = () => {
       const el = list.current
       if (!el) return
-      const top = el.getBoundingClientRect().top + window.scrollY
-      setHeight(Math.max(420, Math.round(window.innerHeight - top)))
+      // Only where the feed starts is measured. The screen's height comes from
+      // CSS (svh), so a phone's address bar sliding away never resizes the feed
+      // in the middle of a swipe.
+      setTop(Math.round(el.getBoundingClientRect().top + window.scrollY))
     }
     measure()
     window.addEventListener("resize", measure)
@@ -208,15 +215,20 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
   }, [loading])
 
   // The card on screen is the current one, however it got there.
+  // Every slide is exactly as tall as the feed, so this is one division, at
+  // most once a frame: nothing is measured while a finger is moving the feed.
+  const frame = useRef(0)
   const onScroll = useCallback(() => {
-    const top = list.current?.scrollTop ?? 0
-    const all = slides()
-    let nearest = 0
-    all.forEach((el, i) => {
-      if (Math.abs(el.offsetTop - top) < Math.abs(all[nearest].offsetTop - top)) nearest = i
+    if (frame.current) return
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0
+      const el = list.current
+      if (!el || !(el.clientHeight > 0)) return
+      const count = el.querySelectorAll("li[data-slide]").length
+      setSelected(Math.min(Math.max(0, count - 1), Math.max(0, Math.round(el.scrollTop / el.clientHeight))))
     })
-    setSelected(nearest)
-  }, [slides])
+  }, [])
+  useEffect(() => () => cancelAnimationFrame(frame.current), [])
 
   // Story 68b: count each card once per view when it is the one on screen.
   useEffect(() => {
@@ -424,10 +436,11 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
     list.current?.scrollTo({ top: 0 })
   }
 
-  const feedStyle = { "--feed-h": height ? `${height}px` : "70vh" } as React.CSSProperties
+  const feedStyle = { "--feed-top": `${top ?? 260}px` } as React.CSSProperties
   const feedClass =
-    "relative m-0 mx-auto flex h-[var(--feed-h)] w-full max-w-[480px] list-none snap-y snap-mandatory flex-col overflow-y-auto overscroll-contain p-0"
-  const slideClass = "flex h-full flex-none snap-start flex-col pl-1 pr-2.5 pt-1"
+    "relative m-0 mx-auto flex h-[max(420px,calc(100svh_-_var(--feed-top)))] w-full max-w-[480px] list-none snap-y snap-mandatory flex-col overflow-y-auto overscroll-contain p-0 motion-reduce:scroll-auto"
+  // snap-always: however hard the flick, the feed stops on the very next card.
+  const slideClass = "flex h-full flex-none snap-start snap-always flex-col pl-1 pr-2.5 pt-1"
   const control =
     "inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border-2 border-brand-ink bg-white px-4 py-1.5 text-left text-sm font-semibold hover:bg-brand-tint disabled:opacity-40"
 
@@ -526,8 +539,12 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
       ) : (
         <div className="relative mx-auto w-full max-w-[480px]">
         <ul ref={list} data-feed style={feedStyle} className={feedClass} onScroll={onScroll} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-          {shown.map((card, index) => (
-            <li key={card.id} data-slide data-view={slideFor(view, card)} className={cn(slideClass, "relative")}>
+          {shown.map((card, index) => {
+            if (Math.abs(index - selected) > DRAWN_EITHER_SIDE) {
+              return <li key={card.id} data-slide data-plan={card.id} data-title={card.title} data-view={slideFor(view, card)} aria-hidden="true" className={cn(slideClass, "relative")} />
+            }
+            return (
+            <li key={card.id} data-slide data-plan={card.id} data-title={card.title} data-view={slideFor(view, card)} className={cn(slideClass, "relative")}>
               {loopHint && index === selected && <LoopHint keys={inputKind !== "touch"} kind={card.kind} onDone={closeLoopHint} />}
               {/* Story 68b: one feed, two card presentations. "photos" leads with story 66's media card. */}
               {slideFor(view, card) === "media" ? (
@@ -563,7 +580,9 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
                   coverClassName={COVER}
                   compact
                   immersive
-                  className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                  // No overscroll-contain: a card taller than its slot (largest text) scrolls
+                  // to its end and then hands the next swipe back to the feed.
+                  className="min-h-0 flex-1 overflow-y-auto"
                 />
               )}
               <p className="flex h-11 flex-none items-center justify-center gap-1.5 text-sm font-semibold">
@@ -583,7 +602,8 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
                 )}
               </p>
             </li>
-          ))}
+            )
+          })}
           {place && (
             <li data-slide className={slideClass}>
               <PlaceEndCard label={place.label} count={shown.length} onLeave={leavePlace} className="min-h-0 flex-1" />

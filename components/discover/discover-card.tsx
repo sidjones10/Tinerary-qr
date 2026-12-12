@@ -88,6 +88,15 @@ export interface DiscoverCardProps {
   className?: string
 }
 
+// Story 88: in the phone feed the card has to fit its slot, or a swipe reads
+// on inside the card before the feed moves. The card measures its own height
+// (it is a size container there) and lets go of the extras when it is short:
+// first the three-stop preview, then the steals and saves line, and on the
+// smallest phones the gradient block shrinks and the "only plan here" note goes. "open"
+// still shows everything.
+const SHORT_HIDE = "[@container(max-height:540px)]:hidden"
+const SHORTER_HIDE = "[@container(max-height:460px)]:hidden"
+
 /**
  * One trip or event, person first: who made it, what it is, the first three
  * stops as a route, "steal this", then open / save / share.
@@ -276,13 +285,13 @@ export function DiscoverCard({
           card.title,
         )}
         <p className={cn("truncate text-sm leading-5", onPhoto ? "text-white" : "text-brand-muted")}>{cardMeta(card)}</p>
-        <p className={cn("min-h-[18px] truncate text-[13px] font-bold leading-[18px]", compact && !counts && "hidden")}>{counts}</p>
+        <p className={cn("min-h-[18px] truncate text-[13px] font-bold leading-[18px]", compact && !counts && "hidden", compact && SHORTER_HIDE)}>{counts}</p>
       </div>
     </>
   )
   const stops = (
     <>
-      <ol aria-label="first stops" className={cn("relative flex h-[124px] flex-none list-none flex-col gap-1 p-0", compact && "h-auto")}>
+      <ol aria-label="first stops" className={cn("relative flex h-[124px] flex-none list-none flex-col gap-1 p-0", compact && cn("h-auto", SHORT_HIDE))}>
         {rows > 1 && (
           <li aria-hidden="true" className={cn("absolute left-[9px] top-3.5 w-0.5", onPhoto ? "bg-white" : "bg-brand-ink")} style={{ height: (rows - 1) * 32 }} />
         )}
@@ -387,19 +396,20 @@ export function DiscoverCard({
         onFocus={onSelect}
         className={cn(
           "relative flex min-w-0 flex-col overflow-hidden rounded-3xl border-2 border-brand-ink bg-brand-ink text-white outline-none",
+          compact && "[container-type:size]",
           shadow,
           className,
         )}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={cover ?? ""} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        <img src={cover ?? ""} alt="" loading={immersive ? "eager" : "lazy"} decoding="async" className="absolute inset-0 h-full w-full object-cover" />
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div className="flex flex-none flex-col px-4 pb-1 pt-3.5" style={{ background: top }}>
             {head}
           </div>
-          <div aria-hidden="true" className="h-8 flex-none" style={{ background: `linear-gradient(${top}, rgba(31,20,32,0))` }} />
+          <div aria-hidden="true" className={cn("h-8 flex-none", compact && "[@container(min-height:401px)_and_(max-height:460px)]:h-3 [@container(max-height:400px)]:h-0")} style={{ background: `linear-gradient(${top}, rgba(31,20,32,0))` }} />
           <div className="relative min-h-[24px] flex-1">{photosButton}</div>
-          <div aria-hidden="true" className="h-10 flex-none" style={{ background: `linear-gradient(rgba(31,20,32,0), ${bottom})` }} />
+          <div aria-hidden="true" className={cn("h-10 flex-none", compact && "[@container(min-height:401px)_and_(max-height:460px)]:h-4 [@container(max-height:400px)]:h-0")} style={{ background: `linear-gradient(rgba(31,20,32,0), ${bottom})` }} />
           <div className="flex flex-none flex-col gap-3 px-4 pb-4 pt-1" style={{ background: bottom }}>
             {titleBlock}
             {stops}
@@ -429,6 +439,7 @@ export function DiscoverCard({
       onFocus={onSelect}
       className={cn(
         "relative flex min-w-0 flex-col gap-3 rounded-3xl border-2 border-brand-ink bg-white px-4 pb-4 pt-3.5 text-brand-ink outline-none",
+        compact && "[container-type:size]",
         shadow,
         className,
       )}
@@ -438,7 +449,7 @@ export function DiscoverCard({
       {cover ? (
         <div className={cn("relative flex-none overflow-hidden rounded-2xl border-2 border-brand-ink bg-brand-tint", coverClassName)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={cover} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={cover} alt="" loading={immersive ? "eager" : "lazy"} decoding="async" className="absolute inset-0 h-full w-full object-cover" />
           {photosButton}
         </div>
       ) : (
@@ -446,7 +457,7 @@ export function DiscoverCard({
           className={cn(
             "bg-brand flex flex-none flex-col justify-end gap-0.5 overflow-hidden rounded-2xl border-2 border-brand-ink px-3.5 pb-3 pt-2.5",
             // In the feed the cover gives up its room first; the big word only shows when it fits.
-            compact && "[container-type:size]",
+            compact && "[container-type:size] [@container(max-height:400px)]:min-h-0",
             coverClassName,
           )}
         >

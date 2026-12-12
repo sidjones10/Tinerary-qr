@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { ChevronDown, ChevronUp } from "lucide-react"
 import { StartLink } from "@/components/start/start-link"
 import { DiscoverCard, DiscoverCardSkeleton } from "@/components/discover/discover-card"
+import { MediaCard } from "@/components/discover/media-card"
 import { fetchDiscoverCards } from "@/lib/discover-data"
 import { DISCOVER_FILTERS, emptyTitle, filterCards, moveSelection, type DiscoverCardData, type DiscoverFilter } from "@/lib/discover"
 import { rememberFeedPosition, takeFeedPosition } from "@/lib/feed-position"
@@ -166,6 +167,8 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // A card with photos used ← or → to move between its own panels.
+      if (event.defaultPrevented) return
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
       if (shown.length === 0 || typing(event.target)) return
       const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key]
@@ -274,22 +277,38 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
         <ul ref={list} style={feedStyle} className={feedClass} onScroll={onScroll}>
           {shown.map((card, index) => (
             <li key={card.id} data-slide data-view={slideFor(view, card)} className={slideClass}>
-              {/* Story 68b: one feed, two card presentations. Story 66's media card goes in the "media" branch. */}
-              <DiscoverCard
-                card={card}
-                viewerId={viewerId}
-                onOpen={() => {
-                  rememberFeedPosition(card.id)
-                  logDiscoverViewEvent("card_opened", view, card.id)
-                }}
-                onSavedChange={(saved) => saved && logDiscoverViewEvent("card_saved", view, card.id)}
-                onSteal={() => logDiscoverViewEvent("discover_steal", view, card.id)}
-                onShowPhotos={view === "plans" ? () => switchView("photos", index) : undefined}
-                coverClassName={COVER}
-                compact
-                immersive
-                className="min-h-0 flex-1"
-              />
+              {/* Story 68b: one feed, two card presentations. "photos" leads with story 66's media card. */}
+              {slideFor(view, card) === "media" ? (
+                <MediaCard
+                  card={card}
+                  viewerId={viewerId}
+                  onOpen={() => {
+                    rememberFeedPosition(card.id)
+                    logDiscoverViewEvent("card_opened", view, card.id)
+                  }}
+                  onSavedChange={(saved) => saved && logDiscoverViewEvent("card_saved", view, card.id)}
+                  onSteal={() => logDiscoverViewEvent("discover_steal", view, card.id)}
+                  active={index === selected}
+                  near={Math.abs(index - selected) <= 1}
+                  className="min-h-0 flex-1"
+                />
+              ) : (
+                <DiscoverCard
+                  card={card}
+                  viewerId={viewerId}
+                  onOpen={() => {
+                    rememberFeedPosition(card.id)
+                    logDiscoverViewEvent("card_opened", view, card.id)
+                  }}
+                  onSavedChange={(saved) => saved && logDiscoverViewEvent("card_saved", view, card.id)}
+                  onSteal={() => logDiscoverViewEvent("discover_steal", view, card.id)}
+                  onShowPhotos={view === "plans" ? () => switchView("photos", index) : undefined}
+                  coverClassName={COVER}
+                  compact
+                  immersive
+                  className="min-h-0 flex-1"
+                />
+              )}
               <p className="flex h-11 flex-none items-center justify-center gap-1.5 text-sm font-semibold">
                 {index < shown.length - 1 ? (
                   <>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { DiscoverCard, DiscoverCardSkeleton } from "@/components/discover/discover-card"
+import { MediaCard } from "@/components/discover/media-card"
 import type { DiscoverCardData } from "@/lib/discover"
 import { fetchDiscoverCards, fetchFollowingCards } from "@/lib/discover-data"
 import { FEED_STEP, feedSub, HOME_COPY, notFollowedYet, type HomeFeedTab } from "@/lib/home"
@@ -151,26 +152,34 @@ export function HomeFeed({ userId, className }: { userId: string; className?: st
             {visible.map((card) => {
               const discover = tab === "discover"
               const log = discover ? (event: Parameters<typeof logDiscoverViewEvent>[0]) => logDiscoverViewEvent(event, view, card.id) : null
+              const shared = {
+                card,
+                viewerId: userId,
+                headingLevel: "h3" as const,
+                onOpen: log ? () => log("card_opened") : undefined,
+                onSavedChange: log ? (saved: boolean) => void (saved && log("card_saved")) : undefined,
+                onSteal: log ? () => log("discover_steal") : undefined,
+                className: "w-full",
+              }
+              // Story 68b: the following tab keeps story 66's behaviour; the discover tab follows the view.
+              const media = discover ? slideFor(view, card) === "media" : !!card.coverMedia?.length
               return (
-                <li key={card.id} id={`home-card-${card.id}`} data-view={discover ? slideFor(view, card) : "plan"} className="flex min-w-0 scroll-mt-20">
-                  {/* Story 68b: story 66's media card goes here when slideFor() says "media". */}
-                  <DiscoverCard
-                    card={card}
-                    viewerId={userId}
-                    headingLevel="h3"
-                    onOpen={log ? () => log("card_opened") : undefined}
-                    onSavedChange={log ? (saved) => saved && log("card_saved") : undefined}
-                    onSteal={log ? () => log("discover_steal") : undefined}
-                    onShowPhotos={
-                      discover && view === "plans"
-                        ? () => {
-                            setView("photos")
-                            requestAnimationFrame(() => document.getElementById(`home-card-${card.id}`)?.scrollIntoView({ block: "start" }))
-                          }
-                        : undefined
-                    }
-                    className="w-full"
-                  />
+                <li key={card.id} id={`home-card-${card.id}`} data-view={media ? "media" : "plan"} className="flex min-w-0 scroll-mt-20">
+                  {media ? (
+                    <MediaCard {...shared} />
+                  ) : (
+                    <DiscoverCard
+                      {...shared}
+                      onShowPhotos={
+                        discover && view === "plans"
+                          ? () => {
+                              setView("photos")
+                              requestAnimationFrame(() => document.getElementById(`home-card-${card.id}`)?.scrollIntoView({ block: "start" }))
+                            }
+                          : undefined
+                      }
+                    />
+                  )}
                 </li>
               )
             })}

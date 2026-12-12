@@ -31,7 +31,10 @@ export interface DiscoverCardData {
   stopCount: number
   /** Up to three stop names, in the order the trip page shows them. */
   firstStops: string[]
-  /** Story 66: up to 3 photos or 1 video the owner picked for discover. */
+  /**
+   * Story 66: the photos the owner picked for discover, in order. Absent or
+   * empty means the card is just the plan card.
+   */
   coverMedia?: { url: string; kind: "photo" | "video"; poster?: string | null }[]
 }
 

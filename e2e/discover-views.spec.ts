@@ -135,3 +135,59 @@ test("at the largest text size both words fit and nothing is cut off", async ({ 
     expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width)
   }
 })
+
+// Story 66's cover photos, drawn two ways.
+const pic = (fill: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600"><rect width="400" height="600" fill="${fill}"/></svg>`)}`
+const photosFor = (n: number, count: number) =>
+  Array.from({ length: count }, (_, i) => ({
+    id: `6666666${n}-0000-4000-8000-00000000000${i}`,
+    itinerary_id: card(n).id,
+    kind: "photo",
+    url: pic(i % 2 ? "#ffffff" : "#222222"),
+    position: i,
+    under_review: false,
+  }))
+
+test.describe("with cover photos", () => {
+  test.beforeEach(async () => {
+    // Plan 1 has no photos, plan 2 has three.
+    await resetMock(0, { itinerary_cover_media: photosFor(2, 3) }, { discover_cards: [card(1), card(2), card(3)] })
+  })
+
+  const cardEl = (page: Page, n: number) => page.locator(`li[data-slide]`).filter({ has: page.locator(`[data-card-id="${card(n).id}"]`) })
+
+  test("photos view: a plan with photos is the media card, a plan without is its plan card, never an empty panel", async ({ page }) => {
+    await page.goto("/discover?view=photos")
+    await expect(cardEl(page, 2)).toHaveAttribute("data-view", "media")
+    await expect(cardEl(page, 2).locator("[data-media-card]")).toHaveCount(1)
+    await expect(cardEl(page, 1)).toHaveAttribute("data-view", "plan")
+    await expect(cardEl(page, 1).locator("[data-media-card]")).toHaveCount(0)
+    await expect(cardEl(page, 1).getByRole("link", { name: /steal this trip/ })).toHaveCount(1)
+  })
+
+  test("plans view: the same plan shows its first photo as the cover with a \"3 photos\" label that switches to photos at that card", async ({ page }) => {
+    await page.goto("/discover")
+    await expect(cardEl(page, 2)).toHaveAttribute("data-view", "plan")
+    await expect(cardEl(page, 2).locator("[data-media-card]")).toHaveCount(0)
+    await expect(cardEl(page, 2).locator("img").first()).toHaveAttribute("src", /^data:image\/svg/)
+    const label = cardEl(page, 2).getByRole("button", { name: /3 photos/ })
+    await expect(label).toHaveText("3 photos")
+    // Plans without photos have no label.
+    await expect(cardEl(page, 1).getByRole("button", { name: /photos/ })).toHaveCount(0)
+    await label.click()
+    await expect(photos(page)).toHaveAttribute("aria-pressed", "true")
+    expect(new URL(page.url()).searchParams.get("view")).toBe("photos")
+    await expect(cardEl(page, 2).locator("[data-media-card]")).toBeInViewport()
+  })
+
+  test("the order and the cards are identical in both views", async ({ page }) => {
+    const order = () => page.locator("li[data-slide] > [data-card-id]").evaluateAll((els) => els.map((el) => el.getAttribute("data-card-id")))
+    await page.goto("/discover")
+    await expect(cardEl(page, 1)).toBeVisible()
+    const inPlans = await order()
+    await photos(page).click()
+    await expect(cardEl(page, 2)).toHaveAttribute("data-view", "media")
+    expect(await order()).toEqual(inPlans)
+  })
+})

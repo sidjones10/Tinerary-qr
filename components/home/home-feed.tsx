@@ -8,10 +8,7 @@ import type { DiscoverCardData } from "@/lib/discover"
 import { fetchDiscoverCards, fetchFollowingCards } from "@/lib/discover-data"
 import { FEED_STEP, feedSub, HOME_COPY, notFollowedYet, type HomeFeedTab } from "@/lib/home"
 import { cn } from "@/lib/utils"
-import { ViewToggle } from "@/components/discover/view-toggle"
-import { useDiscoverView } from "@/components/discover/use-discover-view"
-import { slideFor } from "@/lib/discover-view"
-import { logDiscoverViewEvent } from "@/lib/discover-view-events"
+import { logDiscoverViewEvent, visitId } from "@/lib/discover-view-events"
 import { rememberDiscoverSteal } from "@/lib/discover-events"
 
 const TABS: HomeFeedTab[] = ["following", "discover"]
@@ -30,8 +27,8 @@ export function HomeFeed({ userId, className }: { userId: string; className?: st
   const [tab, setTab] = useState<HomeFeedTab>("following")
   const [data, setData] = useState<Loaded | null>(null)
   const [shown, setShown] = useState(FEED_STEP)
-  // Story 68b: the discover tab offers the same two views as /discover.
-  const [view, setView] = useDiscoverView(userId)
+  // Story 101: the discover tab is the standard view (full screen is on /discover).
+  const view = "standard" as const
 
   useEffect(() => {
     let cancelled = false
@@ -101,7 +98,6 @@ export function HomeFeed({ userId, className }: { userId: string; className?: st
           </button>
         ))}
       </div>
-      {tab === "discover" && <ViewToggle view={view} onChange={setView} className="self-start" />}
 
       {!data ? (
         <div role="status" className="flex flex-col gap-3.5">
@@ -159,27 +155,17 @@ export function HomeFeed({ userId, className }: { userId: string; className?: st
                 headingLevel: "h3" as const,
                 onOpen: log ? () => log("card_opened") : undefined,
                 onSavedChange: log ? (saved: boolean) => void (saved && log("card_saved")) : undefined,
-                onSteal: discover ? () => rememberDiscoverSteal(card.id, null, view) : undefined,
+                onSteal: discover ? () => rememberDiscoverSteal(card.id, null, view, visitId()) : undefined,
                 className: "w-full",
               }
-              // Story 68b: the following tab keeps story 66's behaviour; the discover tab follows the view.
-              const media = discover ? slideFor(view, card) === "media" : !!card.coverMedia?.length
+              // Story 101: the following tab keeps story 66's behaviour; the discover tab is the standard card.
+              const media = !discover && !!card.coverMedia?.length
               return (
                 <li key={card.id} id={`home-card-${card.id}`} data-view={media ? "media" : "plan"} className="flex min-w-0 scroll-mt-20">
                   {media ? (
                     <MediaCard {...shared} />
                   ) : (
-                    <DiscoverCard
-                      {...shared}
-                      onShowPhotos={
-                        discover && view === "plans"
-                          ? () => {
-                              setView("photos")
-                              requestAnimationFrame(() => document.getElementById(`home-card-${card.id}`)?.scrollIntoView({ block: "start" }))
-                            }
-                          : undefined
-                      }
-                    />
+                    <DiscoverCard {...shared} />
                   )}
                 </li>
               )

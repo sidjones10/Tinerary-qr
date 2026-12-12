@@ -24,6 +24,9 @@ export function ReportButton({
   hasMedia,
   onReported,
   onPhoto = false,
+  open: openProp,
+  onOpenChange,
+  trigger = true,
   className,
 }: {
   tripId: string
@@ -35,9 +38,19 @@ export function ReportButton({
   onReported?: () => void
   /** Drawn over a photo: a solid white pill so it reads on any picture. */
   onPhoto?: boolean
+  /** Story 101: opened from full screen's "more" menu instead of its own button. */
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  /** false: no button of its own; `open` decides. */
+  trigger?: boolean
   className?: string
 }) {
-  const [open, setOpen] = useState(false)
+  const [openSelf, setOpenSelf] = useState(false)
+  const open = openProp ?? openSelf
+  const setOpen = (next: boolean) => {
+    setOpenSelf(next)
+    onOpenChange?.(next)
+  }
   const [reason, setReason] = useState<ReportReason | null>(null)
   const [state, setState] = useState<"idle" | "sending" | "sent" | "already" | "own" | "failed">("idle")
   const done = state === "sent" || state === "already"
@@ -72,6 +85,7 @@ export function ReportButton({
 
   return (
     <Dialog.Root open={open} onOpenChange={close}>
+      {trigger && (
       <Dialog.Trigger asChild>
         <button
           type="button"
@@ -88,6 +102,7 @@ export function ReportButton({
           <span className="relative pr-1">report</span>
         </button>
       </Dialog.Trigger>
+      )}
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[100] bg-brand-ink/50" />
         <Dialog.Content

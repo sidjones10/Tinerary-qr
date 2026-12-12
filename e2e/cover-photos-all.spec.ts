@@ -70,7 +70,7 @@ async function seed() {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("discover_loop_hint_seen", "1"))
+  await page.addInitScript(() => localStorage.setItem("discover_full_hint_seen", "1"))
   await seed()
 })
 
@@ -88,8 +88,8 @@ async function expectFourInOrder(first: Locator) {
   await expect(panels(first).nth(3).locator("[data-panel-count]")).toHaveText("4 of 4")
 }
 
-test("discover, photos view: 3 cover photos are 4 panels in order, with \"1 of 4\"", async ({ page }) => {
-  await page.goto("/discover?view=photos")
+test("discover, full screen: 3 cover photos are 4 panels in order, with \"1 of 4\"", async ({ page }) => {
+  await page.goto("/discover?view=full")
   const first = cardFor(page, "the crawl")
   await expect(first).toBeVisible()
   await expectFourInOrder(first)
@@ -107,8 +107,8 @@ test("signed in, the home page's following tab shows every cover photo too", asy
   await expect(panels(cardFor(page, "bday"))).toHaveCount(3)
 })
 
-test("moving through all four: swipe on a phone; keys, buttons and a mouse drag on a computer", async ({ page }, info) => {
-  await page.goto("/discover?view=photos")
+test("moving through all four in full screen: swipe on a phone; keys, buttons and a mouse drag on a computer", async ({ page }, info) => {
+  await page.goto("/discover?view=full")
   const first = cardFor(page, "the crawl")
   await expect(first).toBeVisible()
   const row = first.locator("[data-panels]")
@@ -124,10 +124,10 @@ test("moving through all four: swipe on a phone; keys, buttons and a mouse drag 
     await expect(panels(first).nth(1)).toBeInViewport({ ratio: 0.9 })
     await page.keyboard.press("ArrowLeft")
     await expect(panels(first).nth(0)).toBeInViewport({ ratio: 0.9 })
-    // The on-screen next button.
-    await panels(first).nth(0).getByRole("button", { name: "next photo" }).click()
+    // The labelled buttons beside the column (story 101, page 12).
+    await page.getByRole("button", { name: "next photo" }).click()
     await expect(panels(first).nth(1)).toBeInViewport({ ratio: 0.9 })
-    await panels(first).nth(1).getByRole("button", { name: "previous photo" }).click()
+    await page.getByRole("button", { name: "previous photo" }).click()
     await expect(panels(first).nth(0)).toBeInViewport({ ratio: 0.9 })
     // A mouse drag to the left, on the photo, moves one panel on; again, and again to the plan.
     for (let i = 1; i < 4; i++) {

@@ -1278,3 +1278,12 @@ select:focus {
     background: #fff !important;
   }
 }
+
+/* Story 101: discover's full screen hides the site header and keeps the page behind it still. */
+html[data-discover-full] [data-site-header] {
+  display: none;
+}
+html[data-discover-full],
+html[data-discover-full] body {
+  overflow: hidden;
+}

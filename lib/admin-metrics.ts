@@ -31,75 +31,97 @@ export interface MetricDefinition {
 }
 
 /**
- * Story 68b: discover's two views, "plans" and "photos", counted side by
- * side. Counted in admin_metrics() from discover_events (migration 127).
- * Review after 60 days (from the day 68b ships).
+ * Story 101: discover's two views, "standard" and "full" (full screen),
+ * counted side by side (they replace story 68b's plans and photos). Counted
+ * in admin_metrics() from discover_events (migration 134). A visit is one
+ * device's time on discover, ended by half an hour away. Review after 60 days.
  */
 type DiscoverViewKey =
-  | "discover_seen_plans"
-  | "discover_seen_photos"
-  | "discover_opened_plans"
-  | "discover_opened_photos"
-  | "discover_saved_plans"
-  | "discover_saved_photos"
-  | "discover_stolen_plans"
-  | "discover_stolen_photos"
-  | "discover_view_switchers"
-  | "discover_view_switched_back"
+  | "discover_visits_standard"
+  | "discover_visits_full"
+  | "discover_seen_standard"
+  | "discover_seen_full"
+  | "discover_opened_standard"
+  | "discover_opened_full"
+  | "discover_saved_standard"
+  | "discover_saved_full"
+  | "discover_stolen_standard"
+  | "discover_stolen_full"
+  | "discover_visits"
+  | "discover_visits_entered_full"
 
 export interface DiscoverViewRow {
   label: string
   help: string
-  plans: DiscoverViewKey
-  photos: DiscoverViewKey
+  standard: DiscoverViewKey
+  full: DiscoverViewKey
+  /** Also shown divided by that view's visits. */
+  perVisit: boolean
 }
 
 export const DISCOVER_VIEW_ROWS: DiscoverViewRow[] = [
   {
-    label: "cards seen",
-    help: "a card on screen on discover or the home discover tab. one per device per card per view per half hour.",
-    plans: "discover_seen_plans",
-    photos: "discover_seen_photos",
+    label: "visits",
+    help: "visits where at least one plan was on screen in this view. one visit can count in both.",
+    standard: "discover_visits_standard",
+    full: "discover_visits_full",
+    perVisit: false,
+  },
+  {
+    label: "plans seen",
+    help: "a plan on screen on discover. one per device per plan per view per half hour.",
+    standard: "discover_seen_standard",
+    full: "discover_seen_full",
+    perVisit: true,
   },
   {
     label: "opens",
-    help: "taps on open from a discover card.",
-    plans: "discover_opened_plans",
-    photos: "discover_opened_photos",
+    help: "taps on open from a discover plan.",
+    standard: "discover_opened_standard",
+    full: "discover_opened_full",
+    perVisit: false,
   },
   {
     label: "saves",
-    help: "taps on save from a discover card (un-saves aren't counted).",
-    plans: "discover_saved_plans",
-    photos: "discover_saved_photos",
+    help: "taps on save from a discover plan (un-saves aren't counted).",
+    standard: "discover_saved_standard",
+    full: "discover_saved_full",
+    perVisit: true,
   },
   {
     label: "steals",
-    help: "taps on steal this from a discover card. the steals row above counts finished copies from anywhere.",
-    plans: "discover_stolen_plans",
-    photos: "discover_stolen_photos",
+    help: "steals started from a discover plan and finished. the steals row above counts finished copies from anywhere.",
+    standard: "discover_stolen_standard",
+    full: "discover_stolen_full",
+    perVisit: true,
   },
 ]
 
-export const DISCOVER_SWITCH_METRICS: MetricDefinition[] = [
+export const DISCOVER_FULL_METRICS: MetricDefinition[] = [
   {
-    key: "discover_view_switchers",
-    label: "people who switched view",
-    help: "people (an account, or one device when signed out) who tapped plans or photos to change the view at least once.",
+    key: "discover_visits",
+    label: "discover visits",
+    help: "visits to discover, signed in or not. a visit ends after half an hour away.",
   },
   {
-    key: "discover_view_switched_back",
-    label: "people who switched back",
-    help: "of those, people who switched at least twice in the period, so went one way and came back.",
+    key: "discover_visits_entered_full",
+    label: "visits that entered full screen",
+    help: "visits where the person opened full screen, or arrived in it from a link or their last choice.",
   },
 ]
+
+/** "2.4", or "–" with no visits. */
+export function perVisit(count: number, visits: number): string {
+  if (!(visits > 0)) return "–"
+  return (Math.round((count / visits) * 10) / 10).toString()
+}
 
 const DISCOVER_VIEW_METRICS: MetricDefinition[] = [
   ...DISCOVER_VIEW_ROWS.flatMap((row) => [
-    { key: row.plans, label: `${row.label}, plans view`, help: row.help },
-    { key: row.photos, label: `${row.label}, photos view`, help: row.help },
+    { key: row.standard, label: `${row.label}, standard`, help: row.help },
+    { key: row.full, label: `${row.label}, full screen`, help: row.help },
   ]),
-  ...DISCOVER_SWITCH_METRICS,
+  ...DISCOVER_FULL_METRICS,
 ]
 
 /** The weekly report's rows, in order. Discover's per-view figures are in DISCOVER_VIEW_ROWS. */

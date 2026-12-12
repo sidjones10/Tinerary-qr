@@ -31,6 +31,8 @@ export interface DiscoverCardData {
   stopCount: number
   /** Up to three stop names, in the order the trip page shows them. */
   firstStops: string[]
+  /** Story 66: up to 3 photos or 1 video the owner picked for discover. */
+  coverMedia?: { url: string; kind: "photo" | "video"; poster?: string | null }[]
 }
 
 export const DISCOVER_FILTERS: { value: DiscoverFilter; label: string }[] = [

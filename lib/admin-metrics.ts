@@ -22,6 +22,7 @@ export type MetricKey =
   | "people_total"
   | "plans_total"
   | "public_plans_total"
+  | DiscoverViewKey
 
 export interface MetricDefinition {
   key: MetricKey
@@ -30,9 +31,78 @@ export interface MetricDefinition {
 }
 
 /**
- * The weekly report's rows, in order. Story 68b adds per-view discover
- * figures later: add rows here and to admin_metrics(), nothing else changes.
+ * Story 68b: discover's two views, "plans" and "photos", counted side by
+ * side. Counted in admin_metrics() from discover_events (migration 127).
+ * Review after 60 days (from the day 68b ships).
  */
+type DiscoverViewKey =
+  | "discover_seen_plans"
+  | "discover_seen_photos"
+  | "discover_opened_plans"
+  | "discover_opened_photos"
+  | "discover_saved_plans"
+  | "discover_saved_photos"
+  | "discover_stolen_plans"
+  | "discover_stolen_photos"
+  | "discover_view_switchers"
+  | "discover_view_switched_back"
+
+export interface DiscoverViewRow {
+  label: string
+  help: string
+  plans: DiscoverViewKey
+  photos: DiscoverViewKey
+}
+
+export const DISCOVER_VIEW_ROWS: DiscoverViewRow[] = [
+  {
+    label: "cards seen",
+    help: "a card on screen on discover or the home discover tab. one per device per card per view per half hour.",
+    plans: "discover_seen_plans",
+    photos: "discover_seen_photos",
+  },
+  {
+    label: "opens",
+    help: "taps on open from a discover card.",
+    plans: "discover_opened_plans",
+    photos: "discover_opened_photos",
+  },
+  {
+    label: "saves",
+    help: "taps on save from a discover card (un-saves aren't counted).",
+    plans: "discover_saved_plans",
+    photos: "discover_saved_photos",
+  },
+  {
+    label: "steals",
+    help: "taps on steal this from a discover card. the steals row above counts finished copies from anywhere.",
+    plans: "discover_stolen_plans",
+    photos: "discover_stolen_photos",
+  },
+]
+
+export const DISCOVER_SWITCH_METRICS: MetricDefinition[] = [
+  {
+    key: "discover_view_switchers",
+    label: "people who switched view",
+    help: "people (an account, or one device when signed out) who tapped plans or photos to change the view at least once.",
+  },
+  {
+    key: "discover_view_switched_back",
+    label: "people who switched back",
+    help: "of those, people who switched at least twice in the period, so went one way and came back.",
+  },
+]
+
+const DISCOVER_VIEW_METRICS: MetricDefinition[] = [
+  ...DISCOVER_VIEW_ROWS.flatMap((row) => [
+    { key: row.plans, label: `${row.label}, plans view`, help: row.help },
+    { key: row.photos, label: `${row.label}, photos view`, help: row.help },
+  ]),
+  ...DISCOVER_SWITCH_METRICS,
+]
+
+/** The weekly report's rows, in order. Discover's per-view figures are in DISCOVER_VIEW_ROWS. */
 export const WEEKLY_METRICS: MetricDefinition[] = [
   {
     key: "signups",
@@ -88,7 +158,7 @@ export const TOTAL_METRICS: MetricDefinition[] = [
 export const EXCLUDED_HELP =
   "test accounts (qa addresses, or marked test) and staff (admins) are left out unless you turn this on. for plans, opens and guest answers on a test account's plan are left out too."
 
-const ALL = [...WEEKLY_METRICS, ...TOTAL_METRICS]
+const ALL = [...WEEKLY_METRICS, ...TOTAL_METRICS, ...DISCOVER_VIEW_METRICS]
 
 export function metricDefinition(key: MetricKey): MetricDefinition {
   const found = ALL.find((m) => m.key === key)

@@ -11,6 +11,10 @@ import { rememberFeedPosition, takeFeedPosition } from "@/lib/feed-position"
 import { tripPath } from "@/lib/trip-link"
 import { cn } from "@/lib/utils"
 import { useInputKind } from "@/hooks/use-input-kind"
+import { ViewToggle } from "@/components/discover/view-toggle"
+import { useDiscoverView } from "@/components/discover/use-discover-view"
+import { slideFor, type DiscoverView } from "@/lib/discover-view"
+import { logDiscoverViewEvent } from "@/lib/discover-view-events"
 
 /** The grid is for the saved, liked and profile lists only; discover itself is one card at a time. */
 export const CARD_GRID = "grid list-none grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-7 p-0"
@@ -60,6 +64,9 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
   const [selected, setSelected] = useState(0)
   const [height, setHeight] = useState<number | null>(null)
   const hint = hintClasses(useInputKind())
+  const [view, setView] = useDiscoverView(viewerId)
+  // After a view switch, stay on the card that was on screen.
+  const keep = useRef<number | null>(null)
 
   const load = useCallback(() => {
     let cancelled = false
@@ -134,6 +141,29 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
     setSelected(nearest)
   }, [slides])
 
+  // Story 68b: count each card once per view when it is the one on screen.
+  useEffect(() => {
+    const card = shown[selected]
+    if (card) logDiscoverViewEvent("card_seen", view, card.id)
+  }, [shown, selected, view])
+
+  const switchView = useCallback(
+    (next: DiscoverView, at: number = selected) => {
+      keep.current = at
+      setView(next)
+    },
+    [selected, setView],
+  )
+
+  useEffect(() => {
+    if (keep.current === null) return
+    const at = keep.current
+    keep.current = null
+    setSelected(at)
+    const el = slides()[at]
+    if (el && list.current) list.current.scrollTop = el.offsetTop
+  }, [view, slides])
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
@@ -172,6 +202,7 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
 
   return (
     <div className={cn("flex flex-col gap-4 text-brand-ink", className)}>
+      <ViewToggle view={view} onChange={(next) => switchView(next)} className="self-start" />
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div role="group" aria-label="show" className="flex flex-wrap gap-2">
           {DISCOVER_FILTERS.map((option) => (
@@ -242,11 +273,18 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
       ) : (
         <ul ref={list} style={feedStyle} className={feedClass} onScroll={onScroll}>
           {shown.map((card, index) => (
-            <li key={card.id} data-slide className={slideClass}>
+            <li key={card.id} data-slide data-view={slideFor(view, card)} className={slideClass}>
+              {/* Story 68b: one feed, two card presentations. Story 66's media card goes in the "media" branch. */}
               <DiscoverCard
                 card={card}
                 viewerId={viewerId}
-                onOpen={() => rememberFeedPosition(card.id)}
+                onOpen={() => {
+                  rememberFeedPosition(card.id)
+                  logDiscoverViewEvent("card_opened", view, card.id)
+                }}
+                onSavedChange={(saved) => saved && logDiscoverViewEvent("card_saved", view, card.id)}
+                onSteal={() => logDiscoverViewEvent("discover_steal", view, card.id)}
+                onShowPhotos={view === "plans" ? () => switchView("photos", index) : undefined}
                 coverClassName={COVER}
                 compact
                 immersive

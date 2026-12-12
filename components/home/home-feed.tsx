@@ -7,6 +7,10 @@ import type { DiscoverCardData } from "@/lib/discover"
 import { fetchDiscoverCards, fetchFollowingCards } from "@/lib/discover-data"
 import { FEED_STEP, feedSub, HOME_COPY, notFollowedYet, type HomeFeedTab } from "@/lib/home"
 import { cn } from "@/lib/utils"
+import { ViewToggle } from "@/components/discover/view-toggle"
+import { useDiscoverView } from "@/components/discover/use-discover-view"
+import { slideFor } from "@/lib/discover-view"
+import { logDiscoverViewEvent } from "@/lib/discover-view-events"
 
 const TABS: HomeFeedTab[] = ["following", "discover"]
 const GRID = "m-0 grid list-none grid-cols-1 gap-6 p-0 sm:grid-cols-2"
@@ -24,6 +28,8 @@ export function HomeFeed({ userId, className }: { userId: string; className?: st
   const [tab, setTab] = useState<HomeFeedTab>("following")
   const [data, setData] = useState<Loaded | null>(null)
   const [shown, setShown] = useState(FEED_STEP)
+  // Story 68b: the discover tab offers the same two views as /discover.
+  const [view, setView] = useDiscoverView(userId)
 
   useEffect(() => {
     let cancelled = false
@@ -53,6 +59,22 @@ export function HomeFeed({ userId, className }: { userId: string; className?: st
   const cards = data?.cards[tab] ?? []
   const visible = cards.slice(0, shown)
 
+  // Story 68b: a discover card counts as seen once half of it is on screen.
+  useEffect(() => {
+    if (tab !== "discover" || !data || typeof IntersectionObserver === "undefined") return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = (entry.target as HTMLElement).dataset.cardId
+          if (entry.isIntersecting && id) logDiscoverViewEvent("card_seen", view, id)
+        }
+      },
+      { threshold: 0.5 },
+    )
+    document.querySelectorAll<HTMLElement>("#steal li[id^='home-card-'] [data-card-id]").forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [tab, data, view, shown])
+
   return (
     <section id="steal" aria-labelledby="home-steal" className={cn("flex scroll-mt-20 flex-col gap-3", className)}>
       <div>
@@ -77,6 +99,7 @@ export function HomeFeed({ userId, className }: { userId: string; className?: st
           </button>
         ))}
       </div>
+      {tab === "discover" && <ViewToggle view={view} onChange={setView} className="self-start" />}
 
       {!data ? (
         <div role="status" className="flex flex-col gap-3.5">
@@ -125,11 +148,32 @@ export function HomeFeed({ userId, className }: { userId: string; className?: st
       ) : (
         <>
           <ul className={GRID}>
-            {visible.map((card) => (
-              <li key={card.id} className="flex min-w-0">
-                <DiscoverCard card={card} viewerId={userId} headingLevel="h3" className="w-full" />
-              </li>
-            ))}
+            {visible.map((card) => {
+              const discover = tab === "discover"
+              const log = discover ? (event: Parameters<typeof logDiscoverViewEvent>[0]) => logDiscoverViewEvent(event, view, card.id) : null
+              return (
+                <li key={card.id} id={`home-card-${card.id}`} data-view={discover ? slideFor(view, card) : "plan"} className="flex min-w-0 scroll-mt-20">
+                  {/* Story 68b: story 66's media card goes here when slideFor() says "media". */}
+                  <DiscoverCard
+                    card={card}
+                    viewerId={userId}
+                    headingLevel="h3"
+                    onOpen={log ? () => log("card_opened") : undefined}
+                    onSavedChange={log ? (saved) => saved && log("card_saved") : undefined}
+                    onSteal={log ? () => log("discover_steal") : undefined}
+                    onShowPhotos={
+                      discover && view === "plans"
+                        ? () => {
+                            setView("photos")
+                            requestAnimationFrame(() => document.getElementById(`home-card-${card.id}`)?.scrollIntoView({ block: "start" }))
+                          }
+                        : undefined
+                    }
+                    className="w-full"
+                  />
+                </li>
+              )
+            })}
           </ul>
           {shown < cards.length ? (
             <button

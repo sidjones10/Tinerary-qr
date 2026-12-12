@@ -150,7 +150,10 @@ export function startMock() {
       // that was closed). Nothing arrived, so nothing is stored.
       return
     }
-    const text = Buffer.concat(chunks).toString()
+    const raw = Buffer.concat(chunks)
+    // Uploads to storage are files, not JSON (story 66's cover photos).
+    const isFile = url.pathname.startsWith("/storage/v1/object/") && req.method !== "DELETE"
+    const text = isFile ? "" : raw.toString()
     const body = text ? JSON.parse(text) : null
     let contentRange = null
     const send = (status, value) => {
@@ -249,7 +252,10 @@ export function startMock() {
       }
       return send(200, {})
     }
-    if (url.pathname.startsWith("/storage/v1/")) return send(200, { Key: "x" })
+    if (url.pathname.startsWith("/storage/v1/")) {
+      log.push({ method: req.method, table: "storage", body: { path: url.pathname, bytes: raw.length, ...(body || {}) } })
+      return send(200, { Key: "x" })
+    }
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const name = url.pathname.slice("/rest/v1/rpc/".length)
       log.push({ method: "RPC", table: name, body })

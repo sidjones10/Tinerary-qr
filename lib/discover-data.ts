@@ -2,6 +2,31 @@ import { createClient } from "@/lib/supabase/client"
 import { localToday } from "@/lib/trip-dates"
 import { upcomingFirst, toDiscoverCard, type DiscoverCardData } from "@/lib/discover"
 import { isMissingColumn } from "@/lib/explore-data"
+import { groupCoverMedia, type CoverMediaRow } from "@/lib/cover-media"
+
+/**
+ * Story 66: the cover photos for these cards, from itinerary_cover_media
+ * (migration 125). Its read rule only gives a visitor the media of plans
+ * that are on discover and not under review; the filter here says the same
+ * so the owner's own reported photos stay off discover too. Before the
+ * migration is applied the table is missing: the cards go out without media.
+ */
+export async function withCoverMedia(cards: DiscoverCardData[]): Promise<DiscoverCardData[]> {
+  if (cards.length === 0) return cards
+  try {
+    const { data, error } = await createClient()
+      .from("itinerary_cover_media")
+      .select("itinerary_id, kind, url, poster_url, position, under_review")
+      .in("itinerary_id", cards.map((card) => card.id))
+      .eq("under_review", false)
+      .order("position", { ascending: true })
+    if (error || !Array.isArray(data)) return cards
+    const grouped = groupCoverMedia(data as CoverMediaRow[])
+    return cards.map((card) => (grouped.has(card.id) ? { ...card, coverMedia: grouped.get(card.id) } : card))
+  } catch {
+    return cards
+  }
+}
 
 /**
  * The discover feed: public trips and events with at least one stop, in the
@@ -16,7 +41,7 @@ export async function fetchDiscoverCards(limit = 60): Promise<DiscoverCardData[]
   // Before migration 114 is applied the function has no p_today: ask again without it.
   if (error && (error as { code?: string }).code === "PGRST202") ({ data, error } = await supabase.rpc("discover_cards", args))
   if (error) throw error
-  return (data ?? []).map(toDiscoverCard)
+  return withCoverMedia((data ?? []).map(toDiscoverCard))
 }
 
 /** Cards for known trips, in the order given. Trips the viewer may not read are left out. */

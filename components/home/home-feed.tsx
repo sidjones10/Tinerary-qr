@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { DiscoverCard, DiscoverCardSkeleton } from "@/components/discover/discover-card"
+import { MediaCard } from "@/components/discover/media-card"
 import type { DiscoverCardData } from "@/lib/discover"
 import { fetchDiscoverCards, fetchFollowingCards } from "@/lib/discover-data"
 import { FEED_STEP, feedSub, HOME_COPY, notFollowedYet, type HomeFeedTab } from "@/lib/home"
@@ -127,7 +128,11 @@ export function HomeFeed({ userId, className }: { userId: string; className?: st
           <ul className={GRID}>
             {visible.map((card) => (
               <li key={card.id} className="flex min-w-0">
-                <DiscoverCard card={card} viewerId={userId} headingLevel="h3" className="w-full" />
+                {card.coverMedia?.length ? (
+                  <MediaCard card={card} viewerId={userId} headingLevel="h3" className="w-full" />
+                ) : (
+                  <DiscoverCard card={card} viewerId={userId} headingLevel="h3" className="w-full" />
+                )}
               </li>
             ))}
           </ul>

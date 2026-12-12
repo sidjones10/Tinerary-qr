@@ -55,6 +55,8 @@ export interface PlanAnswer {
   response: TripAnswer
   held: boolean
   possibleDuplicate: boolean
+  /** False: answered before the share link was needed, on a plan on discover. Kept, but not on the plan. */
+  counts: boolean
 }
 
 export function toPlanAnswers(data: unknown): PlanAnswer[] {
@@ -68,6 +70,7 @@ export function toPlanAnswers(data: unknown): PlanAnswer[] {
       response: r.response === "maybe" || r.response === "no" ? r.response : "going",
       held: r.held === true,
       possibleDuplicate: r.possible_duplicate === true,
+      counts: r.counts !== false,
     }))
 }
 

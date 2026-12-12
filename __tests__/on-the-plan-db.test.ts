@@ -330,6 +330,10 @@ describe("story 91: the owner's list", () => {
   it("lists every answer, with the guest and account ones", async () => {
     const rows = await as<{ kind: string; first_name: string }>("authenticated", OWNER, `SELECT kind, first_name FROM trip_answers($1)`, [REUNION])
     expect(rows.map((r) => r.first_name)).toEqual(expect.arrayContaining(["priya", "dani", "marcus", "aunt"]))
+    // Priya's made-up answer is kept and shown, marked as not on the plan.
+    const marks = await as<{ first_name: string; counts: boolean }>("authenticated", OWNER, `SELECT first_name, counts FROM trip_answers($1)`, [REUNION])
+    expect(marks.find((r) => r.first_name === "priya")?.counts).toBe(false)
+    expect(marks.find((r) => r.first_name === "dani")?.counts).toBe(true)
     expect(await as("authenticated", STRANGER, `SELECT * FROM trip_answers($1)`, [REUNION])).toEqual([])
   })
 

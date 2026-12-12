@@ -241,7 +241,7 @@ export function startMock() {
           .filter((v) => v.itinerary_id === trip.id && answer[v.status] && !v.removed_at && counts(v.joined_via, listed))
           .map((v) => {
             const p = table("profiles").find((x) => x.id === v.invitee_id)
-            return { kind: "account", id: v.id, first_name: String(p?.name || "someone").split(" ")[0], response: answer[v.status], held: !!v.held, possible_duplicate: false }
+            return { kind: "account", id: v.id, first_name: String(p?.name || "someone").split(" ")[0], response: answer[v.status], held: !!v.held, possible_duplicate: false, counts: true }
           }),
         ...guests.map((r) => ({
           kind: "guest",
@@ -250,6 +250,7 @@ export function startMock() {
           response: r.response,
           held: !!r.held,
           possible_duplicate: guests.filter((o) => key(o) === key(r)).length > 1,
+          counts: counts(r.joined_via, listed),
         })),
       ].sort((x, y) => Number(y.held) - Number(x.held))
     },

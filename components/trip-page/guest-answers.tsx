@@ -45,6 +45,11 @@ export function PlanAnswers({
       <p className="text-[13px] leading-[18px] text-brand-muted">
         everyone who answered. only you see this list. remove takes someone off the plan.
       </p>
+      {answers.some((a) => !a.counts) && (
+        <p className="text-[13px] leading-[18px] text-brand-muted">
+          “answered without your link” means they found this on discover. they don’t see addresses, notes or names.
+        </p>
+      )}
       {note && <p className="text-[13px] font-semibold leading-[18px]">{note}</p>}
       <ul className="flex flex-col" aria-label="answers">
         {answers.map((a) => (
@@ -57,6 +62,9 @@ export function PlanAnswers({
               <span className="text-brand-muted">{answerLabel(a.response)}</span>
               {a.held && (
                 <span className="rounded-full border-[1.5px] border-brand-ink px-2 text-xs font-bold leading-5">waiting for you</span>
+              )}
+              {!a.counts && (
+                <span className="rounded-full border-[1.5px] border-brand-ink px-2 text-xs font-bold leading-5">answered without your link</span>
               )}
               {a.possibleDuplicate && (
                 <span className="rounded-full bg-brand-ink px-2 text-xs font-bold leading-5 text-white">possible duplicate</span>

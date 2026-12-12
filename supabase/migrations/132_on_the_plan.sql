@@ -925,9 +925,11 @@ grant execute on function public.guest_rsvp_respond(uuid, uuid, text, text, text
 -- ---------------------------------------------------------------------------
 
 -- Every answer on the plan, for its owner (and co-hosts). kind is 'guest'
--- (first name only) or 'account'.
+-- (first name only) or 'account'. counts is false for a guest answer given
+-- before story 91 on a plan listed on discover: it is kept and shown to the
+-- owner, but it puts nobody on the plan.
 create or replace function public.trip_answers(p_itinerary_id uuid)
-returns table (kind text, id uuid, first_name text, response text, held boolean, answered_at timestamptz, possible_duplicate boolean)
+returns table (kind text, id uuid, first_name text, response text, held boolean, answered_at timestamptz, possible_duplicate boolean, counts boolean)
 language sql
 stable
 security definer
@@ -942,7 +944,7 @@ as $$
     select 'account'::text as kind, v.id,
            split_part(split_part(btrim(coalesce(nullif(btrim(p.name), ''), p.username, 'someone')), '@', 1), ' ', 1) as first_name,
            case v.status when 'accepted' then 'going' when 'tentative' then 'maybe' else 'no' end as response,
-           v.held, v.updated_at as answered_at
+           v.held, v.updated_at as answered_at, true as counts
     from itinerary_invitations v
     join trip t on t.id = v.itinerary_id
     left join profiles p on p.id = v.invitee_id
@@ -951,12 +953,13 @@ as $$
       and v.removed_at is null
       and answer_counts(v.joined_via, t.listed)
     union all
-    select 'guest', g.id, g.first_name, g.response, g.held, g.updated_at
+    select 'guest', g.id, g.first_name, g.response, g.held, g.updated_at, answer_counts(g.joined_via, t.listed)
     from guest_rsvps g join trip t on t.id = g.itinerary_id
   )
   select r.kind, r.id, r.first_name, r.response, r.held, r.answered_at,
          r.kind = 'guest' and count(*) filter (where r.kind = 'guest')
-           over (partition by lower(tidy_first_name(r.first_name))) > 1
+           over (partition by lower(tidy_first_name(r.first_name))) > 1,
+         r.counts
   from rows r
   order by r.held desc, r.answered_at, r.id;
 $$;

@@ -142,6 +142,7 @@ test("the owner sees every answer with remove, and can ask before new people see
   await page.goto(`/p/${SLUG}`)
   const list = page.getByRole("list", { name: "answers" }).filter({ visible: true })
   await expect(list.getByText("PriyaTest")).toBeVisible()
+  await expect(list.getByText("answered without your link")).toBeVisible()
   await expect(list.getByRole("button", { name: /remove/ })).toBeVisible()
 
   const ask = page.getByRole("switch", { name: "ask me before a new person sees details" }).filter({ visible: true })

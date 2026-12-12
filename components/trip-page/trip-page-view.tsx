@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/client"
 import { DayCard, TypeLabel } from "@/components/brand"
 import { countShare, logGrowthEvent } from "@/lib/growth"
 import { useShareToken } from "@/lib/share-link"
+import { sharePass } from "@/lib/share-pass"
 import { publicOrigin, tripShareUrl, tripUrl } from "@/lib/trip-link"
 import { stealHref } from "@/lib/steal"
 import {
@@ -319,9 +320,15 @@ function CopyLink({
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle")
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
-  // The plan's own share hands out its share link (story 89).
-  const token = useShareToken(trip.id, shared)
-  const url = () => (shared ? tripShareUrl({ ...trip, shareToken: token }, publicOrigin()) : tripUrl(trip, publicOrigin()))
+  // Story 95: someone who opened the plan's share link passes on that same
+  // link, signed in or not. It is kept on this device (story 91).
+  const [pass, setPass] = useState<string | null>(null)
+  useEffect(() => setPass(sharePass(trip.id)), [trip.id, pending, shared])
+  // Otherwise the plan's own share hands out its share link (story 89), asked for.
+  const fetched = useShareToken(trip.id, shared && !pass)
+  const token = pass ?? fetched
+  const waiting = shared && token === undefined
+  const url = () => (pass || shared ? tripShareUrl({ ...trip, shareToken: token }, publicOrigin()) : tripUrl(trip, publicOrigin()))
 
   const onClick = async () => {
     logGrowthEvent("share_tapped", trip.id)
@@ -333,7 +340,7 @@ function CopyLink({
 
   return (
     <>
-      <button type="button" onClick={onClick} disabled={pending || (shared && token === undefined)} aria-busy={pending || (shared && token === undefined) || undefined} className={`${className} disabled:opacity-60`}>
+      <button type="button" onClick={onClick} disabled={pending || waiting} aria-busy={pending || waiting || undefined} className={`${className} disabled:opacity-60`}>
         {state === "copied" ? (
           <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
         ) : (
@@ -946,6 +953,9 @@ export function TripPageView({
   const asking = invited && !rsvp.done
   const answered = invited && rsvp.done
   const rows = rsvp.rows
+  // Story 95: until the page knows who is looking, nobody is offered "steal":
+  // the owner never sees it on their own plan, not even for a moment.
+  const visitor = kind === "visitor" && !pending
 
   // Story 64: each day of a trip shows its first few photos, with "see all".
   const [photos, setPhotos] = useState<TripPhoto[]>([])
@@ -1071,7 +1081,7 @@ export function TripPageView({
         ? { label: "are you in?", action: "answer" }
         : answered
           ? { label: answeredText(rsvp.choice ?? "going", rsvp.name), action: "change", onAction: rsvp.change }
-          : kind === "visitor"
+          : visitor
             ? {
                 label: `steal this ${noun}`,
                 action: "",
@@ -1198,10 +1208,11 @@ export function TripPageView({
                 <OwnerActions trip={trip} noun={noun} isOwner={isOwner} />
               </div>
             ) : (
-              (stops.length > 0 || answered || kind === "visitor") && (
+              !pending &&
+              (stops.length > 0 || answered || visitor) && (
                 <div className="hidden flex-col gap-1 lg:flex">
                   {wantYourOwn}
-                  {kind === "visitor" && (
+                  {visitor && (
                     <div className="mt-1 flex flex-wrap gap-2">
                       <SaveButton tripId={trip.id} userId={signedIn ? userId : null} className={`${PILL_OUTLINE} min-h-[48px] flex-1`} />
                     </div>
@@ -1234,7 +1245,7 @@ export function TripPageView({
             <StealButton tripId={trip.id} noun={noun} />
           </div>
         )}
-        {kind === "visitor" && (
+        {visitor && (
           <div className="flex flex-wrap items-center gap-2">
             <div className="min-w-0 flex-1">
               <StealButton tripId={trip.id} noun={noun} />

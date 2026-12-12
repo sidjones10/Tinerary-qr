@@ -31,7 +31,7 @@ const draft: PlanDraft = {
   cover: "",
   starter: null,
 }
-const card: ShareCard = { kind: "trip", title: "3 days in nyc", dateLine: "fri, mar 5 to sun, mar 7", countLine: "3 days · 2 stops", visibility: "private" }
+const card: ShareCard = { kind: "trip", title: "3 days in nyc", dateLine: "fri, mar 5 to sun, mar 7", countLine: "3 days · 2 stops", visibility: "private", place: "" }
 const render = (props: any) => renderToStaticMarkup(createElement(LinkReady, props))
 
 describe("the share card", () => {

@@ -1,13 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { safeRedirectPath, stealAgainHref, stealHref, stealSignupHref, stealStep } from "@/lib/steal"
+import { safeRedirectPath, stealAgainHref, stealHref, stealStep } from "@/lib/steal"
 
 describe("steal links", () => {
-  it("sends sign-up back to the steal page for the same trip", () => {
+  it("points at the steal page for the same trip", () => {
     expect(stealHref("abc")).toBe("/steal/abc")
-    const url = new URL(stealSignupHref("abc"), "https://tinerary.com")
-    expect(url.pathname).toBe("/auth")
-    expect(url.searchParams.get("tab")).toBe("signup")
-    expect(url.searchParams.get("redirectTo")).toBe("/steal/abc")
   })
 })
 

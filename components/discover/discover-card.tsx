@@ -1,5 +1,6 @@
 "use client"
 
+import { saveHref } from "@/lib/save-steal"
 import { editHref } from "@/lib/start-flow"
 import { createElement, useEffect, useId, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
@@ -90,8 +91,9 @@ export interface DiscoverCardProps {
 // Story 88: in the phone feed the card has to fit its slot, or a swipe reads
 // on inside the card before the feed moves. The card measures its own height
 // (it is a size container there) and lets go of the extras when it is short:
-// first the three-stop preview, then the steals and saves line. "open" still
-// shows everything.
+// first the three-stop preview, then the steals and saves line, and on the
+// smallest phones the gradient block shrinks and the "only plan here" note goes. "open"
+// still shows everything.
 const SHORT_HIDE = "[@container(max-height:540px)]:hidden"
 const SHORTER_HIDE = "[@container(max-height:460px)]:hidden"
 
@@ -159,12 +161,14 @@ export function DiscoverCard({
     </button>
   ) : null
   // Every public card can be reported, except by whoever made it.
-  const reportable = !ownerEdit && !(viewerId && card.author.id === viewerId)
+  // Story 95: the owner never sees "steal this" on their own plan, wherever it shows.
+  const own = ownerEdit || (!!viewerId && card.author.id === viewerId)
+  const reportable = !own
 
   const toggleSave = async () => {
     if (!viewerId) {
-      const back = `${window.location.pathname}${window.location.search}`
-      window.location.assign(`/auth?tab=signup&redirectTo=${encodeURIComponent(back)}`)
+      // Story 94: an email address and nothing more, then back here with it saved.
+      window.location.assign(saveHref(card.id, `${window.location.pathname}${window.location.search}`))
       return
     }
     if (saving) return
@@ -319,7 +323,7 @@ export function DiscoverCard({
   )
   const actions = (
     <>
-      {ownerEdit ? (
+      {own ? (
         <div className={cn("grid flex-none gap-2", onDeleted && "grid-cols-2")}>
           <Link
             href={editHref(card.id)}
@@ -403,9 +407,9 @@ export function DiscoverCard({
           <div className="flex flex-none flex-col px-4 pb-1 pt-3.5" style={{ background: top }}>
             {head}
           </div>
-          <div aria-hidden="true" className={cn("h-8 flex-none", compact && "[@container(max-height:460px)]:h-3")} style={{ background: `linear-gradient(${top}, rgba(31,20,32,0))` }} />
+          <div aria-hidden="true" className={cn("h-8 flex-none", compact && "[@container(min-height:401px)_and_(max-height:460px)]:h-3 [@container(max-height:400px)]:h-0")} style={{ background: `linear-gradient(${top}, rgba(31,20,32,0))` }} />
           <div className="relative min-h-[24px] flex-1">{photosButton}</div>
-          <div aria-hidden="true" className={cn("h-10 flex-none", compact && "[@container(max-height:460px)]:h-4")} style={{ background: `linear-gradient(rgba(31,20,32,0), ${bottom})` }} />
+          <div aria-hidden="true" className={cn("h-10 flex-none", compact && "[@container(min-height:401px)_and_(max-height:460px)]:h-4 [@container(max-height:400px)]:h-0")} style={{ background: `linear-gradient(rgba(31,20,32,0), ${bottom})` }} />
           <div className="flex flex-none flex-col gap-3 px-4 pb-4 pt-1" style={{ background: bottom }}>
             {titleBlock}
             {stops}
@@ -453,7 +457,7 @@ export function DiscoverCard({
           className={cn(
             "bg-brand flex flex-none flex-col justify-end gap-0.5 overflow-hidden rounded-2xl border-2 border-brand-ink px-3.5 pb-3 pt-2.5",
             // In the feed the cover gives up its room first; the big word only shows when it fits.
-            compact && "[container-type:size]",
+            compact && "[container-type:size] [@container(max-height:400px)]:min-h-0",
             coverClassName,
           )}
         >

@@ -15,20 +15,22 @@ interface Props {
   /** Where the editor is, so "sign in with a password" can come back to it. */
   backPath: string
   onClose: () => void
+  /** "open" is "just save it" (story 94): the plan opens once made, with no share sheet. */
+  then?: "open" | null
 }
 
 /**
  * What "add people" asks a signed-out person for: an email address, or
  * one tap on Apple or Google where those are switched on. Nothing else.
  */
-export function SendGate({ draft, backPath, onClose }: Props) {
+export function SendGate({ draft, backPath, onClose, then = null }: Props) {
   const [email, setEmail] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<SendLinkError | null>(null)
   const [mailedTo, setMailedTo] = useState("")
   const [providers, setProviders] = useState({ apple: false, google: false })
   const field = useRef<HTMLInputElement>(null)
-  const arrive = arrivalPath(draft.kind)
+  const arrive = arrivalPath(draft.kind, null, then)
 
   useEffect(() => {
     field.current?.focus()
@@ -49,7 +51,7 @@ export function SendGate({ draft, backPath, onClose }: Props) {
       const res = await fetch("/api/start/send-link", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email: address, draft }),
+        body: JSON.stringify({ email: address, draft, ...(then ? { then } : {}) }),
       })
       const answer = (await res.json().catch(() => null)) as SendLinkAnswer | null
       if (answer?.status === "signed-in") {
@@ -90,7 +92,7 @@ export function SendGate({ draft, backPath, onClose }: Props) {
           check your email
         </h2>
         <p role="status" className="text-[15px] leading-[22px]">
-          we sent a link to <strong className="[overflow-wrap:anywhere] normal-case">{mailedTo}</strong>. open it on any device and your plan will be there, ready to send.
+          we sent a link to <strong className="[overflow-wrap:anywhere] normal-case">{mailedTo}</strong>. open it on any device and your plan will be there, {then === "open" ? "saved and open" : "ready to send"}.
         </p>
         <p className="text-[13px] leading-[18px] text-brand-muted">your plan is saved. you can close this page.</p>
         <button type="button" onClick={() => setMailedTo("")} className={`self-start border-0 bg-transparent p-0 text-sm font-bold text-brand-ink underline ${FOCUS}`}>
@@ -135,7 +137,7 @@ export function SendGate({ draft, backPath, onClose }: Props) {
         )}
         <button type="submit" disabled={busy} className={`bg-brand border-0 ${BUTTON} disabled:opacity-60`}>
           {busy ? <Spinner /> : null}
-          add people
+          {then === "open" ? "save it" : "add people"}
         </button>
       </form>
       {(providers.apple || providers.google) && (

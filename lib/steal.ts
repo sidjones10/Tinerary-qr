@@ -1,11 +1,6 @@
-/** Where "Steal this trip" points. The page there handles sign-up and the copy. */
+/** Where "Steal this trip" points. The page there asks for an email when needed (story 94), then copies. */
 export function stealHref(tripId: string) {
   return `/steal/${tripId}`
-}
-
-/** Sign-up that returns to the steal page, so the copy happens right after. */
-export function stealSignupHref(tripId: string) {
-  return `/auth?tab=signup&redirectTo=${encodeURIComponent(stealHref(tripId))}`
 }
 
 /** Only same-site paths are honoured as a post-auth destination. */

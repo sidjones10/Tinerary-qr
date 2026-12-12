@@ -246,7 +246,8 @@ test("a phone flick moves exactly one card, and a slightly sideways swipe up nev
   await expect(page.getByText("swipe plan 1").first()).toBeVisible()
   const cdp = await context.newCDPSession(page)
   const box = (await feed(page).boundingBox())!
-  const from = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height * 0.8) }
+  // Not too low: the test browser's own window is shorter than the phone it imitates.
+  const from = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height * 0.6) }
   /** A finger put down, dragged by (dx, dy) over `ms`, and lifted. */
   const drag = async (dx: number, dy: number, ms: number) => {
     const steps = 8
@@ -328,7 +329,7 @@ test("at the largest text size a card taller than the screen scrolls to its end,
       await feed(page).evaluate((el) => el.scrollIntoView({ block: "end" }))
       const box = (await feed(page).boundingBox())!
       const x = Math.round(box.x + box.width / 2)
-      const y = Math.round(Math.min(box.y + box.height * 0.85, 780))
+      const y = Math.round(Math.min(box.y + box.height * 0.85, 640))
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
       for (let i = 1; i <= 8; i++) {
         await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - i * 40 }] })
@@ -358,3 +359,73 @@ test.describe("signed in", () => {
     expect(await page.locator("ul[data-feed] [data-card-id]").count()).toBeLessThanOrEqual(5)
   })
 })
+
+// Story 88, Sid's pick on 12 Dec: on a phone the plan card fits its slot, so
+// one swipe always moves one plan in plans view too.
+const IPHONE_UA =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
+
+for (const [name, height] of [
+  ["a small iphone (se) in safari", 553],
+  ["an iphone mini in safari", 629],
+  ["a current iphone in safari", 664],
+] as const) {
+  test(`plans view on ${name}: every kind of plan card fits one screen, and one swipe moves one plan`, async ({ browser, baseURL }) => {
+    test.skip(test.info().project.name !== "phone", "a phone thing")
+    // With and without a cover photo, short and two-line titles, alone in its place and not.
+    const variants = [
+      { ...card(1), title: "weekend in porto" },
+      { ...card(2), title: "a much longer title that runs on to a second line for sure", location: "Lisbon, Portugal" },
+      { ...card(3), title: "no photo plan", image_url: null },
+      { ...card(4), title: "no photo and a much longer title that runs to two lines", image_url: null, location: "Lisbon, Portugal" },
+      { ...card(5), title: "the last one" },
+    ]
+    await resetMock(
+      0,
+      {
+        profiles: [{ id: OWNER, name: "maya", username: "maya" }],
+        itineraries: variants.map((c) => ({ id: c.id, slug: c.slug, title: c.title, user_id: OWNER, is_public: true, show_on_discover: true })),
+      },
+      { discover_cards: variants },
+    )
+    const context = await browser.newContext({ baseURL, viewport: { width: 375, height }, hasTouch: true, isMobile: true, userAgent: IPHONE_UA })
+    await context.addInitScript(() => localStorage.setItem("discover_loop_hint_seen", "1"))
+    const page = await context.newPage()
+    await servePhotos(page)
+    await page.goto("/discover")
+    await expect(page.getByText("weekend in porto").first()).toBeVisible()
+    // The title band is for wider screens; the heading is still there for screen readers.
+    await expect(page.getByRole("heading", { name: "discover", level: 1 })).toHaveCount(1)
+    await expect(page.locator(".bg-brand").filter({ has: page.getByRole("heading", { name: "discover", level: 1 }) })).toHaveCount(0)
+
+    const cdp = await context.newCDPSession(page)
+    const index = () =>
+      page.evaluate(() => {
+        const list = document.querySelector<HTMLElement>("ul[data-feed]")!
+        return list.scrollTop / list.clientHeight
+      })
+    for (let i = 0; i < variants.length - 1; i++) {
+      // Nothing to scroll inside the card, and the way on is on it.
+      const fit = await slides(page)
+        .nth(i)
+        .locator("[data-card-id]")
+        .evaluate((el) => ({ content: el.scrollHeight, room: el.clientHeight }))
+      expect(fit.content, `${variants[i].title}: ${fit.content}px of card in ${fit.room}px`).toBeLessThanOrEqual(fit.room + 1)
+      await expect(slides(page).nth(i).getByRole("link", { name: "steal this trip" })).toBeInViewport({ ratio: 1 })
+      await expect(slides(page).nth(i).getByRole("link", { name: /^open/ })).toBeInViewport({ ratio: 1 })
+
+      await feed(page).evaluate((el) => el.scrollIntoView({ block: "end" }))
+      const box = (await feed(page).boundingBox())!
+      const x = Math.round(box.x + box.width / 2)
+      const y = Math.round(Math.min(box.y + box.height * 0.7, height - 60, 640))
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
+      for (let step = 1; step <= 8; step++) {
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - step * 30 }] })
+        await page.waitForTimeout(10)
+      }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+      await expect.poll(index, { timeout: 5000 }).toBe(i + 1)
+    }
+    await context.close()
+  })
+}

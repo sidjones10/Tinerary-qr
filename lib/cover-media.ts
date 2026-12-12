@@ -68,6 +68,23 @@ export function panelAt(scrollLeft: number, width: number, count: number): numbe
   return Math.min(count - 1, Math.max(0, Math.round(scrollLeft / width)))
 }
 
+/** Story 87: where you are in a card's panels, "2 of 4". */
+export function panelCount(index: number, count: number): string {
+  return `${index + 1} of ${count}`
+}
+
+/**
+ * Story 87: the panel a mouse drag lands on. `dx` is how far the pointer moved
+ * (negative is left, towards the next panel). A drag of a fifth of the card or
+ * more moves on; a long one can move further. Never past the first or the last.
+ */
+export function dragTarget(from: number, dx: number, width: number, count: number): number {
+  if (!(width > 0) || count <= 0) return 0
+  const moved = -dx / width
+  const steps = Math.abs(moved) < 0.2 ? 0 : Math.sign(moved) * Math.max(1, Math.round(Math.abs(moved)))
+  return Math.min(count - 1, Math.max(0, from + steps))
+}
+
 /** The new size of a photo so its longest side is at most `max`. Never enlarges. */
 export function fitWithin(width: number, height: number, max = MAX_COVER_EDGE): { width: number; height: number } {
   const longest = Math.max(width, height)
@@ -122,6 +139,11 @@ export const COVER_COPY = {
   preview: "how it looks on discover",
   withCover: "with your cover",
   withNone: "with “none”: we build one",
+  /** Story 87: in the editor of a made plan, where the 2nd and 3rd photos are added. */
+  editorLink: "add up to 3 photos for discover",
+  editorSaveFirst: "save your changes, then add up to 3 photos for discover.",
+  /** Story 87: the plan's own cover photo, brought in as photo 1. */
+  fromPlan: "your plan's cover photo. save to use it here too.",
 } as const
 
 /** The words on the owner's button on the trip page. */

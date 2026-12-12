@@ -73,6 +73,8 @@ async function seed() {
       itineraries: CARDS.map((c) => ({ id: c.id, slug: c.slug, title: c.title, user_id: OWNER, is_public: true, show_on_discover: true })),
       // Plan 1: three photos. Plan 2: none. Plan 4, far down: two.
       itinerary_cover_media: [...media(1, 3), ...media(4, 2)],
+      // Story 93: the switch (and photos view) need a share of plans with photos; these tests are about the cards.
+      site_content: [{ key: "discover.photos_switch_min_percent", title: "x", body: "0" }],
     },
     { discover_cards: CARDS },
   )
@@ -159,6 +161,9 @@ for (const signedIn of [false, true]) {
 }
 
 test("only the first photo loads with the card; the rest wait until the card is close", async ({ page }) => {
+  // Story 93: photos view puts plans with photos first, so give plans 2 and 3
+  // one photo each to keep plan 4 far down the feed.
+  await mock({ seed: { itinerary_cover_media: [...media(2, 1), ...media(3, 1)] } })
   await page.goto("/discover?view=photos") // story 68b: media cards are the "photos" view
   await expect(cardFor(page, CARDS[0].title)).toBeVisible()
   const far = page.locator(`[data-card-id="${id(4)}"]`)

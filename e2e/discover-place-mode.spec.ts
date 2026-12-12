@@ -232,7 +232,9 @@ test("place mode works at the largest text size", async ({ page }) => {
   await more.click()
   await expect(chip(page)).toBeVisible()
   await doubleAllText(page)
-  // The chip's × stays on screen and reachable, and so does the end card's way out.
+  // The chip's × is reachable: at this size the page itself scrolls, and the
+  // chip sits just above the feed (story 88 took the title band off phones).
+  await page.getByRole("button", { name: "leave Amsterdam, back to everything" }).scrollIntoViewIfNeeded()
   await expect(page.getByRole("button", { name: "leave Amsterdam, back to everything" })).toBeInViewport()
   await page.getByRole("button", { name: "leave Amsterdam, back to everything" }).click()
   await expect(chip(page)).toHaveCount(0)
@@ -278,7 +280,8 @@ test.describe("with cover photos (story 66)", () => {
   test.beforeEach(async () => {
     await resetMock(
       0,
-      { itinerary_cover_media: [photo(0), photo(1)] },
+      // Story 93: photos view needs a share of plans with photos; the setting says always.
+      { itinerary_cover_media: [photo(0), photo(1)], site_content: [{ key: "discover.photos_switch_min_percent", title: "x", body: "0" }] },
       { discover_cards: ALL, log_discover_event: null, discover_card_origins: [] },
     )
   })

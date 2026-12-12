@@ -42,10 +42,14 @@ export function sendLinkErrorText(reason: SendLinkError): string {
   }
 }
 
-/** Where the emailed link lands after signing in: the editor, about to send. */
-export function arrivalPath(kind: string, claim?: string | null): string {
+/**
+ * Where the emailed link lands after signing in: the editor, about to send.
+ * `then: "open"` is "just save it" (story 94): the plan is made and its page
+ * opens, with no share sheet.
+ */
+export function arrivalPath(kind: string, claim?: string | null, then?: "open" | null): string {
   const type = kind === "trip" ? "trip" : "event"
-  return `/start/plan?type=${type}&send=1${claim ? `&claim=${encodeURIComponent(claim)}` : ""}`
+  return `/start/plan?type=${type}&send=1${claim ? `&claim=${encodeURIComponent(claim)}` : ""}${then === "open" ? "&then=open" : ""}`
 }
 
 /** A path on this site and nothing else, for the `next` of an emailed link. */

@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
-import { ChevronLeft, ChevronRight, Compass, Copy, MapPin } from "lucide-react"
+import { ChevronLeft, ChevronRight, Compass, Copy, MapPin, Pencil } from "lucide-react"
 import { DiscoverCard, type DiscoverCardProps } from "@/components/discover/discover-card"
 import { ReportButton } from "@/components/discover/report-button"
 import { useInputKind } from "@/hooks/use-input-kind"
-import { coverPanels, panelAt } from "@/lib/cover-media"
+import { coverPanels, dragTarget, panelAt, panelCount } from "@/lib/cover-media"
 import { cardMeta, SCRIM_BOTTOM } from "@/lib/discover"
 import { stealHref } from "@/lib/steal"
+import { editHref } from "@/lib/start-flow"
 import { madeByHref } from "@/lib/trip-owner"
 import { cn } from "@/lib/utils"
 
@@ -89,12 +90,17 @@ export function MediaCard({
   const [nearSelf, setNearSelf] = useState(false)
   const [current, setCurrent] = useState(0)
   const touch = useRef<{ x: number; y: number; left: number } | null>(null)
+  // Story 87: a mouse drag moves between panels too (Denise). Touch is left
+  // to the browser's own scrolling, so a phone swipe stays native.
+  const drag = useRef<{ id: number; x: number; left: number; from: number; moved: boolean } | null>(null)
+  const dragged = useRef(false)
   const input = useInputKind()
   const panels = coverPanels(card.coverMedia, card.kind)
   const last = panels.length - 1
   const near = nearProp ?? nearSelf
   const authorHref = madeByHref(card.author.id, card.author.profileOpen)
-  const reportable = !(viewerId && card.author.id === viewerId)
+  const own = !!viewerId && card.author.id === viewerId
+  const reportable = !own
 
   // On a plain scrolling page the card watches for itself.
   useEffect(() => {
@@ -170,6 +176,49 @@ export function MediaCard({
     return () => window.removeEventListener("keydown", onKey, true)
   }, [active, reported, step])
 
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = row.current
+    if (e.pointerType !== "mouse" || e.button !== 0 || !el) return
+    // The buttons and links on a panel keep their own clicks.
+    if ((e.target as HTMLElement).closest?.("button, a, input, select, textarea")) return
+    dragged.current = false
+    drag.current = { id: e.pointerId, x: e.clientX, left: el.scrollLeft, from: panelAt(el.scrollLeft, el.clientWidth, panels.length), moved: false }
+  }
+
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current
+    const el = row.current
+    if (!d || !el || e.pointerId !== d.id) return
+    const dx = e.clientX - d.x
+    if (!d.moved) {
+      if (Math.abs(dx) < 5) return
+      d.moved = true
+      el.setPointerCapture?.(e.pointerId)
+      // Snapping would fight the hand; it comes back when the drag ends.
+      el.style.scrollSnapType = "none"
+      el.style.cursor = "grabbing"
+    }
+    e.preventDefault()
+    el.scrollLeft = d.left - dx
+  }
+
+  const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = drag.current
+    const el = row.current
+    if (!d || e.pointerId !== d.id) return
+    drag.current = null
+    if (!d.moved || !el) return
+    dragged.current = true
+    el.releasePointerCapture?.(e.pointerId)
+    el.style.cursor = ""
+    const to = dragTarget(d.from, e.clientX - d.x, el.clientWidth, panels.length)
+    goTo(to)
+    // Put snapping back once the row has settled on the panel.
+    window.setTimeout(() => {
+      if (row.current) row.current.style.scrollSnapType = ""
+    }, 450)
+  }
+
   if (reported || panels.length < 2) {
     return (
       <DiscoverCard
@@ -217,6 +266,18 @@ export function MediaCard({
         ref={row}
         data-panels
         onScroll={onScroll}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        // A drag is not a click: the link or card under the mouse stays put.
+        onClickCapture={(e) => {
+          if (!dragged.current) return
+          dragged.current = false
+          e.preventDefault()
+          e.stopPropagation()
+        }}
+        onDragStart={(e) => e.preventDefault()}
         onTouchStart={(e) => {
           const t = e.touches[0]
           touch.current = { x: t.clientX, y: t.clientY, left: row.current?.scrollLeft ?? 0 }
@@ -249,6 +310,7 @@ export function MediaCard({
                   data-cover
                   src={panel.media.url}
                   alt=""
+                  draggable={false}
                   // In the feed only the cards beside the screen are drawn at all, so
                   // the first photo is fetched ahead of the swipe that needs it.
                   loading={panel.index > 0 || nearProp !== undefined ? "eager" : "lazy"}
@@ -381,14 +443,25 @@ export function MediaCard({
                       <span className="flex min-h-[44px] min-w-0 items-center gap-2">{who}</span>
                     )
                   })()}
-                  <Link
-                    href={stealHref(card.id)}
-                    onClick={onSteal}
-                    className="bg-brand flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-brand-ink font-display text-base font-bold text-brand-ink hover:brightness-105"
-                  >
-                    <Copy className="h-[17px] w-[17px]" strokeWidth={2.5} aria-hidden="true" />
-                    steal this {card.kind}
-                  </Link>
+                  {/* Story 95: the owner never sees "steal this" on their own plan. */}
+                  {own ? (
+                    <Link
+                      href={editHref(card.id)}
+                      className="flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-white bg-white font-display text-base font-bold text-brand-ink hover:bg-brand-tint"
+                    >
+                      <Pencil className="h-[17px] w-[17px]" strokeWidth={2.5} aria-hidden="true" />
+                      edit
+                    </Link>
+                  ) : (
+                    <Link
+                      href={stealHref(card.id)}
+                      onClick={onSteal}
+                      className="bg-brand flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-brand-ink font-display text-base font-bold text-brand-ink hover:brightness-105"
+                    >
+                      <Copy className="h-[17px] w-[17px]" strokeWidth={2.5} aria-hidden="true" />
+                      steal this {card.kind}
+                    </Link>
+                  )}
                   <Dots count={panels.length} at={panel.index} light />
                 </div>
               </div>
@@ -437,10 +510,14 @@ export function MediaCard({
   )
 }
 
-/** Where this panel sits in the row: a pill for this one, dots for the rest. */
+/**
+ * Where this panel sits in the row: a pill for this one, dots for the rest,
+ * and "2 of 4" in words (story 87), so it's clear there is more to see.
+ * Hidden from screen readers: each panel is already labelled "photo 2 of 3".
+ */
 function Dots({ count, at, light = false }: { count: number; at: number; light?: boolean }) {
   return (
-    <div aria-hidden="true" className="flex items-center justify-center gap-1.5">
+    <div aria-hidden="true" data-panel-count className="flex items-center justify-center gap-1.5">
       {Array.from({ length: count }, (_, i) => (
         <span
           key={i}
@@ -457,6 +534,9 @@ function Dots({ count, at, light = false }: { count: number; at: number; light?:
           )}
         />
       ))}
+      <span className={cn("ml-1.5 text-[13px] font-bold leading-4", light ? "text-white" : "text-brand-ink")}>
+        {panelCount(at, count)}
+      </span>
     </div>
   )
 }

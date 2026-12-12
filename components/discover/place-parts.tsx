@@ -71,7 +71,8 @@ export function PlanPlaceFooter({
         </button>
       )}
       {label && others === 0 && (
-        <p className="rounded-2xl border-2 border-dashed border-brand-ink bg-white px-4 py-2.5 text-brand-ink">
+        // Story 88: the smallest phones drop this note so the card fits one screen.
+        <p className="rounded-2xl border-2 border-dashed border-brand-ink bg-white px-4 py-2.5 text-brand-ink [@container(max-height:400px)]:hidden">
           <span className="block font-display text-[15px] font-bold">the only {label} plan so far</span>
           <span className="block text-[13px] leading-[18px] text-brand-muted">nothing else to scroll to here. steal it and make the second.</span>
         </p>

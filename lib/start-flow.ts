@@ -671,6 +671,8 @@ export interface ShareCard {
   /** "3 days · 7 stops" */
   countLine: string
   visibility: Visibility
+  /** The place as typed, for the "email it" draft (story 95). */
+  place?: string
 }
 
 /** A sent trip or event: its card, and where it lives. */
@@ -694,13 +696,16 @@ export function eventTimeText(draft: Pick<PlanDraft, "kind" | "days">): string {
   return times[0] ? clockText(times[0].hours, times[0].minutes) : ""
 }
 
+/** The card's date line when nothing is picked. */
+export const NO_DATE = "no date yet"
+
 /**
  * When it is: a trip's date range ("fri, mar 5 to sun, mar 7"), an event's
  * day and time ("sat, feb 7 · 7:30 pm").
  */
 export function cardDateLine(draft: Pick<PlanDraft, "kind" | "date" | "days">): string {
   const start = dayDateText(draft.date)
-  if (!start) return "no date yet"
+  if (!start) return NO_DATE
   if (draft.kind !== "trip") return [start, eventTimeText(draft)].filter(Boolean).join(" · ")
   const end = dayDateText(endDateIso(draft))
   return end && end !== start ? `${start} to ${end}` : start
@@ -715,6 +720,7 @@ export function shareCard(draft: PlanDraft): ShareCard {
     dateLine: cardDateLine(draft),
     countLine: countLine({ kind: draft.kind, days }),
     visibility: draft.visibility,
+    place: draft.place.trim(),
   }
 }
 

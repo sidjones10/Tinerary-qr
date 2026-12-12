@@ -25,6 +25,7 @@ import {
 } from "@/lib/home"
 import { answerInvitation, deleteHomeDraft, fetchHomeDrafts, fetchHomeName, fetchHomePlans } from "@/lib/home-data"
 import { draftHref } from "@/lib/start-flow"
+import { fetchShareToken, useShareToken } from "@/lib/share-link"
 import { publicOrigin, tripPath, tripShareUrl } from "@/lib/trip-link"
 import { DELETED_LINE, deleteDraftAsk, takeFlash } from "@/lib/trip-delete"
 import type { TripAnswer } from "@/lib/trip-page"
@@ -93,14 +94,16 @@ function PlanActions({
   // An invitation shows its link once answered, and only when the link opens for other people.
   const canCopy = plan.isOwner || (answer !== null && plan.isPublic)
   // Their own plan, or one they were sent: the link asks friends "are you in?".
-  const url = () => tripShareUrl(plan, publicOrigin())
+  const token = useShareToken(plan.id, canCopy)
+  const shown = () => tripShareUrl({ ...plan, shareToken: token }, publicOrigin())
+  const url = async () => tripShareUrl({ ...plan, shareToken: token ?? (await fetchShareToken(plan.id)) }, publicOrigin())
 
   const copy = async () => {
     logGrowthEvent("share_tapped", plan.id)
     countShare(plan.id)
     let ok = true
     try {
-      await navigator.clipboard.writeText(url())
+      await navigator.clipboard.writeText(await url())
     } catch {
       ok = false
     }
@@ -171,7 +174,7 @@ function PlanActions({
       {canCopy && (
         <span role="status" className={copied === "failed" ? "break-all text-[13px] text-primary" : "sr-only"}>
           {copied === "copied" && "link copied. go paste it."}
-          {copied === "failed" && `couldn’t copy. the link is ${url()}`}
+          {copied === "failed" && `couldn’t copy. the link is ${shown()}`}
         </span>
       )}
     </>

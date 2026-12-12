@@ -81,14 +81,64 @@ export function startMock() {
   const userFor = (req) => users.find((u) => u.id === tokenSub(req)) || users[0]
   const table = (name) => (tables[name] ||= [])
 
-  // The two link functions of supabase/migrations/105_private_links.sql,
-  // worked out from the seeded trips unless a test gives a fixed answer.
+  // The link functions of supabase/migrations/131_links_never_die.sql (story
+  // 89), worked out from the seeded trips unless a test gives a fixed answer.
+  // A test can seed trip_addresses; otherwise each trip's slug counts as an
+  // address it had before story 89 (legacy), and its share link is its
+  // link_token, its slug when that is a story 72 random link (as migration
+  // 131 does), or else its id without the dashes (32 hex characters).
+  const shareTokenOf = (trip) =>
+    table("trip_addresses").find((a) => a.itinerary_id === trip.id && a.kind === "share")?.address ??
+    trip.link_token ??
+    (/^[0-9a-f]{32}$/.test(String(trip.slug)) ? trip.slug : String(trip.id).replace(/-/g, ""))
+  const addressOf = (slug) => {
+    const value = String(slug || "").toLowerCase().trim()
+    const seeded = table("trip_addresses").find((a) => a.address === value)
+    if (seeded) return { id: seeded.itinerary_id, kind: seeded.kind }
+    const bySlug = table("itineraries").find((row) => row.slug === value)
+    if (bySlug) return { id: bySlug.id, kind: shareTokenOf(bySlug) === value ? "share" : "legacy" }
+    const byToken = table("itineraries").find((row) => shareTokenOf(row) === value)
+    return byToken ? { id: byToken.id, kind: "share" } : null
+  }
   const resolveLink = (slug) => {
-    const value = String(slug || "").toLowerCase()
-    return table("itineraries").find((row) => row.slug === value || row.link_token === value)?.id ?? null
+    const found = addressOf(slug)
+    return found && table("itineraries").some((t) => t.id === found.id) ? found.id : null
+  }
+  const onTrip = (id, user) => {
+    if (!user) return false
+    const trip = table("itineraries").find((t) => t.id === id)
+    return (
+      !!trip &&
+      (trip.user_id === user ||
+        table("itinerary_attendees").some((a) => a.itinerary_id === id && a.user_id === user) ||
+        table("itinerary_invitations").some((v) => v.itinerary_id === id && v.invitee_id === user))
+    )
   }
   const builtIn = {
     resolve_trip_slug: (args) => resolveLink(args?.p_slug),
+    resolve_trip_address: (args) => {
+      const found = addressOf(args?.p_address)
+      if (!found) return { found: false }
+      const trip = table("itineraries").find((t) => t.id === found.id)
+      return {
+        found: true,
+        id: found.id,
+        kind: found.kind,
+        deleted: !trip,
+        slug: trip?.slug ?? null,
+        public: !!trip && trip.is_public === true && trip.show_on_discover === true,
+        owner_id: trip?.user_id ?? null,
+      }
+    },
+    is_on_trip: (args, user) => onTrip(args?.p_itinerary_id, user),
+    trip_share_token: (args, user) => {
+      const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
+      return trip && onTrip(trip.id, user) ? shareTokenOf(trip) : null
+    },
+    trip_share_tokens: (args) =>
+      table("itineraries")
+        .filter((t) => (args?.p_itinerary_ids || []).includes(t.id))
+        .map((t) => ({ itinerary_id: t.id, token: shareTokenOf(t) })),
     trip_link_gate: (args) => {
       const key = String(args?.p_key)
       if ((misses[key] || 0) >= 20) return false

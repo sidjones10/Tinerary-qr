@@ -16,6 +16,28 @@ export function planUrl(plan: { id: string; slug?: string | null }): string {
 }
 
 /**
+ * A plan's share link token (story 89), read with the service role: emails to
+ * people on the plan and invitations carry the share link, which never
+ * changes. Null when it can't be read; callers fall back to the readable link.
+ */
+export async function shareTokenFor(itineraryId: string): Promise<string | null> {
+  try {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!supabaseUrl || !serviceKey) return null
+    const { createClient } = await import("@supabase/supabase-js")
+    const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
+    const { data, error } = await admin.rpc("trip_share_tokens", { p_itinerary_ids: [itineraryId] })
+    if (error || !Array.isArray(data)) return null
+    const row = data.find((r: { itinerary_id?: string }) => r?.itinerary_id === itineraryId) as { token?: unknown } | undefined
+    return typeof row?.token === "string" ? row.token : null
+  } catch (err) {
+    console.error("shareTokenFor: lookup failed", err)
+    return null
+  }
+}
+
+/**
  * The /p/ link for a plan known only by id. Reads its slug with the service
  * role (emails are sent from the server). Falls back to /event/<id>, which
  * redirects to the same page, only if the lookup fails.

@@ -10,6 +10,8 @@ import { resetMock, signIn, USER_ID } from "./helpers"
 
 const TRIP_ID = "65656565-6565-4565-8565-656565656565"
 const SLUG = "game-night-x9k2"
+/** Story 89: the plan's share link (the stand-in makes it from the id). */
+const SHARE = TRIP_ID.replace(/-/g, "")
 const OTHER = "cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd"
 const LINE = "anyone with this link can answer. no sign-up, just a first name."
 
@@ -55,7 +57,7 @@ const sheet = (page: Page) => page.getByRole("dialog", { name: "add people" })
 async function expectSheet(page: Page) {
   const d = sheet(page)
   await expect(d).toBeVisible()
-  await expect(d.getByText(`/p/${SLUG}?share=1`)).toBeVisible()
+  await expect(d.getByText(`/p/${SHARE}`)).toBeVisible()
   await expect(d.getByRole("button", { name: "copy link" })).toBeVisible()
   const email = d.getByRole("link", { name: "email it" })
   await expect(email).toBeVisible()
@@ -63,7 +65,7 @@ async function expectSheet(page: Page) {
   expect(href.startsWith("mailto:?")).toBe(true)
   const q = new URLSearchParams(href.slice(8))
   expect(q.get("subject")).toBe("game night & tacos")
-  expect(q.get("body")).toContain(`/p/${SLUG}?share=1`)
+  expect(q.get("body")).toContain(`/p/${SHARE}`)
   await expect(d.getByText(LINE)).toBeVisible()
 }
 
@@ -114,7 +116,7 @@ for (const signedIn of [false, true]) {
   test(`someone else's plan, ${signedIn ? "signed in" : "signed out"}: copy link, no add people`, async ({ page, context, baseURL }) => {
     if (signedIn) await signIn(context, baseURL!)
     await seed(OTHER)
-    await page.goto(`/p/${SLUG}?share=1`)
+    await page.goto(`/p/${SHARE}`)
     await expect(page.getByRole("heading", { name: "game night & tacos" })).toBeVisible()
     await page.waitForLoadState("networkidle")
     await expect(page.getByRole("button", { name: "copy link" }).filter({ visible: true }).first()).toBeVisible()

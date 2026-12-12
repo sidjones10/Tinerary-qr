@@ -1,18 +1,22 @@
 /**
- * The one address a trip or event is shared as: /p/<slug>.
+ * A plan's addresses (story 89, supabase/migrations/131_links_never_die.sql).
  *
- * For a public trip the slug is readable, made from its title
- * (/p/austin-weekend). For a private one it is random, 32 characters with
- * nothing of the title in it (/p/3f0c…), so it cannot be guessed. The
- * database decides which (supabase/migrations/105_private_links.sql); the
- * `slug` a row carries is always the one to hand out.
+ *   share link   /p/<32 random hex characters>. Made with the plan, never
+ *                changes. The only link "add people", "copy link", print
+ *                cards, QR codes and emails to people on the plan give out.
+ *                Only the owner and people on the plan can read it
+ *                (trip_share_token), so it is passed in as `shareToken`.
+ *   readable     /p/<slug>, from the title, made once and never changed.
+ *                Discover, profiles and search engines link to it.
  *
- * /event/<id> still works and redirects here, so a link built from an id
- * alone (an old email, a notification) lands in the same place.
+ * Every address a plan has ever had keeps opening it. /event/<id> still works
+ * too, so a link built from an id alone lands in the same place.
  */
 export interface TripRef {
   id: string
   slug?: string | null
+  /** The share link's token, when the person holding this ref may have it. */
+  shareToken?: string | null
 }
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -22,11 +26,11 @@ export function isTripSlug(value: string): boolean {
   return value.length <= 64 && SLUG.test(value)
 }
 
-const PRIVATE = /^[0-9a-f]{32}$/
+const SHARE_TOKEN = /^[0-9a-f]{32}$/
 
-/** True for the random address of a private trip. */
-export function isPrivateTripLink(slug: string): boolean {
-  return PRIVATE.test(slug)
+/** True for a share link's token: 32 random hex characters. */
+export function isShareToken(value: string): boolean {
+  return SHARE_TOKEN.test(value)
 }
 
 /** Path of the trip page: the short one when the slug is known. */
@@ -56,8 +60,13 @@ export function publicOrigin(): string {
  */
 export const SHARE_PARAM = "share"
 
-/** The link the owner (or someone on the plan) sends to friends. */
+/**
+ * The link the owner (or someone on the plan) sends to friends: the plan's
+ * share link. Without its token (someone not on the plan) it falls back to
+ * the readable address with the story 83 share mark.
+ */
 export function tripShareUrl(trip: TripRef, origin: string): string {
+  if (trip.shareToken && isShareToken(trip.shareToken)) return `${origin.replace(/\/$/, "")}/p/${trip.shareToken}`
   return `${tripUrl(trip, origin)}?${SHARE_PARAM}=1`
 }
 

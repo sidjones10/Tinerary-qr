@@ -111,6 +111,8 @@ export interface PocketCard {
 export interface PocketTrip {
   id: string
   slug?: string | null
+  /** The plan's share link token (story 89): what the QR code opens. */
+  shareToken?: string | null
   title?: string | null
   start_date?: string | null
   end_date?: string | null

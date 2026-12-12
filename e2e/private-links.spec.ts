@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { mock, resetMock, signIn, USER_ID } from "./helpers"
+import { resetMock, signIn, USER_ID } from "./helpers"
 
 /**
  * Story 53: private links cannot be guessed.
@@ -72,10 +72,11 @@ for (const who of ["signed out", "signed in"] as const) {
       expect(new URL(page.url()).pathname).toBe(`/p/${TOKEN}`)
     })
 
-    test("the old id address of a private trip leads to its random link, not a readable one", async ({ page }) => {
+    test("the old id address of a private trip still opens it, and never hands out its share link", async ({ page }) => {
+      // Story 89: someone not on the plan stays on /event/<id>; the plan opens as it always did.
       await page.goto(`/event/${PRIVATE_ID}`)
       await expect(page.getByText("secret dinner").first()).toBeVisible()
-      expect(new URL(page.url()).pathname).toBe(`/p/${TOKEN}`)
+      expect(new URL(page.url()).pathname).toBe(`/event/${PRIVATE_ID}`)
     })
 
     test("a public trip keeps its readable link", async ({ page }) => {
@@ -124,15 +125,6 @@ test("the organiser's copy of the link is the random one", async ({ context, bas
 })
 
 test.describe("story 72", () => {
-  test("someone on the plan holding its old readable link is sent on to the random one", async ({ context, baseURL, page }) => {
-    await seed()
-    await signIn(context, baseURL!)
-    await mock({ rpc: { resolve_old_trip_link: TOKEN } })
-    await page.goto("/p/weekend-away")
-    await expect(page.getByText("secret dinner").first()).toBeVisible()
-    expect(new URL(page.url()).pathname).toBe(`/p/${TOKEN}`)
-  })
-
   test("stealing a plan you already stole offers your copy first", async ({ context, baseURL, page }) => {
     const COPY_ID = "88888888-8888-4888-8888-888888888888"
     await resetMock(

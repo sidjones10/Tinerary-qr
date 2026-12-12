@@ -3,11 +3,17 @@ import type { SharedTrip } from "@/lib/trip-share"
 
 const getPublicTripForSharing = vi.fn<(id: string) => Promise<SharedTrip | null>>()
 const resolveTripSlug = vi.fn<(slug: string) => Promise<string | null>>()
+// Story 89: the /p/ page asks what the address is; these tests only care whether it leads to ID.
+const resolveTripAddress = async (slug: string) => {
+  const id = await resolveTripSlug(slug)
+  return id ? { found: true as const, id, kind: "legacy" as const, deleted: false, slug: null, public: false } : { found: false as const }
+}
 
 vi.mock("@/lib/trip-share", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/trip-share")>()),
   getPublicTripForSharing: (id: string) => getPublicTripForSharing(id),
   resolveTripSlug: (slug: string) => resolveTripSlug(slug),
+  resolveTripAddress: (slug: string) => resolveTripAddress(slug),
 }))
 // The page component pulls in the whole client trip page; only its metadata is under test.
 vi.mock("@/components/trip-page-client", () => ({ TripPageClient: () => null }))

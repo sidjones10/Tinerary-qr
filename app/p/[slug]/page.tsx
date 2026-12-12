@@ -1,42 +1,78 @@
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
+import { TripDeleted, TripPrivateNow } from "@/components/trip-not-found"
 import { TripPageClient } from "@/components/trip-page-client"
-import { tripMetadata } from "@/lib/trip-metadata"
+import { tripMetadata, NOINDEX } from "@/lib/trip-metadata"
 import { loadPublicTripPage } from "@/lib/trip-page-server"
 import { createClient } from "@/lib/supabase/server"
-import { resolveOldTripLink, resolveTripSlug } from "@/lib/trip-share"
+import { fetchTripOwner } from "@/lib/trip-owner"
+import { shownName } from "@/lib/display-name"
+import { resolveTripAddress, type TripAddress } from "@/lib/trip-share"
 
 interface PageProps {
   params: Promise<{ slug: string }>
+  searchParams?: Promise<Record<string, string | string[] | undefined>>
 }
 
-/** Link preview for the short address: the same card the trip always had. */
+type Found = Extract<TripAddress, { found: true }>
+
+/** A readable address made after story 89, of a plan that is private now. */
+function privateReadable(address: Found): boolean {
+  return address.kind === "readable" && !address.public
+}
+
+/** Link preview. Nothing about a plan behind a "private now" page. */
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params
-  const id = await resolveTripSlug(slug)
-  if (!id) return { robots: { index: false, follow: false } }
-  return tripMetadata(id, slug.toLowerCase())
+  const address = await resolveTripAddress(slug)
+  if (!address?.found || address.deleted || privateReadable(address)) return { robots: NOINDEX }
+  return tripMetadata(address.id, address.slug ?? slug.toLowerCase())
+}
+
+function queryString(search: Record<string, string | string[] | undefined>): string {
+  const query = new URLSearchParams()
+  for (const [key, value] of Object.entries(search)) {
+    for (const v of Array.isArray(value) ? value : [value]) if (v !== undefined) query.append(key, v)
+  }
+  const qs = query.toString()
+  return qs ? `?${qs}` : ""
 }
 
 /**
- * /p/[slug] is the public address of a trip or event: short, readable, and
- * the one that copy link, share, previews and print all hand out.
+ * /p/<address> opens a plan (story 89). The address is one of:
  *
- * A public trip is read here, on the server, so the first HTML already holds
- * its title, dates and stops; the client then takes over for sign-in,
- * answers and everything personal.
+ *   its share link      /p/3f0c…  opens the plan, as the shared link
+ *   an address it had   any link that existed before story 89. Opens the
+ *   before story 89     plan for whoever holds it (Sid, 12 Dec 2026).
+ *   its readable one    opens a public plan. While the plan is private it
+ *                       says so, and whose it is, to anyone not on the plan.
+ *
+ * No address ever stops working while its plan exists. Only a plan that was
+ * really deleted says "deleted".
  */
-export default async function ShortTripPage({ params }: PageProps) {
+export default async function ShortTripPage({ params, searchParams }: PageProps) {
   const { slug } = await params
-  const id = await resolveTripSlug(slug)
-  if (!id) {
-    // A private plan's old readable link leads on to its random link, but
-    // only for someone already on the plan. Anyone else: not found, as for
-    // any link that leads nowhere.
-    const now = await resolveOldTripLink(slug, await createClient()).catch(() => null)
-    if (now) redirect(`/p/${now}`)
-    notFound()
+  const address = await resolveTripAddress(slug)
+  if (!address?.found) notFound()
+  if (address.deleted) return <TripDeleted />
+
+  if (privateReadable(address)) {
+    const supabase = await createClient()
+    const { data: onPlan } = await supabase.rpc("is_on_trip", { p_itinerary_id: address.id })
+    if (onPlan !== true) {
+      const owner = await fetchTripOwner(supabase, address.id)
+      const here = `/p/${slug.toLowerCase()}`
+      return <TripPrivateNow ownerName={owner ? shownName(owner) : null} signInHref={`/auth?redirectTo=${encodeURIComponent(here)}`} />
+    }
   }
-  const initial = await loadPublicTripPage(id)
-  return <TripPageClient id={id} initial={initial} />
+
+  // An old readable address of a public plan moves to the one it has today,
+  // so discover, search engines and shared links agree.
+  const lower = slug.toLowerCase()
+  if (address.kind === "legacy" && address.public && address.slug && address.slug !== lower) {
+    redirect(`/p/${address.slug}${queryString((await searchParams) ?? {})}`)
+  }
+
+  const initial = await loadPublicTripPage(address.id)
+  return <TripPageClient id={address.id} initial={initial} arrivedByShare={address.kind === "share"} />
 }

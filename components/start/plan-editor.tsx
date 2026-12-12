@@ -10,6 +10,8 @@ import { useAuth } from "@/providers/auth-provider"
 import { createItinerary } from "@/lib/itinerary-service"
 import { compressImage, uploadImage } from "@/lib/storage-service"
 import { sharedTripUrl } from "@/lib/trip-share"
+import { fetchShareToken } from "@/lib/share-link"
+import { tripPath } from "@/lib/trip-link"
 import { LinkReady } from "@/components/start/link-ready"
 import { NameStep } from "@/components/name-step"
 import { useOwnName } from "@/hooks/use-own-name"
@@ -968,10 +970,12 @@ export function PlanEditor() {
     }).catch(() => null)
     if (!result?.success || !result.itinerary) return fail(/community guidelines/i.test(result?.error || "") ? "words" : "other")
 
+    // Story 89: what is sent is the plan's share link, which never changes.
+    const shareToken = await fetchShareToken(result.itinerary.id)
     const made: SentPlan = {
       ...shareCard(draft),
       id: result.itinerary.id,
-      url: sharedTripUrl(result.itinerary.id, window.location.origin, result.itinerary.slug),
+      url: sharedTripUrl(result.itinerary.id, window.location.origin, result.itinerary.slug, shareToken),
     }
     saveSent(made)
     setSent(made)
@@ -1004,9 +1008,12 @@ export function PlanEditor() {
         tripTimeZone: store.current.timeZone,
         viewerTimeZone: viewerTimeZone() || undefined,
       })
-      await saveTrip(createClient(), user.id, source.id, changes)
+      const client = createClient()
+      await saveTrip(client, user.id, source.id, changes)
       setEdited(false)
-      router.push(`/event/${source.id}`)
+      // Story 89: back to the plan at its own /p/ address, never /event/.
+      const { data: saved } = await client.from("itineraries").select("id, slug").eq("id", source.id).maybeSingle()
+      router.push(saved?.slug ? tripPath(saved) : `/event/${source.id}`)
     } catch (e) {
       setEditError(
         e instanceof Error && e.message === "photo"

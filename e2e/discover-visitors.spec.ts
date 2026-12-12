@@ -13,6 +13,8 @@ import { mock, resetMock, signIn, USER_ID } from "./helpers"
 
 const TRIP_ID = "83838383-8383-4838-8838-838383838383"
 const SLUG = "birthday-dinner-ab12"
+/** Story 89: the plan's share link (the stand-in makes it from the id). */
+const SLUG_SHARE = TRIP_ID.replace(/-/g, "")
 const OWNER = "cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd"
 
 const card = {
@@ -153,7 +155,7 @@ test.describe("signed in", () => {
     await page.getByRole("button", { name: "add people", exact: true }).filter({ visible: true }).first().click()
     await page.getByRole("dialog", { name: "add people" }).getByRole("button", { name: "copy link" }).click()
     await expect(page.getByRole("dialog", { name: "add people" }).getByText("copied", { exact: true })).toBeVisible()
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`/p/${SLUG}\\?share=1$`))
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`/p/${SLUG_SHARE}$`))
   })
 
   test("the owner can turn answers off, and back on", async ({ page }) => {

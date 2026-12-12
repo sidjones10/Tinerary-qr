@@ -5,6 +5,7 @@ import { sendInviteEmail } from "@/lib/email-notifications"
 import { firstStopNames } from "@/lib/invite-email"
 import { shownName } from "@/lib/display-name"
 import { fetchTripOwner } from "@/lib/trip-owner"
+import { shareTokenFor } from "@/lib/email/links"
 import { tripShareUrl } from "@/lib/trip-link"
 import { sendInvitationSMS, formatPhoneNumber } from "@/backend/services/twilio"
 import { computeInvitationExpiry } from "@/lib/invitation-expiry"
@@ -77,6 +78,8 @@ export async function POST(request: NextRequest) {
     const inviteTrip = {
       id: itineraryRow.id,
       slug: itineraryRow.slug,
+      // Story 89: an invitation carries the plan's share link.
+      shareToken: await shareTokenFor(itineraryRow.id),
       title: itineraryRow.title || itineraryTitle || "",
       kind: itineraryRow.kind,
       location: itineraryRow.location,

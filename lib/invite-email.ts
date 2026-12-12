@@ -62,10 +62,12 @@ export function buildInviteEmail(input: {
   const stops = (input.stops ?? []).map((s) => (s ?? "").trim()).filter(Boolean).slice(0, INVITE_STOPS)
 
   const plan = tripShareUrl(trip, origin)
+  // The share link has no query string; the readable fallback has ?share=1.
+  const join = plan.includes("?") ? "&" : "?"
   const links = {
-    going: `${plan}&rsvp=accept`,
-    maybe: `${plan}&rsvp=tentative`,
-    cant: `${plan}&rsvp=decline`,
+    going: `${plan}${join}rsvp=accept`,
+    maybe: `${plan}${join}rsvp=tentative`,
+    cant: `${plan}${join}rsvp=decline`,
     plan,
   }
 

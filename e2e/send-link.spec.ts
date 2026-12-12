@@ -4,7 +4,7 @@ import { mock, resetMock } from "./helpers"
 /**
  * Story 54: sending the link does not cost seven fields.
  *
- * Signed out, "send the link" asks for an email address and nothing else.
+ * Signed out, "add people" asks for an email address and nothing else.
  * Each test runs at 375px and on desktop.
  */
 
@@ -22,7 +22,7 @@ async function buildPlan(page: Page, title = "Sam's Birthday"): Promise<void> {
   await page.getByRole("button", { name: /add a stop/ }).first().click()
   await page.keyboard.type("Dinner at Loro")
   await page.locator("#plan-title").focus()
-  await page.getByRole("button", { name: "send the link" }).click()
+  await page.getByRole("button", { name: "add people" }).click()
 }
 
 /** The sign-in link in the newest email to this address. */
@@ -35,7 +35,7 @@ async function emailedLink(to: string): Promise<string> {
   return href!.replace(/&amp;/g, "&")
 }
 
-test("send the link asks for one thing: an email address", async ({ page }) => {
+test("add people asks for one thing: an email address", async ({ page }) => {
   await buildPlan(page)
   // Still on the plan, not sent off to a sign-up page.
   expect(new URL(page.url()).pathname).toBe("/start/plan")
@@ -62,13 +62,28 @@ test("apple and google are offered when they are switched on", async ({ page }) 
 test("a new email address: the plan is saved to that account and the link is shown straight away", async ({ page }) => {
   await buildPlan(page)
   await page.getByLabel("email").fill("New.Person@Example.com")
-  await page.getByRole("button", { name: "send the link" }).click()
+  await page.getByRole("button", { name: "add people" }).click()
 
   // Story 70: the name comes first, then the link.
   await page.getByLabel("what should your friends call you?").fill("Sam", { timeout: 20_000 })
   await page.getByRole("button", { name: "save", exact: true }).click()
-  await expect(page.getByRole("heading", { name: "ready to share" })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole("heading", { name: "add your people" })).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText(/\/(p|event)\//).filter({ visible: true }).first()).toBeVisible()
+  // Story 65: the same choices as the add people sheet, reachable at the largest text.
+  for (const target of [
+    page.getByRole("button", { name: "copy link" }),
+    page.getByRole("link", { name: "email it" }),
+    page.getByText("anyone with this link can answer. no sign-up, just a first name."),
+  ]) {
+    await expect(target).toBeVisible()
+  }
+  await page.evaluate(() => {
+    const all = [...document.querySelectorAll<HTMLElement>("body *")]
+    const sizes = all.map((el) => parseFloat(getComputedStyle(el).fontSize))
+    all.forEach((el, i) => el.style.setProperty("font-size", `${sizes[i] * 2}px`, "important"))
+  })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await page.screenshot({ path: `test-results/story-65/add-your-people-largest-text-${test.info().project.name}.png`, fullPage: true })
 
   const state = await mock()
   const account = state.users.find((u) => u.email === "new.person@example.com")
@@ -84,7 +99,7 @@ test("a new email address: the plan is saved to that account and the link is sho
 test("an email that already has an account: nobody is signed in on the spot, and the emailed link brings the plan back on another device", async ({ page, browser, baseURL }) => {
   await buildPlan(page, "Lake Day")
   await page.getByLabel("email").fill("tester@example.com")
-  await page.getByRole("button", { name: "send the link" }).click()
+  await page.getByRole("button", { name: "add people" }).click()
 
   await expect(page.getByRole("heading", { name: "check your email" })).toBeVisible()
   await expect(page.getByText("tester@example.com")).toBeVisible()
@@ -97,7 +112,7 @@ test("an email that already has an account: nobody is signed in on the spot, and
   const other = await browser.newContext({ baseURL, viewport: page.viewportSize()! })
   const phone = await other.newPage()
   await phone.goto(link)
-  await expect(phone.getByRole("heading", { name: "ready to share" })).toBeVisible({ timeout: 20_000 })
+  await expect(phone.getByRole("heading", { name: "add your people" })).toBeVisible({ timeout: 20_000 })
   const made = (await mock()).tables.itineraries ?? []
   expect(made).toHaveLength(1)
   expect(made[0].title).toBe("Lake Day")
@@ -115,7 +130,7 @@ test("an email that already has an account: nobody is signed in on the spot, and
 test("the draft survives leaving and coming back before the email is answered", async ({ page }) => {
   await buildPlan(page, "Lake Day")
   await page.getByLabel("email").fill("tester@example.com")
-  await page.getByRole("button", { name: "send the link" }).click()
+  await page.getByRole("button", { name: "add people" }).click()
   await expect(page.getByRole("heading", { name: "check your email" })).toBeVisible()
 
   await page.goto("/")
@@ -126,11 +141,11 @@ test("the draft survives leaving and coming back before the email is answered", 
 test("opening the emailed link shows the address is theirs and ends any other session on the account", async ({ page, browser, baseURL }) => {
   await buildPlan(page)
   await page.getByLabel("email").fill("mine@example.com")
-  await page.getByRole("button", { name: "send the link" }).click()
+  await page.getByRole("button", { name: "add people" }).click()
   // Story 70: a new account names itself before the link is shown.
   await page.getByLabel("what should your friends call you?").fill("Mina", { timeout: 20_000 })
   await page.getByRole("button", { name: "save", exact: true }).click()
-  await expect(page.getByRole("heading", { name: "ready to share" })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole("heading", { name: "add your people" })).toBeVisible({ timeout: 20_000 })
   expect((await mock()).users.find((u) => u.email === "mine@example.com")?.app_metadata.email_unverified).toBe(true)
 
   const other = await browser.newContext({ baseURL })
@@ -147,7 +162,7 @@ test("opening the emailed link shows the address is theirs and ends any other se
 test("something that is not an email address is refused in plain words", async ({ page }) => {
   await buildPlan(page)
   await page.getByLabel("email").fill("not an email")
-  await page.getByRole("button", { name: "send the link" }).click()
+  await page.getByRole("button", { name: "add people" }).click()
   await expect(page.getByRole("alert").filter({ hasText: "that doesn’t look like an email address" })).toBeVisible()
   expect((await mock()).users).toHaveLength(1)
 })

@@ -26,9 +26,9 @@ async function sendAsNewPerson(page: Page, email: string): Promise<void> {
   await page.getByRole("button", { name: /add a stop/ }).first().click()
   await page.keyboard.type("dinner at loro")
   await page.locator("#plan-title").focus()
-  await page.getByRole("button", { name: "send the link" }).click()
+  await page.getByRole("button", { name: "add people" }).click()
   await page.getByLabel("email").fill(email)
-  await page.getByRole("button", { name: "send the link" }).click()
+  await page.getByRole("button", { name: "add people" }).click()
 }
 
 test("a new account names itself before the link is shown, and there is no skip", async ({ page }) => {
@@ -45,7 +45,7 @@ test("a new account names itself before the link is shown, and there is no skip"
   expect(made).toHaveLength(1)
   const html = await page.content()
   expect(html).not.toMatch(/\/(p|event)\//)
-  await expect(page.getByRole("heading", { name: "ready to share" })).toHaveCount(0)
+  await expect(page.getByRole("heading", { name: "add your people" })).toHaveCount(0)
 
   // Nothing made from the address is on the profile meanwhile.
   const profile = ((await mock()).tables.profiles ?? []).find((p) => p.email === "qa-test-dani@example.com")
@@ -55,19 +55,19 @@ test("a new account names itself before the link is shown, and there is no skip"
   // It is required: an empty answer keeps the question up and says so.
   await page.getByRole("button", { name: "save", exact: true }).click()
   await expect(page.locator("#own-name-error")).toHaveText("type the name your friends know you by.")
-  await expect(page.getByRole("heading", { name: "ready to share" })).toHaveCount(0)
+  await expect(page.getByRole("heading", { name: "add your people" })).toHaveCount(0)
 
   // Kept exactly as typed.
   await box.fill("Dani O'Neil")
   await page.getByRole("button", { name: "save", exact: true }).click()
-  await expect(page.getByRole("heading", { name: "ready to share" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "add your people" })).toBeVisible()
   await expect(page.getByText(/\/(p|event)\//).filter({ visible: true }).first()).toBeVisible()
   const saved = ((await mock()).tables.profiles ?? []).find((p) => p.email === "qa-test-dani@example.com")
   expect(saved?.name).toBe("Dani O'Neil")
 
   // Asked once: coming back does not ask again.
   await page.reload()
-  await expect(page.getByRole("heading", { name: "ready to share" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "add your people" })).toBeVisible()
   await expect(page.getByLabel(QUESTION)).toHaveCount(0)
 })
 

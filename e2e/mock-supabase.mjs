@@ -139,6 +139,25 @@ export function startMock() {
       const entitled = Boolean(trip && user && trip.user_id === user) || rows.some((r) => mine(r) && r.response !== "no")
       return rows.map((r) => ({ first_name: entitled || mine(r) ? r.first_name : "", response: r.response, is_you: mine(r) }))
     },
+    // The rule of migration 123: exact stop addresses go to the owner, people
+    // who said in or maybe, and everyone on a plan not on discover or whose
+    // owner shows them to everyone.
+    trip_stop_addresses: (args, user) => {
+      const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
+      if (!trip) return []
+      const onPlan =
+        Boolean(user && trip.user_id === user) ||
+        table("guest_rsvps").some(
+          (r) => r.itinerary_id === trip.id && args?.p_guest_token && r.guest_token === args.p_guest_token && r.response !== "no",
+        ) ||
+        table("itinerary_invitations").some(
+          (v) => v.itinerary_id === trip.id && user && v.invitee_id === user && ["accepted", "tentative"].includes(v.status),
+        )
+      if (!onPlan && trip.show_on_discover === true && trip.show_exact_addresses !== true) return []
+      return table("stop_addresses")
+        .filter((a) => a.itinerary_id === trip.id)
+        .map((a) => ({ activity_id: a.activity_id, address: a.address }))
+    },
   }
 
   const server = http.createServer(async (req, res) => {

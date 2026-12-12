@@ -1,4 +1,5 @@
 import { createServiceRoleClient } from "@/lib/supabase/server"
+import { addressMap } from "@/lib/stop-address"
 import { createNotification, NotificationType, getUserNotificationPreferences } from "@/lib/notification-service"
 import { APP_URL, sendCountdownReminderEmail } from "@/lib/email-notifications"
 import { sendPushNotification } from "@/lib/push-notifications"
@@ -220,7 +221,13 @@ async function sendDayBeforeEmail(
     .select("id, title, start_time, location, description, day, order_index, created_at")
     .eq("itinerary_id", itineraryId)
 
-  const firstDay = buildTripDays(activities, kind === "trip", plan.startDate, plan.timeZone)[0]
+  // Story 63: the reminder goes only to the owner and people who said "i'm in"
+  // or "maybe", so it carries the exact addresses.
+  const { data: exact } = await supabase.from("stop_addresses").select("activity_id, address").eq("itinerary_id", itineraryId)
+  const addresses = addressMap(exact)
+  const withAddresses = (activities ?? []).map((a: any) => (addresses[a.id] ? { ...a, location: addresses[a.id] } : a))
+
+  const firstDay = buildTripDays(withAddresses, kind === "trip", plan.startDate, plan.timeZone)[0]
   const origin = APP_URL.replace(/\/$/, "")
 
   await sendCountdownReminderEmail({

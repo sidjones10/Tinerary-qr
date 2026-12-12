@@ -5,7 +5,7 @@ import { mock, resetMock, signIn, USER_ID } from "./helpers"
  * Story 37: help that matches the product.
  *
  * Settings → help & support describes the flow that exists (start something,
- * send the link, a first name, extras under the plan), offers lowercase
+ * add people, a first name, extras under the plan), offers lowercase
  * subjects with no "payment problem", and only says "request submitted" once
  * the request is saved as a support ticket.
  */
@@ -41,7 +41,7 @@ test("the faq describes the current flow, not the old tabs", async ({ page, cont
   const faq = page.getByRole("heading", { name: "frequently asked questions" }).locator("xpath=..")
   const text = (await faq.innerText()).toLowerCase()
   expect(text).toContain("start something")
-  expect(text).toContain("send the link")
+  expect(text).toContain("add people")
   expect(text).toContain("first name")
   expect(text).toContain("extras")
   expect(text).not.toContain("invite more friends")

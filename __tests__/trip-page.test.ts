@@ -251,13 +251,13 @@ describe("the trip page", () => {
     expect(html).toContain(`href="/steal/${TRIP.id}"`)
   })
 
-  it("owner: told what friends see, with edit trip, copy link and print cards", () => {
+  it("owner: told what friends see, with edit trip, add people and print cards", () => {
     const html = render("owner")
     const t = text(html)
     expect(t).toContain("you made this. this is what your friends see.")
     expect(html).toContain(`href="/start/plan?edit=${TRIP.id}"`)
     expect(t).toContain("edit trip")
-    expect(t).toContain("copy link")
+    expect(t).toContain("add people")
     expect(html).toContain(`href="/itinerary/${TRIP.id}/print"`)
     expect(t).toContain("print cards")
     expect(t).not.toContain("are you in?")

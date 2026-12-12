@@ -58,10 +58,19 @@ export async function GET(request: Request) {
       supabase.from("user_behavior").select("*").eq("user_id", user.id).single(),
     ])
 
+    // Story 63: each stop's exact address, kept apart from the area on the stop.
+    const addressesResult =
+      itineraryIds.length > 0
+        ? await supabase.from("stop_addresses").select("activity_id, address").in("itinerary_id", itineraryIds)
+        : { data: [] }
+    const exact = new Map(((addressesResult as { data: { activity_id: string; address: string }[] | null }).data ?? []).map((r) => [r.activity_id, r.address]))
+
     // Nest activities, packing items, and expenses under their itineraries
     const itineraries = (itinerariesResult.data ?? []).map((itinerary) => ({
       ...itinerary,
-      activities: (activitiesResult.data ?? []).filter((a) => a.itinerary_id === itinerary.id),
+      activities: (activitiesResult.data ?? [])
+        .filter((a) => a.itinerary_id === itinerary.id)
+        .map((a) => (exact.has(a.id) ? { ...a, address: exact.get(a.id) } : a)),
       packing_items: (packingItemsResult.data ?? []).filter((p) => p.itinerary_id === itinerary.id),
       expenses: (expensesResult.data ?? []).filter((e) => e.itinerary_id === itinerary.id),
     }))

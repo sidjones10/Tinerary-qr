@@ -153,7 +153,7 @@ describe("older alerts on screen", () => {
     expect(displayAlertText('"NYC" is happening now. Have an amazing time!')).toBe('"NYC" is happening now.')
     // Titles and names people typed are never lowercased, in new alerts or old ones.
     expect(displayAlertText('Maya McAllister liked "Dinner at Loro"', "title")).toBe('Maya McAllister liked "Dinner at Loro"')
-    expect(displayAlertText('"Dinner at Loro" is ready. send the link to your friends.')).toBe('"Dinner at Loro" is ready. send the link to your friends.')
+    expect(displayAlertText('"Dinner at Loro" is ready. add your people.')).toBe('"Dinner at Loro" is ready. add your people.')
     expect(displayAlertText('Your trip "Lisbon with Priya" starts Tomorrow!')).toBe('your trip "Lisbon with Priya" starts tomorrow.')
     expect(displayAlertText("New like on your trip", "title")).toBe("new like on your trip")
     expect(displayAlertText("see you there...")).toBe("see you there...")

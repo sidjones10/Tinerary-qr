@@ -26,7 +26,7 @@ export function ViewToggle({
       role="group"
       aria-label="discover view"
       data-view-toggle
-      className={cn("inline-grid min-h-[44px] grid-cols-2 rounded-full border-2 border-brand-ink bg-white p-0.5", className)}
+      className={cn("inline-grid grid-cols-2 rounded-full border-2 border-brand-ink bg-white p-0.5", className)}
     >
       {DISCOVER_VIEWS.map((option) => {
         const Icon = ICONS[option.value]
@@ -38,7 +38,7 @@ export function ViewToggle({
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              "inline-flex min-w-[88px] items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-semibold text-brand-ink",
+              "inline-flex min-h-[44px] min-w-[88px] items-center justify-center gap-1.5 rounded-full px-4 text-[15px] font-semibold text-brand-ink",
               active ? "bg-brand" : "hover:bg-brand-tint",
             )}
           >

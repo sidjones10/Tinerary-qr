@@ -8,12 +8,14 @@ import { Loader2 } from "lucide-react"
 import { AppHeader } from "@/components/app-header"
 import { useAuth } from "@/providers/auth-provider"
 import { createClient } from "@/lib/supabase/client"
-import { stealAgainHref, stealSignupHref, stealStep } from "@/lib/steal"
+import { stealAgainHref, stealHref, stealStep } from "@/lib/steal"
+import { EmailStep } from "@/components/email-step"
 import { logDiscoverStealIfFromDiscover } from "@/lib/discover-events"
 
 /**
- * The one place a trip gets stolen. Signed out: go and make an account, then
- * come back here. Signed in: copy the trip and open the copy for editing.
+ * The one place a trip gets stolen. Signed out: one question, an email
+ * address (story 94), then back here. Signed in: copy the trip and open the
+ * copy for editing.
  */
 export default function StealTripPage() {
   const { id } = useParams<{ id: string }>()
@@ -26,10 +28,7 @@ export default function StealTripPage() {
 
   useEffect(() => {
     if (isLoading || !id) return
-    if (!user) {
-      router.replace(stealSignupHref(id))
-      return
-    }
+    if (!user) return
     if (started.current) return
     started.current = true
 
@@ -78,7 +77,9 @@ export default function StealTripPage() {
     <div className="brand-page flex min-h-screen flex-col">
       <AppHeader />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-6 py-16 text-center">
-        {myCopyId ? (
+        {!isLoading && !user && id ? (
+          <EmailStep next={again ? stealAgainHref(id) : stealHref(id)} backHref={`/event/${id}`} />
+        ) : myCopyId ? (
           <div className="brand-card p-6">
             <h1 className="brand-heading text-2xl lowercase">you already have a copy</h1>
             <p className="mt-2 text-brand-muted lowercase">you stole this one before. open it, or start a fresh copy.</p>

@@ -17,7 +17,7 @@ async function signInToken(admin: NonNullable<ReturnType<typeof adminClient>>, e
 }
 
 /**
- * POST { email, draft } from "send the link", signed out.
+ * POST { email, draft, then? } from "send the link" (or "just save it", then: "open"), signed out.
  * See lib/send-link.ts for what happens to a new address and to a known one.
  */
 export async function POST(request: Request) {
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
 
   const text = await request.text().catch(() => "")
   if (text.length > MAX_PENDING_BYTES) return answer({ status: "error", reason: "other" }, 413)
-  let body: { email?: unknown; draft?: unknown } = {}
+  let body: { email?: unknown; draft?: unknown; then?: unknown } = {}
   try {
     body = JSON.parse(text)
   } catch {
@@ -84,7 +84,8 @@ export async function POST(request: Request) {
   const token = await signInToken(admin, email)
   if (!token) return answer({ status: "error", reason: "other" }, 500)
   const kind = draft.kind === "trip" ? "trip" : "event"
-  const sent = await sendSignInLinkEmail({ email, tokenHash: token, next: arrivalPath(kind, pending.token), reason: "finish-plan" })
+  const then = (body as { then?: unknown }).then === "open" ? "open" : null
+  const sent = await sendSignInLinkEmail({ email, tokenHash: token, next: arrivalPath(kind, pending.token, then), reason: then === "open" ? "finish-save-plan" : "finish-plan" })
   if (!sent.success) return answer({ status: "error", reason: "mail" }, 502)
   return answer({ status: "check-email" })
 }

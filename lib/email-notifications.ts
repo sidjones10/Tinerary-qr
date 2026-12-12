@@ -335,7 +335,10 @@ export async function sendPasswordResetEmail(email: string, resetUrl: string) {
  * has an account as the way to finish sending the plan it just made.
  * Copy is lowercase, like the rest of the interface.
  */
-export async function sendSignInLinkEmail(params: { email: string; tokenHash: string; next: string; reason: "first-plan" | "finish-plan" | "sign-in" }) {
+/** Why the sign-in link was asked for; it sets the email's heading and button. */
+export type SignInLinkReason = "first-plan" | "finish-plan" | "finish-save-plan" | "sign-in" | "finish-save" | "finish-steal"
+
+export async function sendSignInLinkEmail(params: { email: string; tokenHash: string; next: string; reason: SignInLinkReason }) {
   const copy = {
     "first-plan": {
       heading: "your plan is saved",
@@ -346,6 +349,22 @@ export async function sendSignInLinkEmail(params: { email: string; tokenHash: st
       heading: "your plan is waiting",
       body: "open this on any device to sign in. the plan you just made will be there, ready to send.",
       button: "sign in and send my plan",
+    },
+    // Story 94: "just save it", and save / steal on someone else's plan.
+    "finish-save-plan": {
+      heading: "your plan is waiting",
+      body: "open this on any device to sign in. the plan you just made will be saved and opened for you.",
+      button: "sign in and save my plan",
+    },
+    "finish-save": {
+      heading: "sign in to save it",
+      body: "this button signs you in and saves the plan to your list, on this device or any other. no password needed.",
+      button: "sign in and save it",
+    },
+    "finish-steal": {
+      heading: "sign in to steal it",
+      body: "this button signs you in and makes you your own copy of the plan to change. no password needed.",
+      button: "sign in and steal it",
     },
     "sign-in": {
       heading: "sign in to tinerary",

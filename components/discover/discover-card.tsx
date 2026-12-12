@@ -1,5 +1,6 @@
 "use client"
 
+import { saveHref } from "@/lib/save-steal"
 import { editHref } from "@/lib/start-flow"
 import { createElement, useEffect, useId, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
@@ -155,8 +156,8 @@ export function DiscoverCard({
 
   const toggleSave = async () => {
     if (!viewerId) {
-      const back = `${window.location.pathname}${window.location.search}`
-      window.location.assign(`/auth?tab=signup&redirectTo=${encodeURIComponent(back)}`)
+      // Story 94: an email address and nothing more, then back here with it saved.
+      window.location.assign(saveHref(card.id, `${window.location.pathname}${window.location.search}`))
       return
     }
     if (saving) return

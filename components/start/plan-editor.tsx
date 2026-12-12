@@ -690,6 +690,10 @@ export function PlanEditor() {
   const kindParam = parseKind(params?.get("type"))
   const starterSlug = params?.get("starter") || null
   const sendOnArrival = params?.get("send") === "1"
+  // Story 94: "just save it" makes the plan and opens it, with no share sheet.
+  const arrivedToOpen = params?.get("then") === "open"
+  const afterSend = useRef<"share" | "open">(arrivedToOpen ? "open" : "share")
+  const [sendMode, setSendMode] = useState<"share" | "open">(arrivedToOpen ? "open" : "share")
   // A saved draft, a made trip, or an id from an old /create address.
   const ref = { draft: params?.get("draft") || null, edit: params?.get("edit") || null, id: params?.get("id") || null }
   const opening = Boolean(ref.draft || ref.edit || ref.id)
@@ -972,7 +976,20 @@ export function PlanEditor() {
     }
     setPhase("sending")
     window.scrollTo(0, 0)
+    const opening = afterSend.current === "open"
     const fail = (why: SendFailure) => {
+      if (opening) {
+        // "just save it": back to the plan, which is all still there, with what went wrong.
+        setPhase("idle")
+        setMessage(
+          why === "photo"
+            ? "your cover photo didn’t upload. try again, or remove it and save."
+            : why === "words"
+              ? "something in this plan goes against the community guidelines. change it, then save."
+              : "that didn’t save. check your connection, then try again.",
+        )
+        return
+      }
       setFailure(why)
       setPhase("failed")
     }
@@ -1007,6 +1024,18 @@ export function PlanEditor() {
       activities: stopsToSend(draft),
     }).catch(() => null)
     if (!result?.success || !result.itinerary) return fail(/community guidelines/i.test(result?.error || "") ? "words" : "other")
+
+    if (opening) {
+      // "just save it": the plan is made; open it. Nobody is asked, no link is shown.
+      if (store.current.draftId) {
+        clearUnsaved(store.current.draftId)
+        await markDraftSent(createClient(), user.id, store.current.draftId).catch(() => {})
+      }
+      clearDraft()
+      setEdited(false)
+      router.replace(tripPath({ id: result.itinerary.id, slug: result.itinerary.slug }))
+      return
+    }
 
     // Story 89: what is sent is the plan's share link, which never changes.
     const shareToken = await fetchShareToken(result.itinerary.id)
@@ -1243,21 +1272,44 @@ export function PlanEditor() {
       <button type="button" disabled className="h-[60px] w-full rounded-full border-0 bg-[var(--brand-disabled)] font-display text-xl font-bold text-brand-ink opacity-40 md:h-16">
         add people
       </button>
+      <button type="button" disabled className="h-14 w-full rounded-full border-2 border-brand-ink bg-white font-display text-lg font-bold text-brand-ink opacity-40">
+        just save it
+      </button>
       <p className="text-center text-[13px] leading-[18px] text-brand-muted">{blocked}</p>
     </>
   ) : asking && !user && draft ? (
-    <SendGate draft={draft} backPath={`/start/plan?type=${draft.kind}&send=1`} onClose={() => setAsking(false)} />
+    <SendGate
+      draft={draft}
+      then={sendMode === "open" ? "open" : null}
+      backPath={`/start/plan?type=${draft.kind}&send=1${sendMode === "open" ? "&then=open" : ""}`}
+      onClose={() => setAsking(false)}
+    />
   ) : (
     <>
       <button
         type="button"
-        onClick={send}
+        onClick={() => {
+          afterSend.current = "share"
+          setSendMode("share")
+          send()
+        }}
         className={`bg-brand flex h-[60px] w-full items-center justify-center gap-2.5 rounded-full border-0 font-display text-xl font-bold text-brand-ink hover:brightness-95 md:h-16 ${FOCUS}`}
       >
         <Icon size={20} width={2.5}>
           <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
         </Icon>
         add people
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          afterSend.current = "open"
+          setSendMode("open")
+          send()
+        }}
+        className={`flex h-14 w-full items-center justify-center rounded-full border-2 border-brand-ink bg-white font-display text-lg font-bold text-brand-ink hover:bg-brand-tint ${FOCUS}`}
+      >
+        just save it
       </button>
       <p className="text-center text-[13px] leading-[18px] text-brand-muted">
         you get one link to drop in the group chat.
@@ -1319,6 +1371,17 @@ export function PlanEditor() {
           setSent(changed)
         } : undefined} />
   }
+  if (draft && phase === "sending" && sendMode === "open") {
+    return (
+      <div className="brand-page flex min-h-screen items-center justify-center px-5">
+        <p role="status" className="flex items-center gap-3 font-display text-xl font-bold">
+          <Spinner />
+          saving your {draft.kind === "trip" ? "trip" : "event"}…
+        </p>
+      </div>
+    )
+  }
+
   if (draft && (phase === "sending" || phase === "failed")) {
     return (
       <LinkReady

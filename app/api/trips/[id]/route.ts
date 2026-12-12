@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient, createServiceRoleClient } from "@/lib/supabase/server"
 import { filesByBucket } from "@/lib/trip-delete"
+import { COVER_BUCKET } from "@/lib/cover-media"
 import { sendTripCancelledEmails } from "@/lib/server/trip-cancelled-emails"
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -51,6 +52,24 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
       filesLeft = Object.values(groups).reduce((n, paths) => n + paths.length, 0)
       console.error(`delete trip ${id}: files not removed:`, e)
     }
+  }
+
+  // Story 66: the cover media files live in the trip's own folder. The rows
+  // went with the trip; the folder is emptied here, including any upload the
+  // owner started and never saved.
+  try {
+    const covers = createServiceRoleClient().storage.from(COVER_BUCKET)
+    const { data: listed } = await covers.list(id, { limit: 100 })
+    const paths = (listed ?? []).map((file: { name: string }) => `${id}/${file.name}`).filter((p: string) => !p.includes(".."))
+    if (paths.length > 0) {
+      const { error: removeError } = await covers.remove(paths)
+      if (removeError) {
+        filesLeft += paths.length
+        console.error(`delete trip ${id}: could not remove cover media:`, removeError)
+      }
+    }
+  } catch (e) {
+    console.error(`delete trip ${id}: cover media not removed:`, e)
   }
 
   // Story 45: the people who got the in-app "cancelled" alert also get it by

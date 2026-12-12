@@ -43,6 +43,7 @@ export const ADMIN_ACTION_LABELS = {
   trip_made_private: "made a plan private",
   trip_made_public: "made a plan public",
   trip_deleted: "deleted a plan",
+  cover_media_removed: "removed a plan's discover photos",
   settings_changed: "changed a site setting",
   send_email: "sent an email",
   test_email_sent: "sent a test email to themselves",

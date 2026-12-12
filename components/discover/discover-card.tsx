@@ -4,6 +4,7 @@ import { editHref } from "@/lib/start-flow"
 import { createElement, useEffect, useId, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { DeleteTrip } from "@/components/delete-trip"
+import { ReportButton } from "@/components/discover/report-button"
 import { ArrowRight, Bookmark, Check, Compass, Copy, Link2, MapPin, Pencil, Share2 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
@@ -64,10 +65,19 @@ export interface DiscoverCardProps {
    * over it on a dark scrim. Cards without a photo are drawn as usual.
    */
   immersive?: boolean
-  /** Called when "steal this" is tapped, before the steal page opens. */
+  /** Called when "steal this" is tapped, before the steal page opens (story 67 measuring). */
   onSteal?: () => void
-  /** Under the actions: discover's "more [place] plans" and "see the original" (story 67). */
+  /**
+   * Story 66: drawn as the last panel of a card with cover photos. The panel
+   * row is the card, so this draws no border, cover or focus stop of its own.
+   */
+  panel?: boolean
+  /** Under the actions: story 67 puts "more [place] plans" here. */
   footer?: ReactNode
+  /** The card had cover photos and they are reported now. */
+  hasMedia?: boolean
+  /** Called once this person has reported the card. */
+  onReported?: () => void
   className?: string
 }
 
@@ -91,7 +101,10 @@ export function DiscoverCard({
   compact = false,
   immersive = false,
   onSteal,
+  panel = false,
   footer,
+  hasMedia = false,
+  onReported,
   className,
 }: DiscoverCardProps) {
   const titleId = useId()
@@ -115,7 +128,9 @@ export function DiscoverCard({
   const more = moreStopsText(card.stopCount, card.firstStops.length)
   const rows = card.firstStops.length + (more ? 1 : 0)
   const authorHref = madeByHref(card.author.id, card.author.profileOpen)
-  const onPhoto = immersive && !!card.imageUrl
+  const onPhoto = immersive && !panel && !!card.imageUrl
+  // Every public card can be reported, except by whoever made it.
+  const reportable = !ownerEdit && !(viewerId && card.author.id === viewerId)
 
   const toggleSave = async () => {
     if (!viewerId) {
@@ -205,6 +220,18 @@ export function DiscoverCard({
           <span className="bg-brand inline-flex h-7 flex-none items-center rounded-full border-2 border-brand-ink px-[11px] text-[13px] font-bold text-brand-ink">
             {shownBadge}
           </span>
+        )}
+        {reportable && (
+          <ReportButton
+            tripId={card.id}
+            title={card.title}
+            kind={card.kind}
+            signedIn={!!viewerId}
+            hasMedia={hasMedia}
+            onReported={onReported}
+            onPhoto={onPhoto}
+            className="-mr-1"
+          />
         )}
       </div>
     </>
@@ -310,6 +337,7 @@ export function DiscoverCard({
           <span className="truncate">{nativeShare ? "share" : shareState === "copied" ? "copied" : "copy link"}</span>
         </button>
       </div>
+      {footer}
       <span role="status" className={shareState === "failed" ? cn("break-all text-sm", onPhoto ? "text-white" : "text-primary") : "sr-only"}>
         {shareState === "copied" && "link copied to your clipboard."}
         {shareState === "failed" && `couldn’t copy. the link is ${url()}`}
@@ -352,10 +380,20 @@ export function DiscoverCard({
             {titleBlock}
             {stops}
             {actions}
-            {footer}
           </div>
         </div>
       </article>
+    )
+  }
+
+  if (panel) {
+    return (
+      <div className={cn("relative flex min-w-0 flex-col gap-3 bg-white px-4 pb-4 pt-3.5 text-brand-ink", className)}>
+        {head}
+        {titleBlock}
+        {stops}
+        {actions}
+      </div>
     )
   }
 
@@ -404,8 +442,6 @@ export function DiscoverCard({
       {stops}
 
       {actions}
-
-      {footer}
     </article>
   )
 }

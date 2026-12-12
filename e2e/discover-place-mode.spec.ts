@@ -259,3 +259,56 @@ test.describe("signed in", () => {
       .toMatchObject({ p_itinerary_id: lisbon.id, p_place_key: null })
   })
 })
+
+test.describe("with cover photos (story 66)", () => {
+  const photo = (i: number) => ({
+    id: `6767676${i}-0000-4000-8000-000000000067`,
+    itinerary_id: ams1.id,
+    kind: "photo",
+    url: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#${i ? "fff" : "222"}"/></svg>`)}`,
+    position: i,
+    under_review: false,
+  })
+
+  test.beforeEach(async () => {
+    await resetMock(
+      0,
+      { itinerary_cover_media: [photo(0), photo(1)] },
+      { discover_cards: ALL, log_discover_event: null, discover_card_origins: [] },
+    )
+  })
+
+  test("the first card with photos teaches the two directions, once", async ({ page }) => {
+    await openDiscover(page)
+    const hint = page.getByRole("dialog", { name: "two ways to move" })
+    await expect(hint).toBeVisible()
+    await expect(hint).toContainText("you’ll only see this once.")
+    await hint.getByRole("button", { name: "got it" }).click()
+    await expect(hint).toHaveCount(0)
+    await page.reload()
+    await expect(page.locator("li[data-slide]").first()).toBeVisible()
+    await expect(page.getByRole("dialog", { name: "two ways to move" })).toHaveCount(0)
+  })
+
+  test("→ through the photos onto the plan goes into the place; ← past the first photo leaves", async ({ page }, info) => {
+    test.skip(info.project.name !== "desktop", "keyboard")
+    await page.addInitScript(() => localStorage.setItem("discover_loop_hint_seen", "1"))
+    await openDiscover(page)
+    const panel = (i: number) => page.locator(`[data-card-id="${ams1.id}"] [data-panel]`).nth(i)
+    // Two photos, then the plan panel: the second → lands on the plan and goes into the place.
+    await page.keyboard.press("ArrowRight")
+    await expect(panel(1)).toBeInViewport({ ratio: 0.9 })
+    await expect(chip(page)).toHaveCount(0)
+    await page.keyboard.press("ArrowRight")
+    await expect(chip(page)).toContainText("Amsterdam · 3 plans")
+    await expect(page).toHaveURL(/place=amsterdam/)
+    // Back through the photos, then past the first one: back to everything.
+    await page.keyboard.press("ArrowLeft")
+    await expect(panel(1)).toBeInViewport({ ratio: 0.9 })
+    await page.keyboard.press("ArrowLeft")
+    await expect(panel(0)).toBeInViewport({ ratio: 0.9 })
+    await expect(chip(page)).toBeVisible()
+    await page.keyboard.press("ArrowLeft")
+    await expect(chip(page)).toHaveCount(0)
+  })
+})

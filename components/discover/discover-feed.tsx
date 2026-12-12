@@ -5,7 +5,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp } from "lucide-react"
 import { StartLink } from "@/components/start/start-link"
 import { DiscoverCard, DiscoverCardSkeleton } from "@/components/discover/discover-card"
+import { MediaCard } from "@/components/discover/media-card"
 import { PlaceChip, PlaceEndCard, PlanPlaceFooter } from "@/components/discover/place-parts"
+import { LoopHint, loopHintSeen, markLoopHintSeen } from "@/components/discover/loop-hint"
 import { fetchDiscoverCards } from "@/lib/discover-data"
 import { placeCount, placeFeed, placeFeedBySlug, placeLabel } from "@/lib/discover-place"
 import { discoverHref, readDiscoverParams } from "@/lib/discover-url"
@@ -92,7 +94,9 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
   const [selected, setSelected] = useState(0)
   const [height, setHeight] = useState<number | null>(null)
   const [origins, setOrigins] = useState<Record<string, { id: string; slug: string | null }>>({})
-  const hint = hintClasses(useInputKind())
+  const inputKind = useInputKind()
+  const hint = hintClasses(inputKind)
+  const [loopHint, setLoopHint] = useState(false)
   // Set when this page pushed the place-mode entry, so leaving can go back to it.
   const pushedPlace = useRef(false)
   const touch = useRef<{ x: number; y: number } | null>(null)
@@ -265,6 +269,15 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
     logDiscoverEvent("place_plan_viewed", card.id, place.key)
   }, [place, selected, shown])
 
+  // The first time a visitor reaches a card with photos, teach the two directions once.
+  useEffect(() => {
+    if (shown[selected]?.coverMedia?.length && !loopHintSeen()) setLoopHint(true)
+  }, [shown, selected])
+  const closeLoopHint = () => {
+    markLoopHintSeen()
+    setLoopHint(false)
+  }
+
   const onTouchStart = (event: React.TouchEvent) => {
     const t = event.changedTouches[0]
     touch.current = t ? { x: t.clientX, y: t.clientY } : null
@@ -291,7 +304,9 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return
+      // A card with photos used ← or → to move between its own panels.
+      if (event.defaultPrevented) return
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
       if (shown.length === 0 || typing(event.target)) return
       if (event.key === "Escape" && inPlace) {
         event.preventDefault()
@@ -435,18 +450,35 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
         <div className="relative mx-auto w-full max-w-[480px]">
         <ul ref={list} data-feed style={feedStyle} className={feedClass} onScroll={onScroll} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
           {shown.map((card, index) => (
-            <li key={card.id} data-slide className={slideClass}>
-              <DiscoverCard
-                card={card}
-                viewerId={viewerId}
-                onOpen={() => rememberFeedPosition(card.id)}
-                onSteal={() => rememberDiscoverSteal(card.id, place?.key ?? null)}
-                footer={footerFor(card, index)}
-                coverClassName={COVER}
-                compact
-                immersive
-                className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-              />
+            <li key={card.id} data-slide className={cn(slideClass, "relative")}>
+              {loopHint && index === selected && <LoopHint keys={inputKind === "keys"} kind={card.kind} onDone={closeLoopHint} />}
+              {card.coverMedia?.length ? (
+                <MediaCard
+                  card={card}
+                  viewerId={viewerId}
+                  onOpen={() => rememberFeedPosition(card.id)}
+                  onSteal={() => rememberDiscoverSteal(card.id, place?.key ?? null)}
+                  active={index === selected}
+                  near={Math.abs(index - selected) <= 1}
+                  // Story 67: swiping onto the plan panel goes into its place; back past the first photo leaves it.
+                  onEnterPlan={() => !inPlace && enterPlace(card)}
+                  onExitLeft={inPlace ? leavePlace : undefined}
+                  planFooter={footerFor(card, index)}
+                  className="min-h-0 flex-1"
+                />
+              ) : (
+                <DiscoverCard
+                  card={card}
+                  viewerId={viewerId}
+                  onOpen={() => rememberFeedPosition(card.id)}
+                  onSteal={() => rememberDiscoverSteal(card.id, place?.key ?? null)}
+                  footer={footerFor(card, index)}
+                  coverClassName={COVER}
+                  compact
+                  immersive
+                  className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                />
+              )}
               <p className="flex h-11 flex-none items-center justify-center gap-1.5 text-sm font-semibold">
                 {index < shown.length - 1 || inPlace ? (
                   <>

@@ -389,7 +389,7 @@ export function DiscoverCard({
         )}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={cover ?? ""} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        <img src={cover ?? ""} alt="" loading={immersive ? "eager" : "lazy"} decoding="async" className="absolute inset-0 h-full w-full object-cover" />
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div className="flex flex-none flex-col px-4 pb-1 pt-3.5" style={{ background: top }}>
             {head}
@@ -435,7 +435,7 @@ export function DiscoverCard({
       {cover ? (
         <div className={cn("relative flex-none overflow-hidden rounded-2xl border-2 border-brand-ink bg-brand-tint", coverClassName)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={cover} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={cover} alt="" loading={immersive ? "eager" : "lazy"} decoding="async" className="absolute inset-0 h-full w-full object-cover" />
           {photosButton}
         </div>
       ) : (

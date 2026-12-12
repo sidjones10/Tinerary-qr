@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { mock, resetMock, signIn } from "./helpers"
+import { bringCard, mock, resetMock, signIn } from "./helpers"
 
 /**
  * Story 67: the discover loop. Swipe in, then scroll the same place.
@@ -57,7 +57,8 @@ async function seed(extraRpc: Record<string, unknown> = {}) {
 
 const chip = (page: Page) => page.getByRole("region", { name: /plans for/ })
 const feedTitles = (page: Page) =>
-  page.locator("li[data-slide] [data-card-id] h2, li[data-slide] [data-card-id] h3").allInnerTexts()
+  // Every plan in the feed has a slot; only the ones near the screen are drawn (story 88).
+  page.locator("li[data-slide][data-title]").evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.title ?? ""))
 
 async function openDiscover(page: Page, path = "/discover") {
   await page.goto(path)
@@ -95,6 +96,7 @@ test("entering from a plan further down puts that plan first and never shows it 
 
 test("nyc and new york city land together", async ({ page }) => {
   await openDiscover(page)
+  await bringCard(page, nyc1.id)
   await page.locator(`[data-card-id="${nyc1.id}"]`).getByRole("button", { name: /more nyc plans/i }).click()
   await expect(page).toHaveURL(/place=new-york/)
   expect(await feedTitles(page)).toEqual([nyc1.title, nyc2.title])
@@ -102,6 +104,7 @@ test("nyc and new york city land together", async ({ page }) => {
 
 test("a place with one plan says so and does not enter place mode", async ({ page }) => {
   await openDiscover(page)
+  await bringCard(page, marfa.id)
   const card = page.locator(`[data-card-id="${marfa.id}"]`)
   await expect(card.getByText("the only Marfa plan so far")).toBeAttached()
   await expect(card.getByRole("button", { name: /more marfa plans/i })).toHaveCount(0)

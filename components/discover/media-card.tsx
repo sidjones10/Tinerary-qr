@@ -404,7 +404,7 @@ export function MediaCard({
                 onOpen={onOpen}
                 headingLevel={headingLevel}
                 onSavedChange={onSavedChange}
-        onSteal={onSteal}
+                onSteal={onSteal}
                 panel
                 hasMedia
                 onReported={() => setReported(true)}

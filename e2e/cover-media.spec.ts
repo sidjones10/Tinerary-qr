@@ -57,6 +57,11 @@ const CARDS = [
   card(4, "king's day on the canals"),
 ]
 
+// Story 67's one-time "two ways to move" hint is tested in discover-place-mode.spec.ts.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("discover_loop_hint_seen", "1"))
+})
+
 async function seed() {
   await resetMock(
     0,

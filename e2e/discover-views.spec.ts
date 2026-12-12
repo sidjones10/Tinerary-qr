@@ -150,7 +150,9 @@ const photosFor = (n: number, count: number) =>
   }))
 
 test.describe("with cover photos", () => {
-  test.beforeEach(async () => {
+  test.beforeEach(async ({ page }) => {
+    // Story 67's one-time hint would cover the cards; it has its own tests.
+    await page.addInitScript(() => localStorage.setItem("discover_loop_hint_seen", "1"))
     // Plan 1 has no photos, plan 2 has three.
     await resetMock(0, { itinerary_cover_media: photosFor(2, 3) }, { discover_cards: [card(1), card(2), card(3)] })
   })
@@ -190,4 +192,15 @@ test.describe("with cover photos", () => {
     await expect(cardEl(page, 2)).toHaveAttribute("data-view", "media")
     expect(await order()).toEqual(inPlans)
   })
+})
+
+test("story 67's one-time hint waits for a card drawn with its photos", async ({ page }) => {
+  await resetMock(0, { itinerary_cover_media: photosFor(1, 3) }, { discover_cards: [card(1), card(2)], discover_card_origins: [] })
+  await page.goto("/discover")
+  await expect(page.locator(`[data-card-id="${card(1).id}"]`).first()).toBeVisible()
+  // Plans view: plan 1 has photos but is drawn as a plan card, so no hint yet.
+  await page.waitForTimeout(500)
+  await expect(page.getByText("two ways to move")).toHaveCount(0)
+  await photos(page).click()
+  await expect(page.getByText("two ways to move")).toBeVisible()
 })

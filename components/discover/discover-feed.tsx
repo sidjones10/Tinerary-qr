@@ -7,6 +7,7 @@ import { StartLink } from "@/components/start/start-link"
 import { DiscoverCard, DiscoverCardSkeleton } from "@/components/discover/discover-card"
 import { MediaCard } from "@/components/discover/media-card"
 import { PlaceChip, PlaceEndCard, PlanPlaceFooter } from "@/components/discover/place-parts"
+import { LoopHint, loopHintSeen, markLoopHintSeen } from "@/components/discover/loop-hint"
 import { fetchDiscoverCards } from "@/lib/discover-data"
 import { placeCount, placeFeed, placeFeedBySlug, placeLabel } from "@/lib/discover-place"
 import { discoverHref, readDiscoverParams } from "@/lib/discover-url"
@@ -97,7 +98,9 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
   const [selected, setSelected] = useState(0)
   const [height, setHeight] = useState<number | null>(null)
   const [origins, setOrigins] = useState<Record<string, { id: string; slug: string | null }>>({})
-  const hint = hintClasses(useInputKind())
+  const inputKind = useInputKind()
+  const hint = hintClasses(inputKind)
+  const [loopHint, setLoopHint] = useState(false)
   const [view, setView] = useDiscoverView(viewerId)
   // After a view switch, stay on the card that was on screen.
   const keep = useRef<number | null>(null)
@@ -296,6 +299,17 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
     logDiscoverEvent("place_plan_viewed", card.id, place.key)
   }, [place, selected, shown])
 
+  // The first time a visitor reaches a card with photos, teach the two directions once.
+  useEffect(() => {
+    // Story 68b: only where the card is drawn with its photos.
+    const card = shown[selected]
+    if (card && slideFor(view, card) === "media" && !loopHintSeen()) setLoopHint(true)
+  }, [shown, selected, view])
+  const closeLoopHint = () => {
+    markLoopHintSeen()
+    setLoopHint(false)
+  }
+
   const onTouchStart = (event: React.TouchEvent) => {
     const t = event.changedTouches[0]
     touch.current = t ? { x: t.clientX, y: t.clientY } : null
@@ -470,7 +484,8 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
         <div className="relative mx-auto w-full max-w-[480px]">
         <ul ref={list} data-feed style={feedStyle} className={feedClass} onScroll={onScroll} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
           {shown.map((card, index) => (
-            <li key={card.id} data-slide data-view={slideFor(view, card)} className={slideClass}>
+            <li key={card.id} data-slide data-view={slideFor(view, card)} className={cn(slideClass, "relative")}>
+              {loopHint && index === selected && <LoopHint keys={inputKind === "keys"} kind={card.kind} onDone={closeLoopHint} />}
               {/* Story 68b: one feed, two card presentations. "photos" leads with story 66's media card. */}
               {slideFor(view, card) === "media" ? (
                 <MediaCard
@@ -482,11 +497,12 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
                   }}
                   onSavedChange={(saved) => saved && logDiscoverViewEvent("card_saved", view, card.id)}
                   onSteal={() => rememberDiscoverSteal(card.id, place?.key ?? null, view)}
-                  planFooter={footerFor(card, index)}
-                  onEnterPlan={inPlace ? undefined : () => enterPlace(card)}
-                  onExitLeft={inPlace ? leavePlace : undefined}
                   active={index === selected}
                   near={Math.abs(index - selected) <= 1}
+                  // Story 67: swiping onto the plan panel goes into its place; back past the first photo leaves it.
+                  onEnterPlan={() => !inPlace && enterPlace(card)}
+                  onExitLeft={inPlace ? leavePlace : undefined}
+                  planFooter={footerFor(card, index)}
                   className="min-h-0 flex-1"
                 />
               ) : (

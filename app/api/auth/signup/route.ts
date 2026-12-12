@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/utils/supabase/server"
+import { createServiceRoleClient } from "@/lib/supabase/server"
 import { getSiteUrl } from "@/lib/env-validation"
 import { sendWelcomeEmail } from "@/lib/email-notifications"
 import { rateLimit, getClientIp } from "@/lib/rate-limit"
@@ -153,13 +154,16 @@ export async function POST(request: Request) {
 
         if (pendingInvites && pendingInvites.length > 0) {
           for (const pending of pendingInvites) {
-            // Create a real invitation for the newly registered user
-            await supabase.from("itinerary_invitations").upsert(
+            // Create a real invitation for the newly registered user. The
+            // owner sent it, so it puts them on the plan (story 91); only the
+            // site's server may say so.
+            await createServiceRoleClient().from("itinerary_invitations").upsert(
               {
                 itinerary_id: pending.itinerary_id,
                 inviter_id: pending.inviter_id,
                 invitee_id: data.user!.id,
                 status: "pending",
+                joined_via: "owner",
                 created_at: new Date().toISOString(),
               },
               { onConflict: "itinerary_id,invitee_id" }

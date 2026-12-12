@@ -133,9 +133,6 @@ describe("alert wording", () => {
       "lib/reminder-service.ts",
       "lib/itinerary-service.ts",
       "app/actions/rsvp-actions.ts",
-      "app/api/rsvp/route.ts",
-      "app/api/itineraries/[id]/rsvp/route.ts",
-      "app/api/invitations/rsvp-link/route.ts",
       "app/api/invitations/[id]/respond/route.ts",
       "app/api/invitations/send/route.ts",
     ]) {

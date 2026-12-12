@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/client"
 import { getGuestToken } from "@/lib/guest-identity"
+import { sharePass } from "@/lib/share-pass"
 import type { PreparedPhoto } from "@/lib/photo-upload"
 import { toTripExtras, type ExtraSection, type TripExtras } from "@/lib/trip-extras"
 
@@ -12,6 +13,8 @@ export async function fetchTripExtras(tripId: string, signedIn: boolean): Promis
   const { data, error } = await createClient().rpc("trip_extras", {
     p_itinerary_id: tripId,
     p_guest_token: signedIn ? null : getGuestToken(),
+    // Story 91: the share link this device opened the plan with, if any.
+    p_share_token: sharePass(tripId),
   })
   if (error) fail(error)
   return toTripExtras(data)

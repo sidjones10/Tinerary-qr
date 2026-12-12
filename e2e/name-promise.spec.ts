@@ -5,14 +5,17 @@ import { mock, resetMock } from "./helpers"
  * Story 58: say who sees your name, right at the name box.
  *
  * A guest is told, directly under the first-name box, that only people on
- * the plan see their name. And it is true: someone who opens the link and
- * has not answered is told how many are in, never who. Names are not in the
- * page's first HTML or its link preview either.
+ * the plan see their name. And it is true: since story 91 that is the owner
+ * and people holding the plan's share link; anyone who finds the plan by its
+ * readable address sees no names at all. Names are not in the page's first
+ * HTML or its link preview either.
  */
 
 const TRIP_ID = "abababab-abab-4bab-8bab-abababababab"
 const OWNER_ID = "cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd"
 const SLUG = "tacos-friday-ab12"
+// Story 91: the plan's share link (the mock's default: its id without dashes). Only it puts a visitor on the plan.
+const SHARE_LINK = TRIP_ID.replace(/-/g, "")
 const GUESTS = ["Zofia", "Quentin", "Xiomara"]
 
 function seed() {
@@ -24,9 +27,9 @@ function seed() {
       ],
       activities: [{ id: "efefefef-efef-4fef-8fef-efefefefefef", itinerary_id: TRIP_ID, user_id: OWNER_ID, title: "tacos", start_time: "2027-03-06T01:30:00+00:00", order_index: 0, day: null, location: null, description: null }],
       guest_rsvps: [
-        { itinerary_id: TRIP_ID, guest_token: "00000000-0000-4000-8000-000000000001", first_name: GUESTS[0], response: "going" },
-        { itinerary_id: TRIP_ID, guest_token: "00000000-0000-4000-8000-000000000002", first_name: GUESTS[1], response: "going" },
-        { itinerary_id: TRIP_ID, guest_token: "00000000-0000-4000-8000-000000000003", first_name: GUESTS[2], response: "maybe" },
+        { itinerary_id: TRIP_ID, guest_token: "00000000-0000-4000-8000-000000000001", first_name: GUESTS[0], response: "going", joined_via: "share_link" },
+        { itinerary_id: TRIP_ID, guest_token: "00000000-0000-4000-8000-000000000002", first_name: GUESTS[1], response: "going", joined_via: "share_link" },
+        { itinerary_id: TRIP_ID, guest_token: "00000000-0000-4000-8000-000000000003", first_name: GUESTS[2], response: "maybe", joined_via: "share_link" },
       ],
     },
     { resolve_trip_slug: TRIP_ID, trip_exists: true, trip_owner_card: [{ name: "sam", avatar_url: null, profile_open: true }] },
@@ -36,7 +39,7 @@ function seed() {
 test.beforeEach(seed)
 
 test("the line sits directly under the name box, and the old line stays above it", async ({ page }) => {
-  await page.goto(`/p/${SLUG}?share=1`)
+  await page.goto(`/p/${SHARE_LINK}`)
   const above = page.getByText("no sign-up. just a first name.").filter({ visible: true })
   await expect(above).toBeVisible()
   await page.getByRole("button", { name: "i’m in" }).filter({ visible: true }).click()
@@ -58,27 +61,23 @@ test("the line sits directly under the name box, and the old line stays above it
   expect(described?.split(" ")).toContain(await promise.getAttribute("id"))
 })
 
-test("a visitor who has not answered is told how many, never who", async ({ page }) => {
-  await page.goto(`/p/${SLUG}?share=1`)
-  const whosIn = page.getByRole("region", { name: /who’s in/ }).or(page.locator("section", { hasText: "who’s in" })).last()
-  await expect(page.getByText("names show once you’re in or a maybe.").filter({ visible: true }).first()).toBeVisible()
-  const text = await page.evaluate(() => document.body.innerText)
-  for (const name of GUESTS) expect(text).not.toContain(name)
-  // The counts are still there: 2 in, 1 maybe.
-  await expect(whosIn).toContainText("2")
-  // Nor are the names anywhere in what the browser was sent.
+test("story 91: a visitor from the readable address gets no names and no counts", async ({ page }) => {
+  await page.goto(`/p/${SLUG}`)
+  await expect(page.getByText("tacos", { exact: true }).first()).toBeVisible()
+  await expect.poll(async () => (await mock()).log.filter((l: any) => l.table === "plan_access").length).toBeGreaterThan(0)
+  await expect(page.getByRole("heading", { name: "who’s in" })).toHaveCount(0)
   const html = await page.content()
   for (const name of GUESTS) expect(html).not.toContain(name)
 })
 
-test("once they answer they are on the plan, and see who else is", async ({ page }) => {
-  await page.goto(`/p/${SLUG}?share=1`)
+test("story 91: someone who opened the share link is on the plan and sees who else is, before and after answering", async ({ page }) => {
+  await page.goto(`/p/${SHARE_LINK}`)
+  for (const name of GUESTS) await expect(page.getByText(new RegExp(name)).first()).toBeVisible()
   await page.getByRole("button", { name: "i’m in" }).filter({ visible: true }).click()
   await page.getByLabel("your first name").filter({ visible: true }).fill("Riley")
   await page.getByRole("button", { name: "send" }).filter({ visible: true }).click()
   await expect(page.getByText("you’re in, Riley").filter({ visible: true })).toBeVisible()
   for (const name of GUESTS) await expect(page.getByText(new RegExp(name)).first()).toBeVisible()
-  await expect(page.getByText("names show once you’re in or a maybe.")).toHaveCount(0)
   // Their own name went to the plan and nowhere else.
   const { tables } = await mock()
   expect(tables.guest_rsvps.filter((r: any) => r.first_name === "Riley")).toHaveLength(1)

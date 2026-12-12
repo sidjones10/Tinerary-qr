@@ -2,7 +2,7 @@ import fs from "fs"
 import path from "path"
 import { describe, expect, it } from "vitest"
 import { visitorKind } from "@/lib/trip-page"
-import { cameByShareLink, SHARE_PARAM, tripShareUrl, tripUrl } from "@/lib/trip-link"
+import { tripShareUrl, tripUrl } from "@/lib/trip-link"
 
 /**
  * Story 83: a stranger from discover can steal, not answer.
@@ -10,56 +10,39 @@ import { cameByShareLink, SHARE_PARAM, tripShareUrl, tripUrl } from "@/lib/trip-
  * finds a public plan.
  */
 describe("who is asked “are you in?”", () => {
-  const stranger = {
-    isOwner: false,
-    isPublic: true,
-    hasInviteParam: false,
-    isInvitee: false,
-    cameByShareLink: false,
-    answeredHere: false,
-    answersOpen: true,
-  }
+  // Story 91: the database says who may answer (plan_access().can_answer):
+  // the share link, an owner-added account, or an answer that counts.
+  const stranger = { isOwner: false, canAnswer: false, answersOpen: true }
 
   it("a stranger who found a public plan (discover, a profile, a search engine) is not asked", () => {
     expect(visitorKind(stranger)).toBe("visitor")
   })
-  it("someone who opened the plan's own shared link is asked", () => {
-    expect(visitorKind({ ...stranger, cameByShareLink: true })).toBe("invited")
-  })
-  it("someone signed in whom the owner added is asked, however they got there", () => {
-    expect(visitorKind({ ...stranger, isInvitee: true })).toBe("invited")
-  })
-  it("an email invitation is still an invitation", () => {
-    expect(visitorKind({ ...stranger, hasInviteParam: true })).toBe("invited")
-  })
-  it("someone who already answered on this device keeps their answer", () => {
-    expect(visitorKind({ ...stranger, answeredHere: true })).toBe("invited")
-  })
-  it("a private plan is only ever reached by its link", () => {
-    expect(visitorKind({ ...stranger, isPublic: false })).toBe("invited")
+  it("someone the database lets answer is asked", () => {
+    expect(visitorKind({ ...stranger, canAnswer: true })).toBe("invited")
   })
   it("when the owner turns answers off, nobody is asked", () => {
     const off = { ...stranger, answersOpen: false }
-    expect(visitorKind({ ...off, cameByShareLink: true })).toBe("visitor")
-    expect(visitorKind({ ...off, isInvitee: true, hasInviteParam: true })).toBe("visitor")
-    expect(visitorKind({ ...off, isPublic: false })).toBe("visitor")
+    expect(visitorKind({ ...off, canAnswer: true })).toBe("visitor")
     expect(visitorKind({ ...off, isOwner: true })).toBe("owner")
   })
 })
 
-describe("the shared link says it was shared", () => {
+describe("the shared link", () => {
   const trip = { id: "a42dc7fe-4e09-4ee4-8310-834982d09e8d", slug: "austin-weekend" }
-  it("copy link and add people hand out the link with the share mark", () => {
-    expect(tripShareUrl(trip, "https://tinerary.com")).toBe(`https://tinerary.com/p/austin-weekend?${SHARE_PARAM}=1`)
+  it("is the share link when the token is known", () => {
+    expect(tripShareUrl({ ...trip, shareToken: "3f0c9a1b2c3d4e5f60718293a4b5c6d7" }, "https://tinerary.com")).toBe(
+      "https://tinerary.com/p/3f0c9a1b2c3d4e5f60718293a4b5c6d7",
+    )
   })
-  it("discover and profile cards link without it", () => {
+  it("story 91: without the token it is the plain readable address, never ?share=1", () => {
+    expect(tripShareUrl(trip, "https://tinerary.com")).toBe("https://tinerary.com/p/austin-weekend")
     expect(tripUrl(trip, "https://tinerary.com")).toBe("https://tinerary.com/p/austin-weekend")
   })
-  it("reads the mark from the address", () => {
-    expect(cameByShareLink(`?${SHARE_PARAM}=1`)).toBe(true)
-    expect(cameByShareLink(`?utm_source=x&${SHARE_PARAM}=1`)).toBe(true)
-    expect(cameByShareLink("")).toBe(false)
-    expect(cameByShareLink("?ref=discover")).toBe(false)
+  it("nothing in the site reads ?share=1 any more", () => {
+    const root = path.resolve(__dirname, "..")
+    for (const file of ["lib/trip-link.ts", "components/trip-page-client.tsx", "lib/trip-page.ts", "lib/invite-email.ts"]) {
+      expect(fs.readFileSync(path.join(root, file), "utf8"), file).not.toMatch(/share=1|SHARE_PARAM|cameByShareLink/)
+    }
   })
 })
 
@@ -74,8 +57,8 @@ describe("where each link comes from", () => {
     expect(read("components/home/signed-in-home.tsx")).toMatch(/tripShareUrl/)
   })
   it("discover cards and the discover feed never do", () => {
-    expect(read("components/discover/discover-card.tsx")).not.toMatch(/tripShareUrl|SHARE_PARAM/)
-    expect(read("components/discover/discover-feed.tsx")).not.toMatch(/tripShareUrl|SHARE_PARAM/)
-    expect(read("components/public-profile.tsx")).not.toMatch(/tripShareUrl|SHARE_PARAM/)
+    expect(read("components/discover/discover-card.tsx")).not.toMatch(/tripShareUrl/)
+    expect(read("components/discover/discover-feed.tsx")).not.toMatch(/tripShareUrl/)
+    expect(read("components/public-profile.tsx")).not.toMatch(/tripShareUrl/)
   })
 })

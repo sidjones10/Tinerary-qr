@@ -13,6 +13,8 @@ import { resetMock, signIn, USER_ID } from "./helpers"
 const TRIP_ID = "55555555-5555-4555-8555-555555555555"
 const OWNER_ID = "66666666-6666-4666-8666-666666666666"
 const SLUG = "mayas-birthday-ab12"
+// Story 91: the plan's share link (the mock's default: its id without dashes). Only it puts a visitor on the plan.
+const SHARE_LINK = TRIP_ID.replace(/-/g, "")
 
 const TITLE = "Maya's Birthday at The Rustic"
 const PLACE = "San Antonio, TX"
@@ -57,6 +59,10 @@ function seed(ownerId: string) {
         day: null,
         ...s,
       })),
+      // Since story 90 notes live apart, handed out by trip_notes().
+      stop_notes: STOPS.flatMap((s, i) =>
+        s.description ? [{ activity_id: `77777777-7777-4777-8777-77777777777${i}`, itinerary_id: TRIP_ID, note: s.description }] : [],
+      ),
     },
     { resolve_trip_slug: TRIP_ID, trip_exists: true, trip_owner_card: [{ name: HOST, avatar_url: null, profile_open: true }] },
   )
@@ -91,10 +97,14 @@ for (const who of ["signed out", "signed in as a guest", "signed in as the organ
     test.beforeEach(async ({ context, baseURL }) => {
       await seed(who === "signed in as the organiser" ? USER_ID : OWNER_ID)
       if (who !== "signed out") await signIn(context, baseURL!)
+      // Story 91: friends printing the cards opened the plan's share link first.
+      if (who !== "signed in as the organiser") {
+        await context.addInitScript(([id, code]) => localStorage.setItem(`tinerary_share_pass:${id}`, code), [TRIP_ID, SHARE_LINK])
+      }
     })
 
     test("the trip page shows the title, place, stops and host as typed", async ({ page }) => {
-      await page.goto(`/p/${SLUG}?share=1`)
+      await page.goto(`/p/${SHARE_LINK}`)
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
       const shown = await shownTyped(page, TYPED)
       // Each typed thing is on the page, spelled as typed and not restyled.

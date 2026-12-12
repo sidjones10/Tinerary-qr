@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { addressMap } from "@/lib/stop-address"
 import { noteMap, shownNote } from "@/lib/stop-notes"
 import { getGuestToken } from "@/lib/guest-identity"
+import { sharePass } from "@/lib/share-pass"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { ArrowLeft, Printer } from "lucide-react"
@@ -59,17 +60,17 @@ async function loadCards(id: string): Promise<Loaded> {
   // code carry the share link, which never changes, so a printed card keeps
   // opening the plan.
   const [{ data: exact }, { data: noteRows }, { data: shareToken }] = await Promise.all([
-    supabase.rpc("trip_stop_addresses", { p_itinerary_id: id, p_guest_token: getGuestToken() }),
-    supabase.rpc("trip_notes", { p_itinerary_id: id, p_guest_token: getGuestToken() }),
+    supabase.rpc("trip_stop_addresses", { p_itinerary_id: id, p_guest_token: getGuestToken(), p_share_token: sharePass(id) }),
+    supabase.rpc("trip_notes", { p_itinerary_id: id, p_guest_token: getGuestToken(), p_share_token: sharePass(id) }),
     supabase.rpc("trip_share_token", { p_itinerary_id: id }),
   ])
   const addresses = addressMap(exact)
   const notes = noteMap(noteRows).stops
-  const listed = trip.show_on_discover === true
+  // Story 91: a note only when trip_notes() gave it, listed on discover or not.
   const stops = (activities || []).map((a: any) => ({
     ...a,
     ...(addresses[a.id] ? { location: addresses[a.id] } : {}),
-    description: shownNote(a.description, notes[a.id], { listed }),
+    description: shownNote(a.description, notes[a.id], { listed: true }),
   }))
 
   // The maker's name is theirs to hide: no name, no credit line.

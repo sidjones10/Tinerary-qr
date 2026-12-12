@@ -36,26 +36,15 @@ const root = path.resolve(__dirname, "..")
 const read = (file: string) => fs.readFileSync(path.join(root, file), "utf8")
 
 describe("who is looking", () => {
-  const base = {
-    isOwner: false,
-    isPublic: true,
-    hasInviteParam: false,
-    isInvitee: false,
-    cameByShareLink: false,
-    answeredHere: false,
-    answersOpen: true,
-  }
+  const base = { isOwner: false, canAnswer: false, answersOpen: true }
 
   it("the owner gets the owner's bar", () => {
-    expect(visitorKind({ ...base, isOwner: true, hasInviteParam: true })).toBe("owner")
+    expect(visitorKind({ ...base, isOwner: true, canAnswer: true })).toBe("owner")
   })
-  it("a link that is not public, carries the invite, or was shared is an invitation", () => {
-    expect(visitorKind({ ...base, isPublic: false })).toBe("invited")
-    expect(visitorKind({ ...base, hasInviteParam: true })).toBe("invited")
-    expect(visitorKind({ ...base, isInvitee: true })).toBe("invited")
-    expect(visitorKind({ ...base, cameByShareLink: true })).toBe("invited")
+  it("someone who may answer (share link, added by the owner) is invited", () => {
+    expect(visitorKind({ ...base, canAnswer: true })).toBe("invited")
   })
-  it("a public trip opened any other way is a visit (story 83)", () => {
+  it("anyone else is a visit (stories 83, 91)", () => {
     expect(visitorKind(base)).toBe("visitor")
   })
 })

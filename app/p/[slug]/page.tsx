@@ -41,11 +41,14 @@ function queryString(search: Record<string, string | string[] | undefined>): str
 /**
  * /p/<address> opens a plan (story 89). The address is one of:
  *
- *   its share link      /p/3f0c…  opens the plan, as the shared link
+ *   its share link      /p/3f0c…  opens the plan for someone invited: the
+ *                       details too (story 91)
  *   an address it had   any link that existed before story 89. Opens the
- *   before story 89     plan for whoever holds it (Sid, 12 Dec 2026).
- *   its readable one    opens a public plan. While the plan is private it
- *                       says so, and whose it is, to anyone not on the plan.
+ *   before story 89     plan for whoever holds it (Sid, 12 Dec 2026), in
+ *                       the public view unless they are on the plan.
+ *   its readable one    opens a public plan in the public view. While the
+ *                       plan is private it says so, and whose it is, to
+ *                       anyone not on the plan.
  *
  * No address ever stops working while its plan exists. Only a plan that was
  * really deleted says "deleted".
@@ -73,6 +76,11 @@ export default async function ShortTripPage({ params, searchParams }: PageProps)
     redirect(`/p/${address.slug}${queryString((await searchParams) ?? {})}`)
   }
 
+  // Story 91: only the share link itself puts a visitor on the plan. The
+  // first HTML is always the public view: the server can't tell whether this
+  // device's answer was removed or is waiting for the owner's ok, so the
+  // details come with the browser's own read, which can.
+  const shareToken = address.kind === "share" ? lower : null
   const initial = await loadPublicTripPage(address.id)
-  return <TripPageClient id={address.id} initial={initial} arrivedByShare={address.kind === "share"} />
+  return <TripPageClient id={address.id} initial={initial} shareToken={shareToken} />
 }

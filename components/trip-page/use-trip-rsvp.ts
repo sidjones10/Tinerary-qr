@@ -44,6 +44,7 @@ export function useTripRsvp({
   signedIn,
   enabled,
   initialAnswer = null,
+  shareToken = null,
 }: {
   tripId: string
   signedIn: boolean
@@ -51,6 +52,8 @@ export function useTripRsvp({
   enabled: boolean
   /** An answer carried in the address (?rsvp=accept from an email). */
   initialAnswer?: TripAnswer | null
+  /** Story 91: the plan's share link code this device holds. Answering needs it. */
+  shareToken?: string | null
 }): TripRsvp {
   const [rows, setRows] = useState<WhosInRow[] | null>(null)
   const [choice, setChoice] = useState<TripAnswer | null>(null)
@@ -64,11 +67,12 @@ export function useTripRsvp({
     const { data } = await createClient().rpc("trip_whos_in", {
       p_itinerary_id: tripId,
       p_guest_token: signedIn ? null : getGuestToken(),
+      p_share_token: shareToken,
     })
     const list = (Array.isArray(data) ? data : []) as WhosInRow[]
     setRows(list)
     return list.find((r) => r.is_you) ?? null
-  }, [tripId, signedIn])
+  }, [tripId, signedIn, shareToken])
 
   const save = useCallback(
     async (answer: TripAnswer, firstName: string) => {
@@ -83,9 +87,14 @@ export function useTripRsvp({
             p_response: ACCOUNT_STATUS[answer],
             p_note: null,
             p_guest_count: 1,
+            p_share_token: shareToken,
           })
           if (rpcError) failed = "that didn’t save. check your connection and try again."
-          else if (!data?.success) failed = "this one isn’t taking answers right now."
+          else if (!data?.success)
+            failed =
+              data?.error === "Open the link you were sent"
+                ? "open the link you were sent to answer."
+                : "this one isn’t taking answers right now."
         } else {
           const token = getGuestToken()
           if (!token) {
@@ -96,6 +105,7 @@ export function useTripRsvp({
               p_guest_token: token,
               p_first_name: firstName,
               p_response: answer,
+              p_share_token: shareToken,
             })
             if (rpcError) {
               failed =
@@ -124,7 +134,7 @@ export function useTripRsvp({
       setDone(true)
       setSending(false)
     },
-    [load, signedIn, tripId],
+    [load, signedIn, tripId, shareToken],
   )
 
   // Read everyone's answers, and this person's own if they gave one before.

@@ -16,24 +16,18 @@ export type VisitorKind = "owner" | "invited" | "visitor"
  */
 export function visitorKind(input: {
   isOwner: boolean
-  isPublic: boolean
-  /** The address carries ?invite or ?rsvp (an email invitation). */
-  hasInviteParam: boolean
-  /** Signed in and added by the owner: an invitation or an answer on their account. */
-  isInvitee: boolean
-  /** They opened the plan's own shared link (?share), now or before on this device. */
-  cameByShareLink: boolean
-  /** This device already answered; they keep seeing their answer. */
-  answeredHere: boolean
+  /**
+   * Story 91: may this person answer? The database decides (plan_access):
+   * they opened the plan's share link, the owner added them, or their answer
+   * already counts. Nothing in the address or typed into a form does.
+   */
+  canAnswer: boolean
   /** False when the owner has turned answers off for this plan. */
   answersOpen: boolean
 }): VisitorKind {
   if (input.isOwner) return "owner"
   if (!input.answersOpen) return "visitor"
-  // A private plan has no public address: the link itself was the invitation.
-  if (!input.isPublic) return "invited"
-  if (input.hasInviteParam || input.isInvitee || input.cameByShareLink || input.answeredHere) return "invited"
-  return "visitor"
+  return input.canAnswer ? "invited" : "visitor"
 }
 
 /** First word of a display name; never an email address. */

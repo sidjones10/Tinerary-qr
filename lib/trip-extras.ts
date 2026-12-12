@@ -178,11 +178,12 @@ export function toTripExtras(raw: unknown): TripExtras | null {
 
 /** Who a section is for. Expenses and comments never leave the group. */
 /**
- * Story 62: visitors to a public trip see photos only when the owner made
- * them public. The packing list, expenses and comments are always group only.
+ * Story 91: every section is for people on the plan. Group photos are never
+ * in the public view (story 62's "show photos to everyone" is retired); the
+ * public pictures are the cover photos the owner picks (story 66).
  */
-export function sectionIsPublic(section: ExtraSection, onDiscover: boolean, photosPublic = false): boolean {
-  return section === "photos" && onDiscover && photosPublic
+export function sectionIsPublic(_section: ExtraSection, _onDiscover: boolean, _photosPublic = false): boolean {
+  return false
 }
 
 export function visibilityLabel(section: ExtraSection, onDiscover: boolean, photosPublic = false): string {
@@ -192,8 +193,7 @@ export function visibilityLabel(section: ExtraSection, onDiscover: boolean, phot
 /** The longer line in the picker. */
 export function visibilityHint(section: ExtraSection, onDiscover: boolean, photosPublic = false): string {
   if (sectionIsPublic(section, onDiscover, photosPublic)) return "public. anyone who finds this can see photos."
-  if (section === "photos" && onDiscover) return "group only. you can make photos public."
-  return "group only. people who are in or a maybe."
+  return "group only. people on the plan."
 }
 
 /** The sections this person gets a chip for, in a fixed order. */

@@ -35,7 +35,8 @@ import {
 } from "@/lib/trip-page"
 import { madeByHref } from "@/lib/trip-owner"
 import type { TripRsvp } from "./use-trip-rsvp"
-import { GuestAnswers } from "./guest-answers"
+import { PlanAnswers } from "./guest-answers"
+import { setAskFirst } from "@/lib/guest-answers"
 import { TripExtras, type PhotoFocus } from "./trip-extras"
 import type { TripPhoto } from "@/lib/trip-extras"
 import { DAY_STRIP_COUNT, photoAlt } from "@/lib/trip-photos"
@@ -79,6 +80,15 @@ export interface TripPageTrip {
   show_notes_public?: boolean
   /** Only for the owner: why an admin hid this from discover (story 78). */
   hidden_reason?: string | null
+  /** The owner's "ask me before a new person sees details" (story 91). */
+  ask_before_details?: boolean
+  /**
+   * Story 91: this viewer is on the plan (the owner, the share link, added by
+   * the owner). False is the public view: no names, no answers list.
+   */
+  on_plan?: boolean
+  /** The share link's code this viewer holds, if any (story 91). */
+  share_token?: string | null
   days: TripPageDay[]
 }
 
@@ -453,6 +463,66 @@ function AnswersSwitch({ trip }: { trip: TripPageTrip }) {
         {open
           ? "people with the link can say i’m in, maybe or can’t."
           : "nobody is asked. everyone sees steal this " + (trip.isTrip ? "trip" : "event") + " instead."}
+      </p>
+      <span role="status" className={failed ? "text-sm normal-case text-primary" : "sr-only"}>
+        {failed && "that didn’t change. try again."}
+      </span>
+    </div>
+  )
+}
+
+/**
+ * Story 91: the owner can hold new answers for approval. On: someone who
+ * opens the share link, or answers, sees the public view until the owner
+ * says ok in the answers list. Answers already given stay as they are.
+ */
+function AskFirstSwitch({ trip }: { trip: TripPageTrip }) {
+  const [on, setOn] = useState(trip.ask_before_details === true)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const id = useId()
+
+  const onChange = async () => {
+    if (busy) return
+    const next = !on
+    setBusy(true)
+    setFailed(false)
+    setOn(next)
+    try {
+      await setAskFirst(trip.id, next)
+    } catch {
+      setOn(!next)
+      setFailed(true)
+    }
+    setBusy(false)
+  }
+
+  return (
+    <div className="flex flex-col gap-1 rounded-[14px] border-[1.5px] border-brand-ink px-3 py-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor={id} className="text-[15px] font-semibold leading-5">
+          ask me before a new person sees details
+        </label>
+        <button
+          id={id}
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-describedby={`${id}-note`}
+          disabled={busy}
+          onClick={onChange}
+          className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border-2 border-brand-ink transition ${on ? "bg-brand" : "bg-white"}`}
+        >
+          <span
+            aria-hidden="true"
+            className={`inline-block h-5 w-5 rounded-full bg-brand-ink transition-transform ${on ? "translate-x-7" : "translate-x-1"}`}
+          />
+        </button>
+      </div>
+      <p id={`${id}-note`} className="text-[13px] leading-[18px] text-brand-muted">
+        {on
+          ? "new answers wait for your ok. until then they see what everyone sees."
+          : "anyone with your link sees addresses and notes."}
       </p>
       <span role="status" className={failed ? "text-sm normal-case text-primary" : "sr-only"}>
         {failed && "that didn’t change. try again."}
@@ -1081,6 +1151,8 @@ export function TripPageView({
           )}
 
           <aside className="flex min-w-0 flex-col gap-5 lg:flex-[1_1_320px]">
+            {/* Story 91: the public view shows no names and no answers. */}
+            {(kind !== "visitor" || trip.on_plan === true) && (
             <section
               aria-labelledby="whos-in-heading"
               className="flex flex-col gap-2.5 lg:mr-1 lg:gap-3 lg:rounded-3xl lg:border-2 lg:border-brand-ink lg:p-[18px] lg:shadow-[4px_4px_0_var(--brand-ink)]"
@@ -1101,8 +1173,9 @@ export function TripPageView({
               {kind === "owner" && isOwner && signedIn && <AnswersSwitch trip={trip} />}
               {kind === "owner" && isOwner && signedIn && trip.listed && <AddressesSwitch trip={trip} />}
               {kind === "owner" && isOwner && signedIn && trip.listed && <NotesSwitch trip={trip} />}
+              {kind === "owner" && isOwner && signedIn && <AskFirstSwitch trip={trip} />}
               {isOwner && signedIn && rows !== null && (
-                <GuestAnswers tripId={trip.id} refreshKey={String(rows.length)} onChanged={rsvp.reload} />
+                <PlanAnswers tripId={trip.id} refreshKey={rows.map((r) => r.response).join(",")} onChanged={rsvp.reload} />
               )}
               {asking && (
                 <div className="hidden lg:block">
@@ -1115,6 +1188,7 @@ export function TripPageView({
                 </div>
               )}
             </section>
+            )}
 
             {kind === "owner" ? (
               <div className="hidden lg:block">

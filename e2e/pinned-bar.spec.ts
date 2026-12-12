@@ -14,6 +14,8 @@ import { mock, resetMock, signIn, USER_ID } from "./helpers"
 const TRIP_ID = "74747474-7474-4747-8747-747474747474"
 const OTHER_OWNER = "cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd"
 const SLUG = "long-weekend-ab12"
+// Story 91: the plan's share link (the mock's default: its id without dashes). Only it puts a visitor on the plan.
+const SHARE_LINK = TRIP_ID.replace(/-/g, "")
 const STOPS = ["coffee at merit", "barton springs", "tacos at veracruz", "the contemporary", "rainey street", "last stop: late night queso"]
 
 function seed(ownerId: string) {
@@ -129,7 +131,7 @@ test.describe("on a phone", () => {
 
       test("a guest with the shared link: the bar fits and the choices are one tap away", async ({ page }) => {
         await seed(OTHER_OWNER)
-        await page.goto(`/p/${SLUG}?share=1`)
+        await page.goto(`/p/${SHARE_LINK}`)
         await expect(bar(page).getByText("are you in?").filter({ visible: true })).toBeVisible()
         await prepare(page)
         expect(await barProblems(page)).toEqual([])
@@ -184,7 +186,7 @@ test.describe("on a phone", () => {
     await seed(OTHER_OWNER)
     const context = await browser.newContext({ baseURL, viewport: { width: 375, height: 560 } })
     const page = await context.newPage()
-    await page.goto(`/p/${SLUG}?share=1`)
+    await page.goto(`/p/${SHARE_LINK}`)
     await expect(bar(page).getByText("are you in?").filter({ visible: true })).toBeVisible()
     await doubleAllText(page)
     expect(await barProblems(page)).toEqual([])

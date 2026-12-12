@@ -13,6 +13,8 @@ import { mock, resetMock, signIn, USER_ID } from "./helpers"
 
 const TRIP_ID = "83838383-8383-4838-8838-838383838383"
 const SLUG = "birthday-dinner-ab12"
+// Story 91: the plan's share link (the mock's default: its id without dashes). Only it puts a visitor on the plan.
+const SHARE_LINK = TRIP_ID.replace(/-/g, "")
 /** Story 89: the plan's share link (the stand-in makes it from the id). */
 const SLUG_SHARE = TRIP_ID.replace(/-/g, "")
 const OWNER = "cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd"
@@ -60,7 +62,7 @@ function seed(ownerId = OWNER, extra: { answersOff?: boolean; invitedUser?: stri
         start_time: `2027-03-06T0${i + 1}:30:00+00:00`, order_index: i, day: null, location: null, description: null,
       })),
       itinerary_invitations: extra.invitedUser
-        ? [{ id: "abababab-abab-4bab-8bab-abababababab", itinerary_id: TRIP_ID, invitee_id: extra.invitedUser, status: "pending" }]
+        ? [{ id: "abababab-abab-4bab-8bab-abababababab", itinerary_id: TRIP_ID, invitee_id: extra.invitedUser, status: "pending", joined_via: "owner" }]
         : [],
     },
     {
@@ -117,7 +119,7 @@ for (const signedIn of [false, true]) {
 
     test("opened from the shared link: asked “are you in?”, and still asked on the plain address later", async ({ page }) => {
       await seed()
-      await page.goto(`/p/${SLUG}?share=1`)
+      await page.goto(`/p/${SHARE_LINK}`)
       await expect(askBar(page).first()).toBeVisible()
       await expect(answerButtons(page).first()).toBeVisible()
       await page.goto(`/p/${SLUG}`)
@@ -126,7 +128,7 @@ for (const signedIn of [false, true]) {
 
     test("answers off: even the shared link gets steal, not answer", async ({ page }) => {
       await seed(OWNER, { answersOff: true })
-      await page.goto(`/p/${SLUG}?share=1`)
+      await page.goto(`/p/${SHARE_LINK}`)
       await expectStealNotAnswer(page)
     })
 

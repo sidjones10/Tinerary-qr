@@ -15,6 +15,8 @@ const TRIP_ID = "59595959-5959-4595-8595-595959595959"
 const OWNER_ID = "66666666-6666-4666-8666-666666666666"
 const JO_ID = "88888888-8888-4888-8888-888888888888"
 const SLUG = "lake-weekend-ab12"
+// Story 91: the plan's share link (the mock's default: its id without dashes). Only it puts a visitor on the plan.
+const SHARE_LINK = TRIP_ID.replace(/-/g, "")
 
 const E = { currency: "USD", date: "2027-02-07", category: "other" }
 const UNSPLIT = [
@@ -97,7 +99,7 @@ function seed({ expenses, payments = [], you, answer, youGoing = answer === "goi
 }
 
 async function open(page: Page) {
-  await page.goto(`/p/${SLUG}?share=1`)
+  await page.goto(`/p/${SHARE_LINK}`)
   await expect(page.getByRole("list", { name: "expenses" })).toBeVisible()
   await expect(page.getByText("$1,800.00").first()).toBeVisible()
 }

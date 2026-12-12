@@ -54,16 +54,16 @@ const expenses: TripExpense[] = [
 ]
 
 describe("who sees which section", () => {
-  it("keeps everything group only, except photos the owner of a public trip made public (story 62)", () => {
+  it("keeps everything group only, group photos too (story 91)", () => {
     expect(sectionIsPublic("photos", false, true)).toBe(false)
     expect(sectionIsPublic("photos", true)).toBe(false)
-    expect(sectionIsPublic("photos", true, true)).toBe(true)
+    expect(sectionIsPublic("photos", true, true)).toBe(false)
     expect(sectionIsPublic("packing", true, true)).toBe(false)
     expect(sectionIsPublic("expenses", true, true)).toBe(false)
     expect(sectionIsPublic("comments", true, true)).toBe(false)
     expect(visibilityLabel("comments", true)).toBe("group only")
     expect(visibilityLabel("photos", true)).toBe("group only")
-    expect(visibilityLabel("photos", true, true)).toBe("public")
+    expect(visibilityLabel("photos", true, true)).toBe("group only")
   })
 
   it("shows the owner and the group every switched-on section", () => {
@@ -73,7 +73,7 @@ describe("who sees which section", () => {
 
   it("shows a visitor only the public ones", () => {
     expect(shownSections(base({ role: "visitor", onDiscover: true }))).toEqual([])
-    expect(shownSections(base({ role: "visitor", onDiscover: true, photosPublic: true }))).toEqual(["photos"])
+    expect(shownSections(base({ role: "visitor", onDiscover: true, photosPublic: true }))).toEqual([])
     expect(shownSections(base({ role: "visitor", onDiscover: false }))).toEqual([])
   })
 

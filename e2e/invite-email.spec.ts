@@ -12,6 +12,8 @@ import { mock, resetMock, signIn, USER_ID } from "./helpers"
 
 const TRIP_ID = "42424242-4242-4424-8424-424242424242"
 const SLUG = "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+// Story 91: the plan's share link (the mock's default: its id without dashes). Only it puts a visitor on the plan.
+const SHARE_LINK = TRIP_ID.replace(/-/g, "")
 const MEMBER_ID = "43434343-4343-4434-8434-434343434343"
 
 async function seed() {

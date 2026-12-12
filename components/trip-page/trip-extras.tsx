@@ -26,7 +26,6 @@ import {
   addPhotos,
   fetchTripExtras,
   removeExtra,
-  setPhotosPublic,
   switchSection,
   tickPackingItem,
 } from "@/lib/trip-extras-data"
@@ -98,42 +97,9 @@ function Photos({ tripId, extras, userId, reload, plan, focusDay }: PanelProps &
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const isPublic = sectionIsPublic("photos", extras.onDiscover, extras.photosPublic)
-  const [sharing, setSharing] = useState(false)
-  // Story 62: on a public trip only the owner decides whether visitors see photos.
-  const share = extras.role === "owner" && extras.onDiscover && (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={extras.photosPublic}
-      disabled={sharing}
-      onClick={async () => {
-        setSharing(true)
-        setError("")
-        try {
-          await setPhotosPublic(tripId, !extras.photosPublic)
-          await reload()
-        } catch {
-          setError("that didn’t save. check your connection and try again.")
-        } finally {
-          setSharing(false)
-        }
-      }}
-      className={`flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[14px] border-[1.5px] border-brand-line px-3 py-2 text-left disabled:opacity-70 ${EXTRAS_FOCUS}`}
-    >
-      <span className="flex min-w-0 flex-col">
-        <span className="text-sm font-semibold leading-5">show photos to everyone</span>
-        <span className="text-[13px] leading-[18px] text-brand-muted">
-          {extras.photosPublic ? "anyone who finds this can see photos." : "only people who are in or a maybe see photos."}
-        </span>
-      </span>
-      <span
-        aria-hidden="true"
-        className={`relative inline-flex h-6 w-10 flex-none rounded-full border-2 border-brand-ink transition ${extras.photosPublic ? "bg-brand" : "bg-white"}`}
-      >
-        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-brand-ink transition ${extras.photosPublic ? "left-[18px]" : "left-0.5"}`} />
-      </span>
-    </button>
-  )
+  // Story 91: group photos are for people on the plan only. The public
+  // pictures are the cover photos the owner picks (story 66).
+  const share = null
   const [staged, setStaged] = useState<StagedPhoto[]>([])
   const [viewing, setViewing] = useState<number | null>(null)
   const days = photoDayOptions(plan)
@@ -254,7 +220,7 @@ function Photos({ tripId, extras, userId, reload, plan, focusDay }: PanelProps &
           <p className="font-display text-lg font-bold leading-6">no photos yet</p>
           <p className="text-sm leading-5 text-brand-muted">
             {inside ? "add the first one. " : ""}
-            {isPublic ? "anyone who finds this can see photos." : "only people who are in or a maybe see photos."}
+            {isPublic ? "anyone who finds this can see photos." : "only people on the plan see photos."}
           </p>
           {add && <div className="mt-1.5">{add}</div>}
           {share && <div className="mt-1.5 w-full">{share}</div>}

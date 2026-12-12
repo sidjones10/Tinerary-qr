@@ -13,6 +13,8 @@ import { mock, resetMock, signIn, USER_ID } from "./helpers"
 
 const TRIP_ID = "63636363-6363-4363-8363-636363636363"
 const SLUG = "maya-turns-30"
+// Story 91: the plan's share link (the mock's default: its id without dashes). Only it puts a visitor on the plan.
+const SHARE_LINK = TRIP_ID.replace(/-/g, "")
 const HOME_STOP = "63636363-6363-4363-8363-000000000001"
 const BAR_STOP = "63636363-6363-4363-8363-000000000002"
 const HOME = "maya's place, 1418 W Magnolia Ave, San Antonio, TX 78201"
@@ -80,20 +82,19 @@ test("a logged-out visitor to a public plan is sent no street address at all", a
   await shot(page, "visitor-largest-text")
 })
 
-test("someone who says i'm in gets the full addresses", async ({ page }) => {
+test("story 91: someone who opens the share link gets the full addresses before answering", async ({ page }) => {
   await seed()
-  await page.goto(`/p/${SLUG}?share=1`)
-  await expect(page.getByText("rosario's, San Antonio", { exact: true }).first()).toBeVisible()
-  await page.getByRole("button", { name: "i’m in" }).filter({ visible: true }).click()
-  await page.getByLabel("your first name").filter({ visible: true }).fill("Riley")
-  await page.getByRole("button", { name: "send" }).filter({ visible: true }).click()
+  await page.goto(`/p/${SHARE_LINK}`)
   await expect(page.getByText(HOME, { exact: true }).first()).toBeVisible()
   await expect(page.getByText(BAR, { exact: true }).first()).toBeVisible()
 })
 
-test("a private plan shows full addresses to anyone with the link", async ({ page }) => {
+test("story 91: a private plan shows full addresses to people with its share link only", async ({ page }) => {
   await seed({ listed: false })
   await page.goto(`/p/${SLUG}`)
+  await expect(page.getByText("rosario's, San Antonio", { exact: true }).first()).toBeVisible()
+  expect(await page.content()).not.toMatch(STREET)
+  await page.goto(`/p/${SHARE_LINK}`)
   await expect(page.getByText(BAR, { exact: true }).first()).toBeVisible()
   await expect(page.getByText(HOME, { exact: true }).first()).toBeVisible()
 })

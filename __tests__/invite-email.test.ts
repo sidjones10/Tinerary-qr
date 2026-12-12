@@ -2,7 +2,7 @@
  * Story 42: the invite email never asks for a sign-up.
  *
  * One invite template for everyone, account or not. Its answer buttons open
- * the plan's own shared link (story 83's ?share=1) with the answer picked,
+ * the plan's own share link (story 89) with the answer picked,
  * and no link carries the recipient's email address or goes through /auth.
  */
 import { describe, it, expect } from "vitest"
@@ -43,11 +43,11 @@ describe("invite email (story 42)", () => {
   })
 
   it("has three answer buttons that open the shared link with the answer picked", () => {
-    const share = `${origin}/p/${trip.slug}?share=1`
+    const share = `${origin}/p/${trip.slug}`
     expect(email.links).toEqual({
-      going: `${share}&rsvp=accept`,
-      maybe: `${share}&rsvp=tentative`,
-      cant: `${share}&rsvp=decline`,
+      going: `${share}?rsvp=accept`,
+      maybe: `${share}?rsvp=tentative`,
+      cant: `${share}?rsvp=decline`,
       plan: share,
     })
     const links = hrefs(email.html)
@@ -106,7 +106,7 @@ describe("invite email (story 42)", () => {
   it("falls back to 'someone' and the /event address when the name or slug is missing", () => {
     const e = buildInviteEmail({ inviterName: "", trip: { ...trip, slug: null }, stops, origin })
     expect(e.subject).toBe(`someone invited you to ${trip.title}`)
-    expect(e.links.going).toBe(`${origin}/event/${trip.id}?share=1&rsvp=accept`)
+    expect(e.links.going).toBe(`${origin}/event/${trip.id}?rsvp=accept`)
   })
 })
 

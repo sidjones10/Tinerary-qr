@@ -104,15 +104,42 @@ export function startMock() {
     const found = addressOf(slug)
     return found && table("itineraries").some((t) => t.id === found.id) ? found.id : null
   }
+  // Migration 132: the owner, a co-host, or someone whose invitation or
+  // answer counts (any answer, so they can change it).
   const onTrip = (id, user) => {
     if (!user) return false
     const trip = table("itineraries").find((t) => t.id === id)
-    return (
-      !!trip &&
-      (trip.user_id === user ||
-        table("itinerary_attendees").some((a) => a.itinerary_id === id && a.user_id === user) ||
-        table("itinerary_invitations").some((v) => v.itinerary_id === id && v.invitee_id === user))
+    if (!trip) return false
+    return planRole({ p_itinerary_id: id }, user) === "owner" || planRole({ p_itinerary_id: id }, user) === "group" || Boolean(myInvitation(trip, user))
+  }
+  // Migration 132's rule, for the functions below.
+  const counts = (joinedVia, listed) => joinedVia === "owner" || joinedVia === "share_link" || (joinedVia == null && !listed)
+  const shareOk = (trip, token) => Boolean(token) && shareTokenOf(trip) === String(token).toLowerCase()
+  const myInvitation = (trip, user) =>
+    table("itinerary_invitations").find(
+      (v) => v.itinerary_id === trip.id && v.invitee_id === user && !v.removed_at && counts(v.joined_via, trip.show_on_discover === true),
     )
+  const planRole = (args, user) => {
+    const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
+    if (!trip) return null
+    if (user && (trip.user_id === user || table("itinerary_attendees").some((a) => a.itinerary_id === trip.id && a.user_id === user && ["owner", "admin"].includes(a.role)))) return "owner"
+    const listed = trip.show_on_discover === true
+    const removed = Boolean(args?.p_guest_token) && table("guest_rsvps_removed").some((r) => r.itinerary_id === trip.id && r.guest_token === args.p_guest_token)
+    if (removed) return "visitor"
+    const inv = user && myInvitation(trip, user)
+    if (inv) return inv.status === "declined" || inv.held ? "visitor" : "group"
+    if (
+      user &&
+      !listed &&
+      table("itinerary_attendees").some((a) => a.itinerary_id === trip.id && a.user_id === user) &&
+      !table("itinerary_invitations").some((v) => v.itinerary_id === trip.id && v.invitee_id === user)
+    )
+      return "group"
+    const guest =
+      args?.p_guest_token && table("guest_rsvps").find((r) => r.itinerary_id === trip.id && r.guest_token === args.p_guest_token && counts(r.joined_via, listed))
+    if (guest) return guest.response === "no" || guest.held ? "visitor" : "group"
+    if (shareOk(trip, args?.p_share_token)) return trip.ask_before_details ? "visitor" : "group"
+    return trip.is_public === false ? null : "visitor"
   }
   const builtIn = {
     resolve_trip_slug: (args) => resolveLink(args?.p_slug),
@@ -145,7 +172,25 @@ export function startMock() {
       if (!resolveLink(args?.p_slug)) misses[key] = (misses[key] || 0) + 1
       return true
     },
-    // Guest answers.
+    // Story 91 (migration 132): who is on the plan. The owner; someone
+    // holding the plan's share link (p_share_token); an account the owner
+    // added or that answered with the share link; a guest who answered with
+    // it. Rows seeded without joined_via were given before story 91: they
+    // count only on a plan not listed on discover.
+    plan_access: (args, user) => {
+      const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
+      if (!trip) return null
+      const role = planRole(args, user)
+      const listed = trip.show_on_discover === true
+      const answered =
+        Boolean(user && myInvitation(trip, user)) ||
+        Boolean(args?.p_guest_token && table("guest_rsvps").some((r) => r.itinerary_id === trip.id && r.guest_token === args.p_guest_token && counts(r.joined_via, listed)))
+      const held =
+        Boolean(user && myInvitation(trip, user)?.held) ||
+        Boolean(args?.p_guest_token && table("guest_rsvps").some((r) => r.itinerary_id === trip.id && r.guest_token === args.p_guest_token && r.held))
+      const removed = Boolean(args?.p_guest_token) && table("guest_rsvps_removed").some((r) => r.itinerary_id === trip.id && r.guest_token === args.p_guest_token)
+      return { role, on_plan: role === "owner" || role === "group", can_answer: role !== "owner" && !removed && (shareOk(trip, args?.p_share_token) || answered), held }
+    },
     guest_rsvp_respond: (args) => {
       // Migration 112: no answers while the owner has them turned off.
       const plan = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
@@ -153,12 +198,25 @@ export function startMock() {
       const rows = table("guest_rsvps")
       const name = String(args?.p_first_name ?? "").replace(/\s+/g, " ").trim()
       const mine = rows.find((r) => r.itinerary_id === args?.p_itinerary_id && r.guest_token === args?.p_guest_token)
-      if (mine) Object.assign(mine, { first_name: name, response: args.p_response })
-      else rows.push({ id: randomUUID(), itinerary_id: args.p_itinerary_id, guest_token: args.p_guest_token, first_name: name, response: args.p_response })
+      const share = plan && shareOk(plan, args?.p_share_token)
+      // Migration 132: only with the share link, or an answer that already counts.
+      if (!share && !(mine && counts(mine.joined_via, plan?.show_on_discover === true))) {
+        return { __error: { code: "42501", message: "Open the link you were sent to answer." } }
+      }
+      if (mine) Object.assign(mine, { first_name: name, response: args.p_response }, counts(mine.joined_via, plan?.show_on_discover === true) ? {} : { joined_via: "share_link" })
+      else
+        rows.push({
+          id: randomUUID(),
+          itinerary_id: args.p_itinerary_id,
+          guest_token: args.p_guest_token,
+          first_name: name,
+          response: args.p_response,
+          joined_via: "share_link",
+          held: plan?.ask_before_details === true,
+        })
       return [{ first_name: name, response: args.p_response }]
     },
-    // The organiser's list and removal of migration 109. Only the trip's
-    // owner gets rows; a removed answer moves to guest_rsvps_removed.
+    // The organiser's list of migration 109 and every answer of migration 132.
     trip_guest_answers: (args, user) => {
       const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
       if (!trip || !user || trip.user_id !== user) return []
@@ -171,6 +229,51 @@ export function startMock() {
         possible_duplicate: rows.filter((o) => key(o) === key(r)).length > 1,
       }))
     },
+    trip_answers: (args, user) => {
+      const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
+      if (!trip || !user || trip.user_id !== user) return []
+      const listed = trip.show_on_discover === true
+      const guests = table("guest_rsvps").filter((r) => r.itinerary_id === trip.id)
+      const key = (r) => String(r.first_name).replace(/\s+/g, " ").trim().toLowerCase()
+      const answer = { accepted: "going", tentative: "maybe", declined: "no" }
+      return [
+        ...table("itinerary_invitations")
+          .filter((v) => v.itinerary_id === trip.id && answer[v.status] && !v.removed_at && counts(v.joined_via, listed))
+          .map((v) => {
+            const p = table("profiles").find((x) => x.id === v.invitee_id)
+            return { kind: "account", id: v.id, first_name: String(p?.name || "someone").split(" ")[0], response: answer[v.status], held: !!v.held, possible_duplicate: false }
+          }),
+        ...guests.map((r) => ({
+          kind: "guest",
+          id: r.id,
+          first_name: r.first_name,
+          response: r.response,
+          held: !!r.held,
+          possible_duplicate: guests.filter((o) => key(o) === key(r)).length > 1,
+        })),
+      ].sort((x, y) => Number(y.held) - Number(x.held))
+    },
+    trip_answer_remove: (args, user) => {
+      if (args?.p_kind === "guest") return builtIn.guest_rsvp_remove({ p_id: args.p_id }, user)
+      const v = table("itinerary_invitations").find((x) => x.id === args?.p_id)
+      const trip = v && table("itineraries").find((t) => t.id === v.itinerary_id)
+      if (!trip || !user || trip.user_id !== user) return false
+      v.removed_at = new Date().toISOString()
+      return true
+    },
+    trip_answer_approve: (args, user) => {
+      const row = table(args?.p_kind === "guest" ? "guest_rsvps" : "itinerary_invitations").find((x) => x.id === args?.p_id)
+      const trip = row && table("itineraries").find((t) => t.id === row.itinerary_id)
+      if (!trip || !user || trip.user_id !== user) return false
+      row.held = false
+      return true
+    },
+    trip_set_ask_first: (args, user) => {
+      const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
+      if (!trip || !user || trip.user_id !== user) return { __error: { code: "42501", message: "only the owner can change this" } }
+      trip.ask_before_details = args.p_on === true
+      return trip.ask_before_details
+    },
     guest_rsvp_remove: (args, user) => {
       const rows = table("guest_rsvps")
       const at = rows.findIndex((r) => r.id === args?.p_id)
@@ -180,49 +283,36 @@ export function startMock() {
       table("guest_rsvps_removed").push(...rows.splice(at, 1))
       return true
     },
-    // The rule of migration 110: names go to the trip's owner and to a
-    // device that answered in or maybe. Everyone else gets empty names.
+    // Migration 132: names go to people on the plan. Anyone else gets their
+    // own answer only.
     trip_whos_in: (args, user) => {
       const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
-      const rows = table("guest_rsvps").filter((r) => r.itinerary_id === args?.p_itinerary_id)
+      if (!trip) return []
+      const listed = trip.show_on_discover === true
+      const role = planRole(args, user)
+      const inside = role === "owner" || role === "group"
+      const rows = table("guest_rsvps").filter((r) => r.itinerary_id === args?.p_itinerary_id && counts(r.joined_via, listed))
       const mine = (r) => Boolean(args?.p_guest_token) && r.guest_token === args.p_guest_token
-      const entitled = Boolean(trip && user && trip.user_id === user) || rows.some((r) => mine(r) && r.response !== "no")
-      return rows.map((r) => ({ first_name: entitled || mine(r) ? r.first_name : "", response: r.response, is_you: mine(r) }))
+      // Counts (empty names) for someone who may answer but isn't on the plan.
+      if (!role || !(inside || shareOk(trip, args?.p_share_token) || rows.some(mine))) return []
+      return rows
+        .filter((r) => !r.held || role === "owner" || mine(r))
+        .map((r) => ({ first_name: inside || mine(r) ? r.first_name : "", response: r.response, is_you: mine(r) }))
     },
-    // The rule of migration 123: exact stop addresses go to the owner, people
-    // who said in or maybe, and everyone on a plan not on discover or whose
-    // owner shows them to everyone.
     trip_stop_addresses: (args, user) => {
       const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
       if (!trip) return []
-      const onPlan =
-        Boolean(user && trip.user_id === user) ||
-        table("guest_rsvps").some(
-          (r) => r.itinerary_id === trip.id && args?.p_guest_token && r.guest_token === args.p_guest_token && r.response !== "no",
-        ) ||
-        table("itinerary_invitations").some(
-          (v) => v.itinerary_id === trip.id && user && v.invitee_id === user && ["accepted", "tentative"].includes(v.status),
-        )
-      if (!onPlan && trip.show_on_discover === true && trip.show_exact_addresses !== true) return []
+      const role = planRole(args, user)
+      if (role !== "owner" && role !== "group" && !(trip.show_exact_addresses === true && role)) return []
       return table("stop_addresses")
         .filter((a) => a.itinerary_id === trip.id)
         .map((a) => ({ activity_id: a.activity_id, address: a.address }))
     },
-    // The rule of migration 130: notes go to the owner, people who said in
-    // or maybe, and everyone on a plan not on discover or whose owner shows
-    // them to everyone.
     trip_notes: (args, user) => {
       const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
       if (!trip) return []
-      const onPlan =
-        Boolean(user && trip.user_id === user) ||
-        table("guest_rsvps").some(
-          (r) => r.itinerary_id === trip.id && args?.p_guest_token && r.guest_token === args.p_guest_token && r.response !== "no",
-        ) ||
-        table("itinerary_invitations").some(
-          (v) => v.itinerary_id === trip.id && user && v.invitee_id === user && ["accepted", "tentative"].includes(v.status),
-        )
-      if (!onPlan && trip.show_on_discover === true && trip.show_notes_public !== true) return []
+      const role = planRole(args, user)
+      if (role !== "owner" && role !== "group" && !(trip.show_notes_public === true && role)) return []
       return [
         ...table("stop_notes")
           .filter((n) => n.itinerary_id === trip.id)

@@ -66,7 +66,7 @@ describe("/p/<address>", () => {
       resolveTripAddress.mockResolvedValue(found({ kind: "share", public: isPublic }))
       const el = await open(TOKEN)
       expect(el.type).toBe(TripPageClient)
-      expect(el.props).toMatchObject({ id: ID, arrivedByShare: true })
+      expect(el.props).toMatchObject({ id: ID, shareToken: TOKEN })
     }
   })
 
@@ -75,12 +75,13 @@ describe("/p/<address>", () => {
     const el = await open("the-crawl")
     expect(el.type).toBe(TripPageClient)
     expect(el.props.id).toBe(ID)
-    expect(el.props.arrivedByShare).toBe(false)
+    // Story 91: an old readable address is not a share link: the public view.
+    expect(el.props.shareToken).toBeNull()
   })
 
   it("an old address of a public plan moves to its address today, query kept", async () => {
     resolveTripAddress.mockResolvedValue(found({ kind: "legacy", public: true, slug: "the-crawl-de59" }))
-    await expect(open("the-crawl", { share: "1" })).rejects.toThrow("REDIRECT /p/the-crawl-de59?share=1")
+    await expect(open("the-crawl", { ref: "x" })).rejects.toThrow("REDIRECT /p/the-crawl-de59?ref=x")
   })
 
   it("a readable address of a private plan says private now, with the owner's name, to strangers", async () => {

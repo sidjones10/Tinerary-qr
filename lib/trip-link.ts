@@ -53,24 +53,12 @@ export function publicOrigin(): string {
 }
 
 /**
- * The mark the plan's own shares put on its link (story 83). Copy link from
- * the owner, the send screen and add people hand out `/p/<slug>?share=1`;
- * discover, explore and profile cards link to the plain address. Only
- * someone who came by the shared link is asked "are you in?".
- */
-export const SHARE_PARAM = "share"
-
-/**
  * The link the owner (or someone on the plan) sends to friends: the plan's
- * share link. Without its token (someone not on the plan) it falls back to
- * the readable address with the story 83 share mark.
+ * share link. Without its token (someone not on the plan) it is the readable
+ * address, which shows the public view only (story 91: no query mark or any
+ * other mark on an address puts anyone on the plan).
  */
 export function tripShareUrl(trip: TripRef, origin: string): string {
   if (trip.shareToken && isShareToken(trip.shareToken)) return `${origin.replace(/\/$/, "")}/p/${trip.shareToken}`
-  return `${tripUrl(trip, origin)}?${SHARE_PARAM}=1`
-}
-
-/** True when the address carries the share mark. */
-export function cameByShareLink(search: string): boolean {
-  return new URLSearchParams(search).has(SHARE_PARAM)
+  return tripUrl(trip, origin)
 }

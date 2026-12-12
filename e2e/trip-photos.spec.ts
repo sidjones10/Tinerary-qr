@@ -11,6 +11,8 @@ import { mock, resetMock, signIn, USER_ID } from "./helpers"
 const TRIP_ID = "64646464-6464-4646-8646-646464646464"
 const OWNER_ID = "66666666-6666-4666-8666-666666666666"
 const SLUG = "lake-weekend-ph64"
+// Story 91: the plan's share link (the mock's default: its id without dashes). Only it puts a visitor on the plan.
+const SHARE_LINK = TRIP_ID.replace(/-/g, "")
 
 const pic = (colour: string) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="${colour}"/></svg>`)}`
@@ -63,7 +65,7 @@ function seed({ kind = "trip", role = "group", you = USER_ID as string | null, p
 }
 
 async function open(page: Page) {
-  await page.goto(`/p/${SLUG}?share=1`)
+  await page.goto(`/p/${SHARE_LINK}`)
   await expect(page.getByRole("heading", { name: "extras" })).toBeVisible()
 }
 
@@ -87,9 +89,9 @@ async function inside(page: Page, name: string | RegExp) {
   expect(box.y + box.height).toBeLessThanOrEqual(height + 1)
 }
 
-test.describe("logged out, on a public trip", () => {
+test.describe("logged out, with the share link (story 91: group photos are for people on the plan)", () => {
   test("photos are grouped by day, with captions, and no day last", async ({ page }) => {
-    await seed({ role: "visitor", you: null })
+    await seed({ role: "group", you: null })
     await open(page)
     const section = page.getByRole("region", { name: "photos by day" })
     const heads = await section.getByRole("heading").allInnerTexts()
@@ -100,7 +102,7 @@ test.describe("logged out, on a public trip", () => {
   })
 
   test("the viewer opens full screen, counts, moves with arrows and buttons, and closes with escape", async ({ page }) => {
-    await seed({ role: "visitor", you: null })
+    await seed({ role: "group", you: null })
     await open(page)
     await page.getByRole("button", { name: "open photo: first coffee" }).click()
     const v = viewer(page)
@@ -128,7 +130,7 @@ test.describe("logged out, on a public trip", () => {
   })
 
   test("a swipe moves to the next and previous photo", async ({ page }) => {
-    await seed({ role: "visitor", you: null })
+    await seed({ role: "group", you: null })
     await open(page)
     await page.getByRole("button", { name: "open photo: first coffee" }).click()
     const img = viewer(page).getByRole("img", { name: "first coffee" })
@@ -149,7 +151,7 @@ test.describe("logged out, on a public trip", () => {
   })
 
   test("each day of the plan shows its first photos, and see all opens that day's photos", async ({ page }) => {
-    await seed({ role: "visitor", you: null })
+    await seed({ role: "group", you: null })
     await open(page)
     const plan = page.locator("section", { has: page.getByRole("heading", { name: "the plan" }) })
     const day2 = plan.getByRole("list", { name: "day 2 photos" })
@@ -159,7 +161,7 @@ test.describe("logged out, on a public trip", () => {
   })
 
   test("the viewer's buttons stay on screen with all text at twice its size", async ({ page }) => {
-    await seed({ role: "visitor", you: null })
+    await seed({ role: "group", you: null })
     await open(page)
     await page.getByRole("button", { name: "open photo: first coffee" }).click()
     await allTextTwiceAsBig(page)
@@ -171,7 +173,7 @@ test.describe("logged out, on a public trip", () => {
 })
 
 test("an event's photos are one set, with no days", async ({ page }) => {
-  await seed({ kind: "event", role: "visitor", you: null, photos: PHOTOS.map((p) => ({ ...p, day: null })) })
+  await seed({ kind: "event", role: "group", you: null, photos: PHOTOS.map((p) => ({ ...p, day: null })) })
   await open(page)
   const section = page.getByRole("region", { name: "photos" })
   await expect(section.getByRole("img")).toHaveCount(4)

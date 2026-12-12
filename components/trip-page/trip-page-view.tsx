@@ -1,5 +1,6 @@
 "use client"
 
+import { saveHref } from "@/lib/save-steal"
 import { NOTE_PRIVATE_LINE } from "@/lib/stop-notes"
 import { coverHref } from "@/lib/cover-media"
 import { editHref } from "@/lib/start-flow"
@@ -356,7 +357,7 @@ function CopyLink({
   )
 }
 
-/** "save" for a visitor: keeps the plan in their saved list. Signing in comes first. */
+/** "save" for a visitor: keeps the plan in their saved list. Signed out, the save page asks for an email first. */
 function SaveButton({ tripId, userId, className }: { tripId: string; userId: string | null; className: string }) {
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -382,8 +383,8 @@ function SaveButton({ tripId, userId, className }: { tripId: string; userId: str
 
   const onClick = async () => {
     if (!userId) {
-      const back = `${window.location.pathname}${window.location.search}`
-      window.location.assign(`/auth?tab=signup&redirectTo=${encodeURIComponent(back)}`)
+      // Story 94: an email address and nothing more, then back here with it saved.
+      window.location.assign(saveHref(tripId, `${window.location.pathname}${window.location.search}`))
       return
     }
     if (busy) return

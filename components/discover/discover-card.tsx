@@ -1,7 +1,7 @@
 "use client"
 
 import { editHref } from "@/lib/start-flow"
-import { createElement, useEffect, useId, useRef, useState } from "react"
+import { createElement, useEffect, useId, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { DeleteTrip } from "@/components/delete-trip"
 import { ArrowRight, Bookmark, Check, Compass, Copy, Link2, MapPin, Pencil, Share2 } from "lucide-react"
@@ -64,6 +64,10 @@ export interface DiscoverCardProps {
    * over it on a dark scrim. Cards without a photo are drawn as usual.
    */
   immersive?: boolean
+  /** Called when "steal this" is tapped, before the steal page opens. */
+  onSteal?: () => void
+  /** Under the actions: discover's "more [place] plans" and "see the original" (story 67). */
+  footer?: ReactNode
   className?: string
 }
 
@@ -86,6 +90,8 @@ export function DiscoverCard({
   coverClassName = "h-[104px]",
   compact = false,
   immersive = false,
+  onSteal,
+  footer,
   className,
 }: DiscoverCardProps) {
   const titleId = useId()
@@ -271,6 +277,7 @@ export function DiscoverCard({
       ) : (
         <Link
           href={stealHref(card.id)}
+          onClick={onSteal}
           className="bg-brand flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-brand-ink font-display text-base font-bold text-brand-ink hover:brightness-105"
         >
           <Copy className="h-[17px] w-[17px]" strokeWidth={2.5} aria-hidden="true" />
@@ -345,6 +352,7 @@ export function DiscoverCard({
             {titleBlock}
             {stops}
             {actions}
+            {footer}
           </div>
         </div>
       </article>
@@ -374,11 +382,20 @@ export function DiscoverCard({
         <div
           className={cn(
             "bg-brand flex flex-none flex-col justify-end gap-0.5 overflow-hidden rounded-2xl border-2 border-brand-ink px-3.5 pb-3 pt-2.5",
+            // In the feed the cover gives up its room first; the big word only shows when it fits.
+            compact && "[container-type:size]",
             coverClassName,
           )}
         >
           <span className="text-[13px] font-semibold leading-[18px]">{coverLine(card)}</span>
-          <span className="truncate font-display text-[38px] font-bold leading-10 tracking-[-0.03em]">{coverWord(card)}</span>
+          <span
+            className={cn(
+              "truncate font-display text-[38px] font-bold leading-10 tracking-[-0.03em]",
+              compact && "hidden [@container(min-height:80px)]:block",
+            )}
+          >
+            {coverWord(card)}
+          </span>
         </div>
       )}
 
@@ -387,6 +404,8 @@ export function DiscoverCard({
       {stops}
 
       {actions}
+
+      {footer}
     </article>
   )
 }

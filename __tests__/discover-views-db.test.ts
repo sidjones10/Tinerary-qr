@@ -123,6 +123,16 @@ describe("discover views in admin_metrics()", () => {
     expect(rows[0].n).toBe(1)
   })
 
+  it("the per-view figures can't be read directly, even when the database grants new functions to everyone", async () => {
+    // Supabase's default: execute on new functions goes to anon and authenticated.
+    await db.exec(`GRANT EXECUTE ON FUNCTION discover_view_metrics(timestamptz, timestamptz, boolean) TO anon, authenticated`)
+    await db.exec(readFileSync("supabase/migrations/129_discover_views.sql", "utf8"))
+    for (const role of ["anon", "authenticated"]) {
+      const rows = (await db.query<{ ok: boolean }>(`SELECT has_function_privilege($1, 'discover_view_metrics(timestamptz, timestamptz, boolean)', 'execute') AS ok`, [role])).rows
+      expect(rows[0].ok).toBe(false)
+    }
+  })
+
   it("only admins can read the figures", async () => {
     await as(MAYA)
     await expect(db.query(`SELECT * FROM admin_metrics('-infinity', 'infinity', false)`)).rejects.toThrow(/admins only/)

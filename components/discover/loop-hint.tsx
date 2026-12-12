@@ -1,10 +1,17 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { createClient } from "@/lib/supabase/client"
 import { ArrowLeftRight, ArrowUpDown } from "lucide-react"
 
-/** Story 67: shown once per device, the first time a visitor reaches a card with photos. */
+/**
+ * Story 67: the "two ways to move" hint. Story 93: shown once per person,
+ * ever. The device remembers it (LOOP_HINT_KEY), and so does the account
+ * when someone is signed in (their user metadata, ACCOUNT_FLAG), so it does
+ * not come back on a new phone, a new browser or after clearing storage.
+ */
 export const LOOP_HINT_KEY = "discover_loop_hint_seen"
+export const ACCOUNT_FLAG = "discover_loop_hint_seen"
 
 export function loopHintSeen(): boolean {
   try {
@@ -21,6 +28,58 @@ export function markLoopHintSeen() {
   } catch {
     // ignore
   }
+}
+
+/**
+ * Whether this person has seen the hint: null while the account is being
+ * asked, then true or false. markSeen() writes it to the device and, when
+ * signed in, to the account. Seen on this device before signing in counts
+ * for the account too.
+ */
+export function useLoopHintSeen(viewerId: string | null): { seen: boolean | null; markSeen: () => void } {
+  const [seen, setSeen] = useState<boolean | null>(null)
+
+  const saveToAccount = useCallback(() => {
+    void createClient()
+      .auth.updateUser({ data: { [ACCOUNT_FLAG]: true } })
+      .then(
+        () => undefined,
+        () => undefined,
+      )
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    const onDevice = loopHintSeen()
+    if (!viewerId) {
+      setSeen(onDevice)
+      return
+    }
+    setSeen(null)
+    createClient()
+      .auth.getUser()
+      .then(
+        ({ data }) => {
+          if (cancelled) return
+          const onAccount = data.user?.user_metadata?.[ACCOUNT_FLAG] === true
+          if (onAccount) markLoopHintSeen()
+          else if (onDevice) saveToAccount()
+          setSeen(onAccount || onDevice)
+        },
+        () => !cancelled && setSeen(onDevice),
+      )
+    return () => {
+      cancelled = true
+    }
+  }, [viewerId, saveToAccount])
+
+  const markSeen = useCallback(() => {
+    markLoopHintSeen()
+    setSeen(true)
+    if (viewerId) saveToAccount()
+  }, [viewerId, saveToAccount])
+
+  return { seen, markSeen }
 }
 
 /**

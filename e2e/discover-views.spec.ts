@@ -44,8 +44,13 @@ const toggle = (page: Page) => page.getByRole("group", { name: "discover view" }
 const plans = (page: Page) => toggle(page).getByRole("button", { name: "plans" })
 const photos = (page: Page) => toggle(page).getByRole("button", { name: "photos" })
 
+// Story 93 hides the switch until a third of plans have cover photos. These
+// tests are about the switch itself, so the site setting says always show it.
+const SWITCH_ALWAYS = [{ key: "discover.photos_switch_min_percent", title: "x", body: "0" }]
+const ONE_PHOTO = () => [{ id: "66666669-0000-4000-8000-000000000000", itinerary_id: card(3).id, kind: "photo", url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='6'/%3E", position: 0, under_review: false }]
+
 test.beforeEach(async () => {
-  await resetMock(0, {}, { discover_cards: [card(1), card(2), card(3)] })
+  await resetMock(0, { site_content: SWITCH_ALWAYS, itinerary_cover_media: ONE_PHOTO() }, { discover_cards: [card(1), card(2), card(3)] })
 })
 
 test("logged out: both words show, plans is the default, and the switch works by keyboard", async ({ page }) => {
@@ -154,7 +159,7 @@ test.describe("with cover photos", () => {
     // Story 67's one-time hint would cover the cards; it has its own tests.
     await page.addInitScript(() => localStorage.setItem("discover_loop_hint_seen", "1"))
     // Plan 1 has no photos, plan 2 has three.
-    await resetMock(0, { itinerary_cover_media: photosFor(2, 3) }, { discover_cards: [card(1), card(2), card(3)] })
+    await resetMock(0, { itinerary_cover_media: photosFor(2, 3), site_content: SWITCH_ALWAYS }, { discover_cards: [card(1), card(2), card(3)] })
   })
 
   const cardEl = (page: Page, n: number) => page.locator(`li[data-slide]`).filter({ has: page.locator(`[data-card-id="${card(n).id}"]`) })
@@ -183,19 +188,19 @@ test.describe("with cover photos", () => {
     await expect(cardEl(page, 2).locator("[data-media-card]")).toBeInViewport()
   })
 
-  test("the order and the cards are identical in both views", async ({ page }) => {
+  test("the same cards in both views; photos view puts plans without a cover after the ones with one (story 93)", async ({ page }) => {
     const order = () => page.locator("li[data-slide] > [data-card-id]").evaluateAll((els) => els.map((el) => el.getAttribute("data-card-id")))
     await page.goto("/discover")
     await expect(cardEl(page, 1)).toBeVisible()
-    const inPlans = await order()
+    expect(await order()).toEqual([1, 2, 3].map((n) => card(n).id))
     await photos(page).click()
     await expect(cardEl(page, 2)).toHaveAttribute("data-view", "media")
-    expect(await order()).toEqual(inPlans)
+    expect(await order()).toEqual([2, 1, 3].map((n) => card(n).id))
   })
 })
 
 test("story 67's one-time hint waits for a card drawn with its photos", async ({ page }) => {
-  await resetMock(0, { itinerary_cover_media: photosFor(1, 3) }, { discover_cards: [card(1), card(2)], discover_card_origins: [] })
+  await resetMock(0, { itinerary_cover_media: photosFor(1, 3), site_content: SWITCH_ALWAYS }, { discover_cards: [card(1), card(2)], discover_card_origins: [] })
   await page.goto("/discover")
   await expect(page.locator(`[data-card-id="${card(1).id}"]`).first()).toBeVisible()
   // Plans view: plan 1 has photos but is drawn as a plan card, so no hint yet.

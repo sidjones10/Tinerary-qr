@@ -7,7 +7,7 @@ import { StartLink } from "@/components/start/start-link"
 import { DiscoverCard, DiscoverCardSkeleton } from "@/components/discover/discover-card"
 import { MediaCard } from "@/components/discover/media-card"
 import { PlaceChip, PlaceEndCard, PlanPlaceFooter } from "@/components/discover/place-parts"
-import { LoopHint, loopHintSeen, markLoopHintSeen } from "@/components/discover/loop-hint"
+import { LoopHint, useLoopHintSeen } from "@/components/discover/loop-hint"
 import { fetchDiscoverCards } from "@/lib/discover-data"
 import { placeCount, placeFeed, placeFeedBySlug, placeLabel } from "@/lib/discover-place"
 import { discoverHref, readDiscoverParams } from "@/lib/discover-url"
@@ -21,7 +21,8 @@ import { cn } from "@/lib/utils"
 import { useInputKind } from "@/hooks/use-input-kind"
 import { ViewToggle } from "@/components/discover/view-toggle"
 import { useDiscoverView } from "@/components/discover/use-discover-view"
-import { slideFor, type DiscoverView } from "@/lib/discover-view"
+import { hasMoreSideways, orderForView, photosSwitchShown, slideFor, type DiscoverView } from "@/lib/discover-view"
+import { fetchPhotosSwitchMinPercent } from "@/lib/discover-settings"
 import { logDiscoverViewEvent } from "@/lib/discover-view-events"
 
 /** The grid is for the saved, liked and profile lists only; discover itself is one card at a time. */
@@ -101,9 +102,23 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
   const inputKind = useInputKind()
   const hint = hintClasses(inputKind)
   const [loopHint, setLoopHint] = useState(false)
-  const [view, setView] = useDiscoverView(viewerId)
+  const loopHintState = useLoopHintSeen(viewerId)
+  const [chosenView, setView] = useDiscoverView(viewerId)
+  // Story 93: how many plans need cover photos before the switch shows (a site setting).
+  const [switchMin, setSwitchMin] = useState<number | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    fetchPhotosSwitchMinPercent().then((n) => !cancelled && setSwitchMin(n))
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  // Until enough plans have photos the switch is hidden and everyone gets the
+  // plans view, whatever they picked before or the link says.
+  const switchShown = cards !== null && switchMin !== null && photosSwitchShown(cards, switchMin)
+  const view: DiscoverView = switchShown ? chosenView : "plans"
   // After a view switch, stay on the card that was on screen.
-  const keep = useRef<number | null>(null)
+  const keep = useRef<string | null>(null)
   // Set when this page pushed the place-mode entry, so leaving can go back to it.
   const pushedPlace = useRef(false)
   const touch = useRef<{ x: number; y: number } | null>(null)
@@ -146,7 +161,8 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
   const inPlace = placeCards !== null
   const place = inPlace ? { label: placeLabel(placeCards[0]), key: placeKey(placeCards[0].location)?.town ?? params.place } : null
   const everything = useMemo(() => filterCards(cards ?? [], filter), [cards, filter])
-  const shown = placeCards ?? everything
+  // Story 93: in photos view, plans with no cover photo sit after the ones that have one.
+  const shown = useMemo(() => orderForView(view, placeCards ?? everything), [view, placeCards, everything])
   // In place mode the end card ("that’s every … plan") is one more stop.
   const total = shown.length + (inPlace ? 1 : 0)
   const loading = cards === null
@@ -210,19 +226,23 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
 
   const switchView = useCallback(
     (next: DiscoverView, at: number = selected) => {
-      keep.current = at
+      // The order can change with the view, so remember the plan, not its place in the list.
+      keep.current = shown[at]?.id ?? null
       setView(next)
     },
-    [selected, setView],
+    [selected, setView, shown],
   )
 
   useEffect(() => {
     if (keep.current === null) return
-    const at = keep.current
+    const id = keep.current
     keep.current = null
+    const at = Math.max(0, shown.findIndex((card) => card.id === id))
     setSelected(at)
     const el = slides()[at]
     if (el && list.current) list.current.scrollTop = el.offsetTop
+    // Only when the view changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, slides])
 
   /** Into place mode from this plan: one history entry, however many plans follow. */
@@ -302,13 +322,16 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
   // The first time a visitor reaches a card with photos, teach the two directions once.
   useEffect(() => {
     // Story 68b: only where the card is drawn with its photos.
+    // Story 93: once per person, ever (the account remembers it when signed in).
     const card = shown[selected]
-    if (card && slideFor(view, card) === "media" && !loopHintSeen()) setLoopHint(true)
-  }, [shown, selected, view])
-  const closeLoopHint = () => {
-    markLoopHintSeen()
-    setLoopHint(false)
-  }
+    // It counts as seen once it has been shown, so leaving without "got it" doesn't bring it back.
+    if (card && slideFor(view, card) === "media" && loopHintState.seen === false) {
+      setLoopHint(true)
+      loopHintState.markSeen()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown, selected, view, loopHintState.seen])
+  const closeLoopHint = () => setLoopHint(false)
 
   const onTouchStart = (event: React.TouchEvent) => {
     const t = event.changedTouches[0]
@@ -383,6 +406,18 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
     return <PlanPlaceFooter label={label} others={others} onMore={() => enterPlace(card)} original={origins[card.id] ?? null} />
   }
 
+  // Whether → does anything on the card on screen: photo panels to move
+  // through, or more plans for its place. (In place mode → is already spent.)
+  const current = shown[selected]
+  const morePlace = current && cards ? Math.max(0, placeCount(cards, current) - 1) : 0
+  const panelsHere = !!current && slideFor(view, current) === "media"
+  const sideways = !inPlace && !!current && hasMoreSideways(view, current, morePlace)
+  const sidewaysText = panelsHere
+    ? morePlace > 0
+      ? "for its photos, then more from that place"
+      : "for its photos"
+    : "for more from that place"
+
   const pickFilter = (value: DiscoverFilter) => {
     setFilter(value)
     setSelected(0)
@@ -394,14 +429,15 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
     "relative m-0 mx-auto flex h-[var(--feed-h)] w-full max-w-[480px] list-none snap-y snap-mandatory flex-col overflow-y-auto overscroll-contain p-0"
   const slideClass = "flex h-full flex-none snap-start flex-col pl-1 pr-2.5 pt-1"
   const control =
-    "inline-flex h-11 items-center gap-1.5 rounded-full border-2 border-brand-ink bg-white px-4 text-sm font-semibold hover:bg-brand-tint disabled:opacity-40"
+    "inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border-2 border-brand-ink bg-white px-4 py-1.5 text-left text-sm font-semibold hover:bg-brand-tint disabled:opacity-40"
 
   return (
     <div className={cn("flex flex-col gap-4 text-brand-ink", className)}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        {/* Story 68b: how cards are drawn. Kept in place mode, beside the place chip. */}
-        <ViewToggle view={view} onChange={(next) => switchView(next)} />
+        {/* Story 68b: how cards are drawn. Kept in place mode, beside the place chip.
+            Story 93: only once enough plans have cover photos for it to change anything. */}
+        {switchShown && <ViewToggle view={view} onChange={(next) => switchView(next)} />}
         {/* In place mode the place chip takes the filters' spot; the filter still applies. */}
         {place ? (
           <PlaceChip label={place.label} count={shown.length} onLeave={leavePlace} />
@@ -426,13 +462,20 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
         </div>
         <p data-hint="keys" className={cn("text-sm font-semibold leading-5", loading || shown.length > 0 ? hint.keysBlock : "hidden")}>
           one at a time. scroll, or use the <kbd className={KBD}>↑</kbd> <kbd className={KBD}>↓</kbd> arrow keys.{" "}
-          <kbd className={KBD}>enter</kbd> opens one. <kbd className={KBD}>→</kbd> for more from that place
-          {inPlace && (
+          <kbd className={KBD}>enter</kbd> opens one.
+          {/* Story 93: → only where it does something on the card on screen. */}
+          {sideways && (
             <>
-              , <kbd className={KBD}>esc</kbd> to leave it
+              {" "}
+              <kbd className={KBD}>→</kbd> {sidewaysText}.
             </>
           )}
-          .
+          {inPlace && (
+            <>
+              {" "}
+              <kbd className={KBD}>esc</kbd> leaves this place.
+            </>
+          )}
         </p>
       </div>
 
@@ -485,7 +528,7 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
         <ul ref={list} data-feed style={feedStyle} className={feedClass} onScroll={onScroll} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
           {shown.map((card, index) => (
             <li key={card.id} data-slide data-view={slideFor(view, card)} className={cn(slideClass, "relative")}>
-              {loopHint && index === selected && <LoopHint keys={inputKind === "keys"} kind={card.kind} onDone={closeLoopHint} />}
+              {loopHint && index === selected && <LoopHint keys={inputKind !== "touch"} kind={card.kind} onDone={closeLoopHint} />}
               {/* Story 68b: one feed, two card presentations. "photos" leads with story 66's media card. */}
               {slideFor(view, card) === "media" ? (
                 <MediaCard
@@ -515,7 +558,7 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
                   }}
                   onSavedChange={(saved) => saved && logDiscoverViewEvent("card_saved", view, card.id)}
                   onSteal={() => rememberDiscoverSteal(card.id, place?.key ?? null, view)}
-                  onShowPhotos={view === "plans" ? () => switchView("photos", index) : undefined}
+                  onShowPhotos={view === "plans" && switchShown ? () => switchView("photos", index) : undefined}
                   footer={footerFor(card, index)}
                   coverClassName={COVER}
                   compact
@@ -547,20 +590,24 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
             </li>
           )}
         </ul>
-        {/* Beside the feed on a wide screen with a keyboard: both directions as buttons. */}
-        <div className="absolute left-full top-1/2 ml-6 hidden -translate-y-1/2 lg:block">
-          <div role="group" aria-label="move through discover" className={cn("w-max flex-col items-start gap-2", hint.keysFlex)}>
+        {/* Beside the feed on a wide screen with a keyboard: both directions as buttons.
+            Story 93: never wider than the room beside the card, so nothing is cut off at 1024. */}
+        <div
+          data-side-controls
+          className="absolute left-full top-1/2 ml-6 hidden w-[calc((100vw-480px)/2-48px)] max-w-[280px] -translate-y-1/2 lg:block"
+        >
+          <div role="group" aria-label="move through discover" className={cn("flex-col items-start gap-2", hint.keysFlex)}>
             <button type="button" className={control} onClick={() => step(-1)} disabled={selected <= 0}>
-              <ChevronUp className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+              <ChevronUp className="h-4 w-4 flex-none" strokeWidth={2.5} aria-hidden="true" />
               previous plan
             </button>
             <button type="button" className={control} onClick={() => step(1)} disabled={selected >= total - 1}>
-              <ChevronDown className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+              <ChevronDown className="h-4 w-4 flex-none" strokeWidth={2.5} aria-hidden="true" />
               next plan
             </button>
             {inPlace ? (
               <button type="button" className={control} onClick={leavePlace}>
-                <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                <ArrowLeft className="h-4 w-4 flex-none" strokeWidth={2.5} aria-hidden="true" />
                 back to everything
               </button>
             ) : (
@@ -569,7 +616,7 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
               placeCount(cards, shown[selected]) > 1 && (
                 <button type="button" className={control} onClick={() => enterPlace(shown[selected])}>
                   into this plan’s place
-                  <ArrowRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4 flex-none" strokeWidth={2.5} aria-hidden="true" />
                 </button>
               )
             )}

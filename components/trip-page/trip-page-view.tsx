@@ -38,6 +38,7 @@ import type { TripRsvp } from "./use-trip-rsvp"
 import { PlanAnswers } from "./guest-answers"
 import { setAskFirst } from "@/lib/guest-answers"
 import { TripExtras, type PhotoFocus } from "./trip-extras"
+import { CoverPhotos } from "./cover-photos"
 import type { TripPhoto } from "@/lib/trip-extras"
 import { DAY_STRIP_COUNT, photoAlt } from "@/lib/trip-photos"
 import { AddPeopleSheet, copyText } from "@/components/add-people-sheet"
@@ -1126,6 +1127,8 @@ export function TripPageView({
               </section>
             )}
             {plan}
+            {/* Story 93: someone not on the plan sees the public cover photos, never the group's. */}
+            {kind === "visitor" && trip.on_plan !== true && <CoverPhotos tripId={trip.id} title={trip.title} noun={noun} />}
             <TripExtras
               tripId={trip.id}
               tripTitle={trip.title}

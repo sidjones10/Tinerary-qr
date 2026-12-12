@@ -14,7 +14,11 @@ export default function DiscoverPage() {
   return (
     <div className="brand-page flex min-h-dvh flex-col">
       <AppHeader />
-      <div className="bg-brand rounded-b-[28px] px-5 pb-4 pt-3 md:px-[5%] md:pb-[30px] md:pt-5">
+      {/* Story 88: on a phone the feed gets the screen. The title band is for wider
+          screens; the heading stays for screen readers. The gradient is still on
+          the header's "start something" and every card's "steal this". */}
+      <h1 className="sr-only md:hidden">discover</h1>
+      <div className="bg-brand hidden rounded-b-[28px] px-5 pb-4 pt-3 md:block md:px-[5%] md:pb-[30px] md:pt-5">
         <div className="mx-auto flex max-w-[1120px] flex-col md:gap-2">
           <h1 className="font-display text-[26px] font-bold leading-[30px] md:text-[2.75rem] md:leading-[1.15]">discover</h1>
           <p className="hidden text-[17px] leading-[26px] md:block">

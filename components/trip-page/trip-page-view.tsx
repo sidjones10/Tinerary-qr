@@ -11,6 +11,7 @@ import { Bookmark, Calendar, Check, CircleHelp, Copy, Link2, Loader2, MapPin, Pe
 import { createClient } from "@/lib/supabase/client"
 import { DayCard, TypeLabel } from "@/components/brand"
 import { countShare, logGrowthEvent } from "@/lib/growth"
+import { useShareToken } from "@/lib/share-link"
 import { publicOrigin, tripShareUrl, tripUrl } from "@/lib/trip-link"
 import { stealHref } from "@/lib/steal"
 import {
@@ -307,7 +308,9 @@ function CopyLink({
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle")
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
-  const url = () => (shared ? tripShareUrl(trip, publicOrigin()) : tripUrl(trip, publicOrigin()))
+  // The plan's own share hands out its share link (story 89).
+  const token = useShareToken(trip.id, shared)
+  const url = () => (shared ? tripShareUrl({ ...trip, shareToken: token }, publicOrigin()) : tripUrl(trip, publicOrigin()))
 
   const onClick = async () => {
     logGrowthEvent("share_tapped", trip.id)
@@ -319,7 +322,7 @@ function CopyLink({
 
   return (
     <>
-      <button type="button" onClick={onClick} disabled={pending} aria-busy={pending || undefined} className={`${className} disabled:opacity-60`}>
+      <button type="button" onClick={onClick} disabled={pending || (shared && token === undefined)} aria-busy={pending || (shared && token === undefined) || undefined} className={`${className} disabled:opacity-60`}>
         {state === "copied" ? (
           <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />
         ) : (

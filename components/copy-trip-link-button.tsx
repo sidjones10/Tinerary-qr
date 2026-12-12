@@ -15,9 +15,9 @@ export function getCanonicalTripUrl(id: string, slug?: string | null): string {
   return tripUrl({ id, slug }, publicOrigin())
 }
 
-/** The link the owner sends: the canonical one plus the share mark (story 83). */
-export function getShareTripUrl(id: string, slug?: string | null): string {
-  return tripShareUrl({ id, slug }, publicOrigin())
+/** The link the owner sends: the plan's share link (story 89) when its token is known. */
+export function getShareTripUrl(id: string, slug?: string | null, shareToken?: string | null): string {
+  return tripShareUrl({ id, slug, shareToken }, publicOrigin())
 }
 
 async function copyText(text: string): Promise<boolean> {

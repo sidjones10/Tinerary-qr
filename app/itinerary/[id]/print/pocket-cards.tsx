@@ -55,10 +55,13 @@ async function loadCards(id: string): Promise<Loaded> {
 
   // Story 63: cards are printed by the owner and people on the plan, so they
   // carry the exact addresses the database hands this person.
-  // Story 90: and the notes, the same way.
-  const [{ data: exact }, { data: noteRows }] = await Promise.all([
+  // Story 90: and the notes, the same way. Story 89: the cards and their QR
+  // code carry the share link, which never changes, so a printed card keeps
+  // opening the plan.
+  const [{ data: exact }, { data: noteRows }, { data: shareToken }] = await Promise.all([
     supabase.rpc("trip_stop_addresses", { p_itinerary_id: id, p_guest_token: getGuestToken() }),
     supabase.rpc("trip_notes", { p_itinerary_id: id, p_guest_token: getGuestToken() }),
+    supabase.rpc("trip_share_token", { p_itinerary_id: id }),
   ])
   const addresses = addressMap(exact)
   const notes = noteMap(noteRows).stops
@@ -77,7 +80,7 @@ async function loadCards(id: string): Promise<Loaded> {
   }
 
   return {
-    cards: buildCards(trip, stops, owner),
+    cards: buildCards({ ...trip, shareToken: typeof shareToken === "string" ? shareToken : null }, stops, owner),
     back: tripPath(trip),
     noun: tripNoun(isTripKind(trip.kind, trip.start_date, trip.end_date)),
   }

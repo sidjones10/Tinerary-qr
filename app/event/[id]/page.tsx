@@ -11,8 +11,8 @@ interface PageProps {
 }
 
 /**
- * /event/[id] is the old address of a trip. It still works: when the visitor
- * can see the trip it sends them on to /p/[slug], query string included.
+ * /event/[id] is the old address of a trip. It still works: a public plan, or
+ * a plan the visitor is on, sends them on to /p/[slug], query string included.
  *
  * The lookup runs as the visitor. A trip they cannot read does not redirect,
  * so its link is not handed to someone holding only the id; the page below
@@ -27,8 +27,16 @@ export default async function EventPage({ params, searchParams }: PageProps) {
 
   {
     const supabase = await createClient()
-    const { data } = await supabase.from("itineraries").select("id, slug").eq("id", id).maybeSingle()
-    if (data?.slug) {
+    const { data } = await supabase.from("itineraries").select("id, slug, is_public, show_on_discover").eq("id", id).maybeSingle()
+    // Story 89: a private plan's readable address says "private now" to
+    // anyone not on it, so only a public plan, or someone on the plan, is sent
+    // there. Anyone else holding an /event/ link (an old email) stays here and
+    // the plan opens as it always did.
+    const goes =
+      !!data?.slug &&
+      ((data.is_public === true && data.show_on_discover === true) ||
+        (await supabase.rpc("is_on_trip", { p_itinerary_id: id }).then(({ data: on }) => on === true, () => false)))
+    if (data?.slug && goes) {
       const query = new URLSearchParams()
       for (const [key, value] of Object.entries(await searchParams)) {
         for (const v of Array.isArray(value) ? value : [value]) {

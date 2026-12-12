@@ -43,7 +43,7 @@ describe("trip page, first HTML", () => {
 
   it("is handed to the page by the server, with no sign-in check in the way", () => {
     const page = read("app/p/[slug]/page.tsx")
-    expect(page).toContain("loadPublicTripPage(id)")
+    expect(page).toContain("loadPublicTripPage(address.id)")
     expect(page).toContain("initial={initial}")
     // The server read uses the anonymous key only: no cookies, no session.
     const loader = read("lib/trip-page-server.ts")

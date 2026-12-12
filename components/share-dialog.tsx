@@ -21,6 +21,8 @@ import { useToast } from "@/components/ui/use-toast"
 import { recordInteraction } from "@/lib/feed-service"
 import { countShare, logGrowthEvent } from "@/lib/growth"
 import { getCanonicalTripUrl, getShareTripUrl } from "@/components/copy-trip-link-button"
+import { useShareToken } from "@/lib/share-link"
+import { publicOrigin } from "@/lib/trip-link"
 
 interface ShareDialogProps {
   /** "trip" or "event": the word used for this one. */
@@ -47,16 +49,15 @@ export function ShareDialog({ noun = "trip", itineraryId, slug, title, descripti
 
   // The owner's share carries the share mark, so friends are asked "are you in?";
   // anyone else passing it on shares the plain address (story 83).
-  const shareUrl = isOwner ? getShareTripUrl(itineraryId, slug) : getCanonicalTripUrl(itineraryId, slug)
-  const inviteUrl = `${getCanonicalTripUrl(itineraryId, slug)}?invite=true`
+  // The owner hands out the plan's share link (story 89).
+  const token = useShareToken(itineraryId, isOwner)
+  const shareUrl = isOwner ? getShareTripUrl(itineraryId, slug, token) : getCanonicalTripUrl(itineraryId, slug)
+  const inviteUrl = `${isOwner && token ? `${publicOrigin()}/p/${token}` : getCanonicalTripUrl(itineraryId, slug)}?invite=true`
   const inviteMessage = `You're invited to ${title}! 🎉\n${inviteUrl}`
   const [inviteCopied, setInviteCopied] = useState(false)
 
   useEffect(() => {
     if (open) {
-      // Generate QR code when dialog opens
-      generateQRCode()
-
       // Track share interaction
       logGrowthEvent("share_tapped", itineraryId)
       // Signed in, recordInteraction counts the share. Signed out it does
@@ -70,6 +71,11 @@ export function ShareDialog({ noun = "trip", itineraryId, slug, title, descripti
       }
     }
   }, [open, itineraryId, userId])
+
+  // The QR code carries the share link, so it waits for it.
+  useEffect(() => {
+    if (open) generateQRCode()
+  }, [open, shareUrl]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const generateQRCode = async () => {
     try {

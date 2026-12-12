@@ -470,14 +470,19 @@ interface EventData {
 
 const SHARED_KEY = "tinerary_shared_link:"
 
+/** How long a plan page has to be in the background before it is read again. */
+const REFRESH_AFTER_MS = 15_000
+
 /**
  * Whether this device opened the plan's own shared link (story 83). Kept per
  * plan, so signing in, coming back from a copy, or opening the plain address
  * later does not take the question away from someone it was sent to.
  */
-function readSharedLink(tripId: string, search: string): boolean {
+function readSharedLink(tripId: string, search: string, byShareLink = false): boolean {
   const key = SHARED_KEY + tripId
-  const now = cameByShareLink(search)
+  // Story 89: opening the plan's share link (or any link sent before it) is
+  // coming by the shared link, as ?share=1 was.
+  const now = byShareLink || cameByShareLink(search)
   try {
     if (now) localStorage.setItem(key, "1")
     return now || localStorage.getItem(key) === "1"
@@ -496,7 +501,16 @@ function readSharedLink(tripId: string, search: string): boolean {
  * what the first HTML shows (and what stays on screen while the sign-in check
  * and the visitor's own read run), so a public page is never a loading shell.
  */
-export function TripPageClient({ id, initial = null }: { id: string; initial?: TripPageTrip | null }) {
+export function TripPageClient({
+  id,
+  initial = null,
+  arrivedByShare = false,
+}: {
+  id: string
+  initial?: TripPageTrip | null
+  /** Opened by the plan's share link, or by a link sent before story 89. */
+  arrivedByShare?: boolean
+}) {
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
   const [event, setEvent] = useState<EventData | null>(null)
@@ -517,15 +531,32 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     setArrival({
-      shared: readSharedLink(id, window.location.search),
+      shared: readSharedLink(id, window.location.search, arrivedByShare),
       hasInviteParam: params.has("invite") || params.has("rsvp"),
       answer: answerFromParam(params.get("rsvp")),
     })
-  }, [id])
+  }, [id, arrivedByShare])
+
+  // "your friends see the changes as soon as you save" (story 89): the page
+  // is never cached, so opening the link shows the plan as last saved, and a
+  // friend who comes back to a page left open gets it read again, quietly.
+  const [refresh, setRefresh] = useState(0)
+  useEffect(() => {
+    let hiddenAt = 0
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") hiddenAt = Date.now()
+      else if (hiddenAt && Date.now() - hiddenAt > REFRESH_AFTER_MS) setRefresh((n) => n + 1)
+    }
+    document.addEventListener("visibilitychange", onVisibility)
+    return () => document.removeEventListener("visibilitychange", onVisibility)
+  }, [])
 
   useEffect(() => {
     if (authLoading) return
     let cancelled = false
+    // A read again after coming back: the plan stays on screen meanwhile, and
+    // a failed read keeps what is shown.
+    const quiet = refresh > 0
 
     const fetchEvent = async () => {
       const urlParams = new URLSearchParams(window.location.search)
@@ -534,15 +565,18 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
       // A plan that is not public can only be opened by its people. Someone
       // holding an invite link signs in first, then comes straight back.
       const signInToSeeIt = () => {
+        if (quiet) return
         const returnPath = `${window.location.pathname}?${urlParams.toString()}`
         router.replace(`/auth?redirectTo=${encodeURIComponent(returnPath)}`)
       }
 
       try {
-        setLoading(true)
-        setError(null)
-        setNotFound(false)
-        setIsPrivate(false)
+        if (!quiet) {
+          setLoading(true)
+          setError(null)
+          setNotFound(false)
+          setIsPrivate(false)
+        }
 
         let eventData: any
 
@@ -647,7 +681,7 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
         // while a fetch is still in-flight (e.g. navigation, re-render).
         // Check both err.name and err.message because Supabase / Next.js
         // fetch wrappers may re-throw with a generic Error name.
-        if (isAbortError(err) || cancelled) return
+        if (isAbortError(err) || cancelled || quiet) return
 
         console.error("Error fetching event:", err)
         if (err instanceof TripNotFoundError) {
@@ -669,7 +703,7 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
     return () => {
       cancelled = true
     }
-  }, [id, user, authLoading, router])
+  }, [id, user, authLoading, router, refresh])
 
   // Track view when event loads successfully
   useEffect(() => {

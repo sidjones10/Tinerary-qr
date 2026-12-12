@@ -48,11 +48,16 @@ export function canonicalTripUrl(id: string, origin: string = getSiteUrl(), slug
 }
 
 /**
- * The link the owner sends to friends: the canonical link plus the share
- * mark, so whoever opens it is asked "are you in?" (story 83).
+ * The link the owner sends to friends: the plan's share link (story 89), or,
+ * without its token, the canonical link with the story 83 share mark.
  */
-export function sharedTripUrl(id: string, origin: string = getSiteUrl(), slug?: string | null): string {
-  return tripShareUrl({ id, slug }, origin)
+export function sharedTripUrl(
+  id: string,
+  origin: string = getSiteUrl(),
+  slug?: string | null,
+  shareToken?: string | null,
+): string {
+  return tripShareUrl({ id, slug, shareToken }, origin)
 }
 
 /**
@@ -70,6 +75,42 @@ export async function resolveTripSlug(slug: string): Promise<string | null> {
 
   const { data } = await supabase.rpc("resolve_trip_slug", { p_slug: value })
   return typeof data === "string" ? data : null
+}
+
+/** What a /p/ address is (story 89, resolve_trip_address in migration 131). */
+export type TripAddress =
+  | { found: false }
+  | {
+      found: true
+      id: string
+      /** share: the plan's share link. readable: made after story 89. legacy: existed before it. */
+      kind: "share" | "readable" | "legacy"
+      deleted: boolean
+      /** The plan's readable address today. */
+      slug: string | null
+      /** On discover today. */
+      public: boolean
+    }
+
+/** What lies behind /p/<address>. Null when the question could not be asked. */
+export async function resolveTripAddress(address: string): Promise<TripAddress | null> {
+  const value = address.trim().toLowerCase()
+  if (!isTripSlug(value)) return { found: false }
+  const supabase = publicClient()
+  if (!supabase) return null
+  const { data, error } = await supabase.rpc("resolve_trip_address", { p_address: value })
+  if (error || !data || typeof data !== "object") return null
+  const row = data as Record<string, unknown>
+  if (row.found !== true) return { found: false }
+  const kind = row.kind === "share" || row.kind === "readable" ? row.kind : "legacy"
+  return {
+    found: true,
+    id: String(row.id),
+    kind,
+    deleted: row.deleted === true,
+    slug: typeof row.slug === "string" ? row.slug : null,
+    public: row.public === true,
+  }
 }
 
 /**

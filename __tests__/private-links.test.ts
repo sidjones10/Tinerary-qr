@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { isPrivateTripLink, isTripSlug, tripPath } from "@/lib/trip-link"
+import { isShareToken, isTripSlug, tripPath } from "@/lib/trip-link"
 import { linkKey, linkSlug, tooManyTriesResponse, tripLinkAllowed, visitorIp } from "@/lib/trip-link-gate"
 
 const TOKEN = "3f0c9a1e5b7d4c2a8e6f0b1d2c3a4e5f"
@@ -8,11 +8,11 @@ const ID = "1a2b3c4d-0000-4000-8000-000000000000"
 
 describe("private links", () => {
   it("a random link is a usable address with no words in it", () => {
-    expect(isPrivateTripLink(TOKEN)).toBe(true)
+    expect(isShareToken(TOKEN)).toBe(true)
     expect(TOKEN.length).toBeGreaterThanOrEqual(16)
     expect(isTripSlug(TOKEN)).toBe(true)
     expect(tripPath({ id: ID, slug: TOKEN })).toBe(`/p/${TOKEN}`)
-    for (const readable of ["weekend-away", "girls-night", "3-days-in-nyc"]) expect(isPrivateTripLink(readable)).toBe(false)
+    for (const readable of ["weekend-away", "girls-night", "3-days-in-nyc"]) expect(isShareToken(readable)).toBe(false)
   })
 
   it("the database, not the app, decides the link", () => {

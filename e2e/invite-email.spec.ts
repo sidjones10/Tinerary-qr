@@ -75,7 +75,8 @@ test("one invite email for everyone, and its answer buttons ask only for a first
     for (const link of hrefs(mail.html).filter((h) => h.includes(SLUG))) {
       expect(link).not.toMatch(/@|%40|email=|phone=/)
       expect(new URL(link).pathname).toBe(`/p/${SLUG}`)
-      expect(new URL(link).searchParams.get("share")).toBe("1")
+      // Story 89: the share link itself marks the person as invited; no ?share=1.
+      expect(new URL(link).searchParams.get("share")).toBeNull()
     }
   }
   // The very same template: only the recipient differs.

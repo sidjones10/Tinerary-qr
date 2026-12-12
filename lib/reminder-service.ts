@@ -30,7 +30,8 @@ import {
   type Answer,
 } from "@/lib/day-before-reminder"
 import { needsName } from "@/lib/display-name"
-import { tripUrl } from "@/lib/trip-link"
+import { shareTokenFor } from "@/lib/email/links"
+import { tripShareUrl } from "@/lib/trip-link"
 import { buildTripDays } from "@/lib/trip-days"
 
 import { coverPromptAlert, dayBeforeAlert, stopPushAlert } from "@/lib/alerts"
@@ -251,7 +252,8 @@ async function sendDayBeforeEmail(
       time: stop.time,
       location: stop.location,
     })),
-    planUrl: tripUrl({ id: itineraryId, slug: plan.slug }, origin),
+    // Story 89: people on the plan get its share link, which never changes.
+    planUrl: tripShareUrl({ id: itineraryId, slug: plan.slug, shareToken: await shareTokenFor(itineraryId) }, origin),
     printUrl: `${origin}/itinerary/${itineraryId}/print`,
   })
 }

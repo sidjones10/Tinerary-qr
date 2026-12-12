@@ -32,9 +32,9 @@ describe("old private links", () => {
     expect(await resolveOldTripLink("weekend-away", client("//evil.example"))).toBeNull()
   })
 
-  it("the /p/ page asks with the visitor's own session before giving up", () => {
+  it("story 89 replaced the redirect: every old link opens its plan, so the page no longer asks", () => {
     const page = readFileSync("app/p/[slug]/page.tsx", "utf8")
-    expect(page).toMatch(/resolveOldTripLink/)
-    expect(page).toMatch(/redirect\(/)
+    expect(page).not.toMatch(/resolveOldTripLink/)
+    expect(page).toMatch(/resolveTripAddress/)
   })
 })

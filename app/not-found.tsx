@@ -6,7 +6,7 @@ import { AppHeader } from "@/components/app-header"
 
 export const metadata: Metadata = {
   title: "Not found",
-  description: "This page doesn't exist — or the trip behind it is private.",
+  description: "This page doesn't exist.",
   robots: { index: false, follow: false },
 }
 
@@ -23,8 +23,8 @@ export default function NotFound() {
         this one&rsquo;s off the map
       </h1>
       <p className="mt-2 max-w-md text-sm text-brand-muted">
-        the page you&rsquo;re looking for doesn&rsquo;t exist. if someone sent
-        you a link to a trip or event, it may have been made private or deleted.
+        the page you&rsquo;re looking for doesn&rsquo;t exist. check the link
+        for a typo.
       </p>
 
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">

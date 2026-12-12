@@ -88,7 +88,9 @@ test("\"more amsterdam plans\" enters place mode: only amsterdam, the entered pl
 test("entering from a plan further down puts that plan first and never shows it again", async ({ page }) => {
   await openDiscover(page)
   await page.locator(`[data-card-id="${ams2.id}"]`).getByRole("button", { name: /more amsterdam plans/i }).click()
-  expect(await feedTitles(page)).toEqual([ams2.title, ams1.title, ams3.title])
+  // Read the feed once place mode has taken over, not in the moment before the route changes.
+  await expect(chip(page)).toBeVisible()
+  await expect.poll(() => feedTitles(page)).toEqual([ams2.title, ams1.title, ams3.title])
 })
 
 test("nyc and new york city land together", async ({ page }) => {

@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js"
 import type { TripPageTrip } from "@/components/trip-page/trip-page-view"
 import { censorText } from "@/lib/content-moderation"
 import { generalizeLocation } from "@/lib/location-utils"
+import { addressMap, shownPlace, stopArea } from "@/lib/stop-address"
 import { tripTimeZone } from "@/lib/stop-times"
 import { buildTripDays } from "@/lib/trip-days"
 import { fetchTripOwner, type TripOwner } from "@/lib/trip-owner"
@@ -35,7 +36,7 @@ export const loadPublicTripPage = cache(async (id: string): Promise<TripPageTrip
       supabase
         .from("itineraries")
         .select(
-          "id, slug, title, kind, location, start_date, end_date, date_tbd, user_id, share_precise_location, timezone",
+          "id, slug, title, kind, location, start_date, end_date, date_tbd, user_id, share_precise_location, timezone, show_on_discover",
         )
         .eq("id", id)
         .eq("is_public", true)
@@ -46,7 +47,10 @@ export const loadPublicTripPage = cache(async (id: string): Promise<TripPageTrip
     ])
     if (!row) return null
 
-    return toPublicTripPage(row, activities ?? [], owner)
+    // Story 63: exact addresses, when a logged-out visitor may have them (a
+    // plan not on discover, or one whose owner shows them to everyone).
+    const { data: exact } = await supabase.rpc("trip_stop_addresses", { p_itinerary_id: id, p_guest_token: null })
+    return toPublicTripPage(row, activities ?? [], owner, addressMap(exact))
   } catch {
     // Never let the preview read break the page; the client loads it instead.
     return null
@@ -54,15 +58,26 @@ export const loadPublicTripPage = cache(async (id: string): Promise<TripPageTrip
 })
 
 /** Shape a public trip row and its stops the way the trip page shows them to a visitor. */
-export function toPublicTripPage(row: any, activities: any[], owner: TripOwner | null = null): TripPageTrip {
+export function toPublicTripPage(
+  row: any,
+  activities: any[],
+  owner: TripOwner | null = null,
+  /** Exact addresses this visitor may see, by stop id (trip_stop_addresses). */
+  addresses: Record<string, string> = {},
+): TripPageTrip {
   const isTrip = isTripKind(row.kind, row.start_date, row.end_date)
   // A visitor never gets the precise place when the organiser turned that off.
   const place = (value: string | null | undefined) =>
     value && row.share_precise_location === false ? generalizeLocation(value) : (value ?? null)
+  // Story 63: on a plan listed on discover, a visitor gets the area, never the street address.
+  const listed = row.show_on_discover === true
 
   const days = buildTripDays(activities, isTrip, row.start_date, tripTimeZone(row)).map((day) => ({
     ...day,
-    activities: day.activities.map((stop) => ({ ...stop, location: place(stop.location) })),
+    activities: day.activities.map((stop) => ({
+      ...stop,
+      location: place(shownPlace(stop.location, stop.id ? addresses[stop.id] : null, { listed })),
+    })),
   }))
 
   return {
@@ -70,7 +85,8 @@ export function toPublicTripPage(row: any, activities: any[], owner: TripOwner |
     slug: row.slug ?? null,
     title: censorText(row.title || "") || row.title,
     isTrip,
-    location: place(row.location),
+    // A plan's own place, too: the area only, on a plan listed on discover.
+    location: listed ? stopArea(place(row.location)) : place(row.location),
     start_date: row.start_date,
     end_date: row.end_date,
     date_tbd: row.date_tbd ?? false,
@@ -78,6 +94,7 @@ export function toPublicTripPage(row: any, activities: any[], owner: TripOwner |
     host_name: shownName(owner),
     host_avatar: owner?.avatar_url ?? null,
     host_profile_open: owner?.profile_open ?? true,
+    listed,
     days,
   }
 }

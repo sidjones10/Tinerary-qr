@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { isTripKind } from "@/lib/trip-type"
+import { addressMap } from "@/lib/stop-address"
 import { dayNumber, groupStopsByDay, sortStops, stopStartTime, stopTimeInputValue, tripTimeZone } from "@/lib/stop-times"
 import {
   dayDateIso,
@@ -214,6 +215,7 @@ export function draftFromTrip(trip: any, activities: any[]): PlanDraft {
     visibility: trip?.show_on_discover === true ? "public" : "private",
     cover: isTrip ? text(trip?.image_url) : "",
     starter: null,
+    ...(typeof trip?.show_exact_addresses === "boolean" ? { showAddresses: trip.show_exact_addresses } : {}),
   }
 }
 
@@ -224,6 +226,12 @@ export interface TripChanges {
   update: { id: string; values: Record<string, unknown> }[]
   insert: Record<string, unknown>[]
   remove: string[]
+  /**
+   * Story 63: the exact address of every stop kept, written to stop_addresses
+   * as typed ("" removes it). The database also keeps it from
+   * activities.location; this covers an address changed to its own area.
+   */
+  addresses: { id: string; address: string }[]
 }
 
 /**
@@ -244,6 +252,7 @@ export function tripChanges(draft: PlanDraft, originalStopIds: string[], opts: {
   const kept = new Set<string>()
   const update: TripChanges["update"] = []
   const insert: TripChanges["insert"] = []
+  const addresses: TripChanges["addresses"] = []
   const original = new Set(originalStopIds)
   let order = 0
   draft.days.forEach((day, index) => {
@@ -261,8 +270,10 @@ export function tripChanges(draft: PlanDraft, originalStopIds: string[], opts: {
         day: draft.kind === "trip" ? `Day ${index + 1}` : null,
         order_index: position,
       }
-      if (existing && UUID.test(stop.id)) update.push({ id: stop.id, values })
-      else insert.push(values)
+      if (existing && UUID.test(stop.id)) {
+        update.push({ id: stop.id, values })
+        addresses.push({ id: stop.id, address: stop.address.trim() })
+      } else insert.push(values)
     }
   })
   return {
@@ -277,11 +288,14 @@ export function tripChanges(draft: PlanDraft, originalStopIds: string[], opts: {
       ...(opts.makePublic ? { is_public: true } : {}),
       ...(draft.kind === "trip" ? { image_url: /^https?:\/\//.test(draft.cover) ? draft.cover : null } : {}),
       ...(!opts.tripTimeZone && savedZone ? { timezone: savedZone } : {}),
+      // Story 63: only once the trip has the switch (read back as true or false).
+      ...(typeof draft.showAddresses === "boolean" ? { show_exact_addresses: draft.visibility === "public" && draft.showAddresses } : {}),
       updated_at: new Date().toISOString(),
     },
     update,
     insert,
     remove: originalStopIds.filter((id) => !kept.has(id)),
+    addresses,
   }
 }
 
@@ -324,7 +338,10 @@ export async function openPlan(
     const { data: trip } = await supabase.from("itineraries").select("*").eq("id", tripId).eq("user_id", userId).maybeSingle()
     if (trip) {
       const { data: activities } = await supabase.from("activities").select("*").eq("itinerary_id", trip.id)
-      const list = activities || []
+      // Story 63: the owner edits each stop's exact address, not the area others see.
+      const { data: exact } = await supabase.from("stop_addresses").select("activity_id, address").eq("itinerary_id", trip.id)
+      const addresses = addressMap(exact)
+      const list = (activities || []).map((a: any) => (addresses[a.id] ? { ...a, location: addresses[a.id] } : a))
       return {
         source: { mode: "trip", id: trip.id, slug: trip.slug || null },
         draft: draftFromTrip(trip, list),
@@ -411,4 +428,20 @@ export async function saveTrip(supabase: SupabaseClient, userId: string, tripId:
     const { error: e } = await supabase.from("activities").delete().in("id", changes.remove).eq("itinerary_id", tripId)
     if (e) throw e
   }
+  // Story 63: each kept stop's exact address, as typed.
+  const keep = (changes.addresses ?? []).filter((a) => a.address)
+  const clear = (changes.addresses ?? []).filter((a) => !a.address).map((a) => a.id)
+  if (keep.length) {
+    const { error: e } = await supabase
+      .from("stop_addresses")
+      .upsert(keep.map((a) => ({ activity_id: a.id, itinerary_id: tripId, address: a.address })), { onConflict: "activity_id" })
+    if (e && !MISSING_TABLE.has(String(e.code))) throw e
+  }
+  if (clear.length) {
+    const { error: e } = await supabase.from("stop_addresses").delete().in("activity_id", clear).eq("itinerary_id", tripId)
+    if (e && !MISSING_TABLE.has(String(e.code))) throw e
+  }
 }
+
+/** Before migration 123 there is no stop_addresses table: nothing to keep apart yet. */
+const MISSING_TABLE = new Set(["PGRST205", "42P01"])

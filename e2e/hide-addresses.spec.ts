@@ -125,7 +125,7 @@ test("an address typed into a note on a public plan is asked about once", async 
   await page.getByRole("button", { name: /add a stop/ }).first().click()
   await page.getByLabel("stop 1 name").fill("dinner")
   await page.getByRole("button", { name: /details for stop 1/ }).click()
-  await page.getByLabel("note").fill("at 1418 W Magnolia Ave, bring chips")
+  await page.getByRole("textbox", { name: "note", exact: true }).fill("at 1418 W Magnolia Ave, bring chips")
   // Story 62: a new plan starts public.
   await expect(page.getByRole("button", { name: /^public/ }).filter({ visible: true }).first()).toHaveAttribute("aria-pressed", "true")
 
@@ -138,7 +138,7 @@ test("an address typed into a note on a public plan is asked about once", async 
 
   await page.getByRole("button", { name: "hide it" }).click()
   await expect(question).toHaveCount(0)
-  await expect(page.getByLabel("note")).toHaveValue("bring chips")
+  await expect(page.getByRole("textbox", { name: "note", exact: true })).toHaveValue("bring chips")
   await expect(page.getByRole("textbox", { name: "address" })).toHaveValue("1418 W Magnolia Ave")
   await expect(page.getByText("only people on the plan see it. others see the area.")).toBeVisible()
 })

@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { addressMap } from "@/lib/stop-address"
+import { noteMap, shownNote } from "@/lib/stop-notes"
 import { getGuestToken } from "@/lib/guest-identity"
 import Link from "next/link"
 import { useParams } from "next/navigation"
@@ -45,7 +46,7 @@ async function loadCards(id: string): Promise<Loaded> {
   const [{ data: trip, error }, { data: activities, error: stopsError }] = await Promise.all([
     supabase
       .from("itineraries")
-      .select("id, slug, title, start_date, end_date, date_tbd, kind, location, user_id, timezone")
+      .select("id, slug, title, start_date, end_date, date_tbd, kind, location, user_id, timezone, show_on_discover")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("activities").select("id, title, start_time, order_index, day, location, description").eq("itinerary_id", id),
@@ -54,9 +55,19 @@ async function loadCards(id: string): Promise<Loaded> {
 
   // Story 63: cards are printed by the owner and people on the plan, so they
   // carry the exact addresses the database hands this person.
-  const { data: exact } = await supabase.rpc("trip_stop_addresses", { p_itinerary_id: id, p_guest_token: getGuestToken() })
+  // Story 90: and the notes, the same way.
+  const [{ data: exact }, { data: noteRows }] = await Promise.all([
+    supabase.rpc("trip_stop_addresses", { p_itinerary_id: id, p_guest_token: getGuestToken() }),
+    supabase.rpc("trip_notes", { p_itinerary_id: id, p_guest_token: getGuestToken() }),
+  ])
   const addresses = addressMap(exact)
-  const stops = (activities || []).map((a: any) => (addresses[a.id] ? { ...a, location: addresses[a.id] } : a))
+  const notes = noteMap(noteRows).stops
+  const listed = trip.show_on_discover === true
+  const stops = (activities || []).map((a: any) => ({
+    ...a,
+    ...(addresses[a.id] ? { location: addresses[a.id] } : {}),
+    description: shownNote(a.description, notes[a.id], { listed }),
+  }))
 
   // The maker's name is theirs to hide: no name, no credit line.
   let owner: { name?: string | null; username?: string | null } | null = null

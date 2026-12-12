@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client"
 import { useAuth } from "@/providers/auth-provider"
 import { generalizeLocation } from "@/lib/location-utils"
 import { addressMap, shownPlace, stopArea } from "@/lib/stop-address"
+import { NO_NOTES, noteMap, shownNote, type TripNotes } from "@/lib/stop-notes"
 import { getGuestToken } from "@/lib/guest-identity"
 import { EventNotFound } from "@/components/event-not-found"
 import { EventPrivate } from "@/components/event-private"
@@ -140,6 +141,7 @@ const getEventById = async (id: string) => {
       // Story 63: listed on discover, and whether the owner shows exact addresses to everyone.
       show_on_discover: itineraryData.show_on_discover === true,
       show_exact_addresses: itineraryData.show_exact_addresses === true,
+      show_notes_public: itineraryData.show_notes_public === true,
       packing_list_public: itineraryData.packing_list_public,
       expenses_public: itineraryData.expenses_public,
       theme: itineraryData.theme,
@@ -267,6 +269,7 @@ const getEventByInviteLink = async (id: string): Promise<any> => {
     // Story 63: listed on discover, and whether the owner shows exact addresses to everyone.
     show_on_discover: itineraryData.show_on_discover === true,
     show_exact_addresses: itineraryData.show_exact_addresses === true,
+    show_notes_public: itineraryData.show_notes_public === true,
     packing_list_public: itineraryData.packing_list_public,
     expenses_public: itineraryData.expenses_public,
     theme: itineraryData.theme,
@@ -752,6 +755,21 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
     }
   }, [event?.id, user?.id, authLoading, myAnswer]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Story 90: notes follow the same rule (trip_notes), asked again when this viewer's answer changes.
+  const [notes, setNotes] = useState<TripNotes>(NO_NOTES)
+  useEffect(() => {
+    if (!event?.id || !isValidUUID(event.id) || authLoading) return
+    let cancelled = false
+    createClient()
+      .rpc("trip_notes", { p_itinerary_id: event.id, p_guest_token: user ? null : getGuestToken() })
+      .then(({ data }) => {
+        if (!cancelled) setNotes(noteMap(data))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [event?.id, user?.id, authLoading, myAnswer]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const kind = visitorKind({
     isOwner: isOwner || isCohost,
     isPublic: event?.is_public !== false,
@@ -792,6 +810,7 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
 
   // Hidden unless the owner (or a co-host) is looking, or the owner shows them to everyone.
   const listedHidden = event.show_on_discover === true && event.show_exact_addresses !== true && !isOwner && !isCohost
+  const notesHidden = event.show_on_discover === true && event.show_notes_public !== true && !isOwner && !isCohost
   const trip: TripPageTrip = {
     id: event.id,
     slug: event.slug ?? null,
@@ -813,10 +832,13 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
       activities: day.activities.map((stop) => ({
         ...stop,
         location: shownPlace(stop.location, stop.id ? addresses[stop.id] : null, { listed: listedHidden }),
+        // Story 90: a note only when trip_notes() gave it, on a plan listed on discover.
+        description: shownNote(stop.description, stop.id ? notes.stops[stop.id] : null, { listed: notesHidden }),
       })),
     })),
     listed: event.show_on_discover === true,
     show_exact_addresses: event.show_exact_addresses === true,
+    show_notes_public: event.show_notes_public === true,
   }
 
   return <TripPageView trip={trip} kind={kind} isOwner={isOwner} signedIn={!!user} userId={user?.id ?? null} credit={credit} rsvp={rsvp} />

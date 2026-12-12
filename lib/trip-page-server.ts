@@ -4,6 +4,7 @@ import type { TripPageTrip } from "@/components/trip-page/trip-page-view"
 import { censorText } from "@/lib/content-moderation"
 import { generalizeLocation } from "@/lib/location-utils"
 import { addressMap, shownPlace, stopArea } from "@/lib/stop-address"
+import { NO_NOTES, noteMap, shownNote, type TripNotes } from "@/lib/stop-notes"
 import { tripTimeZone } from "@/lib/stop-times"
 import { buildTripDays } from "@/lib/trip-days"
 import { fetchTripOwner, type TripOwner } from "@/lib/trip-owner"
@@ -49,8 +50,12 @@ export const loadPublicTripPage = cache(async (id: string): Promise<TripPageTrip
 
     // Story 63: exact addresses, when a logged-out visitor may have them (a
     // plan not on discover, or one whose owner shows them to everyone).
-    const { data: exact } = await supabase.rpc("trip_stop_addresses", { p_itinerary_id: id, p_guest_token: null })
-    return toPublicTripPage(row, activities ?? [], owner, addressMap(exact))
+    // Story 90: notes, the same way.
+    const [{ data: exact }, { data: notes }] = await Promise.all([
+      supabase.rpc("trip_stop_addresses", { p_itinerary_id: id, p_guest_token: null }),
+      supabase.rpc("trip_notes", { p_itinerary_id: id, p_guest_token: null }),
+    ])
+    return toPublicTripPage(row, activities ?? [], owner, addressMap(exact), noteMap(notes))
   } catch {
     // Never let the preview read break the page; the client loads it instead.
     return null
@@ -64,6 +69,8 @@ export function toPublicTripPage(
   owner: TripOwner | null = null,
   /** Exact addresses this visitor may see, by stop id (trip_stop_addresses). */
   addresses: Record<string, string> = {},
+  /** Notes this visitor may see (trip_notes). */
+  notes: TripNotes = NO_NOTES,
 ): TripPageTrip {
   const isTrip = isTripKind(row.kind, row.start_date, row.end_date)
   // A visitor never gets the precise place when the organiser turned that off.
@@ -77,6 +84,8 @@ export function toPublicTripPage(
     activities: day.activities.map((stop) => ({
       ...stop,
       location: place(shownPlace(stop.location, stop.id ? addresses[stop.id] : null, { listed })),
+      // Story 90: on a plan listed on discover, a visitor gets no note unless trip_notes() gave it.
+      description: shownNote(stop.description, stop.id ? notes.stops[stop.id] : null, { listed }),
     })),
   }))
 

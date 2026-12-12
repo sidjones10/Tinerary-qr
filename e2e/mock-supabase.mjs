@@ -158,6 +158,30 @@ export function startMock() {
         .filter((a) => a.itinerary_id === trip.id)
         .map((a) => ({ activity_id: a.activity_id, address: a.address }))
     },
+    // The rule of migration 130: notes go to the owner, people who said in
+    // or maybe, and everyone on a plan not on discover or whose owner shows
+    // them to everyone.
+    trip_notes: (args, user) => {
+      const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
+      if (!trip) return []
+      const onPlan =
+        Boolean(user && trip.user_id === user) ||
+        table("guest_rsvps").some(
+          (r) => r.itinerary_id === trip.id && args?.p_guest_token && r.guest_token === args.p_guest_token && r.response !== "no",
+        ) ||
+        table("itinerary_invitations").some(
+          (v) => v.itinerary_id === trip.id && user && v.invitee_id === user && ["accepted", "tentative"].includes(v.status),
+        )
+      if (!onPlan && trip.show_on_discover === true && trip.show_notes_public !== true) return []
+      return [
+        ...table("stop_notes")
+          .filter((n) => n.itinerary_id === trip.id)
+          .map((n) => ({ activity_id: n.activity_id, note: n.note })),
+        ...table("plan_notes")
+          .filter((n) => n.itinerary_id === trip.id)
+          .map((n) => ({ activity_id: null, note: n.note })),
+      ]
+    },
   }
 
   const server = http.createServer(async (req, res) => {

@@ -35,7 +35,11 @@ export async function GET(request: Request) {
 
   if (tokenHash) {
     const supabase = await createClient()
-    const { data, error } = await supabase.auth.verifyOtp({ type: "magiclink", token_hash: tokenHash })
+    // "email", not "magiclink": for an address with no account yet,
+    // generateLink({ type: "magiclink" }) makes the account and hands back a
+    // sign-up token, which Supabase only finds when checked as "email" (or
+    // "signup"). "email" finds both kinds.
+    const { data, error } = await supabase.auth.verifyOtp({ type: "email", token_hash: tokenHash })
     if (!error && data.session && data.user) {
       if (data.user.app_metadata?.email_unverified) {
         const admin = adminClient()

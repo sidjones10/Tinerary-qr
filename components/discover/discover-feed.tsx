@@ -19,6 +19,10 @@ import { rememberFeedPosition, takeFeedPosition } from "@/lib/feed-position"
 import { tripPath } from "@/lib/trip-link"
 import { cn } from "@/lib/utils"
 import { useInputKind } from "@/hooks/use-input-kind"
+import { ViewToggle } from "@/components/discover/view-toggle"
+import { useDiscoverView } from "@/components/discover/use-discover-view"
+import { slideFor, type DiscoverView } from "@/lib/discover-view"
+import { logDiscoverViewEvent } from "@/lib/discover-view-events"
 
 /** The grid is for the saved, liked and profile lists only; discover itself is one card at a time. */
 export const CARD_GRID = "grid list-none grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-7 p-0"
@@ -97,6 +101,9 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
   const inputKind = useInputKind()
   const hint = hintClasses(inputKind)
   const [loopHint, setLoopHint] = useState(false)
+  const [view, setView] = useDiscoverView(viewerId)
+  // After a view switch, stay on the card that was on screen.
+  const keep = useRef<number | null>(null)
   // Set when this page pushed the place-mode entry, so leaving can go back to it.
   const pushedPlace = useRef(false)
   const touch = useRef<{ x: number; y: number } | null>(null)
@@ -195,6 +202,29 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
     setSelected(nearest)
   }, [slides])
 
+  // Story 68b: count each card once per view when it is the one on screen.
+  useEffect(() => {
+    const card = shown[selected]
+    if (card) logDiscoverViewEvent("card_seen", view, card.id)
+  }, [shown, selected, view])
+
+  const switchView = useCallback(
+    (next: DiscoverView, at: number = selected) => {
+      keep.current = at
+      setView(next)
+    },
+    [selected, setView],
+  )
+
+  useEffect(() => {
+    if (keep.current === null) return
+    const at = keep.current
+    keep.current = null
+    setSelected(at)
+    const el = slides()[at]
+    if (el && list.current) list.current.scrollTop = el.offsetTop
+  }, [view, slides])
+
   /** Into place mode from this plan: one history entry, however many plans follow. */
   const enterPlace = useCallback(
     (card: DiscoverCardData) => {
@@ -271,8 +301,10 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
 
   // The first time a visitor reaches a card with photos, teach the two directions once.
   useEffect(() => {
-    if (shown[selected]?.coverMedia?.length && !loopHintSeen()) setLoopHint(true)
-  }, [shown, selected])
+    // Story 68b: only where the card is drawn with its photos.
+    const card = shown[selected]
+    if (card && slideFor(view, card) === "media" && !loopHintSeen()) setLoopHint(true)
+  }, [shown, selected, view])
   const closeLoopHint = () => {
     markLoopHintSeen()
     setLoopHint(false)
@@ -304,9 +336,7 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      // A card with photos used ← or → to move between its own panels.
-      if (event.defaultPrevented) return
-      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return
       if (shown.length === 0 || typing(event.target)) return
       if (event.key === "Escape" && inPlace) {
         event.preventDefault()
@@ -369,6 +399,9 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
   return (
     <div className={cn("flex flex-col gap-4 text-brand-ink", className)}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        {/* Story 68b: how cards are drawn. Kept in place mode, beside the place chip. */}
+        <ViewToggle view={view} onChange={(next) => switchView(next)} />
         {/* In place mode the place chip takes the filters' spot; the filter still applies. */}
         {place ? (
           <PlaceChip label={place.label} count={shown.length} onLeave={leavePlace} />
@@ -390,6 +423,7 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
           ))}
         </div>
         )}
+        </div>
         <p data-hint="keys" className={cn("text-sm font-semibold leading-5", loading || shown.length > 0 ? hint.keysBlock : "hidden")}>
           one at a time. scroll, or use the <kbd className={KBD}>↑</kbd> <kbd className={KBD}>↓</kbd> arrow keys.{" "}
           <kbd className={KBD}>enter</kbd> opens one. <kbd className={KBD}>→</kbd> for more from that place
@@ -450,14 +484,19 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
         <div className="relative mx-auto w-full max-w-[480px]">
         <ul ref={list} data-feed style={feedStyle} className={feedClass} onScroll={onScroll} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
           {shown.map((card, index) => (
-            <li key={card.id} data-slide className={cn(slideClass, "relative")}>
+            <li key={card.id} data-slide data-view={slideFor(view, card)} className={cn(slideClass, "relative")}>
               {loopHint && index === selected && <LoopHint keys={inputKind === "keys"} kind={card.kind} onDone={closeLoopHint} />}
-              {card.coverMedia?.length ? (
+              {/* Story 68b: one feed, two card presentations. "photos" leads with story 66's media card. */}
+              {slideFor(view, card) === "media" ? (
                 <MediaCard
                   card={card}
                   viewerId={viewerId}
-                  onOpen={() => rememberFeedPosition(card.id)}
-                  onSteal={() => rememberDiscoverSteal(card.id, place?.key ?? null)}
+                  onOpen={() => {
+                    rememberFeedPosition(card.id)
+                    logDiscoverViewEvent("card_opened", view, card.id)
+                  }}
+                  onSavedChange={(saved) => saved && logDiscoverViewEvent("card_saved", view, card.id)}
+                  onSteal={() => rememberDiscoverSteal(card.id, place?.key ?? null, view)}
                   active={index === selected}
                   near={Math.abs(index - selected) <= 1}
                   // Story 67: swiping onto the plan panel goes into its place; back past the first photo leaves it.
@@ -470,8 +509,13 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
                 <DiscoverCard
                   card={card}
                   viewerId={viewerId}
-                  onOpen={() => rememberFeedPosition(card.id)}
-                  onSteal={() => rememberDiscoverSteal(card.id, place?.key ?? null)}
+                  onOpen={() => {
+                    rememberFeedPosition(card.id)
+                    logDiscoverViewEvent("card_opened", view, card.id)
+                  }}
+                  onSavedChange={(saved) => saved && logDiscoverViewEvent("card_saved", view, card.id)}
+                  onSteal={() => rememberDiscoverSteal(card.id, place?.key ?? null, view)}
+                  onShowPhotos={view === "plans" ? () => switchView("photos", index) : undefined}
                   footer={footerFor(card, index)}
                   coverClassName={COVER}
                   compact

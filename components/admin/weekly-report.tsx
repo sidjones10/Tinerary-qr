@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
-import { WEEKLY_METRICS, changeText, weekColumns, weekLabel, type WeekColumn, type WeeklyMetricRow } from "@/lib/admin-metrics"
+import { cn } from "@/lib/utils"
+import { DISCOVER_SWITCH_METRICS, DISCOVER_VIEW_ROWS, WEEKLY_METRICS, changeText, weekColumns, weekLabel, type WeekColumn, type WeeklyMetricRow } from "@/lib/admin-metrics"
 
 /** Loads admin_weekly_report(): this week so far plus `fullWeeks` full weeks before it. */
 export function useWeeklyReport(fullWeeks: number, includeExcluded: boolean) {
@@ -116,5 +117,74 @@ export function WeeklyHistoryTable({ weeks }: { weeks: WeekColumn[] }) {
         </tbody>
       </table>
     </div>
+  )
+}
+
+/**
+ * Story 68b: discover's two views side by side, last week and the week
+ * before. "photos share" is the photos figure over both. Review after 60 days.
+ */
+export function DiscoverViewsTable({ weeks }: { weeks: WeekColumn[] }) {
+  const [, lastWeek, weekBefore] = weeks
+  if (!lastWeek) return null
+  const share = (plans: number, photos: number) => (plans + photos === 0 ? "–" : `${Math.round((photos / (plans + photos)) * 100)}%`)
+  const cell = "px-4 py-3 text-right tabular-nums"
+  return (
+    <section aria-labelledby="discover-views" className="mt-8">
+      <h2 id="discover-views" className="mb-1 text-lg font-semibold">
+        discover: plans view and photos view
+      </h2>
+      <p className="mb-3 max-w-2xl text-sm text-[#2c2420]/60 dark:text-foreground/60">
+        the same feed drawn two ways. plans is the default; photos leads with the owner&apos;s cover photos. counted from the day this shipped.
+        plans and photos are {weekLabel(lastWeek.weekStart)}
+        {weekBefore ? `; the prior week is ${weekLabel(weekBefore.weekStart)}` : ""}.
+      </p>
+      <div className="overflow-x-auto rounded-2xl border border-[#2c2420]/10 bg-white/70 dark:bg-card/70">
+        <table className="w-full min-w-[640px] text-sm">
+          <caption className="sr-only">discover views, last week and the week before</caption>
+          <thead>
+            <tr className="border-b border-[#2c2420]/10 text-left align-bottom">
+              <th scope="col" className="px-4 py-3 font-semibold">figure</th>
+              <th scope="col" className="px-4 py-3 text-right font-semibold">plans</th>
+              <th scope="col" className="px-4 py-3 text-right font-semibold">photos</th>
+              <th scope="col" className="px-4 py-3 text-right font-semibold">photos share</th>
+              {weekBefore && <th scope="col" className="px-4 py-3 text-right font-semibold">plans, prior week</th>}
+              {weekBefore && <th scope="col" className="px-4 py-3 text-right font-semibold">photos, prior week</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {DISCOVER_VIEW_ROWS.map((row) => (
+              <tr key={row.label} className="border-b border-[#2c2420]/5 align-top" data-metric={row.plans.replace(/_plans$/, "")}>
+                <th scope="row" className="min-w-[14rem] px-4 py-3 text-left font-medium" title={row.help}>
+                  {row.label}
+                  <span className="mt-0.5 block max-w-md text-xs font-normal leading-snug text-[#2c2420]/60 dark:text-foreground/60">{row.help}</span>
+                </th>
+                <td className={cn(cell, "text-base font-semibold")}>{lastWeek.values[row.plans]}</td>
+                <td className={cn(cell, "text-base font-semibold")}>{lastWeek.values[row.photos]}</td>
+                <td className={cell}>{share(lastWeek.values[row.plans], lastWeek.values[row.photos])}</td>
+                {weekBefore && <td className={cell}>{weekBefore.values[row.plans]}</td>}
+                {weekBefore && <td className={cell}>{weekBefore.values[row.photos]}</td>}
+              </tr>
+            ))}
+            {DISCOVER_SWITCH_METRICS.map((def) => (
+              <tr key={def.key} className="border-b border-[#2c2420]/5 align-top last:border-0" data-metric={def.key}>
+                <th scope="row" className="min-w-[14rem] px-4 py-3 text-left font-medium" title={def.help}>
+                  {def.label}
+                  <span className="mt-0.5 block max-w-md text-xs font-normal leading-snug text-[#2c2420]/60 dark:text-foreground/60">{def.help}</span>
+                </th>
+                <td colSpan={3} className={cn(cell, "text-base font-semibold")}>
+                  {lastWeek.values[def.key]}
+                </td>
+                {weekBefore && (
+                  <td colSpan={2} className={cell}>
+                    {weekBefore.values[def.key]}
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   )
 }

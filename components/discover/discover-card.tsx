@@ -5,7 +5,7 @@ import { createElement, useEffect, useId, useRef, useState, type ReactNode } fro
 import Link from "next/link"
 import { DeleteTrip } from "@/components/delete-trip"
 import { ReportButton } from "@/components/discover/report-button"
-import { ArrowRight, Bookmark, Check, Compass, Copy, Link2, MapPin, Pencil, Share2 } from "lucide-react"
+import { ArrowRight, Bookmark, Check, Compass, Copy, Images, Link2, MapPin, Pencil, Share2 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
 import { countShare, logGrowthEvent } from "@/lib/growth"
@@ -13,6 +13,7 @@ import { stealHref } from "@/lib/steal"
 import { madeByHref } from "@/lib/trip-owner"
 import { publicOrigin, tripPath, tripUrl } from "@/lib/trip-link"
 import { isOver } from "@/lib/trip-dates"
+import { mediaLabel, planCover } from "@/lib/discover-view"
 import {
   cardMeta,
   countsLine,
@@ -47,6 +48,13 @@ export interface DiscoverCardProps {
   onOpen?: () => void
   /** Called after a save or un-save has been stored. */
   onSavedChange?: (saved: boolean) => void
+  /** Called when "steal this" is tapped, before the steal page opens. */
+  onSteal?: () => void
+  /**
+   * Story 68b: on discover's "plans" view, a card with cover media says how
+   * many photos it has; tapping that switches to "photos" at this card.
+   */
+  onShowPhotos?: () => void
   headingLevel?: "h2" | "h3"
   /** On a profile every card is by the same person, so the author row is left out. */
   hideAuthor?: boolean
@@ -65,14 +73,12 @@ export interface DiscoverCardProps {
    * over it on a dark scrim. Cards without a photo are drawn as usual.
    */
   immersive?: boolean
-  /** Called when "steal this" is tapped, before the steal page opens (story 67 measuring). */
-  onSteal?: () => void
   /**
    * Story 66: drawn as the last panel of a card with cover photos. The panel
    * row is the card, so this draws no border, cover or focus stop of its own.
    */
   panel?: boolean
-  /** Under the actions: story 67 puts "more [place] plans" here. */
+  /** Under the actions: discover's "more [place] plans" and "see the original" (story 67). */
   footer?: ReactNode
   /** The card had cover photos and they are reported now. */
   hasMedia?: boolean
@@ -92,6 +98,8 @@ export function DiscoverCard({
   onSelect,
   onOpen,
   onSavedChange,
+  onSteal,
+  onShowPhotos,
   headingLevel = "h2",
   hideAuthor = false,
   badge,
@@ -100,7 +108,6 @@ export function DiscoverCard({
   coverClassName = "h-[104px]",
   compact = false,
   immersive = false,
-  onSteal,
   panel = false,
   footer,
   hasMedia = false,
@@ -128,7 +135,21 @@ export function DiscoverCard({
   const more = moreStopsText(card.stopCount, card.firstStops.length)
   const rows = card.firstStops.length + (more ? 1 : 0)
   const authorHref = madeByHref(card.author.id, card.author.profileOpen)
-  const onPhoto = immersive && !panel && !!card.imageUrl
+  const cover = planCover(card)
+  const onPhoto = immersive && !panel && !!cover
+  const photosLabel = onShowPhotos ? mediaLabel(card) : null
+  const photosButton = photosLabel ? (
+    <button
+      type="button"
+      onClick={onShowPhotos}
+      data-show-photos
+      aria-label={`${photosLabel}. show in photos view`}
+      className="absolute bottom-2 right-2 z-10 inline-flex min-h-[32px] items-center gap-1 rounded-full border-2 border-brand-ink bg-white px-3 text-[13px] font-bold text-brand-ink shadow-[2px_2px_0_var(--brand-ink)] hover:bg-brand-tint"
+    >
+      <Images className="h-3.5 w-3.5 flex-none" strokeWidth={2.5} aria-hidden="true" />
+      {photosLabel}
+    </button>
+  ) : null
   // Every public card can be reported, except by whoever made it.
   const reportable = !ownerEdit && !(viewerId && card.author.id === viewerId)
 
@@ -368,13 +389,13 @@ export function DiscoverCard({
         )}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={card.imageUrl ?? ""} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        <img src={cover ?? ""} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div className="flex flex-none flex-col px-4 pb-1 pt-3.5" style={{ background: top }}>
             {head}
           </div>
           <div aria-hidden="true" className="h-8 flex-none" style={{ background: `linear-gradient(${top}, rgba(31,20,32,0))` }} />
-          <div aria-hidden="true" className="min-h-[24px] flex-1" />
+          <div className="relative min-h-[24px] flex-1">{photosButton}</div>
           <div aria-hidden="true" className="h-10 flex-none" style={{ background: `linear-gradient(rgba(31,20,32,0), ${bottom})` }} />
           <div className="flex flex-none flex-col gap-3 px-4 pb-4 pt-1" style={{ background: bottom }}>
             {titleBlock}
@@ -411,10 +432,11 @@ export function DiscoverCard({
     >
       {head}
 
-      {card.imageUrl ? (
+      {cover ? (
         <div className={cn("relative flex-none overflow-hidden rounded-2xl border-2 border-brand-ink bg-brand-tint", coverClassName)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={card.imageUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={cover} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          {photosButton}
         </div>
       ) : (
         <div

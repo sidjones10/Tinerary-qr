@@ -6,7 +6,7 @@ import { ArrowLeft } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
 import { CountingSwitch, useIncludeExcluded } from "@/components/admin/admin-numbers"
-import { WeeklyReportTable, useWeeklyReport } from "@/components/admin/weekly-report"
+import { DiscoverViewsTable, WeeklyReportTable, useWeeklyReport } from "@/components/admin/weekly-report"
 import { REPORT_TIME_ZONE } from "@/lib/admin-metrics"
 
 interface ExcludedAccount {
@@ -71,6 +71,7 @@ function WeeklyReport() {
         </p>
       )}
       {weeks && <WeeklyReportTable weeks={weeks} />}
+      {weeks && <DiscoverViewsTable weeks={weeks} />}
 
       <ExcludedAccounts accounts={excluded} onChanged={() => setRefresh((n) => n + 1)} />
     </div>

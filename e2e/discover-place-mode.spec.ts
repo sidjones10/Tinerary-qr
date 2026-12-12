@@ -88,7 +88,9 @@ test("\"more amsterdam plans\" enters place mode: only amsterdam, the entered pl
 test("entering from a plan further down puts that plan first and never shows it again", async ({ page }) => {
   await openDiscover(page)
   await page.locator(`[data-card-id="${ams2.id}"]`).getByRole("button", { name: /more amsterdam plans/i }).click()
-  expect(await feedTitles(page)).toEqual([ams2.title, ams1.title, ams3.title])
+  // Read the feed once place mode has taken over, not in the moment before the route changes.
+  await expect(chip(page)).toBeVisible()
+  await expect.poll(() => feedTitles(page)).toEqual([ams2.title, ams1.title, ams3.title])
 })
 
 test("nyc and new york city land together", async ({ page }) => {
@@ -279,7 +281,7 @@ test.describe("with cover photos (story 66)", () => {
   })
 
   test("the first card with photos teaches the two directions, once", async ({ page }) => {
-    await openDiscover(page)
+    await openDiscover(page, "/discover?view=photos") // story 68b: media cards are the "photos" view
     const hint = page.getByRole("dialog", { name: "two ways to move" })
     await expect(hint).toBeVisible()
     await expect(hint).toContainText("you’ll only see this once.")
@@ -293,7 +295,7 @@ test.describe("with cover photos (story 66)", () => {
   test("→ through the photos onto the plan goes into the place; ← past the first photo leaves", async ({ page }, info) => {
     test.skip(info.project.name !== "desktop", "keyboard")
     await page.addInitScript(() => localStorage.setItem("discover_loop_hint_seen", "1"))
-    await openDiscover(page)
+    await openDiscover(page, "/discover?view=photos") // story 68b: media cards are the "photos" view
     const panel = (i: number) => page.locator(`[data-card-id="${ams1.id}"] [data-panel]`).nth(i)
     // Two photos, then the plan panel: the second → lands on the plan and goes into the place.
     await page.keyboard.press("ArrowRight")

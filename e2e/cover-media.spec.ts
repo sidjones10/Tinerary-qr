@@ -131,7 +131,7 @@ test.beforeEach(async () => {
 for (const signedIn of [false, true]) {
   test(`${signedIn ? "signed in" : "signed out"}: a card with photos is the photos, then the plan`, async ({ page, context, baseURL }) => {
     if (signedIn) await signIn(context, baseURL!)
-    await page.goto("/discover")
+    await page.goto("/discover?view=photos") // story 68b: media cards are the "photos" view
     const first = cardFor(page, CARDS[0].title)
     await expect(first).toBeVisible()
     await expect(panels(first)).toHaveCount(4)
@@ -159,7 +159,7 @@ for (const signedIn of [false, true]) {
 }
 
 test("only the first photo loads with the card; the rest wait until the card is close", async ({ page }) => {
-  await page.goto("/discover")
+  await page.goto("/discover?view=photos") // story 68b: media cards are the "photos" view
   const far = page.locator(`[data-card-id="${id(4)}"]`)
   await expect(far).toBeAttached()
   await expect(far.locator("img[data-cover]")).toHaveCount(1)
@@ -169,7 +169,7 @@ test("only the first photo loads with the card; the rest wait until the card is 
 })
 
 test("words on a photo sit on a solid scrim", async ({ page }) => {
-  await page.goto("/discover")
+  await page.goto("/discover?view=photos") // story 68b: media cards are the "photos" view
   const band = cardFor(page, CARDS[0].title).locator("[data-scrim]").first()
   await expect(band).toBeVisible()
   const bg = await band.evaluate((el) => getComputedStyle(el).backgroundColor)
@@ -177,7 +177,7 @@ test("words on a photo sit on a solid scrim", async ({ page }) => {
 })
 
 test("moving sideways: swipe on a phone, keys and buttons with a mouse", async ({ page }, info) => {
-  await page.goto("/discover")
+  await page.goto("/discover?view=photos") // story 68b: media cards are the "photos" view
   const first = cardFor(page, CARDS[0].title)
   await expect(first).toBeVisible()
   const row = first.locator("[data-panels]")
@@ -196,7 +196,7 @@ test("moving sideways: swipe on a phone, keys and buttons with a mouse", async (
 })
 
 test("at the largest text size the title, author and steal button still fit on a photo", async ({ page }, info) => {
-  await page.goto("/discover")
+  await page.goto("/discover?view=photos") // story 68b: media cards are the "photos" view
   const first = cardFor(page, CARDS[0].title)
   await expect(first).toBeVisible()
   await doubleAllText(page)
@@ -221,7 +221,7 @@ test("at the largest text size the title, author and steal button still fit on a
 })
 
 test("signed out, report asks you to sign in first", async ({ page }) => {
-  await page.goto("/discover")
+  await page.goto("/discover?view=photos") // story 68b: media cards are the "photos" view
   const first = cardFor(page, CARDS[0].title)
   await panels(first).nth(0).getByRole("button", { name: /^report/ }).click()
   const sheet = page.getByRole("dialog")
@@ -230,7 +230,7 @@ test("signed out, report asks you to sign in first", async ({ page }) => {
 
 test("signed in, reporting a card takes its photos off discover", async ({ page, context, baseURL }) => {
   await signIn(context, baseURL!)
-  await page.goto("/discover")
+  await page.goto("/discover?view=photos") // story 68b: media cards are the "photos" view
   const first = cardFor(page, CARDS[0].title)
   await panels(first).nth(0).getByRole("button", { name: /^report/ }).click()
   const sheet = page.getByRole("dialog")

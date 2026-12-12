@@ -35,9 +35,10 @@ const STEAL_KEY = "discover_steal_from"
  * "steal this" was tapped on discover. The copy is made on the steal page
  * (after a sign-up, sometimes), so remember where it started until then.
  */
-export function rememberDiscoverSteal(tripId: string, place: string | null) {
+export function rememberDiscoverSteal(tripId: string, place: string | null, view: string | null = null) {
   try {
-    sessionStorage.setItem(STEAL_KEY, JSON.stringify({ tripId, place, at: Date.now() }))
+    // Story 68b: which view ("plans" or "photos") the steal started in.
+    sessionStorage.setItem(STEAL_KEY, JSON.stringify({ tripId, place, view, at: Date.now() }))
   } catch {
     // Storage can be unavailable; the steal still happens, just unmeasured.
   }
@@ -49,9 +50,9 @@ export function logDiscoverStealIfFromDiscover(tripId: string) {
     const raw = sessionStorage.getItem(STEAL_KEY)
     if (!raw) return
     sessionStorage.removeItem(STEAL_KEY)
-    const saved = JSON.parse(raw) as { tripId?: string; place?: string | null; at?: number }
+    const saved = JSON.parse(raw) as { tripId?: string; place?: string | null; view?: string | null; at?: number }
     if (saved.tripId !== tripId || !saved.at || Date.now() - saved.at > 30 * 60_000) return
-    logDiscoverEvent("discover_steal", tripId, saved.place ?? null)
+    logDiscoverEvent("discover_steal", tripId, saved.place ?? null, saved.view ?? null)
   } catch {
     // ignore
   }

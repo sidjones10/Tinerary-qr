@@ -143,6 +143,10 @@ test("the weekly report puts last week beside the week before", async ({ page },
   await expect(signups.locator("td").nth(1)).toHaveText("2")
   await expect(signups.locator("td").nth(2)).toHaveText("+4")
   await expect(page.locator('tr[data-metric="guest_answers"] td').nth(2)).toHaveText("same")
+  // Story 68b: discover's two views, side by side.
+  await expect(page.getByRole("heading", { name: "discover: plans view and photos view" })).toBeVisible()
+  await expect(page.locator('tr[data-metric="discover_seen"] th')).toContainText("cards seen")
+  await expect(page.locator('tr[data-metric="discover_view_switched_back"] th')).toContainText("people who switched back")
   await expect(page.getByRole("heading", { name: "left out of the numbers" })).toBeVisible()
   await expect(page.getByText("@qa_dani")).toBeVisible()
 

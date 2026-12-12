@@ -1,11 +1,12 @@
 "use client"
 
+import { coverHref } from "@/lib/cover-media"
 import { editHref } from "@/lib/start-flow"
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import Link from "next/link"
 import { AppHeader } from "@/components/app-header"
-import { Bookmark, Calendar, Check, CircleHelp, Copy, Link2, Loader2, MapPin, Pencil, Printer, UserPlus, X } from "lucide-react"
+import { Bookmark, Calendar, Check, CircleHelp, Copy, Link2, Loader2, MapPin, Pencil, Printer, UserPlus, X, Image as ImageIcon } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { DayCard, TypeLabel } from "@/components/brand"
 import { countShare, logGrowthEvent } from "@/lib/growth"
@@ -658,6 +659,13 @@ function OwnerActions({ trip, noun, isOwner }: { trip: TripPageTrip; noun: strin
           print cards
         </Link>
       </div>
+      {/* Story 66: the photos discover shows first. Public, separate from the group album. */}
+      {isOwner && (
+        <Link href={coverHref(trip.id)} className={`${PILL_OUTLINE} min-h-[48px]`}>
+          <ImageIcon className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+          cover media for discover
+        </Link>
+      )}
     </div>
   )
 }

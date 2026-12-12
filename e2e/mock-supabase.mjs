@@ -171,8 +171,9 @@ export function startMock() {
       return
     }
     const raw = Buffer.concat(chunks)
-    const isStorage = url.pathname.startsWith("/storage/v1/")
-    const text = isStorage ? "" : raw.toString()
+    // Uploads to storage are files, not JSON (story 66's cover photos).
+    const isFile = url.pathname.startsWith("/storage/v1/object/") && req.method !== "DELETE"
+    const text = isFile ? "" : raw.toString()
     const body = text ? JSON.parse(text) : null
     let contentRange = null
     const send = (status, value) => {
@@ -272,9 +273,10 @@ export function startMock() {
       }
       return send(200, {})
     }
-    if (isStorage) {
-      // Uploads are kept (as base64) so tests can check what the browser sent.
-      if (req.method === "POST" || req.method === "PUT") uploads.push({ path: url.pathname, type: req.headers["content-type"] || "", size: raw.length, data: raw.toString("base64") })
+    if (url.pathname.startsWith("/storage/v1/")) {
+      log.push({ method: req.method, table: "storage", body: { path: url.pathname, bytes: raw.length, ...(body || {}) } })
+      // Uploads are kept (as base64) so tests can check what the browser sent (story 64).
+      if (isFile && (req.method === "POST" || req.method === "PUT")) uploads.push({ path: url.pathname, type: req.headers["content-type"] || "", size: raw.length, data: raw.toString("base64") })
       return send(200, { Key: "x" })
     }
     if (url.pathname.startsWith("/rest/v1/rpc/")) {

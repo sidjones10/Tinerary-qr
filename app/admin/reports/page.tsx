@@ -1,5 +1,6 @@
 "use client"
 
+import { ReportedCoverMedia } from "@/components/admin/reported-cover-media"
 import { useState, useEffect, useCallback } from "react"
 import Link from "next/link"
 import {
@@ -466,6 +467,10 @@ export default function AdminReportsPage() {
                   </div>
                 )}
               </div>
+
+              {selectedReport.itinerary && (
+                <ReportedCoverMedia tripId={selectedReport.itinerary.id} onRemoved={() => handleReview("resolved")} />
+              )}
 
               {/* Admin Notes */}
               <div>

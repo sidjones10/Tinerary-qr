@@ -1,12 +1,19 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { useRouter } from "next/navigation"
-import { ChevronDown, ChevronUp } from "lucide-react"
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp } from "lucide-react"
 import { StartLink } from "@/components/start/start-link"
 import { DiscoverCard, DiscoverCardSkeleton } from "@/components/discover/discover-card"
 import { MediaCard } from "@/components/discover/media-card"
+import { PlaceChip, PlaceEndCard, PlanPlaceFooter } from "@/components/discover/place-parts"
+import { LoopHint, loopHintSeen, markLoopHintSeen } from "@/components/discover/loop-hint"
 import { fetchDiscoverCards } from "@/lib/discover-data"
+import { placeCount, placeFeed, placeFeedBySlug, placeLabel } from "@/lib/discover-place"
+import { discoverHref, readDiscoverParams } from "@/lib/discover-url"
+import { logDiscoverEvent, rememberDiscoverSteal } from "@/lib/discover-events"
+import { fetchCardOrigins } from "@/lib/discover-origins"
+import { placeKey, placeSlug } from "@/lib/place-key"
 import { DISCOVER_FILTERS, emptyTitle, filterCards, moveSelection, type DiscoverCardData, type DiscoverFilter } from "@/lib/discover"
 import { rememberFeedPosition, takeFeedPosition } from "@/lib/feed-position"
 import { tripPath } from "@/lib/trip-link"
@@ -16,7 +23,8 @@ import { useInputKind } from "@/hooks/use-input-kind"
 /** The grid is for the saved, liked and profile lists only; discover itself is one card at a time. */
 export const CARD_GRID = "grid list-none grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-7 p-0"
 
-const COVER = "min-h-[88px] flex-1"
+// The cover gives up its room first, so "more [place] plans" fits under the actions on a phone.
+const COVER = "min-h-[44px] flex-1"
 const KBD =
   "mx-0.5 inline-flex h-[30px] min-w-[30px] items-center justify-center rounded-lg border-2 border-brand-ink bg-white px-1.5 text-[13px] font-bold shadow-[2px_2px_0_var(--brand-ink)]"
 
@@ -35,12 +43,13 @@ function typing(target: EventTarget | null): boolean {
 // because some touch-screen computers report no mouse while one is in use.
 const BY_SCREEN = {
   keysBlock: "hidden [@media(hover:hover)_and_(pointer:fine)]:block",
+  keysFlex: "hidden [@media(hover:hover)_and_(pointer:fine)]:flex",
   keysInline: "hidden [@media(hover:hover)_and_(pointer:fine)]:inline",
   swipe: "[@media(hover:hover)_and_(pointer:fine)]:hidden",
 }
 function hintClasses(input: "keys" | "touch" | null) {
-  if (input === "keys") return { keysBlock: "block", keysInline: "inline", swipe: "hidden" }
-  if (input === "touch") return { keysBlock: "hidden", keysInline: "hidden", swipe: "" }
+  if (input === "keys") return { keysBlock: "block", keysFlex: "flex", keysInline: "inline", swipe: "hidden" }
+  if (input === "touch") return { keysBlock: "hidden", keysFlex: "hidden", keysInline: "hidden", swipe: "" }
   return BY_SCREEN
 }
 
@@ -52,22 +61,58 @@ function hintClasses(input: "keys" | "touch" | null) {
  * each card: a swipe on a touch screen; scroll, the arrow keys and enter with a keyboard,
  * where it sits in a single centred column.
  */
-export function DiscoverFeed({ viewerId, className }: { viewerId: string | null; className?: string }) {
+export function DiscoverFeed(props: { viewerId: string | null; className?: string }) {
+  // The feed reads ?place= from the link; the page around it can still be built ahead of time.
+  return (
+    <Suspense fallback={null}>
+      <Feed {...props} />
+    </Suspense>
+  )
+}
+
+// How far a finger has to move sideways, and how much more sideways than up or
+// down, for it to count as a swipe into (or back out of) a plan's place.
+const SWIPE_MIN = 60
+const SWIPE_RATIO = 1.5
+const PLACE_RETURN_KEY = "discover_place_return_to"
+
+/**
+ * Story 67, the discover loop: scrolling moves through plans from every
+ * place; going into a plan (a sideways swipe, →, or "more [place] plans")
+ * turns scrolling into that place only, until the visitor leaves (the chip's
+ * ×, back, escape, ←, or a swipe the other way). The place is in the link.
+ */
+function Feed({ viewerId, className }: { viewerId: string | null; className?: string }) {
   const router = useRouter()
+  const pathname = usePathname()
+  const search = useSearchParams()
+  const params = readDiscoverParams(search)
   const list = useRef<HTMLUListElement>(null)
   const [cards, setCards] = useState<DiscoverCardData[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [filter, setFilter] = useState<DiscoverFilter>("all")
   const [selected, setSelected] = useState(0)
   const [height, setHeight] = useState<number | null>(null)
-  const hint = hintClasses(useInputKind())
+  const [origins, setOrigins] = useState<Record<string, { id: string; slug: string | null }>>({})
+  const inputKind = useInputKind()
+  const hint = hintClasses(inputKind)
+  const [loopHint, setLoopHint] = useState(false)
+  // Set when this page pushed the place-mode entry, so leaving can go back to it.
+  const pushedPlace = useRef(false)
+  const touch = useRef<{ x: number; y: number } | null>(null)
 
   const load = useCallback(() => {
     let cancelled = false
     setCards(null)
     setFailed(false)
-    fetchDiscoverCards()
-      .then((rows) => !cancelled && setCards(rows))
+    // Every plan on discover is loaded, so place mode can count and list a
+    // place's plans in the ranked order (discover_cards caps this at 200).
+    fetchDiscoverCards(200)
+      .then((rows) => {
+        if (cancelled) return
+        setCards(rows)
+        fetchCardOrigins(rows.map((row) => row.id)).then((found) => !cancelled && setOrigins(found))
+      })
       .catch(() => {
         if (cancelled) return
         setFailed(true)
@@ -81,7 +126,22 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
   // Reload when the viewer changes, so "saved" matches who is looking.
   useEffect(() => load(), [load, viewerId])
 
-  const shown = useMemo(() => filterCards(cards ?? [], filter), [cards, filter])
+  // Place mode: the plan entered from, then other plans for its place.
+  const placeCards = useMemo(() => {
+    if (!cards || !params.place) return null
+    const fromCard = params.from ? cards.find((card) => card.id === params.from) : undefined
+    const list =
+      fromCard && placeSlug(placeKey(fromCard.location)) === params.place
+        ? placeFeed(cards, fromCard.id, filter)
+        : placeFeedBySlug(cards, params.place, filter)
+    return list.length > 0 ? list : null
+  }, [cards, params.place, params.from, filter])
+  const inPlace = placeCards !== null
+  const place = inPlace ? { label: placeLabel(placeCards[0]), key: placeKey(placeCards[0].location)?.town ?? params.place } : null
+  const everything = useMemo(() => filterCards(cards ?? [], filter), [cards, filter])
+  const shown = placeCards ?? everything
+  // In place mode the end card ("that’s every … plan") is one more stop.
+  const total = shown.length + (inPlace ? 1 : 0)
   const loading = cards === null
 
   // The phone feed fills what is left of the screen under whatever sits above it.
@@ -95,7 +155,7 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
     measure()
     window.addEventListener("resize", measure)
     return () => window.removeEventListener("resize", measure)
-  }, [loading, shown.length])
+  }, [loading, shown.length, inPlace])
 
   const slides = useCallback(() => [...(list.current?.querySelectorAll<HTMLElement>("li[data-slide]") ?? [])], [])
 
@@ -135,16 +195,140 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
     setSelected(nearest)
   }, [slides])
 
+  /** Into place mode from this plan: one history entry, however many plans follow. */
+  const enterPlace = useCallback(
+    (card: DiscoverCardData) => {
+      if (!cards || placeCount(cards, card) < 2) return
+      const key = placeKey(card.location)
+      if (!key) return
+      if (inPlace) {
+        // Already in this place: "more [place] plans" just moves on.
+        const next = moveSelection(selected, 1, total)
+        setSelected(next)
+        goTo(next, false)
+        return
+      }
+      try {
+        sessionStorage.setItem(PLACE_RETURN_KEY, card.id)
+      } catch {
+        // Storage can be unavailable; they come back to the top instead.
+      }
+      pushedPlace.current = true
+      logDiscoverEvent("place_mode_entered", card.id, key.town)
+      router.push(discoverHref(pathname, search, { place: placeSlug(key), from: card.id }), { scroll: false })
+    },
+    [cards, inPlace, selected, total, goTo, router, pathname, search],
+  )
+
+  /** Back to the everything feed, at the card they left. */
+  const leavePlace = useCallback(() => {
+    if (!inPlace) return
+    if (pushedPlace.current) {
+      pushedPlace.current = false
+      router.back()
+      return
+    }
+    router.replace(discoverHref(pathname, search, { place: null }), { scroll: false })
+  }, [inPlace, router, pathname, search])
+
+  // Whenever place mode starts or ends (a tap, the back button, a link), start
+  // at the right card: the top of the place, or the card they left.
+  const wasInPlace = useRef<boolean | null>(null)
+  useLayoutEffect(() => {
+    if (loading) return
+    const before = wasInPlace.current
+    wasInPlace.current = inPlace
+    if (before === null || before === inPlace) return
+    let index = 0
+    if (!inPlace) {
+      pushedPlace.current = false
+      let back: string | null = null
+      try {
+        back = sessionStorage.getItem(PLACE_RETURN_KEY)
+        sessionStorage.removeItem(PLACE_RETURN_KEY)
+      } catch {
+        // ignore
+      }
+      index = Math.max(0, shown.findIndex((card) => card.id === back))
+    }
+    setSelected(index)
+    // The new list is already drawn by the time this runs.
+    const el = slides()[index]
+    if (el && list.current) list.current.scrollTop = el.offsetTop
+    // Only when place mode starts or ends.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inPlace, loading])
+
+  // Each plan looked at inside place mode (not the one entered from) is counted once.
+  const viewed = useRef(new Set<string>())
+  useEffect(() => {
+    if (!place || selected <= 0) return
+    const card = shown[selected]
+    if (!card || viewed.current.has(`${place.key}:${card.id}`)) return
+    viewed.current.add(`${place.key}:${card.id}`)
+    logDiscoverEvent("place_plan_viewed", card.id, place.key)
+  }, [place, selected, shown])
+
+  // The first time a visitor reaches a card with photos, teach the two directions once.
+  useEffect(() => {
+    if (shown[selected]?.coverMedia?.length && !loopHintSeen()) setLoopHint(true)
+  }, [shown, selected])
+  const closeLoopHint = () => {
+    markLoopHintSeen()
+    setLoopHint(false)
+  }
+
+  const onTouchStart = (event: React.TouchEvent) => {
+    const t = event.changedTouches[0]
+    touch.current = t ? { x: t.clientX, y: t.clientY } : null
+  }
+  const onTouchEnd = (event: React.TouchEvent) => {
+    const start = touch.current
+    touch.current = null
+    const t = event.changedTouches[0]
+    if (!start || !t) return
+    // A card with its own sideways panels (story 66) handles its own swipes.
+    if ((event.target as HTMLElement | null)?.closest?.("[data-panels]")) return
+    const dx = t.clientX - start.x
+    const dy = t.clientY - start.y
+    if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * SWIPE_RATIO) return
+    if (dx < 0 && !inPlace && shown[selected]) enterPlace(shown[selected])
+    if (dx > 0 && inPlace) leavePlace()
+  }
+
+  const step = (delta: number) => {
+    const next = moveSelection(selected, delta, total)
+    setSelected(next)
+    goTo(next, true)
+  }
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       // A card with photos used ← or → to move between its own panels.
       if (event.defaultPrevented) return
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
       if (shown.length === 0 || typing(event.target)) return
-      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key]
+      if (event.key === "Escape" && inPlace) {
+        event.preventDefault()
+        leavePlace()
+        return
+      }
+      // Sideways: into a plan's place, or back out to everything. A card with
+      // its own panels (story 66) takes these first while it has one to move to.
+      if (event.key === "ArrowRight" && !inPlace && shown[selected]) {
+        event.preventDefault()
+        enterPlace(shown[selected])
+        return
+      }
+      if (event.key === "ArrowLeft" && inPlace) {
+        event.preventDefault()
+        leavePlace()
+        return
+      }
+      const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
       if (step) {
         event.preventDefault()
-        const next = moveSelection(selected, step, shown.length)
+        const next = moveSelection(selected, step, total)
         setSelected(next)
         goTo(next, true)
         return
@@ -160,7 +344,14 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [shown, selected, goTo, router])
+  }, [shown, total, selected, goTo, router, inPlace, enterPlace, leavePlace])
+
+  const footerFor = (card: DiscoverCardData, index: number) => {
+    const label = placeLabel(card)
+    // In place mode: how many plans are still below this one. Elsewhere: every other plan there.
+    const others = !label ? null : inPlace ? shown.length - 1 - index || null : Math.max(0, (cards ? placeCount(cards, card) : 0) - 1)
+    return <PlanPlaceFooter label={label} others={others} onMore={() => enterPlace(card)} original={origins[card.id] ?? null} />
+  }
 
   const pickFilter = (value: DiscoverFilter) => {
     setFilter(value)
@@ -172,10 +363,16 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
   const feedClass =
     "relative m-0 mx-auto flex h-[var(--feed-h)] w-full max-w-[480px] list-none snap-y snap-mandatory flex-col overflow-y-auto overscroll-contain p-0"
   const slideClass = "flex h-full flex-none snap-start flex-col pl-1 pr-2.5 pt-1"
+  const control =
+    "inline-flex h-11 items-center gap-1.5 rounded-full border-2 border-brand-ink bg-white px-4 text-sm font-semibold hover:bg-brand-tint disabled:opacity-40"
 
   return (
     <div className={cn("flex flex-col gap-4 text-brand-ink", className)}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        {/* In place mode the place chip takes the filters' spot; the filter still applies. */}
+        {place ? (
+          <PlaceChip label={place.label} count={shown.length} onLeave={leavePlace} />
+        ) : (
         <div role="group" aria-label="show" className="flex flex-wrap gap-2">
           {DISCOVER_FILTERS.map((option) => (
             <button
@@ -192,9 +389,16 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
             </button>
           ))}
         </div>
+        )}
         <p data-hint="keys" className={cn("text-sm font-semibold leading-5", loading || shown.length > 0 ? hint.keysBlock : "hidden")}>
           one at a time. scroll, or use the <kbd className={KBD}>↑</kbd> <kbd className={KBD}>↓</kbd> arrow keys.{" "}
-          <kbd className={KBD}>enter</kbd> opens one.
+          <kbd className={KBD}>enter</kbd> opens one. <kbd className={KBD}>→</kbd> for more from that place
+          {inPlace && (
+            <>
+              , <kbd className={KBD}>esc</kbd> to leave it
+            </>
+          )}
+          .
         </p>
       </div>
 
@@ -243,16 +447,23 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
           </button>
         </div>
       ) : (
-        <ul ref={list} style={feedStyle} className={feedClass} onScroll={onScroll}>
+        <div className="relative mx-auto w-full max-w-[480px]">
+        <ul ref={list} data-feed style={feedStyle} className={feedClass} onScroll={onScroll} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
           {shown.map((card, index) => (
-            <li key={card.id} data-slide className={slideClass}>
+            <li key={card.id} data-slide className={cn(slideClass, "relative")}>
+              {loopHint && index === selected && <LoopHint keys={inputKind === "keys"} kind={card.kind} onDone={closeLoopHint} />}
               {card.coverMedia?.length ? (
                 <MediaCard
                   card={card}
                   viewerId={viewerId}
                   onOpen={() => rememberFeedPosition(card.id)}
+                  onSteal={() => rememberDiscoverSteal(card.id, place?.key ?? null)}
                   active={index === selected}
                   near={Math.abs(index - selected) <= 1}
+                  // Story 67: swiping onto the plan panel goes into its place; back past the first photo leaves it.
+                  onEnterPlan={() => !inPlace && enterPlace(card)}
+                  onExitLeft={inPlace ? leavePlace : undefined}
+                  planFooter={footerFor(card, index)}
                   className="min-h-0 flex-1"
                 />
               ) : (
@@ -260,14 +471,16 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
                   card={card}
                   viewerId={viewerId}
                   onOpen={() => rememberFeedPosition(card.id)}
+                  onSteal={() => rememberDiscoverSteal(card.id, place?.key ?? null)}
+                  footer={footerFor(card, index)}
                   coverClassName={COVER}
                   compact
                   immersive
-                  className="min-h-0 flex-1"
+                  className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
                 />
               )}
               <p className="flex h-11 flex-none items-center justify-center gap-1.5 text-sm font-semibold">
-                {index < shown.length - 1 ? (
+                {index < shown.length - 1 || inPlace ? (
                   <>
                     <ChevronUp className={cn("h-4 w-4", hint.swipe)} strokeWidth={2.5} aria-hidden="true" />
                     <span data-hint="swipe" className={hint.swipe}>
@@ -284,7 +497,41 @@ export function DiscoverFeed({ viewerId, className }: { viewerId: string | null;
               </p>
             </li>
           ))}
+          {place && (
+            <li data-slide className={slideClass}>
+              <PlaceEndCard label={place.label} count={shown.length} onLeave={leavePlace} className="min-h-0 flex-1" />
+            </li>
+          )}
         </ul>
+        {/* Beside the feed on a wide screen with a keyboard: both directions as buttons. */}
+        <div className="absolute left-full top-1/2 ml-6 hidden -translate-y-1/2 lg:block">
+          <div role="group" aria-label="move through discover" className={cn("w-max flex-col items-start gap-2", hint.keysFlex)}>
+            <button type="button" className={control} onClick={() => step(-1)} disabled={selected <= 0}>
+              <ChevronUp className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+              previous plan
+            </button>
+            <button type="button" className={control} onClick={() => step(1)} disabled={selected >= total - 1}>
+              <ChevronDown className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+              next plan
+            </button>
+            {inPlace ? (
+              <button type="button" className={control} onClick={leavePlace}>
+                <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                back to everything
+              </button>
+            ) : (
+              shown[selected] &&
+              cards &&
+              placeCount(cards, shown[selected]) > 1 && (
+                <button type="button" className={control} onClick={() => enterPlace(shown[selected])}>
+                  into this plan’s place
+                  <ArrowRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                </button>
+              )
+            )}
+          </div>
+        </div>
+        </div>
       )}
     </div>
   )

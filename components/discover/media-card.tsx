@@ -37,6 +37,7 @@ export interface MediaCardProps extends Pick<
   | "selected"
   | "headingLevel"
   | "onSavedChange"
+  | "onSteal"
   | "className"
 > {
   /** The card on screen in the feed: ← and → move between its panels. */
@@ -73,6 +74,7 @@ export function MediaCard({
   selected = false,
   headingLevel = "h2",
   onSavedChange,
+  onSteal,
   active = false,
   near: nearProp,
   onExitLeft,
@@ -166,6 +168,7 @@ export function MediaCard({
         selected={selected}
         headingLevel={headingLevel}
         onSavedChange={onSavedChange}
+        onSteal={onSteal}
         footer={planFooter}
         className={className}
       />
@@ -365,6 +368,7 @@ export function MediaCard({
                   })()}
                   <Link
                     href={stealHref(card.id)}
+                    onClick={onSteal}
                     className="bg-brand flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-brand-ink font-display text-base font-bold text-brand-ink hover:brightness-105"
                   >
                     <Copy className="h-[17px] w-[17px]" strokeWidth={2.5} aria-hidden="true" />
@@ -400,6 +404,7 @@ export function MediaCard({
                 onOpen={onOpen}
                 headingLevel={headingLevel}
                 onSavedChange={onSavedChange}
+                onSteal={onSteal}
                 panel
                 hasMedia
                 onReported={() => setReported(true)}

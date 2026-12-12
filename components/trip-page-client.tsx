@@ -15,7 +15,8 @@ import { stolenFromHref } from "@/lib/trip-delete"
 import { TripPageSkeleton, TripPageView, type TripCredit, type TripPageTrip } from "@/components/trip-page/trip-page-view"
 import { useTripRsvp } from "@/components/trip-page/use-trip-rsvp"
 import { answerFromParam, visitorKind } from "@/lib/trip-page"
-import { cameByShareLink } from "@/lib/trip-link"
+import { currentSharePass, rememberSharePass } from "@/lib/share-pass"
+import { toPlanAccess, type PlanAccess } from "@/lib/plan-access"
 import { logGrowthEvent } from "@/lib/growth"
 import { censorText } from "@/lib/content-moderation"
 import { isTripKind, tripDateLine } from "@/lib/trip-type"
@@ -468,29 +469,8 @@ interface EventData {
   [key: string]: unknown
 }
 
-const SHARED_KEY = "tinerary_shared_link:"
-
 /** How long a plan page has to be in the background before it is read again. */
 const REFRESH_AFTER_MS = 15_000
-
-/**
- * Whether this device opened the plan's own shared link (story 83). Kept per
- * plan, so signing in, coming back from a copy, or opening the plain address
- * later does not take the question away from someone it was sent to.
- */
-function readSharedLink(tripId: string, search: string, byShareLink = false): boolean {
-  const key = SHARED_KEY + tripId
-  // Story 89: opening the plan's share link (or any link sent before it) is
-  // coming by the shared link, as ?share=1 was.
-  const now = byShareLink || cameByShareLink(search)
-  try {
-    if (now) localStorage.setItem(key, "1")
-    return now || localStorage.getItem(key) === "1"
-  } catch {
-    // No storage: only this visit's address counts.
-    return now
-  }
-}
 
 /**
  * The trip page itself. Rendered at /p/[slug] (the address people share) and,
@@ -504,12 +484,12 @@ function readSharedLink(tripId: string, search: string, byShareLink = false): bo
 export function TripPageClient({
   id,
   initial = null,
-  arrivedByShare = false,
+  shareToken = null,
 }: {
   id: string
   initial?: TripPageTrip | null
-  /** Opened by the plan's share link, or by a link sent before story 89. */
-  arrivedByShare?: boolean
+  /** The share link's code, when the plan was opened by its share link (story 89). */
+  shareToken?: string | null
 }) {
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
@@ -522,6 +502,8 @@ export function TripPageClient({
   const [isCohost, setIsCohost] = useState(false)
   const [credit, setCredit] = useState<TripCredit | null>(null)
   const [arrival, setArrival] = useState<{
+    /** Story 91: the share link's code this device holds for the plan, if any. */
+    pass: string | null
     shared: boolean
     hasInviteParam: boolean
     answer: ReturnType<typeof answerFromParam>
@@ -530,12 +512,17 @@ export function TripPageClient({
   // How they got here, and any answer carried in the address.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
+    // Opening the share link keeps its code on this device, so coming back by
+    // the readable address, or after signing in, still counts as invited.
+    rememberSharePass(id, shareToken)
+    const pass = currentSharePass(id, shareToken)
     setArrival({
-      shared: readSharedLink(id, window.location.search, arrivedByShare),
+      pass,
+      shared: !!pass,
       hasInviteParam: params.has("invite") || params.has("rsvp"),
       answer: answerFromParam(params.get("rsvp")),
     })
-  }, [id, arrivedByShare])
+  }, [id, shareToken])
 
   // "your friends see the changes as soon as you save" (story 89): the page
   // is never cached, so opening the link shows the plan as last saved, and a
@@ -715,7 +702,7 @@ export function TripPageClient({
   }, [event?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Count a logged-out open, marked with whether it came by the plan's own
-  // shared link (story 83's ?share=1, or an invite link). The admin numbers
+  // share link (story 89), or an invite link. The admin numbers
   // count only those as "shared links opened" (story 80).
   useEffect(() => {
     if (!event || authLoading || user || !arrival) return
@@ -764,55 +751,73 @@ export function TripPageClient({
     }
   }, [isOwner, event?.id])
 
+  // Story 91: who this person is to the plan, as the database sees it. The
+  // share link's code goes with every read; nothing else counts.
+  const pass = arrival?.pass ?? null
+  const [access, setAccess] = useState<PlanAccess | null>(null)
+
   const rsvp = useTripRsvp({
     tripId: id,
     signedIn: !!user,
-    enabled: ready && isValidUUID(id),
-    // An answer in the address comes from an email invitation.
-    initialAnswer: answersOpen && arrival?.hasInviteParam ? (arrival.answer ?? null) : null,
+    enabled: ready && isValidUUID(id) && access !== null,
+    // An answer in the address comes from an email invitation; it is taken
+    // only from someone who may answer.
+    initialAnswer: answersOpen && arrival?.hasInviteParam && access?.can_answer ? (arrival.answer ?? null) : null,
+    shareToken: pass,
   })
 
   // Story 63: exact stop addresses, for the people allowed them. The database
   // decides who (trip_stop_addresses); asked again when this viewer's answer changes.
   const myAnswer = rsvp.rows?.find((r) => r.is_you)?.response ?? ""
-  const [addresses, setAddresses] = useState<Record<string, string>>({})
+  // Asked again when this viewer's answer changes (it may put them on the plan).
   useEffect(() => {
-    if (!event?.id || !isValidUUID(event.id) || authLoading) return
+    if (!event?.id || !isValidUUID(event.id) || authLoading || !arrival) return
     let cancelled = false
     createClient()
-      .rpc("trip_stop_addresses", { p_itinerary_id: event.id, p_guest_token: user ? null : getGuestToken() })
+      .rpc("plan_access", { p_itinerary_id: event.id, p_guest_token: user ? null : getGuestToken(), p_share_token: pass })
+      .then(({ data }) => {
+        if (!cancelled) setAccess(toPlanAccess(data))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [event?.id, user?.id, authLoading, pass, myAnswer]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [addresses, setAddresses] = useState<Record<string, string>>({})
+  useEffect(() => {
+    if (!event?.id || !isValidUUID(event.id) || authLoading || !arrival) return
+    let cancelled = false
+    createClient()
+      .rpc("trip_stop_addresses", { p_itinerary_id: event.id, p_guest_token: user ? null : getGuestToken(), p_share_token: pass })
       .then(({ data }) => {
         if (!cancelled) setAddresses(addressMap(data))
       })
     return () => {
       cancelled = true
     }
-  }, [event?.id, user?.id, authLoading, myAnswer]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [event?.id, user?.id, authLoading, myAnswer, pass]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Story 90: notes follow the same rule (trip_notes), asked again when this viewer's answer changes.
   const [notes, setNotes] = useState<TripNotes>(NO_NOTES)
   useEffect(() => {
-    if (!event?.id || !isValidUUID(event.id) || authLoading) return
+    if (!event?.id || !isValidUUID(event.id) || authLoading || !arrival) return
     let cancelled = false
     createClient()
-      .rpc("trip_notes", { p_itinerary_id: event.id, p_guest_token: user ? null : getGuestToken() })
+      .rpc("trip_notes", { p_itinerary_id: event.id, p_guest_token: user ? null : getGuestToken(), p_share_token: pass })
       .then(({ data }) => {
         if (!cancelled) setNotes(noteMap(data))
       })
     return () => {
       cancelled = true
     }
-  }, [event?.id, user?.id, authLoading, myAnswer]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [event?.id, user?.id, authLoading, myAnswer, pass]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const kind = visitorKind({
     isOwner: isOwner || isCohost,
-    isPublic: event?.is_public !== false,
-    hasInviteParam: !!arrival?.hasInviteParam,
-    isInvitee,
-    cameByShareLink: !!arrival?.shared,
-    answeredHere: !!rsvp.rows?.some((r) => r.is_you),
+    canAnswer: access?.can_answer === true,
     answersOpen,
   })
+  // Story 91: on the plan (owner, share link, added by the owner) or not.
+  const onPlan = isOwner || isCohost || access?.on_plan === true
 
   if (notFound) {
     return <EventNotFound />
@@ -842,9 +847,10 @@ export function TripPageClient({
     )
   }
 
-  // Hidden unless the owner (or a co-host) is looking, or the owner shows them to everyone.
-  const listedHidden = event.show_on_discover === true && event.show_exact_addresses !== true && !isOwner && !isCohost
-  const notesHidden = event.show_on_discover === true && event.show_notes_public !== true && !isOwner && !isCohost
+  // Story 91: hidden from anyone not on the plan (listed on discover or not),
+  // unless the owner shows them to everyone.
+  const listedHidden = !onPlan && event.show_exact_addresses !== true
+  const notesHidden = !onPlan && event.show_notes_public !== true
   const trip: TripPageTrip = {
     id: event.id,
     slug: event.slug ?? null,
@@ -862,17 +868,20 @@ export function TripPageClient({
     hidden_reason: isOwner ? hiddenReason : null,
     days: ((event.days as TripPageTrip["days"] | undefined) ?? []).map((day) => ({
       ...day,
-      // On a plan listed on discover, people outside it see the area only.
+      // People outside the plan see the area only.
       activities: day.activities.map((stop) => ({
         ...stop,
         location: shownPlace(stop.location, stop.id ? addresses[stop.id] : null, { listed: listedHidden }),
-        // Story 90: a note only when trip_notes() gave it, on a plan listed on discover.
+        // Story 90/91: for people outside the plan, a note only when trip_notes() gave it.
         description: shownNote(stop.description, stop.id ? notes.stops[stop.id] : null, { listed: notesHidden }),
       })),
     })),
     listed: event.show_on_discover === true,
     show_exact_addresses: event.show_exact_addresses === true,
     show_notes_public: event.show_notes_public === true,
+    ask_before_details: (event.ask_before_details as boolean | undefined) === true,
+    on_plan: onPlan,
+    share_token: pass,
   }
 
   return <TripPageView trip={trip} kind={kind} isOwner={isOwner} signedIn={!!user} userId={user?.id ?? null} credit={credit} rsvp={rsvp} />

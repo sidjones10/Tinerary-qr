@@ -3,7 +3,7 @@
  * email, whether or not they have an account.
  *
  * It never asks for a sign-up. Each answer button opens the plan's own
- * shared link (story 83's ?share=1, so the answer bar shows) with the answer
+ * share link (story 89; it is what lets them answer, story 91) with the answer
  * picked (?rsvp=…); someone not signed in is then asked only for a first
  * name. No link carries the recipient's email address or goes through /auth.
  *
@@ -62,7 +62,6 @@ export function buildInviteEmail(input: {
   const stops = (input.stops ?? []).map((s) => (s ?? "").trim()).filter(Boolean).slice(0, INVITE_STOPS)
 
   const plan = tripShareUrl(trip, origin)
-  // The share link has no query string; the readable fallback has ?share=1.
   const join = plan.includes("?") ? "&" : "?"
   const links = {
     going: `${plan}${join}rsvp=accept`,

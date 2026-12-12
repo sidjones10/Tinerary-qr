@@ -13,6 +13,8 @@ import { mock, resetMock, signIn, USER_ID } from "./helpers"
 
 const TRIP_ID = "90909090-9090-4090-8090-909090909090"
 const SLUG = "cabin-weekend"
+// Story 91: the plan's share link (the mock's default: its id without dashes). Only it puts a visitor on the plan.
+const SHARE_LINK = TRIP_ID.replace(/-/g, "")
 const HOUSE_STOP = "90909090-9090-4090-8090-000000000001"
 const DINNER_STOP = "90909090-9090-4090-8090-000000000002"
 const DOOR = "Door code 4471"
@@ -83,21 +85,19 @@ test("signed out, the readable address of a public plan has no note text in its 
   await shot(page, "visitor-largest-text")
 })
 
-test("someone who says i'm in sees the notes", async ({ page }) => {
+test("someone who opens the share link sees the notes straight away (story 91)", async ({ page }) => {
   await seed()
-  await page.goto(`/p/${SLUG}?share=1`)
-  await expect(page.getByText("the house", { exact: true }).first()).toBeVisible()
-  expect(await page.content()).not.toMatch(NOTE_TEXT)
-  await page.getByRole("button", { name: "i’m in" }).filter({ visible: true }).click()
-  await page.getByLabel("your first name").filter({ visible: true }).fill("Riley")
-  await page.getByRole("button", { name: "send" }).filter({ visible: true }).click()
+  await page.goto(`/p/${SHARE_LINK}`)
   await expect(page.getByText(DOOR).first()).toBeVisible()
   await expect(page.getByText(RES).first()).toBeVisible()
 })
 
-test("a plan not on discover shows notes to anyone with the link", async ({ page }) => {
+test("story 91: a plan not on discover shows notes to people with its share link only", async ({ page }) => {
   await seed({ listed: false })
   await page.goto(`/p/${SLUG}`)
+  await expect(page.getByText("the house", { exact: true }).first()).toBeVisible()
+  expect(await page.content()).not.toMatch(NOTE_TEXT)
+  await page.goto(`/p/${SHARE_LINK}`)
   await expect(page.getByText(DOOR).first()).toBeVisible()
 })
 

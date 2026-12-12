@@ -1,15 +1,17 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { answerLabel, duplicateNote, fetchGuestAnswers, removeGuestAnswer, type GuestAnswer } from "@/lib/guest-answers"
+import { answerLabel, approvePlanAnswer, fetchPlanAnswers, planDuplicateNote, removePlanAnswer, type PlanAnswer } from "@/lib/guest-answers"
 import { RemoveButton } from "./remove-button"
 
 /**
- * For the person who made the plan: every answer that came through the link
- * with just a first name. Two devices using the same name are both kept and
- * marked, and any answer can be removed.
+ * For the person who made the plan (story 91): every answer, from people
+ * with an account and people who gave just a first name, with "remove"
+ * beside each. Answers waiting for an ok ("ask me before a new person sees
+ * details") come first, with "ok". Two devices using the same name are both
+ * kept and marked.
  */
-export function GuestAnswers({
+export function PlanAnswers({
   tripId,
   refreshKey,
   onChanged,
@@ -19,56 +21,90 @@ export function GuestAnswers({
   refreshKey: string
   onChanged: () => void
 }) {
-  const [answers, setAnswers] = useState<GuestAnswer[]>([])
+  const [answers, setAnswers] = useState<PlanAnswer[]>([])
+  const [failed, setFailed] = useState("")
 
   const load = useCallback(async () => {
-    setAnswers(await fetchGuestAnswers(tripId))
+    setAnswers(await fetchPlanAnswers(tripId))
   }, [tripId])
 
   useEffect(() => {
     let cancelled = false
-    fetchGuestAnswers(tripId).then((list) => !cancelled && setAnswers(list))
+    fetchPlanAnswers(tripId).then((list) => !cancelled && setAnswers(list))
     return () => {
       cancelled = true
     }
   }, [tripId, refreshKey])
 
   if (answers.length === 0) return null
-  const note = duplicateNote(answers)
+  const note = planDuplicateNote(answers)
 
   return (
     <div className="flex flex-col gap-1.5 border-t-[1.5px] border-brand-line pt-3">
-      <h3 className="font-display text-base font-bold leading-6">answers from your link</h3>
+      <h3 className="font-display text-base font-bold leading-6">answers</h3>
       <p className="text-[13px] leading-[18px] text-brand-muted">
-        people who answered with just a first name. only you see this list.
+        everyone who answered. only you see this list. remove takes someone off the plan.
       </p>
+      {answers.some((a) => !a.counts) && (
+        <p className="text-[13px] leading-[18px] text-brand-muted">
+          “answered without your link” means they found this on discover. they don’t see addresses, notes or names.
+        </p>
+      )}
       {note && <p className="text-[13px] font-semibold leading-[18px]">{note}</p>}
-      <ul className="flex flex-col" aria-label="answers from your link">
+      <ul className="flex flex-col" aria-label="answers">
         {answers.map((a) => (
           <li
-            key={a.id}
-            className="flex flex-wrap items-center justify-between gap-x-3 border-b-[1.5px] border-brand-line py-1 last:border-b-0"
+            key={`${a.kind}-${a.id}`}
+            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b-[1.5px] border-brand-line py-1 last:border-b-0"
           >
             <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               <span className="as-typed min-w-0 break-words font-semibold">{a.first_name}</span>
               <span className="text-brand-muted">{answerLabel(a.response)}</span>
+              {a.held && (
+                <span className="rounded-full border-[1.5px] border-brand-ink px-2 text-xs font-bold leading-5">waiting for you</span>
+              )}
+              {!a.counts && (
+                <span className="rounded-full border-[1.5px] border-brand-ink px-2 text-xs font-bold leading-5">answered without your link</span>
+              )}
               {a.possibleDuplicate && (
-                <span className="rounded-full bg-brand-ink px-2 text-xs font-bold leading-5 text-white">
-                  possible duplicate
-                </span>
+                <span className="rounded-full bg-brand-ink px-2 text-xs font-bold leading-5 text-white">possible duplicate</span>
               )}
             </span>
-            <RemoveButton
-              what={`${a.first_name}’s answer`}
-              onRemove={async () => {
-                await removeGuestAnswer(a.id)
-                await load()
-                onChanged()
-              }}
-            />
+            <span className="flex items-center gap-1">
+              {a.held && (
+                <button
+                  type="button"
+                  aria-label={`ok ${a.first_name}`}
+                  className="inline-flex min-h-[44px] items-center rounded-full px-3 text-sm font-semibold text-brand-ink underline underline-offset-[3px] hover:bg-brand-tint"
+                  onClick={async () => {
+                    setFailed("")
+                    try {
+                      await approvePlanAnswer(a)
+                      await load()
+                      onChanged()
+                    } catch {
+                      setFailed("that didn’t save. try again.")
+                    }
+                  }}
+                >
+                  ok
+                </button>
+              )}
+              <RemoveButton
+                what={`${a.first_name}’s answer`}
+                onRemove={async () => {
+                  await removePlanAnswer(a)
+                  await load()
+                  onChanged()
+                }}
+              />
+            </span>
           </li>
         ))}
       </ul>
+      <span role="status" className={failed ? "text-sm normal-case text-primary" : "sr-only"}>
+        {failed}
+      </span>
     </div>
   )
 }

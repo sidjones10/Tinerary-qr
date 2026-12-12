@@ -101,12 +101,12 @@ describe("what a visitor to a public plan gets", () => {
     expect(sectionIsPublic("comments", true, true)).toBe(false)
   })
 
-  it("photos only when the owner made them public", () => {
+  it("story 91: never the group's photos, even when story 62's switch was on", () => {
     expect(sectionIsPublic("photos", true, false)).toBe(false)
-    expect(sectionIsPublic("photos", true, true)).toBe(true)
+    expect(sectionIsPublic("photos", true, true)).toBe(false)
     expect(sectionIsPublic("photos", false, true)).toBe(false)
     expect(shownSections(extras())).toEqual([])
-    expect(shownSections(extras({ photosPublic: true }))).toEqual(["photos"])
+    expect(shownSections(extras({ photosPublic: true }))).toEqual([])
   })
 
   it("reads the photos setting from the database answer", () => {

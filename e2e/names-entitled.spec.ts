@@ -4,9 +4,10 @@ import { resetMock, signIn, USER_ID } from "./helpers"
 /**
  * Story 69: "only people on this plan see your name" has to be true.
  *
- * Before answering, and after answering "can't", a person gets counts only
- * ("2 in · 1 maybe · 0 can’t"). First names reach someone who is in or a
- * maybe, and the person who made the plan. Names that are kept back are not
+ * Story 91 sets who is on the plan: the owner and people holding the share
+ * link (or added by the owner). They see first names, before answering too.
+ * After answering "can't", a person gets counts only ("2 in · 1 maybe ·
+ * 1 can’t"). The readable address gets neither. Names that are kept back are not
  * in the HTML or in anything the page fetched; they are not hidden with CSS.
  * And the open answer panel says who made the plan.
  */
@@ -14,6 +15,8 @@ import { resetMock, signIn, USER_ID } from "./helpers"
 const TRIP_ID = "69696969-6969-4696-8696-696969696969"
 const OTHER_OWNER = "cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd"
 const SLUG = "rooftop-friday-ab12"
+// Story 91: the plan's share link (the mock's default: its id without dashes). Only it puts a visitor on the plan.
+const SHARE_LINK = TRIP_ID.replace(/-/g, "")
 const HOST = "DeShawn McAllister"
 const GUESTS = ["Zofia", "Quentin", "Xiomara"]
 
@@ -64,19 +67,25 @@ async function answer(page: Page, choice: string, name: string) {
 }
 
 test.describe("signed out", () => {
-  test("before answering: counts only, and no name in the HTML or in any response", async ({ page }) => {
+  test("story 91: from the readable address, no names and no counts, in the HTML or in any response", async ({ page }) => {
     await seed(OTHER_OWNER)
     const received = everythingReceived(page)
-    await page.goto(`/p/${SLUG}?share=1`)
-    await expect(whosIn(page).getByText("2 in · 1 maybe · 0 can’t", { exact: true })).toBeVisible()
-    await expect(whosIn(page).getByText("names show once you’re in or a maybe.")).toBeVisible()
+    await page.goto(`/p/${SLUG}`)
+    await expect(page.getByText("drinks", { exact: true }).first()).toBeVisible()
     await expectNoGuestNames(page, received)
+    await expect(page.getByRole("heading", { name: "who’s in" })).toHaveCount(0)
+  })
+
+  test("story 91: someone who opened the share link is on the plan, so first names show before answering", async ({ page }) => {
+    await seed(OTHER_OWNER)
+    await page.goto(`/p/${SHARE_LINK}`)
+    for (const name of GUESTS) await expect(whosIn(page).getByText(new RegExp(name))).toBeVisible()
   })
 
   test("a link-only trip gives a stranger no names either", async ({ page, request }) => {
     await seed(OTHER_OWNER, false)
     const received = everythingReceived(page)
-    await page.goto(`/p/${SLUG}?share=1`)
+    await page.goto(`/p/${SLUG}`)
     await expectNoGuestNames(page, received)
     const html = await (await request.get(`/p/${SLUG}`)).text()
     for (const name of GUESTS) expect(html).not.toContain(name)
@@ -84,10 +93,13 @@ test.describe("signed out", () => {
 
   test("after answering can't: still counts only, with nobody else's name", async ({ page }) => {
     await seed(OTHER_OWNER)
-    const received = everythingReceived(page)
-    await page.goto(`/p/${SLUG}?share=1`)
+    await page.goto(`/p/${SHARE_LINK}`)
     await answer(page, "can’t", "Riley")
     await expect(page.getByText("you can’t make it, Riley").filter({ visible: true })).toBeVisible()
+    await expect(whosIn(page).getByText("2 in · 1 maybe · 1 can’t", { exact: true })).toBeVisible()
+    // Coming back later, holding the link: still counts only.
+    const received = everythingReceived(page)
+    await page.reload()
     await expect(whosIn(page).getByText("2 in · 1 maybe · 1 can’t", { exact: true })).toBeVisible()
     await expectNoGuestNames(page, received)
   })
@@ -95,7 +107,7 @@ test.describe("signed out", () => {
   for (const [choice, done] of [["i’m in", "you’re in, Riley"], ["maybe", "you’re a maybe, Riley"]] as const) {
     test(`after answering ${choice}: first names show`, async ({ page }) => {
       await seed(OTHER_OWNER)
-      await page.goto(`/p/${SLUG}?share=1`)
+      await page.goto(`/p/${SHARE_LINK}`)
       await answer(page, choice, "Riley")
       await expect(page.getByText(done).filter({ visible: true })).toBeVisible()
       for (const name of GUESTS) await expect(whosIn(page).getByText(new RegExp(name))).toBeVisible()
@@ -108,7 +120,7 @@ test.describe("signed out", () => {
       await seed(OTHER_OWNER)
       // A short phone (iPhone SE height): where the open panel reaches the "made by" card.
       await page.setViewportSize({ width: page.viewportSize()!.width, height })
-      await page.goto(`/p/${SLUG}?share=1`)
+      await page.goto(`/p/${SHARE_LINK}`)
       if (size.startsWith("with all text")) await page.evaluate(() => { document.documentElement.style.fontSize = "200%" })
       // Story 74: when the answers don't fit a quarter of the screen, the bar is one line that opens them.
       await page.waitForTimeout(250)
@@ -157,16 +169,16 @@ test.describe("signed in", () => {
 
   test("the person who made it always sees names", async ({ page }) => {
     await seed(USER_ID)
-    await page.goto(`/p/${SLUG}?share=1`)
+    await page.goto(`/p/${SHARE_LINK}`)
     for (const name of GUESTS) await expect(whosIn(page).getByText(new RegExp(name)).first()).toBeVisible()
     await expect(page.getByText("names show once you’re in or a maybe.")).toHaveCount(0)
   })
 
-  test("someone else who has not answered gets counts only, and no name in any response", async ({ page }) => {
+  test("someone else on the readable address gets no name in any response (story 91)", async ({ page }) => {
     await seed(OTHER_OWNER)
     const received = everythingReceived(page)
-    await page.goto(`/p/${SLUG}?share=1`)
-    await expect(whosIn(page).getByText("2 in · 1 maybe · 0 can’t", { exact: true })).toBeVisible()
+    await page.goto(`/p/${SLUG}`)
+    await expect(page.getByText("drinks", { exact: true }).first()).toBeVisible()
     await expectNoGuestNames(page, received)
   })
 })

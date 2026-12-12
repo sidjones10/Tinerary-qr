@@ -116,7 +116,7 @@ test("the dashboard shows the defined figures, each with its definition, and the
   const tile = page.locator('[data-metric="shared_link_opens"]').first()
   await expect(tile).toContainText("12")
   await expect(tile).toContainText("shared links opened by someone logged out")
-  await expect(tile).toContainText("?share=1")
+  await expect(tile).toContainText("its share link")
   await expect(page.locator('[data-metric="plans_total"]')).toContainText("34")
 
   await page.getByRole("button", { name: "7 days" }).click()

@@ -25,7 +25,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
  * Cached per request, so the page and anything else in the same render share
  * one read.
  */
-export const loadPublicTripPage = cache(async (id: string): Promise<TripPageTrip | null> => {
+export const loadPublicTripPage = cache(async (id: string, shareToken: string | null = null): Promise<TripPageTrip | null> => {
   if (!UUID.test(id)) return null
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -48,14 +48,17 @@ export const loadPublicTripPage = cache(async (id: string): Promise<TripPageTrip
     ])
     if (!row) return null
 
-    // Story 63: exact addresses, when a logged-out visitor may have them (a
-    // plan not on discover, or one whose owner shows them to everyone).
-    // Story 90: notes, the same way.
-    const [{ data: exact }, { data: notes }] = await Promise.all([
-      supabase.rpc("trip_stop_addresses", { p_itinerary_id: id, p_guest_token: null }),
-      supabase.rpc("trip_notes", { p_itinerary_id: id, p_guest_token: null }),
+    // Story 91: exact addresses and notes only for someone on the plan,
+    // which a logged-out visitor is only by holding the share link, or when
+    // the owner shows them to everyone (stories 63, 90).
+    const args = { p_itinerary_id: id, p_guest_token: null, p_share_token: shareToken }
+    const [{ data: exact }, { data: notes }, { data: access }] = await Promise.all([
+      supabase.rpc("trip_stop_addresses", args),
+      supabase.rpc("trip_notes", args),
+      supabase.rpc("plan_access", args),
     ])
-    return toPublicTripPage(row, activities ?? [], owner, addressMap(exact), noteMap(notes))
+    const onPlan = (access as { on_plan?: boolean } | null)?.on_plan === true
+    return toPublicTripPage(row, activities ?? [], owner, addressMap(exact), noteMap(notes), onPlan)
   } catch {
     // Never let the preview read break the page; the client loads it instead.
     return null
@@ -71,21 +74,25 @@ export function toPublicTripPage(
   addresses: Record<string, string> = {},
   /** Notes this visitor may see (trip_notes). */
   notes: TripNotes = NO_NOTES,
+  /** Story 91: this visitor is on the plan (opened its share link). */
+  onPlan = false,
 ): TripPageTrip {
   const isTrip = isTripKind(row.kind, row.start_date, row.end_date)
   // A visitor never gets the precise place when the organiser turned that off.
   const place = (value: string | null | undefined) =>
     value && row.share_precise_location === false ? generalizeLocation(value) : (value ?? null)
-  // Story 63: on a plan listed on discover, a visitor gets the area, never the street address.
   const listed = row.show_on_discover === true
+  // Story 91: anyone not on the plan gets the area, never the street address,
+  // and no note, listed on discover or not.
+  const hide = !onPlan
 
   const days = buildTripDays(activities, isTrip, row.start_date, tripTimeZone(row)).map((day) => ({
     ...day,
     activities: day.activities.map((stop) => ({
       ...stop,
-      location: place(shownPlace(stop.location, stop.id ? addresses[stop.id] : null, { listed })),
-      // Story 90: on a plan listed on discover, a visitor gets no note unless trip_notes() gave it.
-      description: shownNote(stop.description, stop.id ? notes.stops[stop.id] : null, { listed }),
+      location: place(shownPlace(stop.location, stop.id ? addresses[stop.id] : null, { listed: hide })),
+      // Story 90: a visitor gets no note unless trip_notes() gave it.
+      description: shownNote(stop.description, stop.id ? notes.stops[stop.id] : null, { listed: hide }),
     })),
   }))
 
@@ -94,8 +101,8 @@ export function toPublicTripPage(
     slug: row.slug ?? null,
     title: censorText(row.title || "") || row.title,
     isTrip,
-    // A plan's own place, too: the area only, on a plan listed on discover.
-    location: listed ? stopArea(place(row.location)) : place(row.location),
+    // A plan's own place, too: the area only, for anyone not on the plan.
+    location: hide ? stopArea(place(row.location)) : place(row.location),
     start_date: row.start_date,
     end_date: row.end_date,
     date_tbd: row.date_tbd ?? false,
@@ -104,6 +111,7 @@ export function toPublicTripPage(
     host_avatar: owner?.avatar_url ?? null,
     host_profile_open: owner?.profile_open ?? true,
     listed,
+    on_plan: onPlan,
     days,
   }
 }

@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createServiceRoleClient } from "@/lib/supabase/server"
-import { computeInvitationExpiry } from "@/lib/invitation-expiry"
 import { NO_NOTES, noteMap, shownNote, type TripNotes } from "@/lib/stop-notes"
 
 // GET - Fetch itinerary data for invite link access
@@ -49,34 +48,18 @@ export async function GET(
       return NextResponse.json({ error: "Trip not found" }, { status: 404 })
     }
 
-    // Security check: only allow if the itinerary is public, the user is the owner,
-    // or the user has an existing invitation
+    // Story 91: whether this person is on the plan is the database's call
+    // (plan_access): the owner, a co-host, or someone the owner added or who
+    // answered with the share link. A plan that is not public opens only for
+    // them. Nothing here adds anyone to a plan.
     const isOwner = user.id === itineraryData.user_id
     const isPublic = itineraryData.is_public === true
+    const { data: access } = await supabase.rpc("plan_access", { p_itinerary_id: itineraryId })
+    const { data: onTrip } = await supabase.rpc("is_on_trip", { p_itinerary_id: itineraryId })
+    const onThePlan = isOwner || (access as { on_plan?: boolean } | null)?.on_plan === true
 
-    if (!isOwner && !isPublic) {
-      // Check for an existing invitation
-      const { data: invitation } = await adminClient
-        .from("itinerary_invitations")
-        .select("id")
-        .eq("itinerary_id", itineraryId)
-        .eq("invitee_id", user.id)
-        .limit(1)
-        .maybeSingle()
-
-      // If no invitation exists, create a pending one from the invite link
-      // This allows the user to view the event and RSVP
-      if (!invitation) {
-        await adminClient
-          .from("itinerary_invitations")
-          .insert({
-            itinerary_id: itineraryId,
-            invitee_id: user.id,
-            inviter_id: itineraryData.user_id,
-            status: "pending",
-            expires_at: computeInvitationExpiry(itineraryData.start_date),
-          })
-      }
+    if (!isOwner && !isPublic && !onThePlan && onTrip !== true) {
+      return NextResponse.json({ error: "Trip not found" }, { status: 404 })
     }
 
     // Fetch related data in parallel
@@ -114,28 +97,11 @@ export async function GET(
         .eq("itinerary_id", itineraryId)
     ])
 
-    // Story 62: on a public plan, someone who is not on it never gets the
-    // packing list, expenses or the names of who's in. On the plan: the owner,
-    // anyone on the attendee list, or an invitation they said yes or maybe to.
-    // (A private plan's link is the invitation, as before.)
-    let onThePlan = isOwner || !isPublic || (attendeesData || []).some((a: any) => a.user_id === user.id)
-    if (!onThePlan) {
-      const { data: answered } = await adminClient
-        .from("itinerary_invitations")
-        .select("id")
-        .eq("itinerary_id", itineraryId)
-        .eq("invitee_id", user.id)
-        .in("status", ["accepted", "tentative"])
-        .limit(1)
-        .maybeSingle()
-      onThePlan = !!answered
-    }
-
     // Story 90: notes (a stop's and the plan's own) follow the address rule.
-    // The owner, and an invitee of a plan whose link is off, get them all;
-    // anyone else gets what trip_notes() hands their own session.
+    // People on the plan get them all; anyone else gets what trip_notes()
+    // hands their own session.
     let notes: TripNotes = NO_NOTES
-    if (isOwner || !isPublic) {
+    if (onThePlan) {
       const [{ data: stopNotes }, { data: planNote }] = await Promise.all([
         adminClient.from("stop_notes").select("activity_id, note").eq("itinerary_id", itineraryId),
         adminClient.from("plan_notes").select("note").eq("itinerary_id", itineraryId).maybeSingle(),
@@ -145,7 +111,7 @@ export async function GET(
       const { data: given } = await supabase.rpc("trip_notes", { p_itinerary_id: itineraryId, p_guest_token: null })
       notes = noteMap(given)
     }
-    const listed = itineraryData.show_on_discover === true && !isOwner
+    const listed = !onThePlan
 
     return NextResponse.json({
       itinerary: { ...itineraryData, description: shownNote(itineraryData.description, notes.plan, { listed }) },

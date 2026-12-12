@@ -122,7 +122,7 @@ export const WEEKLY_METRICS: MetricDefinition[] = [
   {
     key: "shared_link_opens",
     label: "shared links opened by someone logged out",
-    help: "a logged-out visitor opening a plan from its shared link (the one with ?share=1). one per device per plan per half hour. opens recorded before 11 dec 2026 weren't marked shared or not, so they are counted.",
+    help: "a logged-out visitor opening a plan from its shared link (its share link, or an invite link). one per device per plan per half hour. opens recorded before 11 dec 2026 weren't marked shared or not, so they are counted.",
   },
   {
     key: "guest_answers",

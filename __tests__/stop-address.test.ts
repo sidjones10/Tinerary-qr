@@ -89,9 +89,10 @@ describe("the first HTML of a public plan (logged out)", () => {
     expect(trip.location).toBe("San Antonio, TX")
   })
 
-  it("holds the exact addresses on a plan that is not on discover", () => {
-    const trip = toPublicTripPage({ ...row, show_on_discover: false }, stops)
-    expect(JSON.stringify(trip)).toContain("910 S Alamo St")
+  it("story 91: holds no exact address on a plan that is not on discover either, unless the visitor is on the plan", () => {
+    expect(JSON.stringify(toPublicTripPage({ ...row, show_on_discover: false }, stops))).not.toContain("910 S Alamo St")
+    const invited = toPublicTripPage({ ...row, show_on_discover: false }, stops, null, { b: "rosario's, 910 S Alamo St, San Antonio" }, undefined, true)
+    expect(JSON.stringify(invited)).toContain("910 S Alamo St")
   })
 
   it("holds the exact addresses the database hands this visitor", () => {

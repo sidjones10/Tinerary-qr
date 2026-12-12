@@ -274,7 +274,7 @@ describe("the signed-in home page", () => {
   const page = read("components/home/signed-in-home.tsx")
 
   it("is what / and /dashboard show", () => {
-    expect(read("app/page.tsx")).toContain("<SignedInHome")
+    expect(read("components/home/home-gate.tsx")).toContain("<SignedInHome")
     expect(read("app/dashboard/page.tsx")).toContain("<SignedInHome")
     expect(existsSync(join(root, "components/feed-page.tsx"))).toBe(false)
   })

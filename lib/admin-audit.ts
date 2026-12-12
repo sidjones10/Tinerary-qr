@@ -45,6 +45,7 @@ export const ADMIN_ACTION_LABELS = {
   trip_deleted: "deleted a plan",
   cover_media_removed: "removed a plan's discover photos",
   settings_changed: "changed a site setting",
+  homepage_featured_changed: "changed the plans featured on the homepage",
   send_email: "sent an email",
   test_email_sent: "sent a test email to themselves",
   bulk_email_test: "sent a bulk email test to themselves",

@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/client"
 import { getGuestToken } from "@/lib/guest-identity"
+import type { PreparedPhoto } from "@/lib/photo-upload"
 import { toTripExtras, type ExtraSection, type TripExtras } from "@/lib/trip-extras"
 
 /** Thrown text is for the console; the page shows its own words. */
@@ -48,30 +49,50 @@ export async function addComment(tripId: string, text: string): Promise<void> {
 
 export const PHOTO_MAX_BYTES = 10 * 1024 * 1024
 
-/** Uploads each picture, then records it against the trip. Returns how many were kept. */
-export async function addPhotos(tripId: string, userId: string, files: File[]): Promise<number> {
+export interface NewPhoto {
+  photo: PreparedPhoto
+  caption: string
+  /** The trip day to file it under, or null for no day. */
+  day: number | null
+}
+
+/** Uploads each picture (already made smaller), then records it with its caption and day. */
+export async function addPhotos(tripId: string, userId: string, photos: NewPhoto[]): Promise<number> {
   const supabase = createClient()
   let kept = 0
-  for (const [i, file] of files.entries()) {
-    if (!file.type.startsWith("image/") || file.size > PHOTO_MAX_BYTES) continue
-    const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg"
-    const path = `${tripId}/${userId}-${Date.now()}-${i}.${ext}`
+  for (const [i, { photo, caption, day }] of photos.entries()) {
+    const path = `${tripId}/${userId}-${Date.now()}-${i}.${photo.ext}`
     const { error: uploadError } = await supabase.storage
       .from("event-photos")
-      .upload(path, file, { cacheControl: "3600", upsert: false })
+      .upload(path, photo.blob, { cacheControl: "3600", upsert: false, contentType: photo.type })
     if (uploadError) fail(uploadError)
     const url = supabase.storage.from("event-photos").getPublicUrl(path).data.publicUrl
     const { error } = await supabase.rpc("trip_photo_add", {
       p_itinerary_id: tripId,
       p_storage_path: path,
       p_url: url,
-      p_mime_type: file.type,
-      p_file_size: file.size,
+      p_mime_type: photo.type,
+      p_file_size: photo.blob.size,
+      p_caption: caption.trim() || null,
+      p_day: day,
+      p_width: photo.width,
+      p_height: photo.height,
+      p_taken_at: photo.takenAt,
     })
     if (error) fail(error)
     kept += 1
   }
   return kept
+}
+
+/** Changes a photo's caption and day. Whoever added it, or the owner. */
+export async function editPhoto(photoId: string, caption: string, day: number | null): Promise<void> {
+  const { error } = await createClient().rpc("trip_photo_edit", {
+    p_photo_id: photoId,
+    p_caption: caption.trim() || null,
+    p_day: day,
+  })
+  if (error) fail(error)
 }
 
 export interface ExpenseInput {

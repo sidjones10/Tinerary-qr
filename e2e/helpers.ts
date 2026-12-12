@@ -10,6 +10,8 @@ interface MockState {
   /** Emails the site "sent" (kept by the stand-in, never delivered). */
   emails: { to: string; subject: string; html: string }[]
   signOuts: { user: string | null; scope: string | null }[]
+  /** Files uploaded to storage, as base64. */
+  uploads: { path: string; type: string; size: number; data: string }[]
 }
 
 /** Read or change the stand-in backend. */

@@ -275,9 +275,10 @@ describe("the trip page", () => {
     expect(text(renderToStaticMarkup(el(TripPageSkeleton, {})))).toContain("loading the plan…")
   })
 
-  it("leaves photos, packing, expenses and comments off the page", () => {
+  it("leaves packing, expenses and comments off the plan (they live in the extras)", () => {
+    // Story 64 puts each day's first few photos inside the plan, so photos are no longer left out.
     const source = read("components/trip-page/trip-page-view.tsx") + read("components/trip-page-client.tsx").split("export function TripPageClient")[1]
-    expect(source).not.toMatch(/Photo|Packing|Expense|Comment/)
+    expect(source).not.toMatch(/Packing|Expense|Comment/)
   })
 
   it("who's in gives first names only to people on the plan", () => {

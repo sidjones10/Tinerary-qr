@@ -17,6 +17,7 @@ import {
   visibilityHint,
   type ExtraSection,
   type TripExtras as Extras,
+  type TripPhoto,
 } from "@/lib/trip-extras"
 import {
   PHOTO_MAX_BYTES,
@@ -28,6 +29,9 @@ import {
   switchSection,
   tickPackingItem,
 } from "@/lib/trip-extras-data"
+import { preparePhoto, type PreparedPhoto } from "@/lib/photo-upload"
+import { groupPhotosByDay, photoAlt, photoDayOptions, suggestPhotoDay, type PhotoDayOption, type PhotoTripShape } from "@/lib/trip-photos"
+import { PhotoViewer } from "./photo-viewer"
 import { EXTRAS_DASHED, EXTRAS_ERROR, EXTRAS_FIELD, EXTRAS_FOCUS, EXTRAS_PILL } from "./extras-styles"
 import { RemoveButton } from "./remove-button"
 import { TripExpenses } from "./trip-expenses"
@@ -70,6 +74,15 @@ function SignInLine({ what }: { what: string }) {
   )
 }
 
+/** What the photos section needs to know about the plan to file photos by day. */
+export type PhotoPlan = PhotoTripShape
+
+/** "see all" on a day of the plan: which day, and a count so the same day can be asked for twice. */
+export interface PhotoFocus {
+  day: number
+  n: number
+}
+
 interface PanelProps {
   tripId: string
   extras: Extras
@@ -77,13 +90,37 @@ interface PanelProps {
   reload: () => Promise<void>
 }
 
-function Photos({ tripId, extras, userId, reload }: PanelProps) {
+function Photos({ tripId, extras, userId, reload, plan, focusDay }: PanelProps & { plan: PhotoPlan; focusDay: PhotoFocus | null }) {
   const photos = extras.photos ?? []
   const inside = extras.role !== "visitor"
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const [staged, setStaged] = useState<StagedPhoto[]>([])
+  const [viewing, setViewing] = useState<number | null>(null)
   const isPublic = sectionIsPublic("photos", extras.onDiscover)
+  const days = photoDayOptions(plan)
+  const groups = groupPhotosByDay(photos, days, plan.isTrip)
+  // The viewer moves through photos in the order the section shows them.
+  const ordered = groups.flatMap((g) => g.photos)
+  const byDay = groups.some((g) => g.day !== null)
+
+  // "see all" on a day of the plan brings that day's photos into view.
+  useEffect(() => {
+    if (!focusDay) return
+    const el = document.getElementById(`photos-day-${focusDay.day}`)
+    el?.scrollIntoView({ block: "start" })
+    el?.focus({ preventScroll: true })
+  }, [focusDay])
+
+  // Thumbnails of what was picked are let go of when the sheet closes.
+  const previews = useRef<string[]>([])
+  const clearStaged = () => {
+    previews.current.forEach((url) => URL.revokeObjectURL(url))
+    previews.current = []
+    setStaged([])
+  }
+  useEffect(() => () => previews.current.forEach((url) => URL.revokeObjectURL(url)), [])
 
   const pick = async (files: FileList | null) => {
     if (!files?.length || !userId) return
@@ -91,21 +128,54 @@ function Photos({ tripId, extras, userId, reload }: PanelProps) {
     setError("")
     if (list.some((f) => !f.type.startsWith("image/") || f.size > PHOTO_MAX_BYTES)) {
       setError("photos need to be pictures under 10 mb each.")
+      if (input.current) input.current.value = ""
       return
     }
     setBusy(true)
     try {
-      await addPhotos(tripId, userId, list)
-      await reload()
+      const ready = await Promise.all(
+        list.map(async (file, i) => {
+          const photo = await preparePhoto(file)
+          return {
+            key: `${Date.now()}-${i}`,
+            name: file.name || `photo ${i + 1}`,
+            preview: URL.createObjectURL(photo.blob),
+            photo,
+            caption: "",
+            day: suggestPhotoDay(photo.takenAt, plan),
+          }
+        }),
+      )
+      previews.current = ready.map((r) => r.preview)
+      setStaged(ready)
     } catch {
-      setError("that didn’t upload. check your connection and try again.")
+      setError("that photo couldn’t be read. try another.")
     } finally {
       setBusy(false)
       if (input.current) input.current.value = ""
     }
   }
 
-  const add = inside && userId && (
+  const upload = async () => {
+    if (!userId || staged.length === 0) return
+    setBusy(true)
+    setError("")
+    try {
+      await addPhotos(
+        tripId,
+        userId,
+        staged.map((s) => ({ photo: s.photo, caption: s.caption, day: s.day })),
+      )
+      clearStaged()
+      await reload()
+    } catch {
+      setError("that didn’t upload. check your connection and try again.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const add = inside && userId && staged.length === 0 && (
     <>
       <input
         ref={input}
@@ -124,9 +194,20 @@ function Photos({ tripId, extras, userId, reload }: PanelProps) {
         className={`${EXTRAS_PILL} ${photos.length > 0 ? "w-full" : ""}`}
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
-        {busy ? "adding photos…" : "add photos"}
+        {busy ? "getting photos ready…" : "add photos"}
       </button>
     </>
+  )
+
+  const sheet = staged.length > 0 && (
+    <StagedSheet
+      staged={staged}
+      days={days}
+      busy={busy}
+      onChange={(key, change) => setStaged((all) => all.map((s) => (s.key === key ? { ...s, ...change } : s)))}
+      onAdd={() => void upload()}
+      onCancel={clearStaged}
+    />
   )
 
   return (
@@ -143,45 +224,150 @@ function Photos({ tripId, extras, userId, reload }: PanelProps) {
       ) : (
         <>
           <p className="as-typed text-[13px] leading-[18px] text-brand-muted">{photosLine(photos)}</p>
-          <ul className="grid grid-cols-3 gap-2 lg:grid-cols-6" aria-label="photos">
-            {photos.map((p) => (
-              <li key={p.id}>
-                <a
-                  href={p.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={`block aspect-square overflow-hidden rounded-[14px] bg-brand-tint ${EXTRAS_FOCUS}`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={p.url}
-                    alt={p.caption || `photo from ${p.by}`}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                </a>
-                {p.canRemove && userId && (
-                  <RemoveButton
-                    what={`photo from ${p.by}`}
-                    onRemove={async () => {
-                      await removeExtra("photo", p.id)
-                      await reload()
-                    }}
-                  />
+          <section aria-label={byDay ? "photos by day" : "photos"} className="flex flex-col gap-4">
+            {groups.map((g) => (
+              <div key={g.day ?? "none"} className="flex flex-col gap-2">
+                {g.label && (
+                  <h4
+                    id={g.day !== null ? `photos-day-${g.day}` : undefined}
+                    tabIndex={-1}
+                    className="scroll-mt-24 font-display text-base font-bold leading-6 outline-none"
+                  >
+                    {g.label}
+                  </h4>
                 )}
-              </li>
+                <ul className="grid grid-cols-2 gap-x-2 gap-y-3 sm:grid-cols-3 lg:grid-cols-4" aria-label={g.label ? `${g.label} photos` : "all photos"}>
+                  {g.photos.map((p) => (
+                    <li key={p.id} className="flex min-w-0 flex-col gap-1">
+                      <div className="relative aspect-square overflow-hidden rounded-[14px] bg-brand-tint">
+                        <img src={p.url} alt={photoAlt(p)} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                        <button
+                          type="button"
+                          aria-label={`open photo: ${photoAlt(p)}`}
+                          onClick={() => setViewing(ordered.indexOf(p))}
+                          className={`absolute inset-0 rounded-[14px] ${EXTRAS_FOCUS}`}
+                        />
+                      </div>
+                      {p.caption && (
+                        <p className="as-typed line-clamp-2 break-words text-[13px] leading-[18px]">{p.caption}</p>
+                      )}
+                      {p.canRemove && userId && (
+                        <RemoveButton
+                          what={`photo from ${p.by}`}
+                          onRemove={async () => {
+                            await removeExtra("photo", p.id)
+                            await reload()
+                          }}
+                        />
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </section>
           {add}
         </>
       )}
+      {sheet}
       {inside && !userId && <SignInLine what="add photos" />}
       {error && (
         <p role="alert" className={EXTRAS_ERROR}>
           {error}
         </p>
       )}
+      <PhotoViewer
+        photos={ordered}
+        index={viewing}
+        onIndex={setViewing}
+        onClose={() => setViewing(null)}
+        days={days}
+        onSaved={reload}
+      />
     </>
+  )
+}
+
+interface StagedPhoto {
+  key: string
+  name: string
+  preview: string
+  photo: PreparedPhoto
+  caption: string
+  day: number | null
+}
+
+/** Before photos upload: a caption for each and, on a trip, the day to file it under. */
+function StagedSheet({
+  staged,
+  days,
+  busy,
+  onChange,
+  onAdd,
+  onCancel,
+}: {
+  staged: StagedPhoto[]
+  days: PhotoDayOption[]
+  busy: boolean
+  onChange: (key: string, change: Partial<Pick<StagedPhoto, "caption" | "day">>) => void
+  onAdd: () => void
+  onCancel: () => void
+}) {
+  const baseId = useId()
+  return (
+    <div className="flex flex-col gap-3 rounded-[18px] border-2 border-brand-ink p-3">
+      <ul className="flex flex-col gap-3">
+        {staged.map((s, i) => (
+          <li key={s.key}>
+            <fieldset aria-label={s.name} className="flex min-w-0 gap-3">
+              <img src={s.preview} alt="" className="h-20 w-20 shrink-0 rounded-[12px] object-cover" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <label htmlFor={`${baseId}-c${i}`} className="text-[13px] font-semibold leading-[18px]">
+                  caption
+                </label>
+                <input
+                  id={`${baseId}-c${i}`}
+                  value={s.caption}
+                  maxLength={300}
+                  placeholder="optional"
+                  onChange={(e) => onChange(s.key, { caption: e.target.value })}
+                  className={EXTRAS_FIELD}
+                />
+                {days.length > 0 && (
+                  <>
+                    <label htmlFor={`${baseId}-d${i}`} className="text-[13px] font-semibold leading-[18px]">
+                      day
+                    </label>
+                    <select
+                      id={`${baseId}-d${i}`}
+                      value={s.day ? String(s.day) : ""}
+                      onChange={(e) => onChange(s.key, { day: e.target.value ? Number(e.target.value) : null })}
+                      className={EXTRAS_FIELD}
+                    >
+                      <option value="">no day</option>
+                      {days.map((d) => (
+                        <option key={d.day} value={String(d.day)}>
+                          {d.label}
+                        </option>
+                      ))}
+                    </select>
+                  </>
+                )}
+              </div>
+            </fieldset>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy} onClick={onAdd} className={`${EXTRAS_PILL} bg-brand`}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+          {busy ? "adding photos…" : `add ${staged.length} ${staged.length === 1 ? "photo" : "photos"}`}
+        </button>
+        <button type="button" disabled={busy} onClick={onCancel} className={EXTRAS_PILL}>
+          cancel
+        </button>
+      </div>
+    </div>
   )
 }
 
@@ -461,6 +647,9 @@ export function TripExtras({
   userId,
   refreshKey = "",
   answer = null,
+  plan = { isTrip: false },
+  onPhotos,
+  focusPhotosDay = null,
 }: {
   tripId: string
   tripTitle: string
@@ -469,6 +658,12 @@ export function TripExtras({
   refreshKey?: string
   /** The answer this person gave on the plan, if any. */
   answer?: string | null
+  /** Trip or event, and its dates, so photos can be filed by day. */
+  plan?: PhotoPlan
+  /** The photos this person may see, for each day of the plan to show its first few. */
+  onPhotos?: (photos: TripPhoto[]) => void
+  /** "see all" on a day of the plan: open photos at that day. */
+  focusPhotosDay?: PhotoFocus | null
 }) {
   const [extras, setExtras] = useState<Extras | null>(null)
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading")
@@ -493,6 +688,18 @@ export function TripExtras({
   }, [reload])
 
   useEffect(() => load(), [load, refreshKey])
+
+  useEffect(() => {
+    onPhotos?.(extras?.photos ?? [])
+  }, [extras, onPhotos])
+
+  // "see all" opens the photos section.
+  useEffect(() => {
+    if (focusPhotosDay) {
+      setPicked("photos")
+      setPicking(false)
+    }
+  }, [focusPhotosDay])
 
   if (state === "loading") {
     return (
@@ -550,7 +757,7 @@ export function TripExtras({
 
   const panelProps: PanelProps = { tripId, extras, userId, reload }
   const panels: Record<ExtraSection, ReactNode> = {
-    photos: <Photos {...panelProps} />,
+    photos: <Photos {...panelProps} plan={plan} focusDay={focusPhotosDay} />,
     packing: <Packing {...panelProps} />,
     expenses: <TripExpenses tripId={tripId} tripTitle={tripTitle} extras={extras} answer={answer} reload={reload} />,
     comments: <Comments {...panelProps} />,

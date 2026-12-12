@@ -18,7 +18,13 @@ export interface TripPhoto {
   url: string
   caption?: string | null
   by: string
+  /** The trip day it is filed under, or null for no day. Always null on an event. */
+  day?: number | null
+  width?: number | null
+  height?: number | null
   canRemove: boolean
+  /** Whoever added it, and the owner, can change the caption and day. */
+  canEdit?: boolean
 }
 
 export interface PackingItem {
@@ -119,7 +125,11 @@ export function toTripExtras(raw: unknown): TripExtras | null {
       url: String(p.url ?? ""),
       caption: (p.caption as string | null) ?? null,
       by: String(p.by ?? "someone"),
+      day: typeof p.day === "number" ? p.day : null,
+      width: typeof p.width === "number" ? p.width : null,
+      height: typeof p.height === "number" ? p.height : null,
       canRemove: p.can_remove === true,
+      canEdit: p.can_edit === true,
     })),
     packing: list(r.packing, (p) => ({
       id: String(p.id),

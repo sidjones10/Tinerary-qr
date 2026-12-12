@@ -6,7 +6,7 @@ import { createElement, useEffect, useId, useRef, useState, type ReactNode } fro
 import Link from "next/link"
 import { DeleteTrip } from "@/components/delete-trip"
 import { ReportButton } from "@/components/discover/report-button"
-import { ArrowRight, Bookmark, Check, Compass, Copy, Images, Link2, MapPin, Pencil, Share2 } from "lucide-react"
+import { ArrowRight, Bookmark, Check, Compass, Copy, Link2, MapPin, Pencil, Share2 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
 import { countShare, logGrowthEvent } from "@/lib/growth"
@@ -14,7 +14,7 @@ import { stealHref } from "@/lib/steal"
 import { madeByHref } from "@/lib/trip-owner"
 import { publicOrigin, tripPath, tripUrl } from "@/lib/trip-link"
 import { isOver } from "@/lib/trip-dates"
-import { mediaLabel, planCover } from "@/lib/discover-view"
+import { planCover } from "@/lib/discover-view"
 import {
   cardMeta,
   countsLine,
@@ -51,11 +51,8 @@ export interface DiscoverCardProps {
   onSavedChange?: (saved: boolean) => void
   /** Called when "steal this" is tapped, before the steal page opens. */
   onSteal?: () => void
-  /**
-   * Story 68b: on discover's "plans" view, a card with cover media says how
-   * many photos it has; tapping that switches to "photos" at this card.
-   */
-  onShowPhotos?: () => void
+  /** Story 101: on a phone, tapping the cover photo opens discover's full screen at this card. */
+  onCoverTap?: () => void
   headingLevel?: "h2" | "h3"
   /** On a profile every card is by the same person, so the author row is left out. */
   hideAuthor?: boolean
@@ -109,7 +106,7 @@ export function DiscoverCard({
   onOpen,
   onSavedChange,
   onSteal,
-  onShowPhotos,
+  onCoverTap,
   headingLevel = "h2",
   hideAuthor = false,
   badge,
@@ -147,19 +144,10 @@ export function DiscoverCard({
   const authorHref = madeByHref(card.author.id, card.author.profileOpen)
   const cover = planCover(card)
   const onPhoto = immersive && !panel && !!cover
-  const photosLabel = onShowPhotos ? mediaLabel(card) : null
-  const photosButton = photosLabel ? (
-    <button
-      type="button"
-      onClick={onShowPhotos}
-      data-show-photos
-      aria-label={`${photosLabel}. show in photos view`}
-      className="absolute bottom-2 right-2 z-10 inline-flex min-h-[32px] items-center gap-1 rounded-full border-2 border-brand-ink bg-white px-3 text-[13px] font-bold text-brand-ink shadow-[2px_2px_0_var(--brand-ink)] hover:bg-brand-tint"
-    >
-      <Images className="h-3.5 w-3.5 flex-none" strokeWidth={2.5} aria-hidden="true" />
-      {photosLabel}
-    </button>
-  ) : null
+  const coverButton =
+    onCoverTap && cover ? (
+      <button type="button" onClick={onCoverTap} data-cover-tap aria-label="open in full screen" className="absolute inset-0 z-[5] block h-full w-full" />
+    ) : null
   // Every public card can be reported, except by whoever made it.
   // Story 95: the owner never sees "steal this" on their own plan, wherever it shows.
   const own = ownerEdit || (!!viewerId && card.author.id === viewerId)
@@ -408,7 +396,7 @@ export function DiscoverCard({
             {head}
           </div>
           <div aria-hidden="true" className={cn("h-8 flex-none", compact && "[@container(min-height:401px)_and_(max-height:460px)]:h-3 [@container(max-height:400px)]:h-0")} style={{ background: `linear-gradient(${top}, rgba(31,20,32,0))` }} />
-          <div className="relative min-h-[24px] flex-1">{photosButton}</div>
+          <div className="relative min-h-[24px] flex-1">{coverButton}</div>
           <div aria-hidden="true" className={cn("h-10 flex-none", compact && "[@container(min-height:401px)_and_(max-height:460px)]:h-4 [@container(max-height:400px)]:h-0")} style={{ background: `linear-gradient(rgba(31,20,32,0), ${bottom})` }} />
           <div className="flex flex-none flex-col gap-3 px-4 pb-4 pt-1" style={{ background: bottom }}>
             {titleBlock}
@@ -450,7 +438,7 @@ export function DiscoverCard({
         <div className={cn("relative flex-none overflow-hidden rounded-2xl border-2 border-brand-ink bg-brand-tint", coverClassName)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={cover} alt="" loading={immersive ? "eager" : "lazy"} decoding="async" className="absolute inset-0 h-full w-full object-cover" />
-          {photosButton}
+          {coverButton}
         </div>
       ) : (
         <div

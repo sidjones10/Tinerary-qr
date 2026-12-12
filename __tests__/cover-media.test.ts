@@ -109,8 +109,8 @@ describe("wiring", () => {
     expect(data).toMatch(/itinerary_cover_media/)
     expect(data).toMatch(/groupCoverMedia/)
   })
-  it("the feed and the home discover tab draw a card with cover media as panels", () => {
-    expect(read("components/discover/discover-feed.tsx")).toMatch(/<MediaCard/)
+  it("discover's full screen (story 101) and the home following tab draw a card with cover media as panels", () => {
+    expect(read("components/discover/full-screen.tsx")).toMatch(/fullPanels\(card\)/)
     expect(read("components/home/home-feed.tsx")).toMatch(/<MediaCard/)
   })
   it("deleting a trip deletes its cover media files", () => {

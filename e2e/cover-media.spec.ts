@@ -57,9 +57,9 @@ const CARDS = [
   card(4, "king's day on the canals"),
 ]
 
-// Story 67's one-time "two ways to move" hint is tested in discover-place-mode.spec.ts.
+// Story 101's one-time full-screen hint is tested in discover-full-screen.spec.ts.
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("discover_loop_hint_seen", "1"))
+  await page.addInitScript(() => localStorage.setItem("discover_full_hint_seen", "1"))
 })
 
 async function seed() {
@@ -73,8 +73,6 @@ async function seed() {
       itineraries: CARDS.map((c) => ({ id: c.id, slug: c.slug, title: c.title, user_id: OWNER, is_public: true, show_on_discover: true })),
       // Plan 1: three photos. Plan 2: none. Plan 4, far down: two.
       itinerary_cover_media: [...media(1, 3), ...media(4, 2)],
-      // Story 93: the switch (and photos view) need a share of plans with photos; these tests are about the cards.
-      site_content: [{ key: "discover.photos_switch_min_percent", title: "x", body: "0" }],
     },
     { discover_cards: CARDS },
   )
@@ -133,7 +131,7 @@ test.beforeEach(async () => {
 for (const signedIn of [false, true]) {
   test(`${signedIn ? "signed in" : "signed out"}: a card with photos is the photos, then the plan`, async ({ page, context, baseURL }) => {
     if (signedIn) await signIn(context, baseURL!)
-    await page.goto("/discover?view=photos") // story 68b: media cards are the "photos" view
+    await page.goto("/discover?view=full") // story 101: cover photos are shown in full screen
     const first = cardFor(page, CARDS[0].title)
     await expect(first).toBeVisible()
     await expect(panels(first)).toHaveCount(4)
@@ -149,22 +147,22 @@ for (const signedIn of [false, true]) {
       await expect(panel.getByText("trip", { exact: true })).toBeAttached()
       await expect(panel.getByText("maya", { exact: false }).first()).toBeAttached()
       await expect(panel.getByRole("link", { name: "steal this trip" })).toHaveAttribute("href", `/steal/${id(1)}`)
-      await expect(panel.getByRole("button", { name: /^report/ })).toBeAttached()
+      // Story 101: report is in the "more" menu on every panel.
+      await expect(panel.getByRole("button", { name: "more", exact: true })).toBeAttached()
     }
 
-    // A card with no cover media is one panel: the plan card, unchanged.
+    // A card with no cover media is one panel: the gradient (story 101).
     const second = cardFor(page, CARDS[1].title)
-    await expect(panels(second)).toHaveCount(0)
+    await expect(panels(second)).toHaveCount(1)
+    await expect(panels(second).first()).toHaveAttribute("data-panel", "gradient")
     await expect(second.getByRole("link", { name: "steal this trip" })).toHaveCount(1)
-    await expect(second.getByRole("button", { name: /^report/ })).toHaveCount(1)
+    await expect(second.getByRole("button", { name: "more", exact: true })).toHaveCount(1)
   })
 }
 
 test("only the first photo loads with the card; the rest wait until the card is close", async ({ page }) => {
-  // Story 93: photos view puts plans with photos first, so give plans 2 and 3
-  // one photo each to keep plan 4 far down the feed.
   await mock({ seed: { itinerary_cover_media: [...media(2, 1), ...media(3, 1)] } })
-  await page.goto("/discover?view=photos") // story 68b: media cards are the "photos" view
+  await page.goto("/discover?view=full") // story 101: cover photos are shown in full screen
   await expect(cardFor(page, CARDS[0].title)).toBeVisible()
   const far = page.locator(`[data-card-id="${id(4)}"]`)
   // Story 88: three plans away it is an empty slot, with nothing fetched.
@@ -179,7 +177,7 @@ test("only the first photo loads with the card; the rest wait until the card is 
 })
 
 test("words on a photo sit on a solid scrim", async ({ page }) => {
-  await page.goto("/discover?view=photos") // story 68b: media cards are the "photos" view
+  await page.goto("/discover?view=full") // story 101: cover photos are shown in full screen
   const band = cardFor(page, CARDS[0].title).locator("[data-scrim]").first()
   await expect(band).toBeVisible()
   const bg = await band.evaluate((el) => getComputedStyle(el).backgroundColor)
@@ -187,7 +185,7 @@ test("words on a photo sit on a solid scrim", async ({ page }) => {
 })
 
 test("moving sideways: swipe on a phone, keys and buttons with a mouse", async ({ page }, info) => {
-  await page.goto("/discover?view=photos") // story 68b: media cards are the "photos" view
+  await page.goto("/discover?view=full") // story 101: cover photos are shown in full screen
   const first = cardFor(page, CARDS[0].title)
   await expect(first).toBeVisible()
   const row = first.locator("[data-panels]")
@@ -197,7 +195,7 @@ test("moving sideways: swipe on a phone, keys and buttons with a mouse", async (
     await page.mouse.move(10, 10)
     await page.keyboard.press("ArrowRight")
     await expect(panels(first).nth(1)).toBeInViewport({ ratio: 0.9 })
-    await panels(first).nth(1).getByRole("button", { name: "next photo" }).click()
+    await page.getByRole("button", { name: "next photo" }).click()
     await expect(panels(first).nth(2)).toBeInViewport({ ratio: 0.9 })
     await page.keyboard.press("ArrowRight")
   }
@@ -206,7 +204,7 @@ test("moving sideways: swipe on a phone, keys and buttons with a mouse", async (
 })
 
 test("at the largest text size the title, author and steal button still fit on a photo", async ({ page }, info) => {
-  await page.goto("/discover?view=photos") // story 68b: media cards are the "photos" view
+  await page.goto("/discover?view=full") // story 101: cover photos are shown in full screen
   const first = cardFor(page, CARDS[0].title)
   await expect(first).toBeVisible()
   await doubleAllText(page)
@@ -217,7 +215,7 @@ test("at the largest text size the title, author and steal button still fit on a
   // Each can be brought on screen inside the card, however short the card is.
   for (const target of [
     panel.getByText(CARDS[0].title, { exact: true }),
-    panel.getByText("by maya"),
+    panel.getByText("made by maya"),
     panel.getByRole("link", { name: "steal this trip" }),
   ]) {
     await target.scrollIntoViewIfNeeded()
@@ -231,27 +229,30 @@ test("at the largest text size the title, author and steal button still fit on a
 })
 
 test("signed out, report asks you to sign in first", async ({ page }) => {
-  await page.goto("/discover?view=photos") // story 68b: media cards are the "photos" view
+  await page.goto("/discover?view=full") // story 101: cover photos are shown in full screen
   const first = cardFor(page, CARDS[0].title)
-  await panels(first).nth(0).getByRole("button", { name: /^report/ }).click()
-  const sheet = page.getByRole("dialog")
+  await panels(first).nth(0).getByRole("button", { name: "more", exact: true }).click()
+  await page.getByRole("menuitem", { name: /^report/ }).click()
+  const sheet = page.getByRole("dialog").filter({ hasText: "report" }).last()
   await expect(sheet.getByRole("link", { name: "sign in to report" })).toBeVisible()
 })
 
 test("signed in, reporting a card takes its photos off discover", async ({ page, context, baseURL }) => {
   await signIn(context, baseURL!)
-  await page.goto("/discover?view=photos") // story 68b: media cards are the "photos" view
+  await page.goto("/discover?view=full") // story 101: cover photos are shown in full screen
   const first = cardFor(page, CARDS[0].title)
-  await panels(first).nth(0).getByRole("button", { name: /^report/ }).click()
-  const sheet = page.getByRole("dialog")
+  await panels(first).nth(0).getByRole("button", { name: "more", exact: true }).click()
+  await page.getByRole("menuitem", { name: /^report/ }).click()
+  const sheet = page.getByRole("dialog").filter({ hasText: "report" }).last()
   await sheet.getByRole("radio", { name: "someone else’s photo" }).check()
   await sheet.getByRole("button", { name: "send report" }).click()
   await expect(sheet.getByText("thanks. its photos are off discover until we've looked.")).toBeVisible()
   const { tables } = await mock()
   expect(tables.itinerary_reports).toEqual([expect.objectContaining({ itinerary_id: id(1), reason: "copyright", reporter_id: USER_ID })])
   await sheet.getByRole("button", { name: "done" }).click()
-  // Its photos are gone from this card; the plan stays.
-  await expect(panels(cardFor(page, CARDS[0].title))).toHaveCount(0)
+  // Its photos are gone from this card; the plan stays, on the gradient.
+  await expect(panels(cardFor(page, CARDS[0].title))).toHaveCount(1)
+  await expect(panels(cardFor(page, CARDS[0].title)).first()).toHaveAttribute("data-panel", "gradient")
 })
 
 test.describe("the owner picks cover media", () => {

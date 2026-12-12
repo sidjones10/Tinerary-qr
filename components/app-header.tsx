@@ -228,7 +228,7 @@ export function AppHeader() {
   const recent = notifications.slice(0, 5)
 
   return (
-    <header ref={bar} className="brand-page relative z-40 border-b-2 border-brand-ink bg-white text-brand-ink">
+    <header ref={bar} data-site-header className="brand-page relative z-40 border-b-2 border-brand-ink bg-white text-brand-ink">
       {/* Phone and tablet: logo, start something, menu. */}
       <nav
         aria-label="main"

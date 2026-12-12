@@ -40,7 +40,7 @@ const card = (n: number) => ({
   first_stops: ["one", "two", "three"],
 })
 
-// Every plan has two photos, so photos view draws a row of three panels on each.
+// Every plan has two photos, so full screen (story 101) draws a row of three panels on each.
 const media = (n: number) =>
   [0, 1].map((i) => ({
     id: `99999999-${String(n).padStart(4, "0")}-4000-8000-00000000000${i}`,
@@ -80,7 +80,7 @@ async function servePhotos(page: Page): Promise<string[]> {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("discover_loop_hint_seen", "1"))
+  await page.addInitScript(() => localStorage.setItem("discover_full_hint_seen", "1"))
   await seed()
 })
 
@@ -89,7 +89,7 @@ const slides = (page: Page) => page.locator("ul[data-feed] > li[data-slide]")
 
 test("both directions snap natively, and a flick can never skip a card or a photo", async ({ page }) => {
   await servePhotos(page)
-  await page.goto("/discover?view=photos")
+  await page.goto("/discover?view=full")
   await expect(page.getByText("swipe plan 1").first()).toBeVisible()
 
   const list = await feed(page).evaluate((el) => {
@@ -120,8 +120,8 @@ test("both directions snap natively, and a flick can never skip a card or a phot
 
 test("nothing inside a card holds on to an up or down swipe: the feed is the only thing that moves", async ({ page }) => {
   await servePhotos(page)
-  for (const view of ["plans", "photos"]) {
-    await page.goto(`/discover?view=${view}`)
+  for (const view of ["standard", "full"]) {
+    await page.goto(view === "full" ? "/discover?view=full" : "/discover")
     await expect(page.getByText("swipe plan 1").first()).toBeVisible()
     // A card that scrolls on its own inside the feed (largest text) must hand
     // the swipe back to the feed at its end, not swallow it.
@@ -141,7 +141,7 @@ test("nothing inside a card holds on to an up or down swipe: the feed is the onl
 
 test("only the cards near the screen are drawn, and the rest keep their room", async ({ page }) => {
   await servePhotos(page)
-  await page.goto("/discover?view=photos")
+  await page.goto("/discover?view=full")
   await expect(page.getByText("swipe plan 1").first()).toBeVisible()
 
   // Every plan has its slot, so the feed scrolls the same distance as before.
@@ -165,7 +165,7 @@ test("only the cards near the screen are drawn, and the rest keep their room", a
 
 test("the card on screen loads its first photo straight away, and the next card's first photo is fetched before it is needed", async ({ page }) => {
   const asked = await servePhotos(page)
-  await page.goto("/discover?view=photos")
+  await page.goto("/discover?view=full")
   await expect(page.getByText("swipe plan 1").first()).toBeVisible()
 
   const first = page.locator("[data-card-id] img[data-cover]").first()
@@ -199,8 +199,8 @@ test("nothing moves on the page as photos arrive", async ({ page }) => {
       }
     }).observe({ type: "layout-shift", buffered: true })
   })
-  for (const view of ["plans", "photos"]) {
-    await page.goto(`/discover?view=${view}`)
+  for (const view of ["standard", "full"]) {
+    await page.goto(view === "full" ? "/discover?view=full" : "/discover")
     await expect(page.getByText("swipe plan 1").first()).toBeVisible()
     const before = await page.evaluate(() => (window as unknown as { __shift: number }).__shift)
     await page.waitForTimeout(1500)
@@ -216,7 +216,7 @@ test.describe("with reduced motion", () => {
 
   test("moving snaps straight to the next card and photo, with no animation", async ({ page }) => {
     await servePhotos(page)
-    await page.goto("/discover?view=photos")
+    await page.goto("/discover?view=full")
     await expect(page.getByText("swipe plan 1").first()).toBeVisible()
     const behaviour = await feed(page).evaluate((el) => [
       getComputedStyle(el).scrollBehavior,
@@ -239,10 +239,10 @@ test.describe("with reduced motion", () => {
 test("a phone flick moves exactly one card, and a slightly sideways swipe up never moves the photos", async ({ browser, baseURL }) => {
   test.skip(test.info().project.name !== "phone", "touch gestures are a phone thing")
   const context = await browser.newContext({ baseURL, viewport: { width: 375, height: 800 }, hasTouch: true, isMobile: true })
-  await context.addInitScript(() => localStorage.setItem("discover_loop_hint_seen", "1"))
+  await context.addInitScript(() => localStorage.setItem("discover_full_hint_seen", "1"))
   const page = await context.newPage()
   await servePhotos(page)
-  await page.goto("/discover?view=photos")
+  await page.goto("/discover?view=full")
   await expect(page.getByText("swipe plan 1").first()).toBeVisible()
   const cdp = await context.newCDPSession(page)
   const box = (await feed(page).boundingBox())!
@@ -299,11 +299,11 @@ test("a phone flick moves exactly one card, and a slightly sideways swipe up nev
 test("at the largest text size a card taller than the screen scrolls to its end, then the next swipe moves on", async ({ browser, baseURL }) => {
   test.skip(test.info().project.name !== "phone", "touch gestures are a phone thing")
   const context = await browser.newContext({ baseURL, viewport: { width: 375, height: 800 }, hasTouch: true, isMobile: true })
-  await context.addInitScript(() => localStorage.setItem("discover_loop_hint_seen", "1"))
+  await context.addInitScript(() => localStorage.setItem("discover_full_hint_seen", "1"))
   const page = await context.newPage()
   await servePhotos(page)
-  for (const view of ["plans", "photos"]) {
-    await page.goto(`/discover?view=${view}`)
+  for (const view of ["standard", "full"]) {
+    await page.goto(view === "full" ? "/discover?view=full" : "/discover")
     await expect(page.getByText("swipe plan 1").first()).toBeVisible()
     // Every piece of text at twice its size, as in discover-views.spec.ts.
     await page.evaluate(() => {
@@ -350,7 +350,7 @@ test.describe("signed in", () => {
 
   test("the feed moves the same way: one plan per step, only the nearby ones drawn", async ({ page }) => {
     await servePhotos(page)
-    await page.goto("/discover?view=photos")
+    await page.goto("/discover?view=full")
     await expect(page.getByText("swipe plan 1").first()).toBeVisible()
     const stops = await slides(page).evaluateAll((els) => els.map((el) => getComputedStyle(el).scrollSnapStop))
     expect(new Set(stops)).toEqual(new Set(["always"]))
@@ -389,7 +389,7 @@ for (const [name, height] of [
       { discover_cards: variants },
     )
     const context = await browser.newContext({ baseURL, viewport: { width: 375, height }, hasTouch: true, isMobile: true, userAgent: IPHONE_UA })
-    await context.addInitScript(() => localStorage.setItem("discover_loop_hint_seen", "1"))
+    await context.addInitScript(() => localStorage.setItem("discover_full_hint_seen", "1"))
     const page = await context.newPage()
     await servePhotos(page)
     await page.goto("/discover")

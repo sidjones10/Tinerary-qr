@@ -36,7 +36,6 @@ import { BUSINESS_TIERS, USER_TIERS } from "@/lib/tiers"
 import type { BusinessTierSlug } from "@/lib/tiers"
 import { AdminConfirmDialog } from "@/components/admin/admin-confirm-dialog"
 import { planViewAs } from "@/lib/admin-actions"
-import { PhotosSwitchSetting } from "@/components/admin/photos-switch-setting"
 
 // ─── Account type options for admin emulation ─────────────────
 const accountTypeOptions = [
@@ -430,9 +429,6 @@ export default function AdminSettingsPage() {
             )}
           </CardContent>
         </Card>
-
-        {/* Story 93: saved in site_content and read by discover. */}
-        <PhotosSwitchSetting adminId={user?.id ?? null} />
 
         <p className="text-xs text-[#2c2420]/50 lowercase">
           the switches below aren&apos;t saved or read anywhere yet, so changing them does nothing. they stay until

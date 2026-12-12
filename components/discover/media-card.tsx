@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
-import { ChevronLeft, ChevronRight, Compass, Copy, MapPin } from "lucide-react"
+import { ChevronLeft, ChevronRight, Compass, Copy, MapPin, Pencil } from "lucide-react"
 import { DiscoverCard, type DiscoverCardProps } from "@/components/discover/discover-card"
 import { ReportButton } from "@/components/discover/report-button"
 import { useInputKind } from "@/hooks/use-input-kind"
 import { coverPanels, panelAt } from "@/lib/cover-media"
 import { cardMeta, SCRIM_BOTTOM } from "@/lib/discover"
 import { stealHref } from "@/lib/steal"
+import { editHref } from "@/lib/start-flow"
 import { madeByHref } from "@/lib/trip-owner"
 import { cn } from "@/lib/utils"
 
@@ -94,7 +95,8 @@ export function MediaCard({
   const last = panels.length - 1
   const near = nearProp ?? nearSelf
   const authorHref = madeByHref(card.author.id, card.author.profileOpen)
-  const reportable = !(viewerId && card.author.id === viewerId)
+  const own = !!viewerId && card.author.id === viewerId
+  const reportable = !own
 
   // On a plain scrolling page the card watches for itself.
   useEffect(() => {
@@ -366,14 +368,25 @@ export function MediaCard({
                       <span className="flex min-h-[44px] min-w-0 items-center gap-2">{who}</span>
                     )
                   })()}
-                  <Link
-                    href={stealHref(card.id)}
-                    onClick={onSteal}
-                    className="bg-brand flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-brand-ink font-display text-base font-bold text-brand-ink hover:brightness-105"
-                  >
-                    <Copy className="h-[17px] w-[17px]" strokeWidth={2.5} aria-hidden="true" />
-                    steal this {card.kind}
-                  </Link>
+                  {/* Story 95: the owner never sees "steal this" on their own plan. */}
+                  {own ? (
+                    <Link
+                      href={editHref(card.id)}
+                      className="flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-white bg-white font-display text-base font-bold text-brand-ink hover:bg-brand-tint"
+                    >
+                      <Pencil className="h-[17px] w-[17px]" strokeWidth={2.5} aria-hidden="true" />
+                      edit
+                    </Link>
+                  ) : (
+                    <Link
+                      href={stealHref(card.id)}
+                      onClick={onSteal}
+                      className="bg-brand flex h-12 flex-none items-center justify-center gap-2 rounded-full border-2 border-brand-ink font-display text-base font-bold text-brand-ink hover:brightness-105"
+                    >
+                      <Copy className="h-[17px] w-[17px]" strokeWidth={2.5} aria-hidden="true" />
+                      steal this {card.kind}
+                    </Link>
+                  )}
                   <Dots count={panels.length} at={panel.index} light />
                 </div>
               </div>

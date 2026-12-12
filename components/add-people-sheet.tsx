@@ -6,14 +6,30 @@ import { Check, Link2, Mail, Share } from "lucide-react"
 import { countShare, logGrowthEvent } from "@/lib/growth"
 import { useShareToken } from "@/lib/share-link"
 import { publicOrigin, tripShareUrl } from "@/lib/trip-link"
+import { tripPageDates } from "@/lib/trip-page"
 
 /** Story 65: the one line under the sheet's buttons. */
 export const ADD_PEOPLE_LINE = "anyone with this link can answer. no sign-up, just a first name."
 
-/** "email it": the device's mail app, with the title and the link filled in. No address: they pick who. */
-export function emailItHref(title: string, url: string): string {
+/** Story 95: the line in the "email it" draft, above the link. */
+export const EMAIL_IT_LINE = "tap the link and say if you’re in. no sign-up."
+
+/**
+ * "email it": the device's mail app with a short note filled in: a greeting,
+ * the title, the dates and the place, one line on what to do, and the link
+ * (story 95). No address: they pick who. Title and place go in as typed.
+ */
+export function emailItHref(title: string, url: string, details: { dates?: string | null; place?: string | null } = {}): string {
   const subject = title.trim() || "a plan on tinerary"
-  return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`${subject}\n${url}`)}`
+  const dates = details.dates?.trim()
+  const place = details.place?.trim()
+  const lines = ["hi!", "", subject, ...(dates ? [dates] : []), ...(place ? [place] : []), "", EMAIL_IT_LINE, url]
+  return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n"))}`
+}
+
+/** The dates line for the email: "mar 5 – mar 7", nothing when the plan has none. */
+export function emailDates(trip: { start_date?: string | null; end_date?: string | null; date_tbd?: boolean | null }): string {
+  return trip.date_tbd ? "" : tripPageDates(trip.start_date, trip.end_date)
 }
 
 /** The link as people read it: no https://. */
@@ -66,10 +82,15 @@ export function AddPeopleBody({
   url,
   canShare,
   onShared,
+  dates,
+  place,
 }: {
   title: string
   url: string
   canShare: boolean
+  /** For the "email it" draft (story 95). */
+  dates?: string | null
+  place?: string | null
   /** Called when the link is copied, shared or emailed. */
   onShared?: () => void
 }) {
@@ -117,7 +138,7 @@ export function AddPeopleBody({
             share
           </button>
         )}
-        <a href={emailItHref(title, url)} onClick={() => onShared?.()} className={OUTLINE}>
+        <a href={emailItHref(title, url, { dates, place })} onClick={() => onShared?.()} className={OUTLINE}>
           <Mail className="h-[18px] w-[18px] shrink-0" strokeWidth={2.5} aria-hidden="true" />
           email it
         </a>
@@ -142,7 +163,16 @@ export function AddPeopleSheet({
   children,
   disabled = false,
 }: {
-  trip: { id: string; slug?: string | null; shareToken?: string | null; title: string }
+  trip: {
+    id: string
+    slug?: string | null
+    shareToken?: string | null
+    title: string
+    start_date?: string | null
+    end_date?: string | null
+    date_tbd?: boolean | null
+    location?: string | null
+  }
   className: string
   /** The button's face. Defaults to "add people". */
   children?: ReactNode
@@ -179,6 +209,8 @@ export function AddPeopleSheet({
               title={trip.title}
               url={url}
               canShare={canShare}
+              dates={emailDates(trip)}
+              place={trip.location}
               onShared={() => {
                 logGrowthEvent("share_tapped", trip.id)
                 countShare(trip.id)

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
-import { failureText, kindNoun, linkPath, linkText, shareVisibilitySwitch, START_HREF, toVisibility, visibilityNote, type SendFailure, type ShareCard, type Visibility } from "@/lib/start-flow"
+import { failureText, kindNoun, linkPath, linkText, NO_DATE, shareVisibilitySwitch, START_HREF, toVisibility, visibilityNote, type SendFailure, type ShareCard, type Visibility } from "@/lib/start-flow"
 import { Spinner, Wordmark } from "@/components/start/start-chrome"
 import { ADD_PEOPLE_LINE, emailItHref } from "@/components/add-people-sheet"
 
@@ -283,7 +283,7 @@ export function LinkReady({ state, card, url = "", id = "", failure = "other", o
                 </button>
               )}
               {ready ? (
-                <a href={emailItHref(card.title, url)} onClick={() => onShared?.()} className={`${SECONDARY} no-underline ${FOCUS}`}>
+                <a href={emailItHref(card.title, url, { dates: card.dateLine === NO_DATE ? "" : card.dateLine, place: card.place })} onClick={() => onShared?.()} className={`${SECONDARY} no-underline ${FOCUS}`}>
                   <Icon size={20} width={2.5}>{MAIL}</Icon>
                   email it
                 </a>

@@ -151,7 +151,9 @@ export function DiscoverCard({
     </button>
   ) : null
   // Every public card can be reported, except by whoever made it.
-  const reportable = !ownerEdit && !(viewerId && card.author.id === viewerId)
+  // Story 95: the owner never sees "steal this" on their own plan, wherever it shows.
+  const own = ownerEdit || (!!viewerId && card.author.id === viewerId)
+  const reportable = !own
 
   const toggleSave = async () => {
     if (!viewerId) {
@@ -311,7 +313,7 @@ export function DiscoverCard({
   )
   const actions = (
     <>
-      {ownerEdit ? (
+      {own ? (
         <div className={cn("grid flex-none gap-2", onDeleted && "grid-cols-2")}>
           <Link
             href={editHref(card.id)}

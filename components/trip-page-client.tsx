@@ -690,7 +690,8 @@ export function TripPageClient({
     return () => {
       cancelled = true
     }
-  }, [id, user, authLoading, router, refresh])
+    // The person, not the session object: a token refresh is not a new visit.
+  }, [id, user?.id, authLoading, router, refresh]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Track view when event loads successfully
   useEffect(() => {

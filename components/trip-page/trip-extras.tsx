@@ -26,6 +26,7 @@ import {
   addPhotos,
   fetchTripExtras,
   removeExtra,
+  setPhotosPublic,
   switchSection,
   tickPackingItem,
 } from "@/lib/trip-extras-data"
@@ -43,8 +44,8 @@ const ICONS: Record<ExtraSection, typeof ImageIcon> = {
   comments: MessageSquare,
 }
 
-function Badge({ section, onDiscover }: { section: ExtraSection; onDiscover: boolean }) {
-  if (sectionIsPublic(section, onDiscover)) {
+function Badge({ section, onDiscover, photosPublic }: { section: ExtraSection; onDiscover: boolean; photosPublic: boolean }) {
+  if (sectionIsPublic(section, onDiscover, photosPublic)) {
     return (
       <span className="inline-flex min-h-[24px] items-center rounded-full bg-brand-tint px-2.5 text-xs font-bold">
         public
@@ -96,9 +97,45 @@ function Photos({ tripId, extras, userId, reload, plan, focusDay }: PanelProps &
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const isPublic = sectionIsPublic("photos", extras.onDiscover, extras.photosPublic)
+  const [sharing, setSharing] = useState(false)
+  // Story 62: on a public trip only the owner decides whether visitors see photos.
+  const share = extras.role === "owner" && extras.onDiscover && (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={extras.photosPublic}
+      disabled={sharing}
+      onClick={async () => {
+        setSharing(true)
+        setError("")
+        try {
+          await setPhotosPublic(tripId, !extras.photosPublic)
+          await reload()
+        } catch {
+          setError("that didn’t save. check your connection and try again.")
+        } finally {
+          setSharing(false)
+        }
+      }}
+      className={`flex min-h-[44px] w-full items-center justify-between gap-3 rounded-[14px] border-[1.5px] border-brand-line px-3 py-2 text-left disabled:opacity-70 ${EXTRAS_FOCUS}`}
+    >
+      <span className="flex min-w-0 flex-col">
+        <span className="text-sm font-semibold leading-5">show photos to everyone</span>
+        <span className="text-[13px] leading-[18px] text-brand-muted">
+          {extras.photosPublic ? "anyone who finds this can see photos." : "only people who are in or a maybe see photos."}
+        </span>
+      </span>
+      <span
+        aria-hidden="true"
+        className={`relative inline-flex h-6 w-10 flex-none rounded-full border-2 border-brand-ink transition ${extras.photosPublic ? "bg-brand" : "bg-white"}`}
+      >
+        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-brand-ink transition ${extras.photosPublic ? "left-[18px]" : "left-0.5"}`} />
+      </span>
+    </button>
+  )
   const [staged, setStaged] = useState<StagedPhoto[]>([])
   const [viewing, setViewing] = useState<number | null>(null)
-  const isPublic = sectionIsPublic("photos", extras.onDiscover)
   const days = photoDayOptions(plan)
   const groups = groupPhotosByDay(photos, days, plan.isTrip)
   // The viewer moves through photos in the order the section shows them.
@@ -220,6 +257,7 @@ function Photos({ tripId, extras, userId, reload, plan, focusDay }: PanelProps &
             {isPublic ? "anyone who finds this can see photos." : "only people who are in or a maybe see photos."}
           </p>
           {add && <div className="mt-1.5">{add}</div>}
+          {share && <div className="mt-1.5 w-full">{share}</div>}
         </div>
       ) : (
         <>
@@ -267,6 +305,7 @@ function Photos({ tripId, extras, userId, reload, plan, focusDay }: PanelProps &
             ))}
           </section>
           {add}
+          {share}
         </>
       )}
       {sheet}
@@ -623,7 +662,7 @@ function Picker({
             >
               <Icon className="mb-1 h-5 w-5" aria-hidden="true" />
               <span className="font-display text-base font-bold leading-5">{SECTION_NAME[s]}</span>
-              <span className="text-[13px] leading-[18px]">{visibilityHint(s, extras.onDiscover)}</span>
+              <span className="text-[13px] leading-[18px]">{visibilityHint(s, extras.onDiscover, extras.photosPublic)}</span>
               <span className="mt-auto pt-1 text-[13px] font-bold">{busy === s ? "saving…" : on ? "on" : "off"}</span>
             </button>
           )
@@ -818,7 +857,7 @@ export function TripExtras({
               <OpenIcon className="h-5 w-5" aria-hidden="true" />
               {SECTION_NAME[open]}
             </h3>
-            <Badge section={open} onDiscover={extras.onDiscover} />
+            <Badge section={open} onDiscover={extras.onDiscover} photosPublic={extras.photosPublic} />
           </div>
           {panels[open]}
         </div>

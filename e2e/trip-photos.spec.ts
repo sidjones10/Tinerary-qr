@@ -52,6 +52,8 @@ function seed({ kind = "trip", role = "group", you = USER_ID as string | null, p
         role,
         you,
         on_discover: true,
+        // Story 62: visitors see photos only once the owner made them public.
+        photos_public: true,
         currency: "USD",
         on: { photos: true, packing: false, expenses: false, comments: false },
         photos,

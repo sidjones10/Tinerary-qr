@@ -26,6 +26,12 @@ export async function switchSection(tripId: string, section: ExtraSection, on: b
   if (error) fail(error)
 }
 
+/** Story 62: on a public trip, the owner lets visitors see the group's photos (or stops). */
+export async function setPhotosPublic(tripId: string, on: boolean): Promise<void> {
+  const { error } = await createClient().rpc("trip_extras_switch", { p_itinerary_id: tripId, p_section: "photos_public", p_on: on })
+  if (error) throw error
+}
+
 export async function addPackingItem(tripId: string, name: string): Promise<void> {
   const { error } = await createClient().rpc("trip_packing_add", { p_itinerary_id: tripId, p_name: name })
   if (error) fail(error)

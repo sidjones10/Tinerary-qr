@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
+import { fetchPrivateAccount } from "@/lib/private-account"
 import { STARTER_COLUMNS, toStarter } from "@/lib/starters"
 import { useAuth } from "@/providers/auth-provider"
 import { createItinerary } from "@/lib/itinerary-service"
@@ -34,6 +35,7 @@ import {
   dayDateText,
   deleteStop,
   draftFromStarter,
+  startingVisibility,
   editStop,
   draftHref,
   saveStateText,
@@ -676,6 +678,9 @@ export function PlanEditor() {
   const [savingEdits, setSavingEdits] = useState(false)
   const [editError, setEditError] = useState("")
   const opened = useRef(false)
+  // Story 62: a draft built here (not resumed) starts public, or private for a private account.
+  const freshDraft = useRef(false)
+  const visibilityPicked = useRef(false)
   const saver = useRef<Autosaver<PlanDraft> | null>(null)
   const mounted = useRef(true)
   // Who is signed in right now, for saves that run outside a render.
@@ -730,6 +735,7 @@ export function PlanEditor() {
     // Not the draft this browser was holding: it gets a row of its own.
     forgetPendingRowId()
     if (!starterSlug) {
+      freshDraft.current = true
       setDraft(draftFromStarter(kindParam, null))
       return
     }
@@ -741,6 +747,7 @@ export function PlanEditor() {
       .maybeSingle()
       .then(({ data }: { data: any }) => {
         if (cancelled) return
+        freshDraft.current = true
         setDraft(draftFromStarter(kindParam, data ? toStarter(data) : null))
       })
     return () => {
@@ -786,6 +793,20 @@ export function PlanEditor() {
       .catch(() => setMissing(true))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opening, authLoading, user])
+
+  // A private account's new plans start private. Read once, as soon as both the
+  // account and a fresh draft are here; never over a choice already made.
+  useEffect(() => {
+    if (!user || !draft || !freshDraft.current || visibilityPicked.current || source.mode !== "new") return
+    freshDraft.current = false
+    fetchPrivateAccount(user.id)
+      .then((privateAccount) => {
+        if (!mounted.current || visibilityPicked.current) return
+        const visibility = startingVisibility(privateAccount)
+        setDraft((current) => (current && current.visibility !== visibility ? { ...current, visibility } : current))
+      })
+      .catch(() => {})
+  }, [user, draft, source.mode])
 
   const update = useCallback((patch: Partial<PlanDraft>, note = "") => {
     setDraft((current) => {
@@ -1237,7 +1258,18 @@ export function PlanEditor() {
           if (shareLogged.current) return
           shareLogged.current = true
           logGrowthEvent("share_tapped", sent.id)
-        }} />
+        }} onVisibilityChange={user ? async (next) => {
+          // Story 62: the setting shown on the ready screen, switched in one tap.
+          const { error } = await createClient()
+            .from("itineraries")
+            .update({ show_on_discover: next === "public", updated_at: new Date().toISOString() })
+            .eq("id", sent.id)
+            .eq("user_id", user.id)
+          if (error) throw error
+          const changed = { ...sent, visibility: next }
+          saveSent(changed)
+          setSent(changed)
+        } : undefined} />
   }
   if (draft && (phase === "sending" || phase === "failed")) {
     return (
@@ -1481,6 +1513,7 @@ export function PlanEditor() {
                   <WhoCanSeeIt
                     value={isPrivate ? null : draft.visibility}
                     onChange={(visibility) => {
+                      visibilityPicked.current = true
                       setIsPrivate(false)
                       update({ visibility })
                     }}

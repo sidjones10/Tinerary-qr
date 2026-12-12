@@ -1,6 +1,7 @@
 import { shownName } from "@/lib/display-name"
 import { createClient } from "@/lib/supabase/client"
 import { fetchCardsByIds } from "@/lib/discover-data"
+import { fetchPrivateAccount } from "@/lib/private-account"
 import type { DiscoverCardData } from "@/lib/discover"
 import { auteurSeason, type AuteurSeason } from "@/lib/profile-page"
 import { isSeasonReleased, type Season } from "@/lib/seasons"
@@ -53,13 +54,16 @@ export function pickAuteurSeason(rows: { seasons: Season | Season[] | null }[], 
 
 /**
  * Which of a person's shared trips their profile lists, newest first as given.
- * Everyone sees the public ones. The owner also sees their private ones, and
- * those ids come back so the page can label them "private".
+ * Everyone sees the public ones (none, for a private account). The owner also
+ * sees their private ones, and those ids come back so the page can label them "private".
  */
 export function profileListing(
   rows: { id: string; show_on_discover?: boolean | null }[],
   isOwner: boolean,
+  /** Story 62: a private account's profile lists nothing to other people. */
+  privateAccount = false,
 ): { ids: string[]; privateIds: string[] } {
+  if (privateAccount && !isOwner) return { ids: [], privateIds: [] }
   const listed = rows.filter((row) => isOwner || row.show_on_discover === true)
   return {
     ids: listed.map((row) => row.id),
@@ -75,11 +79,10 @@ export function profileListing(
 export async function getAuthorProfile(userId: string, viewerId?: string | null): Promise<AuthorProfile | null> {
   const supabase = createClient()
   const isOwner = !!viewerId && viewerId === userId
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, name, username, bio, location, avatar_url")
-    .eq("id", userId)
-    .maybeSingle()
+  const [{ data: profile }, privateAccount] = await Promise.all([
+    supabase.from("profiles").select("id, name, username, bio, location, avatar_url").eq("id", userId).maybeSingle(),
+    isOwner ? Promise.resolve(false) : fetchPrivateAccount(userId, supabase),
+  ])
   if (!profile) return null
 
   const [{ data: picked }, { data: listed }] = await Promise.all([
@@ -90,11 +93,13 @@ export async function getAuthorProfile(userId: string, viewerId?: string | null)
       .eq("is_published", true),
     (() => {
       const query = supabase.from("itineraries").select("id, show_on_discover").eq("user_id", userId).eq("is_public", true)
-      // Someone else's private trips are never asked for, let alone shown.
+      // Someone else's private trips are never asked for, let alone shown;
+      // nor anything at all on a private account.
+      if (!isOwner && privateAccount) return Promise.resolve({ data: [] as { id: string; show_on_discover: boolean }[] })
       return (isOwner ? query : query.eq("show_on_discover", true)).order("created_at", { ascending: false }).limit(200)
     })(),
   ])
-  const { ids, privateIds } = profileListing((listed ?? []) as any, isOwner)
+  const { ids, privateIds } = profileListing((listed ?? []) as any, isOwner, privateAccount)
   const cards: DiscoverCardData[] = await fetchCardsByIds(ids)
 
   const season = pickAuteurSeason((picked ?? []) as any)

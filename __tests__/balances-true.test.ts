@@ -98,7 +98,7 @@ describe("to settle up", () => {
 
 describe("who has said i'm in", () => {
   const extras = (over: Partial<TripExtras>): TripExtras => ({
-    canAddExpense: false, role: "group", you: null, onDiscover: false, currency: "USD",
+    canAddExpense: false, role: "group", you: null, onDiscover: false, photosPublic: false, currency: "USD",
     on: { photos: false, packing: false, expenses: true, comments: false }, people, ...over,
   })
 

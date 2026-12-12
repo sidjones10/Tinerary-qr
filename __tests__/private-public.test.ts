@@ -23,9 +23,10 @@ describe("two settings: private and public", () => {
     expect(`${VISIBILITY_COPY.public.title}. ${VISIBILITY_COPY.public.detail}`).toBe("public. anyone can find it on discover and steal it.")
   })
 
-  it("starts every new trip and event private", () => {
-    expect(draftFromStarter("trip", null).visibility).toBe("private")
-    expect(draftFromStarter("plan", null).visibility).toBe("private")
+  // Story 62 reversed this: new plans start public (see public-by-default.test.ts).
+  it("starts a new trip or event private only when asked to", () => {
+    expect(draftFromStarter("trip", null, "private").visibility).toBe("private")
+    expect(draftFromStarter("plan", null, "private").visibility).toBe("private")
   })
 
   it("reads the old names, and anything unknown as private", () => {
@@ -51,7 +52,7 @@ describe("two settings: private and public", () => {
 
   it("uses the two words everywhere a setting is named", () => {
     expect(readySummary({ ...draftFromStarter("trip", null), visibility: "public" })).toMatch(/· public$/)
-    expect(readySummary(draftFromStarter("trip", null))).toMatch(/· private$/)
+    expect(readySummary(draftFromStarter("trip", null, "private"))).toMatch(/· private$/)
     expect(visibilityNote("private")).toContain("private")
     for (const file of ["components/start/plan-editor.tsx", "components/start/link-ready.tsx", "lib/start-flow.ts", "lib/alerts.ts", "lib/trip-extras.ts"]) {
       const source = read(file)

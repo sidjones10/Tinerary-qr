@@ -10,6 +10,7 @@ import { Loader2, Info, Download } from "lucide-react"
 import { useAuth } from "@/providers/auth-provider"
 import { createClient } from "@/lib/supabase/client"
 import { Separator } from "@/components/ui/separator"
+import { PrivateAccountSetting } from "@/components/private-account-setting"
 
 export function PrivacySettings() {
   const { t } = useTranslation()
@@ -187,7 +188,10 @@ export function PrivacySettings() {
         <CardDescription>{t("settings.privacy.description")}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="space-y-4">
+        {/* Story 62: saves on its own, apart from the button below. */}
+        <PrivateAccountSetting />
+
+        <div className="space-y-4 pt-4 border-t">
           <h3 className="text-sm font-medium text-muted-foreground">{t("settings.privacy.locationSharing")}</h3>
 
           <div className="space-y-3">

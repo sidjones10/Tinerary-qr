@@ -126,9 +126,8 @@ test("an address typed into a note on a public plan is asked about once", async 
   await page.getByLabel("stop 1 name").fill("dinner")
   await page.getByRole("button", { name: /details for stop 1/ }).click()
   await page.getByLabel("note").fill("at 1418 W Magnolia Ave, bring chips")
-  // Public is a choice made once, with its own question.
-  await page.getByRole("button", { name: /^public/ }).filter({ visible: true }).first().click()
-  await page.getByRole("alertdialog").filter({ visible: true }).getByRole("button").first().click()
+  // Story 62: a new plan starts public.
+  await expect(page.getByRole("button", { name: /^public/ }).filter({ visible: true }).first()).toHaveAttribute("aria-pressed", "true")
 
   const question = page.getByText("this looks like an address. hide it from people who aren’t on the plan?")
   await expect(question).toBeVisible()

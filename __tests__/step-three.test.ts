@@ -52,9 +52,9 @@ function trip(): PlanDraft {
 const names = (draft: Pick<PlanDraft, "days">) => draft.days.map((d) => d.stops.map((s) => s.name))
 
 describe("step 3: a new draft", () => {
-  it("starts link-only with one empty day and no cover", () => {
+  it("starts public (story 62) with one empty day and no cover", () => {
     const draft = draftFromStarter("trip", null)
-    expect(draft.visibility).toBe("private")
+    expect(draft.visibility).toBe("public")
     expect(draft.cover).toBe("")
     expect(draft.days).toHaveLength(1)
     expect(blockedText(draft)).toBe("add at least one stop to send it.")
@@ -70,8 +70,8 @@ describe("step 3: a new draft", () => {
   it("counts days and stops for a trip, stops only for an event", () => {
     expect(countLine(trip())).toBe("3 days · 3 stops")
     expect(countLine({ kind: "plan", days: [newDay([newStop("a")])] })).toBe("1 stop")
-    expect(readySummary(trip())).toBe("3 days · 3 stops · private")
-    expect(readySummary({ ...trip(), visibility: "public" })).toBe("3 days · 3 stops · public")
+    expect(readySummary(trip())).toBe("3 days · 3 stops · public")
+    expect(readySummary({ ...trip(), visibility: "private" })).toBe("3 days · 3 stops · private")
   })
 })
 

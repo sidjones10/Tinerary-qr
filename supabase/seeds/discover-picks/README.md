@@ -1,6 +1,6 @@
 # Seed plans for discover ("tinerary picks")
 
-Fourteen public, undated plans from Sid's list of 11 Dec 2026, so discover
+Fifteen public, undated plans from Sid's lists of 11 and 12 Dec 2026, so discover
 and place mode have something in them. Data: `plans.mjs`. Loader:
 `scripts/seed-discover-picks.mjs` (prints SQL; connects to nothing).
 
@@ -24,7 +24,7 @@ account, using photos that are Sid's own or properly licensed.
 Tests: `npx vitest run __tests__/discover-picks.test.ts` and
 `scripts/test-discover-picks.sh` (throwaway Postgres).
 
-## Web check, 12 Dec 2026, and cover ideas
+## Web check (12 Dec 2026) and cover ideas
 
 ## knight out in mont saint-michel
 trip · Mont-Saint-Michel, France · 2 days · 8 stops
@@ -110,3 +110,16 @@ route: Tashkent, Samarkand, Bukhara and Khiva, Uzbekistan (place set to the firs
 - changed: Plov centre: added its local name, Besh Qozon, which is what signs and maps use.
 - check: Besh Qozon (Central Asian Plov Centre): running in 2026 (27th anniversary festival, May 2026). Lunch hours not confirmed.
 - cover ideas: the Registan lit at night · a train window over the steppe · a blue-tiled doorway
+
+## santorini, the caldera and the port below it
+trip · Santorini, Greece · 3 days · 11 stops
+- changed: Swim off the rocks past the port: the Ammoudi to Agios Nikolaos route (the path round the cliff) is no longer permitted, under earthquake measures in force until at least 31 Mar 2027 (Euronews, 29 Apr 2026). Stop renamed "A swim at Ammoudi" with a note saying the path is closed.
+- changed: Skaros Rock: one of the paths through the ruins is closed for safety. Added "stay off the paths marked closed".
+- changed: Akrotiri: added its shorter Monday and Thursday hours.
+- changed: Also found: cars are banned on the road down to Ammoudi port (Oia ring road junction) except municipal shuttles, until at least 31 Mar 2027. The plan already walks down.
+- check: Sid's draft from general knowledge, not his own trip: swap in the real days and stops if they differ.
+- check: Ammoudi Fish Tavern: listed on 2026 guides; Oia tavernas are seasonal, check it is open that month.
+- check: Akrotiri: open since 11 Apr 2025 (closed after the Feb 2025 earthquakes); Mon/Thu 8:30–15:30, other days to 18:00–18:30 in season.
+- check: Santo Wines: open all year; Nov–Mar Tue–Fri 10:00–18:00, weekends to 20:00, closed Mondays. A winter sunset tasting means getting there by 17:00.
+- check: Catamarans with the hot springs stop mostly run April to October.
+- cover ideas: Ammoudi from the steps (have it: santorini-card.jpg) · the rim trail looking back at Fira · black sand and blue water

@@ -33,10 +33,12 @@ const EXPECTED: Record<string, number> = {
   "cambodia, slow": 13,
   "kazakhstan from almaty": 11,
   "uzbekistan by train": 14,
+  // Added by Sid 12 Dec 2026.
+  "santorini, the caldera and the port below it": 11,
 }
 
 describe("seed plans for discover", () => {
-  it("has the fourteen plans from Sid's list with the right number of stops", () => {
+  it("has the fifteen plans from Sid's lists with the right number of stops", () => {
     expect(plans.map((p) => p.title).sort()).toEqual(Object.keys(EXPECTED).sort())
     for (const p of plans) expect([p.title, p.stops.length]).toEqual([p.title, EXPECTED[p.title]])
     expect(new Set(plans.map((p) => p.key)).size).toBe(plans.length)

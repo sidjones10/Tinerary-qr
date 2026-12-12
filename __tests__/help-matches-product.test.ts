@@ -30,10 +30,11 @@ describe("help faq", () => {
     expect(en).not.toMatch(/email or phone number/)
   })
 
-  it("walks through the current flow: start something, send the link, a first name, extras under the plan", () => {
+  it("walks through the current flow: start something, add people, a first name, extras under the plan", () => {
     const en = faqText("en")
     expect(en).toContain("start something")
-    expect(en).toContain("send the link")
+    expect(en).toContain("add people")
+    expect(en).not.toContain("send the link")
     expect(en).toContain("first name")
     expect(en).toContain("i’m in")
     expect(en).toContain("extras")

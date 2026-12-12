@@ -6,6 +6,7 @@
  * (lib/explore-data.ts) and these functions decide what matches.
  */
 import { generalizeLocation } from "@/lib/location-utils"
+import { placeForCards } from "@/lib/stop-address"
 import { isOver, localToday } from "@/lib/trip-dates"
 
 /** One shared trip or event, cut down to what explore matches on. */
@@ -99,7 +100,8 @@ export function toExploreTrip(row: any, stops: string[] = [], categories: string
     id: row.id,
     title: (row.title || "").trim(),
     kind,
-    location: raw && row.share_precise_location === false ? generalizeLocation(raw) : raw,
+    // Story 63: never a street address.
+    location: placeForCards(raw && row.share_precise_location === false ? generalizeLocation(raw) : raw),
     stops: stops.map((s) => (s || "").trim()).filter(Boolean),
     categories: categories.map((c) => (c || "").trim().toLowerCase()).filter(Boolean),
     over: !!row.over,

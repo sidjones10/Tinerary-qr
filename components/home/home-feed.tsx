@@ -12,6 +12,7 @@ import { ViewToggle } from "@/components/discover/view-toggle"
 import { useDiscoverView } from "@/components/discover/use-discover-view"
 import { slideFor } from "@/lib/discover-view"
 import { logDiscoverViewEvent } from "@/lib/discover-view-events"
+import { rememberDiscoverSteal } from "@/lib/discover-events"
 
 const TABS: HomeFeedTab[] = ["following", "discover"]
 const GRID = "m-0 grid list-none grid-cols-1 gap-6 p-0 sm:grid-cols-2"
@@ -158,7 +159,7 @@ export function HomeFeed({ userId, className }: { userId: string; className?: st
                 headingLevel: "h3" as const,
                 onOpen: log ? () => log("card_opened") : undefined,
                 onSavedChange: log ? (saved: boolean) => void (saved && log("card_saved")) : undefined,
-                onSteal: log ? () => log("discover_steal") : undefined,
+                onSteal: discover ? () => rememberDiscoverSteal(card.id, null, view) : undefined,
                 className: "w-full",
               }
               // Story 68b: the following tab keeps story 66's behaviour; the discover tab follows the view.

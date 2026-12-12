@@ -97,6 +97,8 @@ export interface CreateItineraryData {
   imageUrl?: string
   /** Whether it may appear on discover. Left out, the table's default applies. */
   showOnDiscover?: boolean
+  /** Story 63: show exact stop addresses to everyone on a public plan. Off unless set. */
+  showExactAddresses?: boolean
 }
 
 export interface ItineraryResult {
@@ -188,6 +190,7 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
         is_template: false,
         ...(data.kind ? { kind: data.kind } : {}),
         ...(data.showOnDiscover !== undefined ? { show_on_discover: data.showOnDiscover } : {}),
+        ...(data.showExactAddresses ? { show_exact_addresses: true } : {}),
         date_tbd: !data.startDate,
         user_id: userId,
         image_url: data.imageUrl || null,

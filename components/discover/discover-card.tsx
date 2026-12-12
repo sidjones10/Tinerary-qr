@@ -78,7 +78,7 @@ export interface DiscoverCardProps {
    * row is the card, so this draws no border, cover or focus stop of its own.
    */
   panel?: boolean
-  /** Under the actions: story 67 puts "more [place] plans" here. */
+  /** Under the actions: discover's "more [place] plans" and "see the original" (story 67). */
   footer?: ReactNode
   /** The card had cover photos and they are reported now. */
   hasMedia?: boolean
@@ -401,6 +401,7 @@ export function DiscoverCard({
             {titleBlock}
             {stops}
             {actions}
+            {footer}
           </div>
         </div>
       </article>
@@ -442,11 +443,20 @@ export function DiscoverCard({
         <div
           className={cn(
             "bg-brand flex flex-none flex-col justify-end gap-0.5 overflow-hidden rounded-2xl border-2 border-brand-ink px-3.5 pb-3 pt-2.5",
+            // In the feed the cover gives up its room first; the big word only shows when it fits.
+            compact && "[container-type:size]",
             coverClassName,
           )}
         >
           <span className="text-[13px] font-semibold leading-[18px]">{coverLine(card)}</span>
-          <span className="truncate font-display text-[38px] font-bold leading-10 tracking-[-0.03em]">{coverWord(card)}</span>
+          <span
+            className={cn(
+              "truncate font-display text-[38px] font-bold leading-10 tracking-[-0.03em]",
+              compact && "hidden [@container(min-height:80px)]:block",
+            )}
+          >
+            {coverWord(card)}
+          </span>
         </div>
       )}
 
@@ -455,6 +465,8 @@ export function DiscoverCard({
       {stops}
 
       {actions}
+
+      {footer}
     </article>
   )
 }

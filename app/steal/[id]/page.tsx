@@ -9,6 +9,7 @@ import { AppHeader } from "@/components/app-header"
 import { useAuth } from "@/providers/auth-provider"
 import { createClient } from "@/lib/supabase/client"
 import { stealAgainHref, stealSignupHref, stealStep } from "@/lib/steal"
+import { logDiscoverStealIfFromDiscover } from "@/lib/discover-events"
 
 /**
  * The one place a trip gets stolen. Signed out: go and make an account, then
@@ -66,6 +67,8 @@ export default function StealTripPage() {
           return
         }
         // Their own trip comes back unchanged; anything else is the new copy.
+        // A copy that started on discover is counted there (story 67).
+        if (data !== id) logDiscoverStealIfFromDiscover(id)
         router.replace(data === id ? `/event/${id}` : `${editHref(data)}&stolen=1`)
       })
       .catch(() => setError("We couldn't copy this trip. Check your connection and try again."))

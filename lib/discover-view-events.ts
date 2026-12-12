@@ -8,7 +8,8 @@ import type { DiscoverView } from "@/lib/discover-view"
  * column. Like the growth log, a failure is swallowed: measuring must never
  * break the page.
  */
-export type DiscoverViewEvent = "card_seen" | "card_opened" | "card_saved" | "discover_steal" | "view_switched"
+/** Steals are logged by story 67's rememberDiscoverSteal(), with the view, once the copy exists. */
+export type DiscoverViewEvent = "card_seen" | "card_opened" | "card_saved" | "view_switched"
 
 /** One "seen" per card per view per page visit; the database also keeps one per half hour. */
 const seen = new Set<string>()

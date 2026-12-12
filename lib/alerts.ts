@@ -77,6 +77,8 @@ export function displayAlertText(text: string | null | undefined, part: "title" 
     .replace(/\s*have an amazing time[.!]*/gi, "")
     .replace(/\s*get ready[.!]*/gi, "")
     .replace(/^your activity in /i, "a stop in ")
+    // Story 65: alerts stored before "add people" replaced "send the link".
+    .replace(/\bsend the link to your friends\./gi, "add your people.")
     .replace(/!+/g, part === "title" ? "" : ".")
     .replace(/\.{2,}(?!\.)/g, (dots) => (dots.length === 3 ? dots : "."))
     .replace(/\s+/g, " ")
@@ -107,7 +109,7 @@ export function sentAlert(input: { title: string; isPublic: boolean; showOnDisco
   if (input.isPublic && input.showOnDiscover) {
     return { title: "it's public", message: `${quoted(input.title)} is public on discover, and your link is ready to send.` }
   }
-  return { title: "your link is ready", message: `${quoted(input.title)} is ready. send the link to your friends.` }
+  return { title: "your link is ready", message: `${quoted(input.title)} is ready. add your people.` }
 }
 
 /** Someone answered: in, maybe, or can't make it. */
@@ -173,7 +175,7 @@ export function mentionAlert(input: { business: string; title: string; by?: stri
 
 export const WELCOME_ALERT: AlertText = {
   title: "welcome to tinerary",
-  message: "start a trip or an event, then send the link to your friends.",
+  message: "start a trip or an event, then add your people.",
 }
 
 export interface StoredAlert extends AlertLike {

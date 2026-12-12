@@ -6,6 +6,7 @@
  * decides what is next up, what still needs an answer and what is past.
  */
 import { cardDates, placeWord } from "@/lib/discover"
+import { placeForCards } from "@/lib/stop-address"
 import { draftFromRow } from "@/lib/draft-store"
 import { generalizeLocation } from "@/lib/location-utils"
 import { hasTripDate, localToday, tripStatus } from "@/lib/trip-dates"
@@ -54,7 +55,8 @@ export function toHomePlan(row: any): HomePlan {
     startDate: row.start_date ?? null,
     endDate: row.end_date ?? null,
     dateTbd: !!row.date_tbd,
-    location: location && row.share_precise_location === false ? generalizeLocation(location) : location,
+    // Story 63: someone else's card never carries a street address; your own plans show what you typed.
+    location: row.is_owner ? location : placeForCards(location && row.share_precise_location === false ? generalizeLocation(location) : location),
     isPublic: !!row.is_public,
     isOwner: !!row.is_owner,
     hostName: firstName(row.host_name),

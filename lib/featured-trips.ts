@@ -1,4 +1,5 @@
 import { shownName } from "@/lib/display-name"
+import { placeForCards } from "@/lib/stop-address"
 import { formatStopTime, tripTimeZone } from "@/lib/stop-times"
 import { createClient } from "@/lib/supabase/client"
 import { isTripKind, tripDateLine } from "@/lib/trip-type"
@@ -49,7 +50,8 @@ export async function getFeaturedTrips(limit = 6): Promise<FeaturedTrip[]> {
   return data.map((row: any) => {
     const owner = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles
     const hidePrecise = row.share_precise_location === false
-    const place = (value: string | null) => (value && hidePrecise ? generalizeLocation(value) : value)
+    // Story 63: featured cards never carry a street address.
+    const place = (value: string | null) => placeForCards(value && hidePrecise ? generalizeLocation(value) : value)
 
     const activities: FeaturedTripActivity[] = [...(row.activities ?? [])]
       .sort((a, b) => String(a.start_time ?? "").localeCompare(String(b.start_time ?? "")))

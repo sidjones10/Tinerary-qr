@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js"
+import { placeForCards } from "@/lib/stop-address"
 import { getSiteUrl } from "@/lib/site-url"
 import { eventWhenText, tripTimeZone } from "@/lib/stop-times"
 import { formatTripDates } from "@/lib/trip-dates"
@@ -129,7 +130,8 @@ export async function getPublicTripForSharing(id: string): Promise<SharedTrip | 
     slug: data.slug ?? null,
     title: (data.title || "").trim() || "A trip on Tinerary",
     description: data.description?.trim() || null,
-    location: data.location?.trim() || null,
+    // Story 63: link previews never carry a street address.
+    location: placeForCards(data.location),
     imageUrl: data.image_url || null,
     dateRange: when || null,
     stops,

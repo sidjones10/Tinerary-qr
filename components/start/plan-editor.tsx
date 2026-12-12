@@ -20,6 +20,7 @@ import { createAutosaver, type Autosaver } from "@/lib/autosave"
 import { getEnv } from "@/lib/env-validation"
 import { logGrowthEvent } from "@/lib/growth"
 import { viewerTimeZone } from "@/lib/device-defaults"
+import { findStreetAddress, takeStreetAddress } from "@/lib/stop-address"
 import {
   addDay,
   addStop,
@@ -191,6 +192,96 @@ function PickerField({
   )
 }
 
+const ADDRESS_OK_KEY = "tinerary.start.address-ok"
+
+function addressAnswered(key: string): boolean {
+  try {
+    return (JSON.parse(localStorage.getItem(ADDRESS_OK_KEY) || "[]") as string[]).includes(key)
+  } catch {
+    return false
+  }
+}
+
+function rememberAddressAnswer(key: string) {
+  try {
+    const seen = JSON.parse(localStorage.getItem(ADDRESS_OK_KEY) || "[]") as string[]
+    localStorage.setItem(ADDRESS_OK_KEY, JSON.stringify([...seen, key].slice(-200)))
+  } catch {
+    // Private mode: asked again next visit, nothing worse.
+  }
+}
+
+/**
+ * Story 63: an address typed into a stop's name or note, on a public plan,
+ * is asked about once: "hide it from people who aren't on the plan?". Yes
+ * moves it into the stop's address, which only people on the plan see.
+ */
+function AddressPrompt({ stop, onHide }: { stop: PlanStop; onHide: (patch: Partial<Omit<PlanStop, "id">>) => void }) {
+  const field = findStreetAddress(stop.name) ? "name" : findStreetAddress(stop.note) ? "note" : null
+  const found = field ? findStreetAddress(stop[field]) : null
+  const key = found ? `${stop.id}|${found.toLowerCase()}` : ""
+  const [answered, setAnswered] = useState<string[]>([])
+  if (!found || answered.includes(key) || addressAnswered(key)) return null
+
+  const leave = () => {
+    rememberAddressAnswer(key)
+    setAnswered((list) => [...list, key])
+  }
+  const hide = () => {
+    const taken = takeStreetAddress(stop[field!])
+    if (!taken) return
+    const address = stop.address.trim() ? `${taken.address}, ${stop.address.trim()}` : taken.address
+    rememberAddressAnswer(key)
+    setAnswered((list) => [...list, key])
+    onHide({ [field!]: taken.rest, address })
+  }
+  const id = `address-prompt-${stop.id}`
+  return (
+    <div role="group" aria-labelledby={id} className="flex flex-col gap-2 rounded-[14px] border-[1.5px] border-brand-ink bg-brand-tint px-3 py-2.5 md:ml-[42px]">
+      <p id={id} className="text-sm font-semibold leading-5">
+        this looks like an address. hide it from people who aren’t on the plan?
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={hide} className={`h-11 rounded-full border-2 border-brand-ink bg-brand px-4 text-sm font-bold text-brand-ink ${FOCUS}`}>
+          hide it
+        </button>
+        <button type="button" onClick={leave} className={`h-11 rounded-full border-[1.5px] border-[var(--brand-field)] bg-white px-4 text-sm font-semibold text-brand-ink ${FOCUS}`}>
+          leave it
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** Story 63: on a public plan, "show exact addresses to everyone". Off by default. */
+function AddressesSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-[14px] border-[1.5px] border-brand-ink px-3 py-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor="show-addresses" className="text-[15px] font-semibold leading-5">
+          show exact addresses to everyone
+        </label>
+        <button
+          id="show-addresses"
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-describedby="show-addresses-note"
+          onClick={() => onChange(!on)}
+          className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border-2 border-brand-ink transition ${on ? "bg-brand" : "bg-white"} ${FOCUS}`}
+        >
+          <span aria-hidden="true" className={`inline-block h-5 w-5 rounded-full bg-brand-ink transition ${on ? "translate-x-7" : "translate-x-1"}`} />
+        </button>
+      </div>
+      <p id="show-addresses-note" className="text-[13px] leading-[18px] text-brand-muted">
+        {on
+          ? "anyone who finds this on discover sees every address."
+          : "people who aren’t on the plan see each stop’s area, not the street address."}
+      </p>
+    </div>
+  )
+}
+
 function StopRow({
   stop,
   number,
@@ -207,6 +298,7 @@ function StopRow({
   onShift,
   onDelete,
   onMove,
+  hidesAddresses = false,
 }: {
   stop: PlanStop
   number: number
@@ -226,6 +318,8 @@ function StopRow({
   onShift: (by: -1 | 1) => void
   onDelete: () => void
   onMove: (dayId: string, dayNumber: number) => void
+  /** Story 63: a public plan that keeps exact addresses to the people on it. */
+  hidesAddresses?: boolean
 }) {
   const panelId = `stop-details-${stop.id}`
   return (
@@ -263,6 +357,16 @@ function StopRow({
         </button>
       </div>
 
+      {hidesAddresses && (
+        <AddressPrompt
+          stop={stop}
+          onHide={(patch) => {
+            onEdit(patch)
+            if (patch.name === "") document.getElementById(`stop-name-${stop.id}`)?.focus()
+          }}
+        />
+      )}
+
       {open && (
         <div id={panelId} className="flex flex-col gap-3 px-1 pb-1.5 pt-0.5 md:pl-[42px]">
           <p className="text-[13px] leading-[18px] text-brand-muted">all optional. skip what you don’t know yet.</p>
@@ -296,8 +400,14 @@ function StopRow({
                 value={stop.address}
                 maxLength={200}
                 onChange={(e) => onEdit({ address: e.target.value })}
+                aria-describedby={hidesAddresses ? `stop-address-note-${stop.id}` : undefined}
                 className={DETAIL_FIELD}
               />
+              {hidesAddresses && (
+                <p id={`stop-address-note-${stop.id}`} className="text-[13px] leading-[18px] text-brand-muted">
+                  only people on the plan see it. others see the area.
+                </p>
+              )}
             </div>
             <div className="col-span-2 flex min-w-0 flex-col gap-1.5 md:col-span-1">
               <label htmlFor={`stop-note-${stop.id}`} className={FIELD_LABEL}>
@@ -831,6 +941,7 @@ export function PlanEditor() {
       // The link always works; discover is the organiser's choice.
       isPublic: !isPrivate,
       showOnDiscover: draft.visibility === "public",
+      showExactAddresses: draft.visibility === "public" && draft.showAddresses === true,
       imageUrl,
       activities: stopsToSend(draft),
     }).catch(() => null)
@@ -923,6 +1034,9 @@ export function PlanEditor() {
   const days = draft?.days ?? []
   const blocked = loading ? "hang on, almost there." : blockedText(draft)
 
+  // Story 63: on a public plan, exact addresses are for the people on it unless the owner says otherwise.
+  const hidesAddresses = !!draft && !isPrivate && draft.visibility === "public" && draft.showAddresses !== true
+
   const stopList = (day: PlanDay, dayIndex: number) => (
     <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
       {day.stops.map((stop, index) => (
@@ -948,6 +1062,7 @@ export function PlanEditor() {
           onShift={(by) => update({ days: shiftStop(days, stop.id, by) })}
           onDelete={() => update({ days: deleteStop(days, stop.id) })}
           onMove={(dayId, dayNumber) => update({ days: moveStopToDay(days, stop.id, dayId) }, movedText(stop, dayNumber))}
+          hidesAddresses={hidesAddresses}
         />
       ))}
     </ol>
@@ -1370,6 +1485,11 @@ export function PlanEditor() {
                       update({ visibility })
                     }}
                   />
+                  {!isPrivate && draft.visibility === "public" && (
+                    <div className="mt-3">
+                      <AddressesSwitch on={draft.showAddresses === true} onChange={(on) => update({ showAddresses: on })} />
+                    </div>
+                  )}
                 </div>
               </>
             )}

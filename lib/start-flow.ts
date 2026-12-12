@@ -86,6 +86,11 @@ export interface PlanDraft {
   cover: string
   /** The starter this draft was built from, so reloading does not rebuild it. */
   starter: string | null
+  /**
+   * Story 63: on a public plan, "show exact addresses to everyone". Off (absent
+   * or false) by default: people outside the plan see each stop's area only.
+   */
+  showAddresses?: boolean
 }
 
 export const DRAFT_STORAGE_KEY = "tinerary.start.draft"
@@ -432,6 +437,7 @@ export function normalizeDraft(value: unknown): PlanDraft | null {
     visibility: toVisibility(d.visibility),
     cover: d.kind === "trip" && typeof d.cover === "string" ? d.cover : "",
     starter: typeof d.starter === "string" ? d.starter : null,
+    ...(typeof d.showAddresses === "boolean" ? { showAddresses: d.showAddresses } : {}),
   }
 }
 

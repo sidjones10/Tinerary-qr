@@ -65,6 +65,10 @@ export interface TripPageTrip {
   host_profile_open?: boolean
   /** False when the owner turned answers off: nobody is asked "are you in?". */
   answers_open?: boolean
+  /** Listed on discover (story 63: stop addresses are then hidden from people outside the plan). */
+  listed?: boolean
+  /** The owner's "show exact addresses to everyone" (story 63). */
+  show_exact_addresses?: boolean
   /** Only for the owner: why an admin hid this from discover (story 78). */
   hidden_reason?: string | null
   days: TripPageDay[]
@@ -464,6 +468,65 @@ function AnswersSwitch({ trip }: { trip: TripPageTrip }) {
         {open
           ? "people you send the link to can say i’m in, maybe or can’t."
           : "nobody is asked. everyone sees steal this " + (trip.isTrip ? "trip" : "event") + " instead."}
+      </p>
+      <span role="status" className={failed ? "text-sm normal-case text-primary" : "sr-only"}>
+        {failed && "that didn’t change. try again."}
+      </span>
+    </div>
+  )
+}
+
+/**
+ * Story 63: on a plan listed on discover, the owner chooses whether everyone
+ * sees each stop's exact address. Off by default: people who aren't on the
+ * plan see the area.
+ */
+function AddressesSwitch({ trip }: { trip: TripPageTrip }) {
+  const [on, setOn] = useState(trip.show_exact_addresses === true)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const id = useId()
+
+  const onChange = async () => {
+    if (busy) return
+    const next = !on
+    setBusy(true)
+    setFailed(false)
+    setOn(next)
+    const { error } = await createClient().from("itineraries").update({ show_exact_addresses: next }).eq("id", trip.id)
+    if (error) {
+      setOn(!next)
+      setFailed(true)
+    }
+    setBusy(false)
+  }
+
+  return (
+    <div className="flex flex-col gap-1 rounded-[14px] border-[1.5px] border-brand-ink px-3 py-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor={id} className="text-[15px] font-semibold leading-5">
+          show exact addresses to everyone
+        </label>
+        <button
+          id={id}
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-describedby={`${id}-note`}
+          disabled={busy}
+          onClick={onChange}
+          className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border-2 border-brand-ink transition ${on ? "bg-brand" : "bg-white"}`}
+        >
+          <span
+            aria-hidden="true"
+            className={`inline-block h-5 w-5 rounded-full bg-brand-ink transition-transform ${on ? "translate-x-7" : "translate-x-1"}`}
+          />
+        </button>
+      </div>
+      <p id={`${id}-note`} className="text-[13px] leading-[18px] text-brand-muted">
+        {on
+          ? "anyone who finds this on discover sees every address."
+          : "people who aren’t on the plan see each stop’s area, not the street address."}
       </p>
       <span role="status" className={failed ? "text-sm normal-case text-primary" : "sr-only"}>
         {failed && "that didn’t change. try again."}
@@ -960,6 +1023,7 @@ export function TripPageView({
                 <WhosIn rows={rows} invited={invited} />
               )}
               {kind === "owner" && isOwner && signedIn && <AnswersSwitch trip={trip} />}
+              {kind === "owner" && isOwner && signedIn && trip.listed && <AddressesSwitch trip={trip} />}
               {isOwner && signedIn && rows !== null && (
                 <GuestAnswers tripId={trip.id} refreshKey={String(rows.length)} onChanged={rsvp.reload} />
               )}

@@ -44,13 +44,17 @@ export async function fetchDiscoverCards(limit = 60): Promise<DiscoverCardData[]
   return withCoverMedia((data ?? []).map(toDiscoverCard))
 }
 
-/** Cards for known trips, in the order given. Trips the viewer may not read are left out. */
+/**
+ * Cards for known trips, in the order given. Trips the viewer may not read are
+ * left out. Story 87: with their cover photos, as on discover, so the home
+ * page's following tab, saved plans, profiles and explore show every photo.
+ */
 export async function fetchCardsByIds(ids: string[]): Promise<DiscoverCardData[]> {
   const unique = Array.from(new Set(ids.filter(Boolean))).slice(0, 200)
   if (unique.length === 0) return []
   const { data, error } = await createClient().rpc("discover_cards", { p_ids: unique, p_limit: 200, p_offset: 0 })
   if (error) throw error
-  return (data ?? []).map(toDiscoverCard)
+  return withCoverMedia((data ?? []).map(toDiscoverCard))
 }
 
 /** Trips from the people this person follows, newest first, plans that are over last. */

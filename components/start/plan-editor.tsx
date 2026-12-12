@@ -25,6 +25,7 @@ import { logGrowthEvent } from "@/lib/growth"
 import { viewerTimeZone } from "@/lib/device-defaults"
 import { findStreetAddress, takeStreetAddress } from "@/lib/stop-address"
 import { NOTE_PRIVATE_LINE } from "@/lib/stop-notes"
+import { COVER_COPY, coverHref } from "@/lib/cover-media"
 import {
   addDay,
   addStop,
@@ -1426,6 +1427,21 @@ export function PlanEditor() {
                           <p role="alert" className="w-full text-[13px] font-semibold leading-[18px]">
                             {coverError}
                           </p>
+                        )}
+                      </div>
+                    )}
+                    {/* Story 87: a made plan can have up to 3 cover photos; they're added and ordered on the cover page. */}
+                    {editing && (
+                      <div data-more-photos className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                        {edited ? (
+                          <span className="text-[13px] leading-[18px] text-brand-muted">{COVER_COPY.editorSaveFirst}</span>
+                        ) : (
+                          <Link
+                            href={coverHref(source.mode === "trip" ? source.id : "")}
+                            className={`flex min-h-[44px] items-center text-sm font-semibold text-brand-ink underline underline-offset-[3px] ${FOCUS}`}
+                          >
+                            {COVER_COPY.editorLink}
+                          </Link>
                         )}
                       </div>
                     )}

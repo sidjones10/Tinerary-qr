@@ -1,5 +1,6 @@
 "use client"
 
+import { NOTE_PRIVATE_LINE } from "@/lib/stop-notes"
 import { coverHref } from "@/lib/cover-media"
 import { editHref } from "@/lib/start-flow"
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
@@ -74,6 +75,8 @@ export interface TripPageTrip {
   listed?: boolean
   /** The owner's "show exact addresses to everyone" (story 63). */
   show_exact_addresses?: boolean
+  /** The owner's "show notes to everyone" (story 90). */
+  show_notes_public?: boolean
   /** Only for the owner: why an admin hid this from discover (story 78). */
   hidden_reason?: string | null
   days: TripPageDay[]
@@ -464,7 +467,51 @@ function AnswersSwitch({ trip }: { trip: TripPageTrip }) {
  * plan see the area.
  */
 function AddressesSwitch({ trip }: { trip: TripPageTrip }) {
-  const [on, setOn] = useState(trip.show_exact_addresses === true)
+  return (
+    <ShowToEveryoneSwitch
+      tripId={trip.id}
+      column="show_exact_addresses"
+      initial={trip.show_exact_addresses === true}
+      label="show exact addresses to everyone"
+      onText="anyone who finds this on discover sees every address."
+      offText="people who aren’t on the plan see each stop’s area, not the street address."
+    />
+  )
+}
+
+/**
+ * Story 90: likewise for notes. Off by default: only people on the plan see
+ * them. The seed plans turn it on, because their notes are written for everyone.
+ */
+function NotesSwitch({ trip }: { trip: TripPageTrip }) {
+  return (
+    <ShowToEveryoneSwitch
+      tripId={trip.id}
+      column="show_notes_public"
+      initial={trip.show_notes_public === true}
+      label="show notes to everyone"
+      onText="anyone who finds this on discover sees every note."
+      offText={NOTE_PRIVATE_LINE}
+    />
+  )
+}
+
+function ShowToEveryoneSwitch({
+  tripId,
+  column,
+  initial,
+  label,
+  onText,
+  offText,
+}: {
+  tripId: string
+  column: "show_exact_addresses" | "show_notes_public"
+  initial: boolean
+  label: string
+  onText: string
+  offText: string
+}) {
+  const [on, setOn] = useState(initial)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const id = useId()
@@ -475,7 +522,7 @@ function AddressesSwitch({ trip }: { trip: TripPageTrip }) {
     setBusy(true)
     setFailed(false)
     setOn(next)
-    const { error } = await createClient().from("itineraries").update({ show_exact_addresses: next }).eq("id", trip.id)
+    const { error } = await createClient().from("itineraries").update({ [column]: next }).eq("id", tripId)
     if (error) {
       setOn(!next)
       setFailed(true)
@@ -487,7 +534,7 @@ function AddressesSwitch({ trip }: { trip: TripPageTrip }) {
     <div className="flex flex-col gap-1 rounded-[14px] border-[1.5px] border-brand-ink px-3 py-2.5">
       <div className="flex items-center justify-between gap-3">
         <label htmlFor={id} className="text-[15px] font-semibold leading-5">
-          show exact addresses to everyone
+          {label}
         </label>
         <button
           id={id}
@@ -506,9 +553,7 @@ function AddressesSwitch({ trip }: { trip: TripPageTrip }) {
         </button>
       </div>
       <p id={`${id}-note`} className="text-[13px] leading-[18px] text-brand-muted">
-        {on
-          ? "anyone who finds this on discover sees every address."
-          : "people who aren’t on the plan see each stop’s area, not the street address."}
+        {on ? onText : offText}
       </p>
       <span role="status" className={failed ? "text-sm normal-case text-primary" : "sr-only"}>
         {failed && "that didn’t change. try again."}
@@ -1055,6 +1100,7 @@ export function TripPageView({
               )}
               {kind === "owner" && isOwner && signedIn && <AnswersSwitch trip={trip} />}
               {kind === "owner" && isOwner && signedIn && trip.listed && <AddressesSwitch trip={trip} />}
+              {kind === "owner" && isOwner && signedIn && trip.listed && <NotesSwitch trip={trip} />}
               {isOwner && signedIn && rows !== null && (
                 <GuestAnswers tripId={trip.id} refreshKey={String(rows.length)} onChanged={rsvp.reload} />
               )}

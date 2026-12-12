@@ -13,7 +13,7 @@ async function openNote(page: Page): Promise<void> {
   await page.getByRole("button", { name: /add a stop/ }).first().click()
   await page.keyboard.type("dinner")
   await page.getByRole("button", { name: /details for/ }).click()
-  await page.getByLabel("note").click()
+  await page.getByRole("textbox", { name: "note", exact: true }).click()
 }
 
 /** Type a date the way a keyboard user does: tab into the field, then month, day, year. */
@@ -29,7 +29,7 @@ const savedNote = async () => (await savedDraft())?.content?.plan?.days?.[0]?.st
 async function reopenNote(page: Page): Promise<string> {
   await page.reload()
   await page.getByRole("button", { name: /details for/ }).click()
-  return page.getByLabel("note").inputValue()
+  return page.getByRole("textbox", { name: "note", exact: true }).inputValue()
 }
 
 test.describe("signed in, autosave on, slow connection", () => {
@@ -43,7 +43,7 @@ test.describe("signed in, autosave on, slow connection", () => {
   test("200 characters typed quickly are all saved", async ({ page }) => {
     await openNote(page)
     await page.keyboard.type(TWO_HUNDRED, { delay: 8 })
-    await expect(page.getByLabel("note")).toHaveValue(TWO_HUNDRED)
+    await expect(page.getByRole("textbox", { name: "note", exact: true })).toHaveValue(TWO_HUNDRED)
     await expect.poll(savedNote, { timeout: 30_000 }).toBe(TWO_HUNDRED)
     expect(await reopenNote(page)).toBe(TWO_HUNDRED)
   })
@@ -55,7 +55,7 @@ test.describe("signed in, autosave on, slow connection", () => {
       await page.keyboard.type(TWO_HUNDRED.slice(at, at + 25), { delay: 8 })
       await page.waitForTimeout(at % 50 === 0 ? 1300 : 400)
     }
-    await expect(page.getByLabel("note")).toHaveValue(TWO_HUNDRED)
+    await expect(page.getByRole("textbox", { name: "note", exact: true })).toHaveValue(TWO_HUNDRED)
     await expect.poll(savedNote, { timeout: 30_000 }).toBe(TWO_HUNDRED)
   })
 
@@ -156,7 +156,7 @@ test.describe("dates, signed out", () => {
     await page.getByRole("button", { name: /add a stop/ }).first().click()
     await page.keyboard.type("dinner")
     await page.getByRole("button", { name: /details for/ }).click()
-    await page.getByLabel("note").click()
+    await page.getByRole("textbox", { name: "note", exact: true }).click()
     await page.keyboard.type(TWO_HUNDRED, { delay: 8 })
     expect(await reopenNote(page)).toBe(TWO_HUNDRED)
   })

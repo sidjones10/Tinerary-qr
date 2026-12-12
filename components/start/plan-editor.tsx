@@ -24,6 +24,7 @@ import { getEnv } from "@/lib/env-validation"
 import { logGrowthEvent } from "@/lib/growth"
 import { viewerTimeZone } from "@/lib/device-defaults"
 import { findStreetAddress, takeStreetAddress } from "@/lib/stop-address"
+import { NOTE_PRIVATE_LINE } from "@/lib/stop-notes"
 import {
   addDay,
   addStop,
@@ -286,6 +287,33 @@ function AddressesSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean
   )
 }
 
+/** Story 90: on a public plan, "show notes to everyone". Off by default. */
+function NotesSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-[14px] border-[1.5px] border-brand-ink px-3 py-2.5">
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor="show-notes" className="text-[15px] font-semibold leading-5">
+          show notes to everyone
+        </label>
+        <button
+          id="show-notes"
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-describedby="show-notes-note"
+          onClick={() => onChange(!on)}
+          className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full border-2 border-brand-ink transition ${on ? "bg-brand" : "bg-white"} ${FOCUS}`}
+        >
+          <span aria-hidden="true" className={`inline-block h-5 w-5 rounded-full bg-brand-ink transition ${on ? "translate-x-7" : "translate-x-1"}`} />
+        </button>
+      </div>
+      <p id="show-notes-note" className="text-[13px] leading-[18px] text-brand-muted">
+        {on ? "anyone who finds this on discover sees every note." : NOTE_PRIVATE_LINE}
+      </p>
+    </div>
+  )
+}
+
 function StopRow({
   stop,
   number,
@@ -303,6 +331,7 @@ function StopRow({
   onDelete,
   onMove,
   hidesAddresses = false,
+  hidesNotes = false,
 }: {
   stop: PlanStop
   number: number
@@ -324,6 +353,8 @@ function StopRow({
   onMove: (dayId: string, dayNumber: number) => void
   /** Story 63: a public plan that keeps exact addresses to the people on it. */
   hidesAddresses?: boolean
+  /** Story 90: a public plan that keeps notes to the people on it. */
+  hidesNotes?: boolean
 }) {
   const panelId = `stop-details-${stop.id}`
   return (
@@ -427,8 +458,14 @@ function StopRow({
                 value={stop.note}
                 maxLength={280}
                 onChange={(e) => onEdit({ note: e.target.value })}
+                aria-describedby={hidesNotes ? `stop-note-line-${stop.id}` : undefined}
                 className={DETAIL_FIELD}
               />
+              {hidesNotes && (
+                <p id={`stop-note-line-${stop.id}`} className="text-[13px] leading-[18px] text-brand-muted">
+                  {NOTE_PRIVATE_LINE}
+                </p>
+              )}
             </div>
           </div>
           {stop.time && dayDate === "" && (
@@ -965,6 +1002,7 @@ export function PlanEditor() {
       isPublic: !isPrivate,
       showOnDiscover: draft.visibility === "public",
       showExactAddresses: draft.visibility === "public" && draft.showAddresses === true,
+      showNotesPublic: draft.visibility === "public" && draft.showNotes === true,
       imageUrl,
       activities: stopsToSend(draft),
     }).catch(() => null)
@@ -1064,6 +1102,8 @@ export function PlanEditor() {
 
   // Story 63: on a public plan, exact addresses are for the people on it unless the owner says otherwise.
   const hidesAddresses = !!draft && !isPrivate && draft.visibility === "public" && draft.showAddresses !== true
+  // Story 90: notes too, unless the owner shows them to everyone.
+  const hidesNotes = !!draft && !isPrivate && draft.visibility === "public" && draft.showNotes !== true
 
   const stopList = (day: PlanDay, dayIndex: number) => (
     <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
@@ -1091,6 +1131,7 @@ export function PlanEditor() {
           onDelete={() => update({ days: deleteStop(days, stop.id) })}
           onMove={(dayId, dayNumber) => update({ days: moveStopToDay(days, stop.id, dayId) }, movedText(stop, dayNumber))}
           hidesAddresses={hidesAddresses}
+          hidesNotes={hidesNotes}
         />
       ))}
     </ol>
@@ -1528,6 +1569,9 @@ export function PlanEditor() {
                   {!isPrivate && draft.visibility === "public" && (
                     <div className="mt-3">
                       <AddressesSwitch on={draft.showAddresses === true} onChange={(on) => update({ showAddresses: on })} />
+                      <div className="mt-3">
+                        <NotesSwitch on={draft.showNotes === true} onChange={(on) => update({ showNotes: on })} />
+                      </div>
                     </div>
                   )}
                 </div>

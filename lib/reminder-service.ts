@@ -1,5 +1,6 @@
 import { createServiceRoleClient } from "@/lib/supabase/server"
 import { addressMap } from "@/lib/stop-address"
+import { noteMap } from "@/lib/stop-notes"
 import { createNotification, NotificationType, getUserNotificationPreferences } from "@/lib/notification-service"
 import { APP_URL, sendCountdownReminderEmail } from "@/lib/email-notifications"
 import { sendPushNotification } from "@/lib/push-notifications"
@@ -226,7 +227,14 @@ async function sendDayBeforeEmail(
   // or "maybe", so it carries the exact addresses.
   const { data: exact } = await supabase.from("stop_addresses").select("activity_id, address").eq("itinerary_id", itineraryId)
   const addresses = addressMap(exact)
-  const withAddresses = (activities ?? []).map((a: any) => (addresses[a.id] ? { ...a, location: addresses[a.id] } : a))
+  // Story 90: and the notes (stop_notes), for the same reason.
+  const { data: noteRows } = await supabase.from("stop_notes").select("activity_id, note").eq("itinerary_id", itineraryId)
+  const notes = noteMap(noteRows).stops
+  const withAddresses = (activities ?? []).map((a: any) => ({
+    ...a,
+    ...(addresses[a.id] ? { location: addresses[a.id] } : {}),
+    ...(notes[a.id] ? { description: notes[a.id] } : {}),
+  }))
 
   const firstDay = buildTripDays(withAddresses, kind === "trip", plan.startDate, plan.timeZone)[0]
   const origin = APP_URL.replace(/\/$/, "")

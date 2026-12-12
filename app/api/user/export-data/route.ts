@@ -63,14 +63,29 @@ export async function GET(request: Request) {
       itineraryIds.length > 0
         ? await supabase.from("stop_addresses").select("activity_id, address").in("itinerary_id", itineraryIds)
         : { data: [] }
+    // Story 90: each stop's note and each plan's own note, kept apart the same way.
+    const [stopNotesResult, planNotesResult] =
+      itineraryIds.length > 0
+        ? await Promise.all([
+            supabase.from("stop_notes").select("activity_id, note").in("itinerary_id", itineraryIds),
+            supabase.from("plan_notes").select("itinerary_id, note").in("itinerary_id", itineraryIds),
+          ])
+        : [{ data: [] }, { data: [] }]
+    const stopNotes = new Map(((stopNotesResult as { data: { activity_id: string; note: string }[] | null }).data ?? []).map((r) => [r.activity_id, r.note]))
+    const planNotes = new Map(((planNotesResult as { data: { itinerary_id: string; note: string }[] | null }).data ?? []).map((r) => [r.itinerary_id, r.note]))
     const exact = new Map(((addressesResult as { data: { activity_id: string; address: string }[] | null }).data ?? []).map((r) => [r.activity_id, r.address]))
 
     // Nest activities, packing items, and expenses under their itineraries
     const itineraries = (itinerariesResult.data ?? []).map((itinerary) => ({
       ...itinerary,
+      ...(planNotes.has(itinerary.id) ? { description: planNotes.get(itinerary.id) } : {}),
       activities: (activitiesResult.data ?? [])
         .filter((a) => a.itinerary_id === itinerary.id)
-        .map((a) => (exact.has(a.id) ? { ...a, address: exact.get(a.id) } : a)),
+        .map((a) => ({
+          ...a,
+          ...(exact.has(a.id) ? { address: exact.get(a.id) } : {}),
+          ...(stopNotes.has(a.id) ? { description: stopNotes.get(a.id) } : {}),
+        })),
       packing_items: (packingItemsResult.data ?? []).filter((p) => p.itinerary_id === itinerary.id),
       expenses: (expensesResult.data ?? []).filter((e) => e.itinerary_id === itinerary.id),
     }))

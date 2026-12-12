@@ -99,6 +99,8 @@ export interface CreateItineraryData {
   showOnDiscover?: boolean
   /** Story 63: show exact stop addresses to everyone on a public plan. Off unless set. */
   showExactAddresses?: boolean
+  /** Story 90: show stop notes to everyone on a public plan. Off unless set. */
+  showNotesPublic?: boolean
 }
 
 export interface ItineraryResult {
@@ -191,6 +193,7 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
         ...(data.kind ? { kind: data.kind } : {}),
         ...(data.showOnDiscover !== undefined ? { show_on_discover: data.showOnDiscover } : {}),
         ...(data.showExactAddresses ? { show_exact_addresses: true } : {}),
+        ...(data.showNotesPublic ? { show_notes_public: true } : {}),
         date_tbd: !data.startDate,
         user_id: userId,
         image_url: data.imageUrl || null,

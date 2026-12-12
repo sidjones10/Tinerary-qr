@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { isTripKind } from "@/lib/trip-type"
 import { addressMap } from "@/lib/stop-address"
+import { noteMap } from "@/lib/stop-notes"
 import { dayNumber, groupStopsByDay, sortStops, stopStartTime, stopTimeInputValue, tripTimeZone } from "@/lib/stop-times"
 import {
   dayDateIso,
@@ -216,6 +217,7 @@ export function draftFromTrip(trip: any, activities: any[]): PlanDraft {
     cover: isTrip ? text(trip?.image_url) : "",
     starter: null,
     ...(typeof trip?.show_exact_addresses === "boolean" ? { showAddresses: trip.show_exact_addresses } : {}),
+    ...(typeof trip?.show_notes_public === "boolean" ? { showNotes: trip.show_notes_public } : {}),
   }
 }
 
@@ -265,7 +267,8 @@ export function tripChanges(draft: PlanDraft, originalStopIds: string[], opts: {
       const values = {
         title: stop.name.trim(),
         location: stop.address.trim() || null,
-        description: stop.note.trim() || null,
+        // Story 90: the note goes to stop_notes (migration 130); "" clears it there.
+        description: stop.note.trim() || (existing ? "" : null),
         start_time: stop.time && date ? stopStartTime(date, stop.time, zone) : null,
         day: draft.kind === "trip" ? `Day ${index + 1}` : null,
         order_index: position,
@@ -290,6 +293,8 @@ export function tripChanges(draft: PlanDraft, originalStopIds: string[], opts: {
       ...(!opts.tripTimeZone && savedZone ? { timezone: savedZone } : {}),
       // Story 63: only once the trip has the switch (read back as true or false).
       ...(typeof draft.showAddresses === "boolean" ? { show_exact_addresses: draft.visibility === "public" && draft.showAddresses } : {}),
+      // Story 90: likewise, once the trip has the notes switch.
+      ...(typeof draft.showNotes === "boolean" ? { show_notes_public: draft.visibility === "public" && draft.showNotes } : {}),
       updated_at: new Date().toISOString(),
     },
     update,
@@ -341,7 +346,16 @@ export async function openPlan(
       // Story 63: the owner edits each stop's exact address, not the area others see.
       const { data: exact } = await supabase.from("stop_addresses").select("activity_id, address").eq("itinerary_id", trip.id)
       const addresses = addressMap(exact)
-      const list = (activities || []).map((a: any) => (addresses[a.id] ? { ...a, location: addresses[a.id] } : a))
+      // Story 90: and each stop's note. Saving writes every note back, so a
+      // failed read must not open the editor with the notes looking empty.
+      const { data: noteRows, error: noteError } = await supabase.from("stop_notes").select("activity_id, note").eq("itinerary_id", trip.id)
+      if (noteError && !MISSING_TABLE.has(String(noteError.code))) throw noteError
+      const notes = noteMap(noteRows).stops
+      const list = (activities || []).map((a: any) => ({
+        ...a,
+        ...(addresses[a.id] ? { location: addresses[a.id] } : {}),
+        ...(notes[a.id] ? { description: notes[a.id] } : {}),
+      }))
       return {
         source: { mode: "trip", id: trip.id, slug: trip.slug || null },
         draft: draftFromTrip(trip, list),

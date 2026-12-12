@@ -306,7 +306,7 @@ describe("step 3: loading a starter", () => {
     const html = renderToStaticMarkup(createElement(PlanEditor))
     expect(html).toContain("loading your starter…")
     expect(html).toContain("hang on, almost there.")
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>send the link<\/button>/)
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>add people<\/button>/)
     expect(html).toContain("step 3 of 3")
   })
 })

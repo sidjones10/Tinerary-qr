@@ -5,6 +5,7 @@
  * used: the discover feed, the "following" tab, and the saved and liked lists.
  */
 import { shownName } from "@/lib/display-name"
+import { placeForCards } from "@/lib/stop-address"
 import { generalizeLocation } from "@/lib/location-utils"
 import { hasTripDate, isOver, localToday } from "@/lib/trip-dates"
 import { lengthLine, tripDayCount } from "@/lib/trip-page"
@@ -51,7 +52,8 @@ export function toDiscoverCard(row: any): DiscoverCardData {
     startDate: row.start_date ?? null,
     endDate: row.end_date ?? null,
     dateTbd: !!row.date_tbd,
-    location: location && row.share_precise_location === false ? generalizeLocation(location) : location,
+    // Story 63: a card never carries a street address.
+    location: placeForCards(location && row.share_precise_location === false ? generalizeLocation(location) : location),
     imageUrl: row.image_url || null,
     author: {
       id: row.author_id ?? null,

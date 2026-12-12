@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { addressMap } from "@/lib/stop-address"
+import { getGuestToken } from "@/lib/guest-identity"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { ArrowLeft, Printer } from "lucide-react"
@@ -50,6 +52,12 @@ async function loadCards(id: string): Promise<Loaded> {
   ])
   if (error || stopsError || !trip) throw new Error("not found")
 
+  // Story 63: cards are printed by the owner and people on the plan, so they
+  // carry the exact addresses the database hands this person.
+  const { data: exact } = await supabase.rpc("trip_stop_addresses", { p_itinerary_id: id, p_guest_token: getGuestToken() })
+  const addresses = addressMap(exact)
+  const stops = (activities || []).map((a: any) => (addresses[a.id] ? { ...a, location: addresses[a.id] } : a))
+
   // The maker's name is theirs to hide: no name, no credit line.
   let owner: { name?: string | null; username?: string | null } | null = null
   if (trip.user_id) {
@@ -58,7 +66,7 @@ async function loadCards(id: string): Promise<Loaded> {
   }
 
   return {
-    cards: buildCards(trip, activities || [], owner),
+    cards: buildCards(trip, stops, owner),
     back: tripPath(trip),
     noun: tripNoun(isTripKind(trip.kind, trip.start_date, trip.end_date)),
   }

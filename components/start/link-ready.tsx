@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { failureText, kindNoun, linkPath, linkText, START_HREF, toVisibility, visibilityNote, type SendFailure, type ShareCard } from "@/lib/start-flow"
 import { Spinner, Wordmark } from "@/components/start/start-chrome"
+import { ADD_PEOPLE_LINE, emailItHref } from "@/components/add-people-sheet"
 
 const FOCUS = "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-ink"
 
@@ -21,6 +22,16 @@ const COPY = (
     <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
   </>
 )
+
+const MAIL = (
+  <>
+    <rect x="3" y="5" width="18" height="14" rx="2.5" />
+    <path d="M3.5 6.5l8.5 6.5 8.5-6.5" />
+  </>
+)
+
+const SECONDARY =
+  "flex min-h-[56px] min-w-[min(100%,8em)] flex-1 items-center justify-center gap-2 rounded-full border-2 border-brand-ink bg-white px-4 font-display text-lg font-bold text-brand-ink disabled:cursor-default disabled:opacity-40 md:min-h-[60px]"
 
 function Header({ status }: { status: string }) {
   return (
@@ -79,7 +90,7 @@ export interface LinkReadyProps {
 }
 
 /**
- * After "send the link": the card friends will see, the link, and what to do
+ * After "add people": the card friends will see, the link, and what to do
  * next. Also the wait while the link is made, and the screen for when it
  * could not be.
  */
@@ -223,43 +234,50 @@ export function LinkReady({ state, card, url = "", id = "", failure = "other", o
                 {linkValue}
               </div>
             </div>
-            <div className="flex gap-2.5">
-              <button
-                type="button"
-                disabled={!ready}
-                onClick={copy}
-                className={`flex h-16 min-w-0 flex-1 items-center justify-center gap-2.5 rounded-full border-0 font-display text-xl font-bold disabled:cursor-default disabled:opacity-40 md:h-[72px] md:text-[22px] ${FOCUS} ${
-                  !ready ? "bg-[var(--brand-disabled)] text-brand-ink" : copied ? "bg-brand-ink text-white" : "bg-brand text-brand-ink hover:brightness-95"
-                }`}
-              >
-                {copied ? (
-                  <>
-                    <Icon width={3}>
-                      <path d="M5 12.5l4.5 4.5L19 7.5" />
-                    </Icon>
-                    copied
-                  </>
-                ) : (
-                  <>
-                    <Icon width={2.5}>{COPY}</Icon>
-                    copy link
-                  </>
-                )}
-              </button>
+            <button
+              type="button"
+              disabled={!ready}
+              onClick={copy}
+              className={`flex h-16 w-full min-w-0 items-center justify-center gap-2.5 rounded-full border-0 font-display text-xl font-bold disabled:cursor-default disabled:opacity-40 md:h-[72px] md:text-[22px] ${FOCUS} ${
+                !ready ? "bg-[var(--brand-disabled)] text-brand-ink" : copied ? "bg-brand-ink text-white" : "bg-brand text-brand-ink hover:brightness-95"
+              }`}
+            >
+              {copied ? (
+                <>
+                  <Icon width={3}>
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </Icon>
+                  copied
+                </>
+              ) : (
+                <>
+                  <Icon width={2.5}>{COPY}</Icon>
+                  copy link
+                </>
+              )}
+            </button>
+            <div className="flex flex-wrap gap-2.5">
               {canShare && (
-                <button
-                  type="button"
-                  disabled={!ready}
-                  onClick={share}
-                  className={`flex h-16 w-[110px] flex-none items-center justify-center gap-2 rounded-full border-2 border-brand-ink bg-white font-display text-lg font-bold text-brand-ink disabled:cursor-default disabled:opacity-40 md:h-[72px] ${FOCUS}`}
-                >
+                <button type="button" disabled={!ready} onClick={share} className={`${SECONDARY} ${FOCUS}`}>
                   <Icon size={20} width={2.5}>
                     <path d="M12 15V4M8 8l4-4 4 4M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
                   </Icon>
                   share
                 </button>
               )}
+              {ready ? (
+                <a href={emailItHref(card.title, url)} onClick={() => onShared?.()} className={`${SECONDARY} no-underline ${FOCUS}`}>
+                  <Icon size={20} width={2.5}>{MAIL}</Icon>
+                  email it
+                </a>
+              ) : (
+                <span aria-disabled="true" className={`${SECONDARY} opacity-40`}>
+                  <Icon size={20} width={2.5}>{MAIL}</Icon>
+                  email it
+                </span>
+              )}
             </div>
+            <p className="text-center text-sm leading-5 text-brand-muted md:text-left">{ADD_PEOPLE_LINE}</p>
             <p role="status" className="min-h-[20px] text-center text-sm font-semibold leading-5 md:text-left">
               {note}
             </p>
@@ -320,7 +338,7 @@ function Heading({ ready, phone = false }: { ready: boolean; phone?: boolean }) 
   }
   return (
     <>
-      <h1 className={h1}>ready to share</h1>
+      <h1 className={h1}>add your people</h1>
       <p className="text-[15px] leading-[22px] text-brand-muted md:text-[17px] md:leading-[26px]">
         {phone ? "this is what your friends will see when they open it." : "the card is what your friends will see when they open it."}
       </p>

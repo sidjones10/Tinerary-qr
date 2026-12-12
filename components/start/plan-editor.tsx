@@ -548,7 +548,7 @@ export function PlanEditor() {
   const ownName = useOwnName(phase === "sent")
   const [sent, setSent] = useState<SentPlan | null>(null)
   const [failure, setFailure] = useState<SendFailure>("other")
-  // Signed out and "send the link" was tapped: the one question is on the screen.
+  // Signed out and "add people" was tapped: the one question is on the screen.
   const [asking, setAsking] = useState(false)
   const [message, setMessage] = useState("")
   const [openStop, setOpenStop] = useState<string | null>(null)
@@ -1057,7 +1057,7 @@ export function PlanEditor() {
   ) : blocked ? (
     <>
       <button type="button" disabled className="h-[60px] w-full rounded-full border-0 bg-[var(--brand-disabled)] font-display text-xl font-bold text-brand-ink opacity-40 md:h-16">
-        send the link
+        add people
       </button>
       <p className="text-center text-[13px] leading-[18px] text-brand-muted">{blocked}</p>
     </>
@@ -1073,7 +1073,7 @@ export function PlanEditor() {
         <Icon size={20} width={2.5}>
           <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />
         </Icon>
-        send the link
+        add people
       </button>
       <p className="text-center text-[13px] leading-[18px] text-brand-muted">
         you get one link to drop in the group chat.

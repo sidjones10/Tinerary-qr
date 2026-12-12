@@ -94,7 +94,7 @@ const COPY: Record<MarketingTemplate, (now: Date) => Copy> = {
   }),
   event_planning: () => ({
     paragraphs: [
-      "a birthday dinner, a game night, a weekend away. put it on tinerary, send the link, and see who's in.",
+      "a birthday dinner, a game night, a weekend away. put it on tinerary, add people, and see who's in.",
       "friends answer with a first name. nobody has to sign up.",
     ],
     button: START,

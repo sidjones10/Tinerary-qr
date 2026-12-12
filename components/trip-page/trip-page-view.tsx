@@ -5,7 +5,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import Link from "next/link"
 import { AppHeader } from "@/components/app-header"
-import { Bookmark, Calendar, Check, CircleHelp, Copy, Link2, Loader2, MapPin, Pencil, Printer, X } from "lucide-react"
+import { Bookmark, Calendar, Check, CircleHelp, Copy, Link2, Loader2, MapPin, Pencil, Printer, UserPlus, X } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { DayCard, TypeLabel } from "@/components/brand"
 import { countShare, logGrowthEvent } from "@/lib/growth"
@@ -34,6 +34,7 @@ import { madeByHref } from "@/lib/trip-owner"
 import type { TripRsvp } from "./use-trip-rsvp"
 import { GuestAnswers } from "./guest-answers"
 import { TripExtras } from "./trip-extras"
+import { AddPeopleSheet, copyText } from "@/components/add-people-sheet"
 
 export interface TripPageStop {
   id: string
@@ -82,31 +83,6 @@ const BIG_PRIMARY =
 const BIG_OUTLINE =
   "inline-flex min-h-[56px] items-center justify-center gap-1.5 rounded-full border-2 border-brand-ink bg-white px-5 text-[15px] font-semibold text-brand-ink transition hover:bg-brand-tint"
 const DASHED = "rounded-[18px] border-[1.5px] border-dashed border-[color:var(--brand-field)] text-center"
-
-async function copyText(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text)
-      return true
-    }
-  } catch {
-    // Fall through to the legacy path (insecure context, permission denied).
-  }
-  try {
-    const field = document.createElement("textarea")
-    field.value = text
-    field.setAttribute("readonly", "")
-    field.style.position = "fixed"
-    field.style.opacity = "0"
-    document.body.appendChild(field)
-    field.select()
-    const ok = document.execCommand("copy")
-    field.remove()
-    return ok
-  } catch {
-    return false
-  }
-}
 
 /** What the pinned bar shows in one line when its content needs more room than it has. */
 export interface PinnedSummary {
@@ -462,7 +438,7 @@ function AnswersSwitch({ trip }: { trip: TripPageTrip }) {
       </div>
       <p id={`${id}-note`} className="text-[13px] leading-[18px] text-brand-muted">
         {open
-          ? "people you send the link to can say i’m in, maybe or can’t."
+          ? "people with the link can say i’m in, maybe or can’t."
           : "nobody is asked. everyone sees steal this " + (trip.isTrip ? "trip" : "event") + " instead."}
       </p>
       <span role="status" className={failed ? "text-sm normal-case text-primary" : "sr-only"}>
@@ -608,7 +584,10 @@ function OwnerActions({ trip, noun, isOwner }: { trip: TripPageTrip; noun: strin
         edit {noun}
       </Link>
       <div className="flex flex-wrap gap-2">
-        <CopyLink trip={trip} shared className={`${PILL_OUTLINE} min-h-[48px] flex-1`} />
+        <AddPeopleSheet trip={trip} className={`${PILL_OUTLINE} min-h-[48px] flex-1`}>
+          <UserPlus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+          add people
+        </AddPeopleSheet>
         <Link href={`/itinerary/${trip.id}/print`} className={`${PILL_OUTLINE} min-h-[48px] flex-1`}>
           <Printer className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
           print cards
@@ -618,8 +597,17 @@ function OwnerActions({ trip, noun, isOwner }: { trip: TripPageTrip; noun: strin
   )
 }
 
-function WhosIn({ rows, invited }: { rows: WhosInRow[]; invited: boolean }) {
+function WhosIn({ rows, invited, owner }: { rows: WhosInRow[]; invited: boolean; owner?: TripPageTrip }) {
   const groups = whosInGroups(rows)
+  if (rows.length === 0 && owner) {
+    // Story 65: nobody has answered, so the next step is the owner's.
+    return (
+      <AddPeopleSheet trip={owner} className={`${DASHED} flex min-h-[56px] w-full items-center justify-center gap-2 text-center bg-transparent px-5 py-[18px] font-display text-lg font-bold leading-6 text-brand-ink transition hover:bg-brand-tint`}>
+        <UserPlus className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+        nobody yet. add people
+      </AddPeopleSheet>
+    )
+  }
   if (rows.length === 0) {
     return (
       <div className={`${DASHED} flex flex-col gap-1 px-5 py-[18px]`}>
@@ -656,12 +644,23 @@ function WhosIn({ rows, invited }: { rows: WhosInRow[]; invited: boolean }) {
   )
 }
 
-/** The site header holds the logo now; what is left above the title is "copy link". */
-function TopBar({ trip, shared, pending }: { trip?: TripPageTrip | null; shared: boolean; pending: boolean }) {
+/**
+ * The site header holds the logo now; what is left above the title is the
+ * share button: "add people" for the owner (story 65), "copy link" for anyone else.
+ */
+function TopBar({ trip, kind, pending }: { trip?: TripPageTrip | null; kind: VisitorKind; pending: boolean }) {
   if (!trip) return null
+  const className = `${PILL_OUTLINE} lg:min-w-[132px] lg:px-4 lg:text-[15px]`
   return (
     <div className="flex justify-end lg:order-last lg:self-end">
-      <CopyLink trip={trip} shared={shared} pending={pending} className={`${PILL_OUTLINE} lg:min-w-[132px] lg:px-4 lg:text-[15px]`} />
+      {kind === "owner" ? (
+        <AddPeopleSheet trip={trip} className={className}>
+          <UserPlus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+          add people
+        </AddPeopleSheet>
+      ) : (
+        <CopyLink trip={trip} shared={kind !== "visitor"} pending={pending} className={className} />
+      )}
     </div>
   )
 }
@@ -889,7 +888,7 @@ export function TripPageView({
       <AppHeader />
       <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col lg:gap-6 lg:px-[5%] lg:pb-12 lg:pt-5 xl:px-0">
         <div className="bg-brand flex flex-col gap-[18px] rounded-b-[28px] px-5 pb-6 pt-3 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-x-8 lg:gap-y-6 lg:rounded-[28px] lg:px-9 lg:pb-9 lg:pt-8">
-          <TopBar trip={trip} shared={kind !== "visitor"} pending={pending} />
+          <TopBar trip={trip} kind={kind} pending={pending} />
           {header}
           <MadeBy trip={trip} credit={credit} className="mt-1.5 lg:mt-0 lg:shrink-0" />
         </div>
@@ -957,7 +956,7 @@ export function TripPageView({
                   ))}
                 </div>
               ) : (
-                <WhosIn rows={rows} invited={invited} />
+                <WhosIn rows={rows} invited={invited} owner={kind === "owner" ? trip : undefined} />
               )}
               {kind === "owner" && isOwner && signedIn && <AnswersSwitch trip={trip} />}
               {isOwner && signedIn && rows !== null && (

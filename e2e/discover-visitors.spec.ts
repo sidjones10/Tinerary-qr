@@ -146,12 +146,13 @@ test.describe("signed in", () => {
     await expect(answerButtons(page).first()).toBeVisible()
   })
 
-  test("the owner's copy link hands out the shared link", async ({ page, context, baseURL }) => {
+  test("the owner's add people hands out the shared link", async ({ page, context, baseURL }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: baseURL! })
     await seed(USER_ID)
     await page.goto(`/p/${SLUG}`)
-    await page.getByRole("button", { name: "copy link" }).filter({ visible: true }).first().click()
-    await expect(page.getByText("link copied", { exact: true }).filter({ visible: true }).first()).toBeVisible()
+    await page.getByRole("button", { name: "add people", exact: true }).filter({ visible: true }).first().click()
+    await page.getByRole("dialog", { name: "add people" }).getByRole("button", { name: "copy link" }).click()
+    await expect(page.getByRole("dialog", { name: "add people" }).getByText("copied", { exact: true })).toBeVisible()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`/p/${SLUG}\\?share=1$`))
   })
 

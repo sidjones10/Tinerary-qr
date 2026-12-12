@@ -1,7 +1,7 @@
 "use client"
 
 import { editHref } from "@/lib/start-flow"
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import Link from "next/link"
 import { AppHeader } from "@/components/app-header"
@@ -33,7 +33,9 @@ import {
 import { madeByHref } from "@/lib/trip-owner"
 import type { TripRsvp } from "./use-trip-rsvp"
 import { GuestAnswers } from "./guest-answers"
-import { TripExtras } from "./trip-extras"
+import { TripExtras, type PhotoFocus } from "./trip-extras"
+import type { TripPhoto } from "@/lib/trip-extras"
+import { DAY_STRIP_COUNT, photoAlt } from "@/lib/trip-photos"
 
 export interface TripPageStop {
   id: string
@@ -756,6 +758,14 @@ export function TripPageView({
   const answered = invited && rsvp.done
   const rows = rsvp.rows
 
+  // Story 64: each day of a trip shows its first few photos, with "see all".
+  const [photos, setPhotos] = useState<TripPhoto[]>([])
+  const [photoFocus, setPhotoFocus] = useState<PhotoFocus | null>(null)
+  const photoPlan = useMemo(
+    () => ({ isTrip: trip.isTrip, start: trip.start_date, end: trip.end_date, planDays: trip.days.map((d) => d.day) }),
+    [trip.isTrip, trip.start_date, trip.end_date, trip.days],
+  )
+
   // Stops are numbered straight through the trip, not per day.
   const firstNumber = days.map((_, i) => days.slice(0, i).reduce((n, d) => n + d.activities.length, 0) + 1)
   const plan = (
@@ -781,7 +791,15 @@ export function TripPageView({
               place: s.location || null,
               note: s.description || null,
             }))}
-          />
+          >
+            {trip.isTrip && (
+              <DayPhotos
+                day={day.day}
+                photos={photos.filter((p) => p.day === day.day)}
+                onSeeAll={() => setPhotoFocus((f) => ({ day: day.day, n: (f?.n ?? 0) + 1 }))}
+              />
+            )}
+          </DayCard>
         )
       })}
       {stops.length === 0 && (
@@ -926,6 +944,9 @@ export function TripPageView({
               userId={userId}
               refreshKey={`${rsvp.done}:${rsvp.choice ?? ""}`}
               answer={rsvp.done ? rsvp.choice : null}
+              plan={photoPlan}
+              onPhotos={setPhotos}
+              focusPhotosDay={photoFocus}
             />
             <p className="hidden text-[13px] leading-[18px] text-brand-muted lg:block">
               tinerary is a free way to plan trips and nights out with friends.{" "}
@@ -1071,6 +1092,30 @@ export function TripPageSkeleton() {
           ))}
         </div>
       </PinnedBar>
+    </div>
+  )
+}
+
+/** The first few photos filed under one day of a trip, and "see all". */
+function DayPhotos({ day, photos, onSeeAll }: { day: number; photos: TripPhoto[]; onSeeAll: () => void }) {
+  if (photos.length === 0) return null
+  return (
+    <div className="flex items-center gap-2 border-t-[1.5px] border-brand-line px-3.5 py-2.5">
+      <ul aria-label={`day ${day} photos`} className="flex min-w-0 flex-1 gap-1.5">
+        {photos.slice(0, DAY_STRIP_COUNT).map((p) => (
+          <li key={p.id} className="h-14 w-14 shrink-0 overflow-hidden rounded-[10px] bg-brand-tint">
+            <img src={p.url} alt={photoAlt(p)} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+          </li>
+        ))}
+      </ul>
+      <button
+        type="button"
+        aria-label={`see all day ${day} photos`}
+        onClick={onSeeAll}
+        className="inline-flex min-h-[44px] shrink-0 items-center text-sm font-semibold underline underline-offset-[3px]"
+      >
+        see all{photos.length > DAY_STRIP_COUNT ? ` ${photos.length}` : ""}
+      </button>
     </div>
   )
 }

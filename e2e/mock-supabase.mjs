@@ -69,6 +69,7 @@ export function startMock() {
   let delayMs = 0
   let log = []
   let rpcs = {}
+  let uploads = []
   let misses = {}
   // Accounts, one-time sign-in tokens, emails "sent", sessions ended, and
   // which "continue with" providers are switched on.
@@ -150,7 +151,9 @@ export function startMock() {
       // that was closed). Nothing arrived, so nothing is stored.
       return
     }
-    const text = Buffer.concat(chunks).toString()
+    const raw = Buffer.concat(chunks)
+    const isStorage = url.pathname.startsWith("/storage/v1/")
+    const text = isStorage ? "" : raw.toString()
     const body = text ? JSON.parse(text) : null
     let contentRange = null
     const send = (status, value) => {
@@ -179,6 +182,7 @@ export function startMock() {
           signOuts = []
           providers = {}
           log = []
+          uploads = []
           delayMs = 0
         }
         if (typeof body.delayMs === "number") delayMs = body.delayMs
@@ -186,7 +190,7 @@ export function startMock() {
         Object.assign(rpcs, body.rpc || {})
         Object.assign(providers, body.providers || {})
       }
-      return send(200, { tables, log, delayMs, users, emails, signOuts })
+      return send(200, { tables, log, delayMs, users, emails, signOuts, uploads })
     }
 
     if (delayMs) await new Promise((r) => setTimeout(r, delayMs))
@@ -249,7 +253,11 @@ export function startMock() {
       }
       return send(200, {})
     }
-    if (url.pathname.startsWith("/storage/v1/")) return send(200, { Key: "x" })
+    if (isStorage) {
+      // Uploads are kept (as base64) so tests can check what the browser sent.
+      if (req.method === "POST" || req.method === "PUT") uploads.push({ path: url.pathname, type: req.headers["content-type"] || "", size: raw.length, data: raw.toString("base64") })
+      return send(200, { Key: "x" })
+    }
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const name = url.pathname.slice("/rest/v1/rpc/".length)
       log.push({ method: "RPC", table: name, body })

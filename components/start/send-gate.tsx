@@ -18,7 +18,7 @@ interface Props {
 }
 
 /**
- * What "send the link" asks a signed-out person for: an email address, or
+ * What "add people" asks a signed-out person for: an email address, or
  * one tap on Apple or Google where those are switched on. Nothing else.
  */
 export function SendGate({ draft, backPath, onClose }: Props) {
@@ -135,7 +135,7 @@ export function SendGate({ draft, backPath, onClose }: Props) {
         )}
         <button type="submit" disabled={busy} className={`bg-brand border-0 ${BUTTON} disabled:opacity-60`}>
           {busy ? <Spinner /> : null}
-          send the link
+          add people
         </button>
       </form>
       {(providers.apple || providers.google) && (

@@ -41,7 +41,7 @@ export interface EmailCopy {
 export const EMAIL_COPY = {
   welcome: {
     subject: "you're in",
-    preheader: "start something, send the link, or steal a trip.",
+    preheader: "start something, add people, or steal a trip.",
   },
   sign_in_link: {
     subject: "your tinerary sign-in link",
@@ -98,7 +98,7 @@ export const EMAIL_COPY = {
   },
   event_planning: {
     subject: "got an event coming up",
-    preheader: "start an event and send the link. friends answer with a first name.",
+    preheader: "start an event and add people. friends answer with a first name.",
   },
   // story 44
   activity_digest: {

@@ -75,7 +75,7 @@ export function HomeLanding() {
             <Step number={1} title="Start a trip" text="Give it a name, a place and dates. That's enough to begin.">
               <StartTripCrop trip={lead} />
             </Step>
-            <Step number={2} title="Send the link" text="One link for the whole group. Nobody needs an account to open it.">
+            <Step number={2} title="Add people" text="One link for the whole group. Nobody needs an account to open it.">
               <SendLinkCrop trip={lead} />
             </Step>
             <Step

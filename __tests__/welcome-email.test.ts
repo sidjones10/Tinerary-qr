@@ -52,12 +52,12 @@ describe("welcome email (story 49)", () => {
     const { html, text } = welcomeEmailContent("Alex")
     const body = visibleText(html)
     const a = body.indexOf("start something")
-    const b = body.indexOf("send the link")
+    const b = body.indexOf("add people")
     const c = body.indexOf("steal a trip")
     expect(a).toBeGreaterThan(-1)
     expect(b).toBeGreaterThan(a)
     expect(c).toBeGreaterThan(b)
-    for (const step of ["start something", "send the link", "steal a trip"]) {
+    for (const step of ["start something", "add people", "steal a trip"]) {
       expect(text).toContain(step)
     }
   })

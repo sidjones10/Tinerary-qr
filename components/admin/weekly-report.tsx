@@ -136,6 +136,8 @@ export function DiscoverViewsTable({ weeks }: { weeks: WeekColumn[] }) {
       </h2>
       <p className="mb-3 max-w-2xl text-sm text-[#2c2420]/60 dark:text-foreground/60">
         the same feed drawn two ways. plans is the default; photos leads with the owner&apos;s cover photos. counted from the day this shipped.
+        plans and photos are {weekLabel(lastWeek.weekStart)}
+        {weekBefore ? `; the prior week is ${weekLabel(weekBefore.weekStart)}` : ""}.
       </p>
       <div className="overflow-x-auto rounded-2xl border border-[#2c2420]/10 bg-white/70 dark:bg-card/70">
         <table className="w-full min-w-[640px] text-sm">
@@ -143,11 +145,11 @@ export function DiscoverViewsTable({ weeks }: { weeks: WeekColumn[] }) {
           <thead>
             <tr className="border-b border-[#2c2420]/10 text-left align-bottom">
               <th scope="col" className="px-4 py-3 font-semibold">figure</th>
-              <th scope="col" className="px-4 py-3 text-right font-semibold">plans, last week</th>
-              <th scope="col" className="px-4 py-3 text-right font-semibold">photos, last week</th>
+              <th scope="col" className="px-4 py-3 text-right font-semibold">plans</th>
+              <th scope="col" className="px-4 py-3 text-right font-semibold">photos</th>
               <th scope="col" className="px-4 py-3 text-right font-semibold">photos share</th>
-              {weekBefore && <th scope="col" className="px-4 py-3 text-right font-semibold">plans, week before</th>}
-              {weekBefore && <th scope="col" className="px-4 py-3 text-right font-semibold">photos, week before</th>}
+              {weekBefore && <th scope="col" className="px-4 py-3 text-right font-semibold">plans, prior week</th>}
+              {weekBefore && <th scope="col" className="px-4 py-3 text-right font-semibold">photos, prior week</th>}
             </tr>
           </thead>
           <tbody>

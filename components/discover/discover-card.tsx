@@ -401,7 +401,6 @@ export function DiscoverCard({
             {titleBlock}
             {stops}
             {actions}
-            {footer}
           </div>
         </div>
       </article>
@@ -465,8 +464,6 @@ export function DiscoverCard({
       {stops}
 
       {actions}
-
-      {footer}
     </article>
   )
 }

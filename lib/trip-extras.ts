@@ -84,6 +84,8 @@ export interface TripExtras {
   you: string | null
   /** The trip is public. */
   onDiscover: boolean
+  /** Story 62: on a public trip, the owner made photos public too. */
+  photosPublic: boolean
   currency: string
   on: Record<ExtraSection, boolean>
   photos?: TripPhoto[]
@@ -113,6 +115,7 @@ export function toTripExtras(raw: unknown): TripExtras | null {
     role: r.role,
     you: typeof r.you === "string" ? r.you : null,
     onDiscover: r.on_discover === true,
+    photosPublic: r.photos_public === true,
     currency: typeof r.currency === "string" && r.currency ? r.currency : "USD",
     on: {
       photos: on.photos === true,
@@ -174,18 +177,22 @@ export function toTripExtras(raw: unknown): TripExtras | null {
 }
 
 /** Who a section is for. Expenses and comments never leave the group. */
-export function sectionIsPublic(section: ExtraSection, onDiscover: boolean): boolean {
-  return onDiscover && (section === "photos" || section === "packing")
+/**
+ * Story 62: visitors to a public trip see photos only when the owner made
+ * them public. The packing list, expenses and comments are always group only.
+ */
+export function sectionIsPublic(section: ExtraSection, onDiscover: boolean, photosPublic = false): boolean {
+  return section === "photos" && onDiscover && photosPublic
 }
 
-export function visibilityLabel(section: ExtraSection, onDiscover: boolean): string {
-  return sectionIsPublic(section, onDiscover) ? "public" : "group only"
+export function visibilityLabel(section: ExtraSection, onDiscover: boolean, photosPublic = false): string {
+  return sectionIsPublic(section, onDiscover, photosPublic) ? "public" : "group only"
 }
 
 /** The longer line in the picker. */
-export function visibilityHint(section: ExtraSection, onDiscover: boolean): string {
-  if (sectionIsPublic(section, onDiscover)) return "public. this one is public, so anyone can see it."
-  if (section === "photos" || section === "packing") return "group only. it goes public if you make this public."
+export function visibilityHint(section: ExtraSection, onDiscover: boolean, photosPublic = false): string {
+  if (sectionIsPublic(section, onDiscover, photosPublic)) return "public. anyone who finds this can see photos."
+  if (section === "photos" && onDiscover) return "group only. you can make photos public."
   return "group only. people who are in or a maybe."
 }
 
@@ -194,7 +201,7 @@ export function shownSections(extras: TripExtras): ExtraSection[] {
   return SECTIONS.filter((s) => {
     if (!extras.on[s]) return false
     if (extras.role !== "visitor") return true
-    return sectionIsPublic(s, extras.onDiscover)
+    return sectionIsPublic(s, extras.onDiscover, extras.photosPublic)
   })
 }
 

@@ -113,12 +113,29 @@ export async function GET(
         .eq("itinerary_id", itineraryId)
     ])
 
+    // Story 62: on a public plan, someone who is not on it never gets the
+    // packing list, expenses or the names of who's in. On the plan: the owner,
+    // anyone on the attendee list, or an invitation they said yes or maybe to.
+    // (A private plan's link is the invitation, as before.)
+    let onThePlan = isOwner || !isPublic || (attendeesData || []).some((a: any) => a.user_id === user.id)
+    if (!onThePlan) {
+      const { data: answered } = await adminClient
+        .from("itinerary_invitations")
+        .select("id")
+        .eq("itinerary_id", itineraryId)
+        .eq("invitee_id", user.id)
+        .in("status", ["accepted", "tentative"])
+        .limit(1)
+        .maybeSingle()
+      onThePlan = !!answered
+    }
+
     return NextResponse.json({
       itinerary: itineraryData,
       activities: activitiesData || [],
-      packingItems: packingData || [],
-      expenses: expensesData || [],
-      attendees: attendeesData || [],
+      packingItems: onThePlan ? packingData || [] : [],
+      expenses: onThePlan ? expensesData || [] : [],
+      attendees: onThePlan ? attendeesData || [] : [],
     })
   } catch (error: any) {
     console.error("Error in invite-view:", error)

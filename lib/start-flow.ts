@@ -122,7 +122,15 @@ export function newDay(stops: PlanStop[] = []): PlanDay {
   return { id: `d${newStopId()}`, stops }
 }
 
-export function draftFromStarter(chosen: StartKind, starter: Starter | null): PlanDraft {
+/**
+ * Story 62: who can see a new trip or event before the owner picks. Public,
+ * so discover fills up, unless their account is private.
+ */
+export function startingVisibility(privateAccount: boolean): Visibility {
+  return privateAccount ? "private" : "public"
+}
+
+export function draftFromStarter(chosen: StartKind, starter: Starter | null, visibility: Visibility = startingVisibility(false)): PlanDraft {
   // A starter knows what it is; from scratch, the type is the one chosen.
   const kind = starter ? starter.kind : chosen
   return {
@@ -133,7 +141,7 @@ export function draftFromStarter(chosen: StartKind, starter: Starter | null): Pl
     days: starter
       ? (starter.days ?? [starter.stops]).map((day) => newDay(day.map((name) => newStop(name))))
       : [newDay([])],
-    visibility: "private",
+    visibility,
     cover: "",
     starter: starter ? starter.slug : null,
   }
@@ -720,6 +728,11 @@ export function kindNoun(kind: StartKind): "trip" | "event" {
 
 export function visibilityNote(visibility: Visibility): string {
   return visibility === "public" ? "it’s public. anyone can find it on discover and steal it." : "it’s private. only people with the link can see it."
+}
+
+/** The one-tap switch beside it on the "ready to share" screen: the other setting. */
+export function shareVisibilitySwitch(visibility: Visibility): string {
+  return visibility === "public" ? "make it private" : "make it public"
 }
 
 /** The two lines of the "that didn’t send" screen: what happened, and what to do. */

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
-import { failureText, kindNoun, linkPath, linkText, START_HREF, toVisibility, visibilityNote, type SendFailure, type ShareCard } from "@/lib/start-flow"
+import { failureText, kindNoun, linkPath, linkText, shareVisibilitySwitch, START_HREF, toVisibility, visibilityNote, type SendFailure, type ShareCard, type Visibility } from "@/lib/start-flow"
 import { Spinner, Wordmark } from "@/components/start/start-chrome"
 import { ADD_PEOPLE_LINE, emailItHref } from "@/components/add-people-sheet"
 
@@ -87,6 +87,8 @@ export interface LinkReadyProps {
   onBack?: () => void
   /** Called when the link is copied or shared. */
   onShared?: () => void
+  /** Story 62: the one-tap switch between public and private. Throws when it did not save. */
+  onVisibilityChange?: (next: Visibility) => Promise<void>
 }
 
 /**
@@ -94,8 +96,23 @@ export interface LinkReadyProps {
  * next. Also the wait while the link is made, and the screen for when it
  * could not be.
  */
-export function LinkReady({ state, card, url = "", id = "", failure = "other", onRetry, onBack, onShared }: LinkReadyProps) {
+export function LinkReady({ state, card, url = "", id = "", failure = "other", onRetry, onBack, onShared, onVisibilityChange }: LinkReadyProps) {
   const [copied, setCopied] = useState(false)
+  const [switching, setSwitching] = useState(false)
+  const [switchError, setSwitchError] = useState("")
+  const visibility = toVisibility(card.visibility)
+  const flip = async () => {
+    if (!onVisibilityChange || switching) return
+    setSwitching(true)
+    setSwitchError("")
+    try {
+      await onVisibilityChange(visibility === "public" ? "private" : "public")
+    } catch {
+      setSwitchError("that didn’t save. check your connection and try again.")
+    } finally {
+      setSwitching(false)
+    }
+  }
   const [note, setNote] = useState("")
   const [canShare, setCanShare] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -278,6 +295,41 @@ export function LinkReady({ state, card, url = "", id = "", failure = "other", o
               )}
             </div>
             <p className="text-center text-sm leading-5 text-brand-muted md:text-left">{ADD_PEOPLE_LINE}</p>
+            {ready && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[18px] border-[1.5px] border-brand-line px-3.5 py-2">
+                <p className="flex min-w-0 flex-[1_1_14em] items-center gap-2 text-sm leading-snug text-brand-ink">
+                  <Icon size={18}>
+                    {visibility === "public" ? (
+                      <>
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M15.5 8.5l-2 5-5 2 2-5z" />
+                      </>
+                    ) : (
+                      <>
+                        <rect x="5" y="11" width="14" height="9" rx="2.5" />
+                        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                      </>
+                    )}
+                  </Icon>
+                  <span role="status">{visibilityNote(visibility)}</span>
+                </p>
+                {onVisibilityChange && (
+                  <button
+                    type="button"
+                    onClick={() => void flip()}
+                    disabled={switching}
+                    className={`inline-flex min-h-[44px] flex-none items-center text-sm font-semibold leading-snug text-brand-ink underline underline-offset-[3px] disabled:opacity-60 ${FOCUS}`}
+                  >
+                    {switching ? "saving…" : shareVisibilitySwitch(visibility)}
+                  </button>
+                )}
+                {switchError && (
+                  <p role="alert" className="w-full text-[13px] font-semibold leading-snug">
+                    {switchError}
+                  </p>
+                )}
+              </div>
+            )}
             <p role="status" className="min-h-[20px] text-center text-sm font-semibold leading-5 md:text-left">
               {note}
             </p>
@@ -298,22 +350,6 @@ export function LinkReady({ state, card, url = "", id = "", failure = "other", o
                     </Link>
                   ))}
                 </nav>
-                <p className="flex items-center justify-center gap-1.5 text-[13px] leading-[18px] text-brand-muted md:justify-start">
-                  <Icon size={15}>
-                    {toVisibility(card.visibility) === "public" ? (
-                      <>
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M15.5 8.5l-2 5-5 2 2-5z" />
-                      </>
-                    ) : (
-                      <>
-                        <rect x="5" y="11" width="14" height="9" rx="2.5" />
-                        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-                      </>
-                    )}
-                  </Icon>
-                  {visibilityNote(toVisibility(card.visibility))}
-                </p>
               </>
             )}
           </div>

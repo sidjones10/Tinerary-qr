@@ -13,14 +13,7 @@ import { discoverHref, readDiscoverParams } from "@/lib/discover-url"
 import { logDiscoverEvent, rememberDiscoverSteal } from "@/lib/discover-events"
 import { fetchCardOrigins } from "@/lib/discover-origins"
 import { placeKey, placeSlug } from "@/lib/place-key"
-import {
-  DISCOVER_FILTERS,
-  emptyTitle,
-  filterCards,
-  moveSelection,
-  type DiscoverCardData,
-  type DiscoverFilter,
-} from "@/lib/discover"
+import { DISCOVER_FILTERS, emptyTitle, filterCards, moveSelection, type DiscoverCardData, type DiscoverFilter } from "@/lib/discover"
 import { rememberFeedPosition, takeFeedPosition } from "@/lib/feed-position"
 import { tripPath } from "@/lib/trip-link"
 import { cn } from "@/lib/utils"
@@ -31,8 +24,7 @@ import { slideFor, type DiscoverView } from "@/lib/discover-view"
 import { logDiscoverViewEvent } from "@/lib/discover-view-events"
 
 /** The grid is for the saved, liked and profile lists only; discover itself is one card at a time. */
-export const CARD_GRID =
-  "grid list-none grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-7 p-0"
+export const CARD_GRID = "grid list-none grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-7 p-0"
 
 // The cover gives up its room first, so "more [place] plans" fits under the actions on a phone.
 const COVER = "min-h-[44px] flex-1"
@@ -59,10 +51,8 @@ const BY_SCREEN = {
   swipe: "[@media(hover:hover)_and_(pointer:fine)]:hidden",
 }
 function hintClasses(input: "keys" | "touch" | null) {
-  if (input === "keys")
-    return { keysBlock: "block", keysFlex: "flex", keysInline: "inline", swipe: "hidden" }
-  if (input === "touch")
-    return { keysBlock: "hidden", keysFlex: "hidden", keysInline: "hidden", swipe: "" }
+  if (input === "keys") return { keysBlock: "block", keysFlex: "flex", keysInline: "inline", swipe: "hidden" }
+  if (input === "touch") return { keysBlock: "hidden", keysFlex: "hidden", keysInline: "hidden", swipe: "" }
   return BY_SCREEN
 }
 
@@ -151,12 +141,7 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
     return list.length > 0 ? list : null
   }, [cards, params.place, params.from, filter])
   const inPlace = placeCards !== null
-  const place = inPlace
-    ? {
-        label: placeLabel(placeCards[0]),
-        key: placeKey(placeCards[0].location)?.town ?? params.place,
-      }
-    : null
+  const place = inPlace ? { label: placeLabel(placeCards[0]), key: placeKey(placeCards[0].location)?.town ?? params.place } : null
   const everything = useMemo(() => filterCards(cards ?? [], filter), [cards, filter])
   const shown = placeCards ?? everything
   // In place mode the end card ("that’s every … plan") is one more stop.
@@ -176,10 +161,7 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
     return () => window.removeEventListener("resize", measure)
   }, [loading, shown.length, inPlace])
 
-  const slides = useCallback(
-    () => [...(list.current?.querySelectorAll<HTMLElement>("li[data-slide]") ?? [])],
-    [],
-  )
+  const slides = useCallback(() => [...(list.current?.querySelectorAll<HTMLElement>("li[data-slide]") ?? [])], [])
 
   const goTo = useCallback(
     (index: number, focus: boolean) => {
@@ -260,9 +242,7 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
       }
       pushedPlace.current = true
       logDiscoverEvent("place_mode_entered", card.id, key.town)
-      router.push(discoverHref(pathname, search, { place: placeSlug(key), from: card.id }), {
-        scroll: false,
-      })
+      router.push(discoverHref(pathname, search, { place: placeSlug(key), from: card.id }), { scroll: false })
     },
     [cards, inPlace, selected, total, goTo, router, pathname, search],
   )
@@ -296,10 +276,7 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
       } catch {
         // ignore
       }
-      index = Math.max(
-        0,
-        shown.findIndex((card) => card.id === back),
-      )
+      index = Math.max(0, shown.findIndex((card) => card.id === back))
     }
     setSelected(index)
     // The new list is already drawn by the time this runs.
@@ -345,14 +322,7 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (
-        event.altKey ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.shiftKey ||
-        event.defaultPrevented
-      )
-        return
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return
       if (shown.length === 0 || typing(event.target)) return
       if (event.key === "Escape" && inPlace) {
         event.preventDefault()
@@ -395,19 +365,8 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
   const footerFor = (card: DiscoverCardData, index: number) => {
     const label = placeLabel(card)
     // In place mode: how many plans are still below this one. Elsewhere: every other plan there.
-    const others = !label
-      ? null
-      : inPlace
-        ? shown.length - 1 - index || null
-        : Math.max(0, (cards ? placeCount(cards, card) : 0) - 1)
-    return (
-      <PlanPlaceFooter
-        label={label}
-        others={others}
-        onMore={() => enterPlace(card)}
-        original={origins[card.id] ?? null}
-      />
-    )
+    const others = !label ? null : inPlace ? shown.length - 1 - index || null : Math.max(0, (cards ? placeCount(cards, card) : 0) - 1)
+    return <PlanPlaceFooter label={label} others={others} onMore={() => enterPlace(card)} original={origins[card.id] ?? null} />
   }
 
   const pickFilter = (value: DiscoverFilter) => {
@@ -427,40 +386,33 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
     <div className={cn("flex flex-col gap-4 text-brand-ink", className)}>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          {/* Story 68b: how cards are drawn. Kept in place mode, beside the place chip. */}
-          <ViewToggle view={view} onChange={(next) => switchView(next)} />
-          {/* In place mode the place chip takes the filters' spot; the filter still applies. */}
-          {place ? (
-            <PlaceChip label={place.label} count={shown.length} onLeave={leavePlace} />
-          ) : (
-            <div role="group" aria-label="show" className="flex flex-wrap gap-2">
-              {DISCOVER_FILTERS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={filter === option.value}
-                  onClick={() => pickFilter(option.value)}
-                  className={cn(
-                    "inline-flex h-11 items-center rounded-full border-2 border-brand-ink px-5 text-[15px] font-semibold",
-                    filter === option.value ? "bg-brand" : "bg-white hover:bg-brand-tint",
-                  )}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          )}
+        {/* Story 68b: how cards are drawn. Kept in place mode, beside the place chip. */}
+        <ViewToggle view={view} onChange={(next) => switchView(next)} />
+        {/* In place mode the place chip takes the filters' spot; the filter still applies. */}
+        {place ? (
+          <PlaceChip label={place.label} count={shown.length} onLeave={leavePlace} />
+        ) : (
+        <div role="group" aria-label="show" className="flex flex-wrap gap-2">
+          {DISCOVER_FILTERS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={filter === option.value}
+              onClick={() => pickFilter(option.value)}
+              className={cn(
+                "inline-flex h-11 items-center rounded-full border-2 border-brand-ink px-5 text-[15px] font-semibold",
+                filter === option.value ? "bg-brand" : "bg-white hover:bg-brand-tint",
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
         </div>
-        <p
-          data-hint="keys"
-          className={cn(
-            "text-sm font-semibold leading-5",
-            loading || shown.length > 0 ? hint.keysBlock : "hidden",
-          )}
-        >
-          one at a time. scroll, or use the <kbd className={KBD}>↑</kbd>{" "}
-          <kbd className={KBD}>↓</kbd> arrow keys. <kbd className={KBD}>enter</kbd> opens one.{" "}
-          <kbd className={KBD}>→</kbd> for more from that place
+        )}
+        </div>
+        <p data-hint="keys" className={cn("text-sm font-semibold leading-5", loading || shown.length > 0 ? hint.keysBlock : "hidden")}>
+          one at a time. scroll, or use the <kbd className={KBD}>↑</kbd> <kbd className={KBD}>↓</kbd> arrow keys.{" "}
+          <kbd className={KBD}>enter</kbd> opens one. <kbd className={KBD}>→</kbd> for more from that place
           {inPlace && (
             <>
               , <kbd className={KBD}>esc</kbd> to leave it
@@ -510,150 +462,103 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
           <StartLink className="bg-brand mt-1 flex h-14 w-full items-center justify-center rounded-full border-2 border-brand-ink px-8 font-display text-lg font-bold md:w-auto">
             start something
           </StartLink>
-          <button
-            type="button"
-            onClick={load}
-            className="min-h-[44px] text-[15px] font-semibold underline underline-offset-2"
-          >
+          <button type="button" onClick={load} className="min-h-[44px] text-[15px] font-semibold underline underline-offset-2">
             check again
           </button>
         </div>
       ) : (
         <div className="relative mx-auto w-full max-w-[480px]">
-          <ul
-            ref={list}
-            data-feed
-            style={feedStyle}
-            className={feedClass}
-            onScroll={onScroll}
-            onTouchStart={onTouchStart}
-            onTouchEnd={onTouchEnd}
-          >
-            {shown.map((card, index) => (
-              <li key={card.id} data-slide data-view={slideFor(view, card)} className={slideClass}>
-                {/* Story 68b: one feed, two card presentations. "photos" leads with story 66's media card. */}
-                {slideFor(view, card) === "media" ? (
-                  <MediaCard
-                    card={card}
-                    viewerId={viewerId}
-                    onOpen={() => {
-                      rememberFeedPosition(card.id)
-                      logDiscoverViewEvent("card_opened", view, card.id)
-                    }}
-                    onSavedChange={(saved) =>
-                      saved && logDiscoverViewEvent("card_saved", view, card.id)
-                    }
-                    onSteal={() => rememberDiscoverSteal(card.id, place?.key ?? null, view)}
-                    planFooter={footerFor(card, index)}
-                    onEnterPlan={inPlace ? undefined : () => enterPlace(card)}
-                    onExitLeft={inPlace ? leavePlace : undefined}
-                    active={index === selected}
-                    near={Math.abs(index - selected) <= 1}
-                    className="min-h-0 flex-1"
-                  />
-                ) : (
-                  <DiscoverCard
-                    card={card}
-                    viewerId={viewerId}
-                    onOpen={() => {
-                      rememberFeedPosition(card.id)
-                      logDiscoverViewEvent("card_opened", view, card.id)
-                    }}
-                    onSavedChange={(saved) =>
-                      saved && logDiscoverViewEvent("card_saved", view, card.id)
-                    }
-                    onSteal={() => rememberDiscoverSteal(card.id, place?.key ?? null, view)}
-                    onShowPhotos={view === "plans" ? () => switchView("photos", index) : undefined}
-                    footer={footerFor(card, index)}
-                    coverClassName={COVER}
-                    compact
-                    immersive
-                    className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
-                  />
-                )}
-                <p className="flex h-11 flex-none items-center justify-center gap-1.5 text-sm font-semibold">
-                  {index < shown.length - 1 || inPlace ? (
-                    <>
-                      <ChevronUp
-                        className={cn("h-4 w-4", hint.swipe)}
-                        strokeWidth={2.5}
-                        aria-hidden="true"
-                      />
-                      <span data-hint="swipe" className={hint.swipe}>
-                        swipe up for the next one
-                      </span>
-                      <ChevronDown
-                        className={cn("h-4 w-4", hint.keysBlock)}
-                        strokeWidth={2.5}
-                        aria-hidden="true"
-                      />
-                      <span data-hint="keys" className={hint.keysInline}>
-                        scroll or press ↓ for the next one
-                      </span>
-                    </>
-                  ) : (
-                    "that’s everything for now"
-                  )}
-                </p>
-              </li>
-            ))}
-            {place && (
-              <li data-slide className={slideClass}>
-                <PlaceEndCard
-                  label={place.label}
-                  count={shown.length}
-                  onLeave={leavePlace}
+        <ul ref={list} data-feed style={feedStyle} className={feedClass} onScroll={onScroll} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+          {shown.map((card, index) => (
+            <li key={card.id} data-slide data-view={slideFor(view, card)} className={slideClass}>
+              {/* Story 68b: one feed, two card presentations. "photos" leads with story 66's media card. */}
+              {slideFor(view, card) === "media" ? (
+                <MediaCard
+                  card={card}
+                  viewerId={viewerId}
+                  onOpen={() => {
+                    rememberFeedPosition(card.id)
+                    logDiscoverViewEvent("card_opened", view, card.id)
+                  }}
+                  onSavedChange={(saved) => saved && logDiscoverViewEvent("card_saved", view, card.id)}
+                  onSteal={() => rememberDiscoverSteal(card.id, place?.key ?? null, view)}
+                  planFooter={footerFor(card, index)}
+                  onEnterPlan={inPlace ? undefined : () => enterPlace(card)}
+                  onExitLeft={inPlace ? leavePlace : undefined}
+                  active={index === selected}
+                  near={Math.abs(index - selected) <= 1}
                   className="min-h-0 flex-1"
                 />
-              </li>
-            )}
-          </ul>
-          {/* Beside the feed on a wide screen with a keyboard: both directions as buttons. */}
-          <div className="absolute left-full top-1/2 ml-6 hidden -translate-y-1/2 lg:block">
-            <div
-              role="group"
-              aria-label="move through discover"
-              className={cn("w-max flex-col items-start gap-2", hint.keysFlex)}
-            >
-              <button
-                type="button"
-                className={control}
-                onClick={() => step(-1)}
-                disabled={selected <= 0}
-              >
-                <ChevronUp className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-                previous plan
-              </button>
-              <button
-                type="button"
-                className={control}
-                onClick={() => step(1)}
-                disabled={selected >= total - 1}
-              >
-                <ChevronDown className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-                next plan
-              </button>
-              {inPlace ? (
-                <button type="button" className={control} onClick={leavePlace}>
-                  <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-                  back to everything
-                </button>
               ) : (
-                shown[selected] &&
-                cards &&
-                placeCount(cards, shown[selected]) > 1 && (
-                  <button
-                    type="button"
-                    className={control}
-                    onClick={() => enterPlace(shown[selected])}
-                  >
-                    into this plan’s place
-                    <ArrowRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-                  </button>
-                )
+                <DiscoverCard
+                  card={card}
+                  viewerId={viewerId}
+                  onOpen={() => {
+                    rememberFeedPosition(card.id)
+                    logDiscoverViewEvent("card_opened", view, card.id)
+                  }}
+                  onSavedChange={(saved) => saved && logDiscoverViewEvent("card_saved", view, card.id)}
+                  onSteal={() => rememberDiscoverSteal(card.id, place?.key ?? null, view)}
+                  onShowPhotos={view === "plans" ? () => switchView("photos", index) : undefined}
+                  footer={footerFor(card, index)}
+                  coverClassName={COVER}
+                  compact
+                  immersive
+                  className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+                />
               )}
-            </div>
+              <p className="flex h-11 flex-none items-center justify-center gap-1.5 text-sm font-semibold">
+                {index < shown.length - 1 || inPlace ? (
+                  <>
+                    <ChevronUp className={cn("h-4 w-4", hint.swipe)} strokeWidth={2.5} aria-hidden="true" />
+                    <span data-hint="swipe" className={hint.swipe}>
+                      swipe up for the next one
+                    </span>
+                    <ChevronDown className={cn("h-4 w-4", hint.keysBlock)} strokeWidth={2.5} aria-hidden="true" />
+                    <span data-hint="keys" className={hint.keysInline}>
+                      scroll or press ↓ for the next one
+                    </span>
+                  </>
+                ) : (
+                  "that’s everything for now"
+                )}
+              </p>
+            </li>
+          ))}
+          {place && (
+            <li data-slide className={slideClass}>
+              <PlaceEndCard label={place.label} count={shown.length} onLeave={leavePlace} className="min-h-0 flex-1" />
+            </li>
+          )}
+        </ul>
+        {/* Beside the feed on a wide screen with a keyboard: both directions as buttons. */}
+        <div className="absolute left-full top-1/2 ml-6 hidden -translate-y-1/2 lg:block">
+          <div role="group" aria-label="move through discover" className={cn("w-max flex-col items-start gap-2", hint.keysFlex)}>
+            <button type="button" className={control} onClick={() => step(-1)} disabled={selected <= 0}>
+              <ChevronUp className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+              previous plan
+            </button>
+            <button type="button" className={control} onClick={() => step(1)} disabled={selected >= total - 1}>
+              <ChevronDown className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+              next plan
+            </button>
+            {inPlace ? (
+              <button type="button" className={control} onClick={leavePlace}>
+                <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                back to everything
+              </button>
+            ) : (
+              shown[selected] &&
+              cards &&
+              placeCount(cards, shown[selected]) > 1 && (
+                <button type="button" className={control} onClick={() => enterPlace(shown[selected])}>
+                  into this plan’s place
+                  <ArrowRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                </button>
+              )
+            )}
           </div>
+        </div>
         </div>
       )}
     </div>

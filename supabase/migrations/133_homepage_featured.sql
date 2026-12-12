@@ -16,7 +16,9 @@
 --
 -- card_url / card_url_2x are copies of the cover sized for the homepage card
 -- (made in the admin's browser, each under 300 KB, kept in the cover-media
--- bucket next to the plan's own files). Without them the page uses the cover.
+-- bucket next to the plan's own files). They are used only while the plan's
+-- first cover photo is still the one they were made from (card_source);
+-- otherwise, or without them, the page uses the cover itself.
 --
 -- Nothing existing is changed or deleted. Depends on 120 (hidden_from_discover)
 -- and 125 (itinerary_cover_media).
@@ -26,6 +28,9 @@ create table if not exists public.homepage_features (
   itinerary_id uuid not null unique references public.itineraries(id) on delete cascade,
   card_url text,
   card_url_2x text,
+  -- The cover the copies were made from. If the owner changes their cover,
+  -- the copies no longer match and the page uses the new cover instead.
+  card_source text,
   card_width integer,
   card_height integer,
   set_by uuid,
@@ -123,18 +128,19 @@ as $$
     end,
     p.name,
     p.username,
-    (
-      select m.url from public.itinerary_cover_media m
-      where m.itinerary_id = i.id and m.kind = 'photo' and not m.under_review
-      order by m.position limit 1
-    ),
-    f.card_url,
-    f.card_url_2x,
-    f.card_width,
-    f.card_height
+    c.url,
+    case when f.card_source = c.url then f.card_url end,
+    case when f.card_source = c.url then f.card_url_2x end,
+    case when f.card_source = c.url then f.card_width end,
+    case when f.card_source = c.url then f.card_height end
   from public.homepage_features f
   join public.itineraries i on i.id = f.itinerary_id
   left join public.profiles p on p.id = i.user_id
+  left join lateral (
+    select m.url from public.itinerary_cover_media m
+    where m.itinerary_id = i.id and m.kind = 'photo' and not m.under_review
+    order by m.position limit 1
+  ) c on true
   where cardinality(public.homepage_feature_problems(i.id, p_today)) = 0
   order by f.position;
 $$;

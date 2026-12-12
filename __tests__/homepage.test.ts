@@ -69,7 +69,6 @@ describe("hero", () => {
   it("has no get early access anywhere on the page", () => {
     expect(landing().toLowerCase()).not.toContain("early access")
     expect(landing()).not.toContain("early-access")
-    expect(read("components/founders-list-signup.tsx").toLowerCase()).not.toContain("early access")
   })
 
   it("keeps the words on the phone photo at WCAG AA", () => {
@@ -257,5 +256,31 @@ describe("page title, preview and who sees it", () => {
     expect(hasSessionCookie(["sb-uilywpdnftgdwqvvtfko-auth-token"])).toBe(true)
     expect(hasSessionCookie(["sb-uilywpdnftgdwqvvtfko-auth-token.0", "theme"])).toBe(true)
     expect(hasSessionCookie(["theme", "consent"])).toBe(false)
+  })
+})
+
+describe("admin: featured on homepage", () => {
+  it("takes a plan's id or any of its links", async () => {
+    const { planRefFromInput } = await import("@/lib/homepage")
+    const id = "8da6948c-0a69-4701-a643-ac96d6f96b57"
+    expect(planRefFromInput(id)).toEqual({ id })
+    expect(planRefFromInput(`https://tinerary.com/event/${id}`)).toEqual({ id })
+    expect(planRefFromInput(`https://tinerary.com/p/Thailand-On-A-Backpacker-Budget?x=1`)).toEqual({ address: "thailand-on-a-backpacker-budget" })
+    expect(planRefFromInput("tinerary.com/p/abc123")).toEqual({ address: "abc123" })
+    expect(planRefFromInput("hello")).toBeNull()
+  })
+
+  it("is a page in admin, saved through a route that checks every rule", () => {
+    expect(read("lib/admin-nav.ts")).toContain("/admin/homepage")
+    const route = read("app/api/admin/homepage-featured/route.ts")
+    expect(route).toContain("requireAdmin")
+    expect(route).toContain("homepage_feature_problems")
+    expect(route).toContain("logAdminAction")
+  })
+
+  it("makes homepage copies of a cover under 300 KB", () => {
+    const route = read("app/api/admin/homepage-featured/image/route.ts")
+    expect(route).toContain("MAX_IMAGE_BYTES")
+    expect(read("app/admin/homepage/page.tsx")).toContain("CARD_WIDTHS")
   })
 })

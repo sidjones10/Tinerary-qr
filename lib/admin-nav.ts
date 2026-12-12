@@ -19,6 +19,7 @@ export type AdminIcon =
   | "moderation"
   | "reviews"
   | "site-copy"
+  | "homepage"
   | "polls"
   | "email"
   | "email-preview"
@@ -71,6 +72,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { key: "reports", label: "reported content", href: "/admin/reports" },
       { key: "moderation", label: "moderation", href: "/admin/moderation" },
       { key: "reviews", label: "reviews and comments", href: "/admin/reviews" },
+      { key: "homepage", label: "featured on homepage", href: "/admin/homepage" },
       { key: "site-copy", label: "site copy", href: "/admin/content" },
       { key: "polls", label: "polls", href: "/admin/polls" },
     ],

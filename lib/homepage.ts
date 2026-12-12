@@ -59,7 +59,7 @@ export const HERO_PHOTO = {
   desktop: {
     src: "/home/santorini-card-480.jpg",
     srcSet: "/home/santorini-card-480.jpg 480w, /home/santorini-card-960.jpg 960w",
-    sizes: "(min-width: 1024px) 420px, 0px",
+    sizes: "420px",
     width: 960,
     height: 1200,
   },
@@ -235,4 +235,27 @@ const luminance = (rgb: number[]) => {
 export function heroTextContrast(alpha: number): number {
   const under = PINK.map((v) => v * alpha)
   return (luminance(under) + 0.05) / (luminance(INK) + 0.05)
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * What an admin pasted to feature a plan: its id, or any of its links
+ * (tinerary.com/p/<address>, /event/<id>, /steal/<id>).
+ */
+export function planRefFromInput(input: string): { id: string } | { address: string } | null {
+  const text = (input ?? "").trim()
+  if (!text) return null
+  if (UUID.test(text)) return { id: text.toLowerCase() }
+  const path = text.replace(/^https?:\/\/[^/]+/i, "").split(/[?#]/)[0]
+  const parts = path.split("/").filter(Boolean)
+  const last = parts.at(-1) ?? ""
+  if (UUID.test(last)) return { id: last.toLowerCase() }
+  if (parts.length >= 2 && parts.at(-2) === "p" && last) return { address: decodeURIComponent(last).toLowerCase() }
+  return null
+}
+
+/** The homepage copies of a cover live next to the plan's own cover files. */
+export function cardImagePath(itineraryId: string, width: number): string {
+  return `${itineraryId}/home-${width}.jpg`
 }

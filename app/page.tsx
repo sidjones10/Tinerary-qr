@@ -1,37 +1,59 @@
-"use client"
+import type { Metadata } from "next"
+import { cookies } from "next/headers"
+import { preload } from "react-dom"
+import { HomeGate } from "@/components/home/home-gate"
+import { DESKTOP_QUERY, HERO_PHOTO, HOME_DESCRIPTION, HOME_TITLE, featuredCards, hasSessionCookie } from "@/lib/homepage"
+import { fetchHomepageFeatured } from "@/lib/homepage-data"
+import { createClient } from "@/lib/supabase/server"
 
-import { useEffect, useState } from "react"
-import { SignedInHome } from "@/components/home/signed-in-home"
-import { AppHeader } from "@/components/app-header"
-import { HomeLanding } from "@/components/home-landing"
-import { useAuth } from "@/providers/auth-provider"
-import { Loader2 } from "lucide-react"
+const PREVIEW = "/api/og/home"
 
-export default function HomePage() {
-  const { user, isLoading } = useAuth()
-  const [mounted, setMounted] = useState(false)
+export const metadata: Metadata = {
+  title: { absolute: HOME_TITLE },
+  description: HOME_DESCRIPTION,
+  openGraph: {
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+    url: "/",
+    siteName: "tinerary",
+    type: "website",
+    images: [{ url: PREVIEW, width: 1200, height: 630, alt: HOME_TITLE }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+    images: [PREVIEW],
+  },
+}
 
-  useEffect(() => {
-    setMounted(true)
-  }, [])
+/**
+ * "/". Someone with a session cookie gets their own home once the account is
+ * confirmed. Everyone else gets the homepage straight away, featured trips
+ * included, with the hero photo asked for before anything else.
+ */
+export default async function HomePage() {
+  const names = (await cookies()).getAll().map((c) => c.name)
+  const maybeSignedIn = hasSessionCookie(names)
 
-  if (!mounted || isLoading) {
-    return (
-      <div className="flex h-screen w-full items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    )
-  }
+  if (maybeSignedIn) return <HomeGate maybeSignedIn initialFeatured={null} />
 
-  if (user) {
-    return (
-      <div className="min-h-screen">
-        <AppHeader />
-        <SignedInHome userId={user.id} />
-      </div>
-    )
-  }
+  // The hero photo first: the phone one on phones, the card on desktop.
+  preload(HERO_PHOTO.phone.src, {
+    as: "image",
+    fetchPriority: "high",
+    imageSrcSet: HERO_PHOTO.phone.srcSet,
+    imageSizes: HERO_PHOTO.phone.sizes,
+    media: `not all and ${DESKTOP_QUERY}`,
+  })
+  preload(HERO_PHOTO.desktop.src, {
+    as: "image",
+    fetchPriority: "high",
+    imageSrcSet: HERO_PHOTO.desktop.srcSet,
+    imageSizes: HERO_PHOTO.desktop.sizes,
+    media: DESKTOP_QUERY,
+  })
 
-  // Logged-out visitors get the product homepage.
-  return <HomeLanding />
+  const featured = featuredCards(await fetchHomepageFeatured(await createClient()))
+  return <HomeGate maybeSignedIn={false} initialFeatured={featured} />
 }

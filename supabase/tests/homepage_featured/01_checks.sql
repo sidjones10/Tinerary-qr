@@ -24,10 +24,10 @@ insert into itinerary_cover_media (itinerary_id, url, position, under_review)
 select id, 'https://x.supabase.co/storage/v1/object/public/cover-media/' || slug || '.jpg', 0, slug = 'reported'
 from itineraries where slug <> 'thailand';
 
-insert into homepage_features (position, itinerary_id, card_url, card_url_2x) values
-  (1, '00000000-0000-0000-0000-000000000001', 'https://x/s-480.jpg', 'https://x/s-960.jpg'),
-  (2, '00000000-0000-0000-0000-000000000002', null, null),
-  (3, '00000000-0000-0000-0000-000000000003', null, null);
+insert into homepage_features (position, itinerary_id, card_url, card_url_2x, card_source) values
+  (1, '00000000-0000-0000-0000-000000000001', 'https://x/s-480.jpg', 'https://x/s-960.jpg', 'https://x.supabase.co/storage/v1/object/public/cover-media/santorini.jpg'),
+  (2, '00000000-0000-0000-0000-000000000002', null, null, null),
+  (3, '00000000-0000-0000-0000-000000000003', null, null, null);
 
 do $$
 declare
@@ -83,6 +83,13 @@ begin
   if has_table_privilege('anon', 'homepage_features', 'select') then raise exception '8a: anon reads table'; end if;
   if has_function_privilege('anon', 'homepage_feature_problems(uuid, date)', 'execute') then raise exception '8b: anon runs problems'; end if;
   if not has_function_privilege('anon', 'homepage_featured(date)', 'execute') then raise exception '8c: anon cannot read homepage'; end if;
+
+  -- 10. the owner changes their cover: the old homepage copies stop being used
+  update itinerary_cover_media set url = 'https://x/new-cover.jpg' where itinerary_id = '00000000-0000-0000-0000-000000000001';
+  select * into r from homepage_featured('2026-12-12') where slug = 'santorini';
+  if r.card_url is not null or r.card_url_2x is not null or r.cover_url <> 'https://x/new-cover.jpg' then
+    raise exception '10: stale homepage copy still used %', r;
+  end if;
 
   -- 9. deleting a plan takes it off the homepage list
   delete from itineraries where slug = 'thailand';

@@ -194,7 +194,7 @@ function legacyBody(body: string): string {
 }
 
 // ─── Welcome email (story 49) ─────────────────────────────────────────
-// Says only what the product does today: start something, send the link,
+// Says only what the product does today: start something, add people,
 // steal a trip. One button, to /start. No images.
 
 export const WELCOME_SUBJECT = emailCopy("welcome").subject
@@ -205,7 +205,7 @@ const WELCOME_STEPS: { title: string; line: string }[] = [
     line: "a trip if you're going somewhere, an event if you're staying in town. add a few stops.",
   },
   {
-    title: "send the link",
+    title: "add people",
     line: "drop it in the group chat. friends answer i'm in, maybe or can't with just a first name, no sign-up.",
   },
   {

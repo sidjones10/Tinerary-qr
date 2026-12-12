@@ -17,11 +17,11 @@ describe("old alerts use the new wording", () => {
   it('"trip published" reads as the link being ready', () => {
     expect(alertText(sys("Trip Published!", 'Your trip "NOLA Weekend" has been successfully published.'))).toEqual({
       title: "your link is ready",
-      message: '"NOLA Weekend" is ready. send the link to your friends.',
+      message: '"NOLA Weekend" is ready. add your people.',
     })
     expect(alertText(sys("Event Published!", 'Your event "Taco Tuesday" has been successfully published.'))).toEqual({
       title: "your link is ready",
-      message: '"Taco Tuesday" is ready. send the link to your friends.',
+      message: '"Taco Tuesday" is ready. add your people.',
     })
   })
 
@@ -31,7 +31,7 @@ describe("old alerts use the new wording", () => {
       title: "🎉 Congratulations on your first post!",
       message: 'Your trip "Austin" is now live! Share it with friends and start building your travel community.',
     }
-    expect(alertText(old)).toEqual({ title: "your link is ready", message: '"Austin" is ready. send the link to your friends.' })
+    expect(alertText(old)).toEqual({ title: "your link is ready", message: '"Austin" is ready. add your people.' })
   })
 
   it('"update your event cover?" becomes the cover prompt', () => {
@@ -89,8 +89,19 @@ describe("old alerts use the new wording", () => {
     })
   })
 
+  it('alerts stored with "send the link" read "add your people" (story 65)', () => {
+    expect(alertText(sys("your link is ready", '"Dinner at Loro" is ready. send the link to your friends.'))).toEqual({
+      title: "your link is ready",
+      message: '"Dinner at Loro" is ready. add your people.',
+    })
+    expect(alertText(sys("welcome to tinerary", "start a trip or an event, then send the link to your friends."))).toEqual({
+      title: "welcome to tinerary",
+      message: "start a trip or an event, then add your people.",
+    })
+  })
+
   it("alerts already in the new wording pass through unchanged", () => {
-    const now = sys("your link is ready", '"Dinner at Loro" is ready. send the link to your friends.')
+    const now = sys("your link is ready", '"Dinner at Loro" is ready. add your people.')
     expect(alertText(now)).toEqual({ title: now.title, message: now.message })
     expect(alertText(sys('"NYC" is tomorrow', "your trip starts tomorrow.", "1_day"))).toEqual({
       title: '"NYC" is tomorrow',

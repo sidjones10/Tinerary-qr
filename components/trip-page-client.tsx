@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { useAuth } from "@/providers/auth-provider"
 import { generalizeLocation } from "@/lib/location-utils"
+import { addressMap, shownPlace, stopArea } from "@/lib/stop-address"
+import { getGuestToken } from "@/lib/guest-identity"
 import { EventNotFound } from "@/components/event-not-found"
 import { EventPrivate } from "@/components/event-private"
 import { stolenFromHref } from "@/lib/trip-delete"
@@ -135,6 +137,9 @@ const getEventById = async (id: string) => {
       is_public: itineraryData.is_public,
       invitations_enabled: itineraryData.invitations_enabled !== false,
       share_precise_location: itineraryData.share_precise_location ?? true,
+      // Story 63: listed on discover, and whether the owner shows exact addresses to everyone.
+      show_on_discover: itineraryData.show_on_discover === true,
+      show_exact_addresses: itineraryData.show_exact_addresses === true,
       packing_list_public: itineraryData.packing_list_public,
       expenses_public: itineraryData.expenses_public,
       theme: itineraryData.theme,
@@ -259,6 +264,9 @@ const getEventByInviteLink = async (id: string): Promise<any> => {
     is_public: itineraryData.is_public,
     invitations_enabled: itineraryData.invitations_enabled !== false,
     share_precise_location: itineraryData.share_precise_location ?? true,
+    // Story 63: listed on discover, and whether the owner shows exact addresses to everyone.
+    show_on_discover: itineraryData.show_on_discover === true,
+    show_exact_addresses: itineraryData.show_exact_addresses === true,
     packing_list_public: itineraryData.packing_list_public,
     expenses_public: itineraryData.expenses_public,
     theme: itineraryData.theme,
@@ -727,6 +735,23 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
     initialAnswer: answersOpen && arrival?.hasInviteParam ? (arrival.answer ?? null) : null,
   })
 
+  // Story 63: exact stop addresses, for the people allowed them. The database
+  // decides who (trip_stop_addresses); asked again when this viewer's answer changes.
+  const myAnswer = rsvp.rows?.find((r) => r.is_you)?.response ?? ""
+  const [addresses, setAddresses] = useState<Record<string, string>>({})
+  useEffect(() => {
+    if (!event?.id || !isValidUUID(event.id) || authLoading) return
+    let cancelled = false
+    createClient()
+      .rpc("trip_stop_addresses", { p_itinerary_id: event.id, p_guest_token: user ? null : getGuestToken() })
+      .then(({ data }) => {
+        if (!cancelled) setAddresses(addressMap(data))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [event?.id, user?.id, authLoading, myAnswer]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const kind = visitorKind({
     isOwner: isOwner || isCohost,
     isPublic: event?.is_public !== false,
@@ -765,12 +790,14 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
     )
   }
 
+  // Hidden unless the owner (or a co-host) is looking, or the owner shows them to everyone.
+  const listedHidden = event.show_on_discover === true && event.show_exact_addresses !== true && !isOwner && !isCohost
   const trip: TripPageTrip = {
     id: event.id,
     slug: event.slug ?? null,
     title: event.title,
     isTrip: event.type === "Trip",
-    location: (event.location as string | null) ?? null,
+    location: listedHidden ? stopArea(event.location as string | null) : ((event.location as string | null) ?? null),
     start_date: event.start_date,
     end_date: event.end_date,
     date_tbd: (event.date_tbd as boolean | undefined) ?? false,
@@ -780,7 +807,16 @@ export function TripPageClient({ id, initial = null }: { id: string; initial?: T
     host_profile_open: (event.host_profile_open as boolean | undefined) ?? true,
     answers_open: answersOpen,
     hidden_reason: isOwner ? hiddenReason : null,
-    days: (event.days as TripPageTrip["days"] | undefined) ?? [],
+    days: ((event.days as TripPageTrip["days"] | undefined) ?? []).map((day) => ({
+      ...day,
+      // On a plan listed on discover, people outside it see the area only.
+      activities: day.activities.map((stop) => ({
+        ...stop,
+        location: shownPlace(stop.location, stop.id ? addresses[stop.id] : null, { listed: listedHidden }),
+      })),
+    })),
+    listed: event.show_on_discover === true,
+    show_exact_addresses: event.show_exact_addresses === true,
   }
 
   return <TripPageView trip={trip} kind={kind} isOwner={isOwner} signedIn={!!user} userId={user?.id ?? null} credit={credit} rsvp={rsvp} />

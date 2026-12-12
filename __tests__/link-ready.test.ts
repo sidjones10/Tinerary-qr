@@ -76,7 +76,7 @@ describe("the share card", () => {
 describe("link ready screen", () => {
   it("shows the card, the link and what next", () => {
     const html = render({ state: "ready", card, url: "https://tinerary.com/p/3-days-in-nyc", id: "abc" })
-    expect(html).toContain("ready to share")
+    expect(html).toContain("add your people")
     expect(html).toContain("link ready")
     expect(html).toContain("tinerary.com/p/3-days-in-nyc")
     expect(html).not.toContain(">https://")

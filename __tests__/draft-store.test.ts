@@ -164,6 +164,21 @@ describe("a made trip opens in step 3", () => {
     expect(changes.trip).toMatchObject({ is_public: true, timezone: "America/Chicago" })
   })
 
+  it("story 90: a cleared note on a kept stop is written as an empty string, which clears it in stop_notes", () => {
+    const cleared: PlanDraft = {
+      ...draft,
+      days: [newDay([draft.days[0].stops[0], { ...draft.days[0].stops[1], note: "  " }]), draft.days[1], draft.days[2]],
+    }
+    const dinner = tripChanges(cleared, [A, B, C], { makePublic: false, tripTimeZone: TZ }).update.find((u) => u.id === B)!
+    expect(dinner.values.description).toBe("")
+  })
+
+  it("story 90: the notes switch is saved only once the trip has it", () => {
+    expect(tripChanges(draft, [A, B, C], { makePublic: false, tripTimeZone: TZ }).trip).not.toHaveProperty("show_notes_public")
+    expect(tripChanges({ ...draft, showNotes: true }, [A, B, C], { makePublic: false, tripTimeZone: TZ }).trip).toMatchObject({ show_notes_public: true })
+    expect(draftFromTrip({ ...trip, show_notes_public: true }, activities).showNotes).toBe(true)
+  })
+
   it("moving a stop to another day moves its date with it", () => {
     const moved: PlanDraft = { ...draft, days: [newDay([draft.days[0].stops[0]]), newDay([draft.days[0].stops[1]]), draft.days[2]] }
     const dinner = tripChanges(moved, [A, B, C], { makePublic: false, tripTimeZone: TZ }).update.find((u) => u.id === B)!

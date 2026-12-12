@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createServiceRoleClient } from "@/lib/supabase/server"
 import { computeInvitationExpiry } from "@/lib/invitation-expiry"
+import { NO_NOTES, noteMap, shownNote, type TripNotes } from "@/lib/stop-notes"
 
 // GET - Fetch itinerary data for invite link access
 // Uses service role to bypass RLS for private itineraries,
@@ -130,9 +131,28 @@ export async function GET(
       onThePlan = !!answered
     }
 
+    // Story 90: notes (a stop's and the plan's own) follow the address rule.
+    // The owner, and an invitee of a plan whose link is off, get them all;
+    // anyone else gets what trip_notes() hands their own session.
+    let notes: TripNotes = NO_NOTES
+    if (isOwner || !isPublic) {
+      const [{ data: stopNotes }, { data: planNote }] = await Promise.all([
+        adminClient.from("stop_notes").select("activity_id, note").eq("itinerary_id", itineraryId),
+        adminClient.from("plan_notes").select("note").eq("itinerary_id", itineraryId).maybeSingle(),
+      ])
+      notes = noteMap([...(stopNotes || []), ...(planNote ? [{ activity_id: null, note: planNote.note }] : [])])
+    } else {
+      const { data: given } = await supabase.rpc("trip_notes", { p_itinerary_id: itineraryId, p_guest_token: null })
+      notes = noteMap(given)
+    }
+    const listed = itineraryData.show_on_discover === true && !isOwner
+
     return NextResponse.json({
-      itinerary: itineraryData,
-      activities: activitiesData || [],
+      itinerary: { ...itineraryData, description: shownNote(itineraryData.description, notes.plan, { listed }) },
+      activities: (activitiesData || []).map((a: any) => ({
+        ...a,
+        description: shownNote(a.description, notes.stops[a.id], { listed }),
+      })),
       packingItems: onThePlan ? packingData || [] : [],
       expenses: onThePlan ? expensesData || [] : [],
       attendees: onThePlan ? attendeesData || [] : [],

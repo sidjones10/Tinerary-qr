@@ -91,6 +91,11 @@ export interface PlanDraft {
    * or false) by default: people outside the plan see each stop's area only.
    */
   showAddresses?: boolean
+  /**
+   * Story 90: on a public plan, "show notes to everyone". Off (absent or
+   * false) by default: only people on the plan see notes.
+   */
+  showNotes?: boolean
 }
 
 export const DRAFT_STORAGE_KEY = "tinerary.start.draft"
@@ -446,6 +451,7 @@ export function normalizeDraft(value: unknown): PlanDraft | null {
     cover: d.kind === "trip" && typeof d.cover === "string" ? d.cover : "",
     starter: typeof d.starter === "string" ? d.starter : null,
     ...(typeof d.showAddresses === "boolean" ? { showAddresses: d.showAddresses } : {}),
+    ...(typeof d.showNotes === "boolean" ? { showNotes: d.showNotes } : {}),
   }
 }
 

@@ -183,6 +183,9 @@ as $$
 $$;
 
 revoke all on function public.discover_view_metrics(timestamptz, timestamptz, boolean) from public;
+-- Supabase grants execute on new functions to anon and authenticated directly,
+-- so revoking from public alone leaves them open. Only admin_metrics() calls this.
+revoke execute on function public.discover_view_metrics(timestamptz, timestamptz, boolean) from anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 4. admin_metrics() as in 119, plus the rows above.

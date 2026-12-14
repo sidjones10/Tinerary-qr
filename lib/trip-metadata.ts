@@ -53,9 +53,10 @@ export async function tripMetadata(id: string, knownSlug?: string | null): Promi
   const indexable = isIndexable({ title: trip.title, location: trip.location, stopCount: stopNames.length, listed: true })
 
   const title = indexable ? planSearchTitle({ title: trip.title, isTrip, days, location: trip.location }) : trip.title
-  const description = indexable
-    ? planSearchDescription({ isTrip, days, location: trip.location, stops: stopNames })
-    : tripPreviewDescription(trip)
+  // In a group chat the preview says when, where and the first stops (dates
+  // and an event's time included); search engines get one sentence.
+  const preview = tripPreviewDescription(trip)
+  const description = indexable ? planSearchDescription({ isTrip, days, location: trip.location, stops: stopNames }) : preview
 
   // The cover if there is one, otherwise a generated card on the brand gradient.
   const alt = trip.location ? `${trip.title}, ${trip.location}` : trip.title
@@ -71,7 +72,7 @@ export async function tripMetadata(id: string, knownSlug?: string | null): Promi
     ...(indexable ? {} : { robots: NOINDEX }),
     openGraph: {
       title: trip.title,
-      description,
+      description: preview,
       url: canonical,
       siteName: "Tinerary",
       type: "article",
@@ -80,7 +81,7 @@ export async function tripMetadata(id: string, knownSlug?: string | null): Promi
     twitter: {
       card: "summary_large_image",
       title: trip.title,
-      description,
+      description: preview,
       images: [image.url],
     },
   }

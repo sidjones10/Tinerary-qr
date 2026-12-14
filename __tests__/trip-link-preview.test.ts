@@ -76,9 +76,11 @@ describe("trip link preview", () => {
     })
     const meta = await preview()
 
-    // Story 105: a public plan worth finding is described in one sentence (lib/seo.ts).
-    expect(meta.openGraph?.description).toBe("a trip in Austin, TX: Coffee on South Congress, Barton Springs and Tacos.")
-    expect(meta.description).toBe(meta.openGraph?.description)
+    expect(meta.openGraph?.description).toBe(
+      "Apr 10 – 11, 2027 · Austin, TX · Coffee on South Congress, Barton Springs, Tacos",
+    )
+    // Story 105: search engines get one sentence (lib/seo.ts); the chat preview keeps the dates.
+    expect(meta.description).toBe("a trip in Austin, TX: Coffee on South Congress, Barton Springs and Tacos.")
     expect((meta.twitter as { description?: string })?.description).toBe(meta.openGraph?.description)
     expect(imageUrl(first(meta.openGraph?.images))).toBe("https://cdn.example.com/cover.jpg")
     expect((meta.twitter as { card?: string })?.card).toBe("summary_large_image")

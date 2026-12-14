@@ -78,6 +78,10 @@ export function startMock() {
   let emails = []
   let signOuts = []
   let providers = {}
+  // Story 102: tables a test pretends are not in the database (as when a
+  // migration was never applied), and paths that answer with a server fault.
+  let missing = []
+  let faults = {}
   const userFor = (req) => users.find((u) => u.id === tokenSub(req)) || users[0]
   const table = (name) => (tables[name] ||= [])
 
@@ -366,6 +370,8 @@ export function startMock() {
           emails = []
           signOuts = []
           providers = {}
+          missing = []
+          faults = {}
           log = []
           uploads = []
           delayMs = 0
@@ -374,11 +380,17 @@ export function startMock() {
         for (const [name, rows] of Object.entries(body.seed || {})) table(name).push(...rows)
         Object.assign(rpcs, body.rpc || {})
         Object.assign(providers, body.providers || {})
+        if (Array.isArray(body.missing)) missing = body.missing
+        if (body.faults) Object.assign(faults, body.faults)
       }
       return send(200, { tables, log, delayMs, users, emails, signOuts, uploads })
     }
 
     if (delayMs) await new Promise((r) => setTimeout(r, delayMs))
+
+    // A path a test made fail answers 500, as a broken backend would.
+    const fault = Object.keys(faults).find((path) => url.pathname === path)
+    if (fault) return send(faults[fault], { code: faults[fault], msg: "test fault" })
 
     // Resend: the email is kept, not sent.
     if (url.pathname === "/emails" && req.method === "POST") {
@@ -391,6 +403,7 @@ export function startMock() {
       if (url.pathname === "/auth/v1/user") {
         const user = userFor(req)
         if (req.method === "PUT") Object.assign(user.user_metadata, body?.data || {})
+        if (req.method === "PUT" && body?.password) user.password = body.password
         return send(200, user)
       }
       if (url.pathname === "/auth/v1/token") {
@@ -462,6 +475,10 @@ export function startMock() {
 
     if (url.pathname.startsWith("/rest/v1/")) {
       const name = url.pathname.slice("/rest/v1/".length)
+      if (missing.includes(name)) {
+        log.push({ method: req.method, table: name, body, missing: true })
+        return send(404, { code: "PGRST205", message: `Could not find the table 'public.${name}' in the schema cache` })
+      }
       const rows = table(name)
       const filters = [...url.searchParams.entries()].filter(([key]) => !RESERVED.has(key))
       const single = (req.headers.accept || "").includes("vnd.pgrst.object")

@@ -6,7 +6,7 @@ export const USER_ID: string = TEST_USER.id
 interface MockState {
   tables: Record<string, any[]>
   log: { method: string; table: string; body: any }[]
-  users: { id: string; email: string; app_metadata: Record<string, any>; user_metadata: Record<string, any> }[]
+  users: { id: string; email: string; password?: string; app_metadata: Record<string, any>; user_metadata: Record<string, any> }[]
   /** Emails the site "sent" (kept by the stand-in, never delivered). */
   emails: { to: string; subject: string; html: string }[]
   signOuts: { user: string | null; scope: string | null }[]
@@ -15,7 +15,7 @@ interface MockState {
 }
 
 /** Read or change the stand-in backend. */
-export async function mock(body?: { reset?: boolean; delayMs?: number; seed?: Record<string, any[]>; rpc?: Record<string, unknown>; providers?: Record<string, boolean> }): Promise<MockState> {
+export async function mock(body?: { reset?: boolean; delayMs?: number; seed?: Record<string, any[]>; rpc?: Record<string, unknown>; providers?: Record<string, boolean>; missing?: string[]; faults?: Record<string, number> }): Promise<MockState> {
   const res = await fetch(`${MOCK_URL}/__control`, body ? { method: "POST", body: JSON.stringify(body) } : undefined)
   return res.json()
 }

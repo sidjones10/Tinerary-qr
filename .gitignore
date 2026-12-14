@@ -32,3 +32,14 @@ supabase/.temp/
 # browser tests
 /test-results/
 /playwright-report/
+
+# android app (story 106): build output and signing keys never go in git
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+*.keystore
+*.jks
+*.aab
+*.apk
+*.idsig

@@ -2,25 +2,22 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { WifiOff } from "lucide-react"
+import { OFFLINE_LINE } from "@/lib/android-app"
 
 export const metadata: Metadata = {
-  title: "Offline · Tinerary",
-  description: "You're offline. Reconnect to keep planning your trips.",
+  title: "offline · tinerary",
+  description: OFFLINE_LINE,
 }
 
+/** Story 106: what the service worker shows when a page can't load. */
 export default function OfflinePage() {
   return (
     <main className="brand-page flex min-h-[100dvh] flex-col items-center justify-center gap-6 px-6 text-center lowercase">
       <div className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-tint text-brand-ink">
         <WifiOff className="h-10 w-10" aria-hidden="true" />
       </div>
-      <div className="space-y-2">
-        <h1 className="brand-heading brand-text-heading">you&rsquo;re offline</h1>
-        <p className="max-w-sm text-sm text-brand-muted">
-          tinerary needs an internet connection to load this page. check your network and try again.
-        </p>
-      </div>
-      <Button asChild>
+      <h1 className="brand-heading brand-text-heading max-w-sm [overflow-wrap:anywhere]">{OFFLINE_LINE}</h1>
+      <Button asChild className="min-h-[44px]">
         <Link href="/">try again</Link>
       </Button>
     </main>

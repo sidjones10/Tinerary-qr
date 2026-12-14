@@ -7,7 +7,8 @@ import { getSiteContent } from "@/lib/site-content-server"
 import { GLOSSARY_TERMS, WHY_TINERARY_KEY, glossaryKey, paragraphs } from "@/lib/site-content"
 
 export const metadata: Metadata = {
-  title: "About — Tinerary",
+  // The layout adds " · Tinerary".
+  title: "About",
   description: "Why Tinerary exists, and what we mean by auteur, season and issue.",
 }
 
@@ -32,6 +33,8 @@ export default async function AboutPage() {
       <PageHero eyebrow="About" title="What we mean." lead="Why Tinerary exists, and the three words we use that need explaining." />
 
       <main className="mx-auto max-w-3xl px-6 pb-24 pt-12">
+        {/* Story 105: the name, once, in words a search engine reads. */}
+        <p className="mb-10 text-lg leading-relaxed">tinerary, like itinerary without the i.</p>
         <section aria-labelledby="about-why">
           <h2 id="about-why" className="brand-heading text-2xl sm:text-3xl">
             {why.title}

@@ -1051,7 +1051,7 @@ export function TripPageView({
   const header = (
     <div className="flex min-w-0 flex-col gap-2.5 lg:flex-1 lg:basis-[420px] lg:gap-3">
       <div className="flex items-center gap-2 lg:gap-2.5">
-        <TypeLabel type={noun} ink className="lg:min-h-[28px] lg:px-3.5 lg:text-sm" />
+        <TypeLabel type={noun} ink className="lg:min-h-[28px] lg:px-3.5 lg:text-sm" />{" "}
         <span className="text-[13px] font-semibold lg:text-sm">
           {lengthLine({
             isTrip: trip.isTrip,
@@ -1070,6 +1070,8 @@ export function TripPageView({
             <span className="as-typed min-w-0 break-words">{trip.location}</span>
           </span>
         )}
+        {/* A space for text readers: flex drops it on screen, and without it the server
+            HTML read "Oaxaca, Mexicono date yet" (story 105). */}{" "}
         <span className="flex items-center gap-2">
           <Calendar className="h-4 w-4 shrink-0" role="img" aria-label="dates" />
           {hasDate ? (
@@ -1078,7 +1080,7 @@ export function TripPageView({
             <span className="inline-flex flex-wrap items-center gap-2">
               <span className="rounded-[11px] border-[1.5px] border-dashed border-brand-ink px-2.5 text-[13px] lg:text-sm">
                 no date yet
-              </span>
+              </span>{" "}
               <span className="as-typed text-[13px] lg:text-sm">
                 {kind === "owner" ? "you’re still picking" : `${possessive(owner)} still picking`}
               </span>
@@ -1162,7 +1164,7 @@ export function TripPageView({
             )}
             {plan}
             {/* Story 93: someone not on the plan sees the public cover photos, never the group's. */}
-            {kind === "visitor" && trip.on_plan !== true && <CoverPhotos tripId={trip.id} title={trip.title} noun={noun} />}
+            {kind === "visitor" && trip.on_plan !== true && <CoverPhotos tripId={trip.id} title={trip.title} noun={noun} place={trip.location} />}
             <TripExtras
               tripId={trip.id}
               tripTitle={trip.title}

@@ -1,8 +1,14 @@
 import type { MetadataRoute } from "next"
-import { getSiteUrl } from "@/lib/site-url"
+import { getCanonicalSiteUrl } from "@/lib/site-url"
 
+/**
+ * Story 105: pages that must not be indexed say so with a noindex header
+ * (lib/seo.ts NOINDEX_ROUTES). They are not disallowed here, because a
+ * crawler that may not fetch a page never reads its noindex and can still
+ * list the bare address.
+ */
 export default function robots(): MetadataRoute.Robots {
-  const siteUrl = getSiteUrl()
+  const origin = getCanonicalSiteUrl()
 
   return {
     rules: [
@@ -11,23 +17,12 @@ export default function robots(): MetadataRoute.Robots {
         allow: "/",
         disallow: [
           "/api/",
-          "/admin/",
-          "/settings",
-          "/dashboard",
-          "/messages",
-          "/notifications",
-          "/saved",
-          "/liked",
-          "/mentions",
-          "/transactions",
-          "/tickets",
-          "/auth/",
-          // Print view duplicates the itinerary page.
+          // Print view duplicates the plan page.
           "/itinerary/*/print",
         ],
       },
     ],
-    sitemap: `${siteUrl}/sitemap.xml`,
-    host: siteUrl,
+    sitemap: `${origin}/sitemap.xml`,
+    host: origin,
   }
 }

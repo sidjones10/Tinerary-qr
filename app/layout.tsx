@@ -13,7 +13,7 @@ import { PasswordOffer } from "@/components/password-offer"
 import { GlobalErrorHandler } from "@/components/global-error-handler"
 import { I18nProvider } from "@/providers/i18n-provider"
 import { PWARegister } from "@/components/pwa-register"
-import { getSiteUrlObject } from "@/lib/site-url"
+import { getCanonicalSiteUrl } from "@/lib/site-url"
 import { BRAND_THEME_COLOR } from "@/lib/brand"
 
 export const viewport: Viewport = {
@@ -25,7 +25,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   // Required for relative OG/Twitter image URLs to resolve to absolute ones.
-  metadataBase: getSiteUrlObject(),
+  metadataBase: new URL(getCanonicalSiteUrl()),
   title: {
     default: "Tinerary",
     // Per-itinerary pages set just their title; this frames it.

@@ -13,6 +13,7 @@ import { discoverHref, readDiscoverParams } from "@/lib/discover-url"
 import { logDiscoverEvent, rememberDiscoverSteal } from "@/lib/discover-events"
 import { fetchCardOrigins } from "@/lib/discover-origins"
 import { placeKey, placeSlug } from "@/lib/place-key"
+import { isIndexable, placePath } from "@/lib/seo"
 import { DISCOVER_FILTERS, emptyTitle, filterCards, moveSelection, type DiscoverCardData, type DiscoverFilter } from "@/lib/discover"
 import { rememberFeedPosition, takeFeedPosition } from "@/lib/feed-position"
 import { tripPath } from "@/lib/trip-link"
@@ -153,7 +154,16 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
     return list.length > 0 ? list : null
   }, [cards, params.place, params.from, filter])
   const inPlace = placeCards !== null
-  const place = inPlace ? { label: placeLabel(placeCards[0]), key: placeKey(placeCards[0].location)?.town ?? params.place } : null
+  const place = inPlace
+    ? {
+        label: placeLabel(placeCards[0]),
+        key: placeKey(placeCards[0].location)?.town ?? params.place,
+        // Story 105: the place's own page, when a plan here can be found by search engines.
+        pageHref: placeCards.some((c) => isIndexable({ title: c.title, location: c.location, stopCount: c.stopCount, listed: true }))
+          ? placePath(placeSlug(placeKey(placeCards[0].location)))
+          : null,
+      }
+    : null
   const everything = useMemo(() => filterCards(cards ?? [], filter), [cards, filter])
   // Story 93: in photos view, plans with no cover photo sit after the ones that have one.
   const shown = useMemo(() => placeCards ?? everything, [placeCards, everything])
@@ -632,7 +642,7 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
           })}
           {place && (
             <li data-slide className={slideClass}>
-              <PlaceEndCard label={place.label} count={shown.length} onLeave={leavePlace} className="min-h-0 flex-1" />
+              <PlaceEndCard label={place.label} count={shown.length} onLeave={leavePlace} pageHref={place.pageHref} className="min-h-0 flex-1" />
             </li>
           )}
         </ul>

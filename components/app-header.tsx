@@ -95,6 +95,8 @@ export function AppHeader() {
   const wideBar = useRef<HTMLElement>(null)
   // False when the wide bar's links, name and buttons need more room than the window has.
   const [fits, setFits] = useState(true)
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
   const menuId = useId()
   const alertsId = useId()
   const profileId = useId()
@@ -219,9 +221,11 @@ export function AppHeader() {
     </button>
   )
 
+  // Story 105: said only once the browser is checking, so it is never in the
+  // server HTML a search engine reads.
   const checking = (
     <span role="status" className="sr-only">
-      {HEADER_COPY.checking}
+      {mounted ? HEADER_COPY.checking : null}
     </span>
   )
 

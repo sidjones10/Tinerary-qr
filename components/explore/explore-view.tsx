@@ -22,6 +22,8 @@ import {
   type ExploreTrip,
 } from "@/lib/explore"
 import { fetchExploreTrips } from "@/lib/explore-data"
+import { placeKey, placeSlug } from "@/lib/place-key"
+import { placePages, placePath } from "@/lib/seo"
 import { DEALS_ENABLED } from "@/lib/phase2"
 
 const SECTION_TITLE = "font-display text-[22px] font-bold leading-7 md:text-[26px] md:leading-8"
@@ -119,6 +121,21 @@ export function ExploreView({ viewerId }: { viewerId: string | null }) {
 
   const interests = useMemo(() => interestsWithTrips(trips ?? []), [trips])
   const places = useMemo(() => popularPlaces(trips ?? []), [trips])
+  // Story 105: a place with its own page links there; the rest filter in place.
+  const pageSlugs = useMemo(
+    () =>
+      new Set(
+        placePages(
+          (trips ?? []).map((t) => ({ id: t.id, slug: null, title: t.title, location: t.location, kind: t.kind, stopCount: t.stops.length, listed: true })),
+          1,
+        ).map((p) => p.slug),
+      ),
+    [trips],
+  )
+  const placeHref = (name: string) => {
+    const slug = placeSlug(placeKey(name))
+    return slug && pageSlugs.has(slug) ? placePath(slug) : null
+  }
   const found = useMemo(() => {
     if (!trips) return []
     if (q) return searchTrips(trips, q)
@@ -242,7 +259,7 @@ export function ExploreView({ viewerId }: { viewerId: string | null }) {
                   <ul className={TILE_GRID}>
                     {places.map((item) => (
                       <li key={item.slug} className="flex min-w-0 pb-1 pr-1">
-                        <Link href={`/explore?place=${item.slug}`} className={`${TILE} w-full`}>
+                        <Link href={placeHref(item.name) ?? `/explore?place=${item.slug}`} className={`${TILE} w-full`}>
                           <span className="flex min-w-0 items-center gap-3">
                             <MapPin className="h-5 w-5 flex-none" strokeWidth={2.5} aria-hidden="true" />
                             <span className="flex min-w-0 flex-col">

@@ -1,105 +1,65 @@
-const CACHE_NAME = 'tinerary-v4';
+// Story 106: the cache holds built files and the offline page only. Pages and
+// api answers are never stored, so a plan someone opened stays off the phone
+// after they sign out, and nobody is shown an old copy of a plan as if it
+// were current. When a page can't load, the offline page shows instead.
+const CACHE_NAME = 'tinerary-v5';
 const OFFLINE_URL = '/offline';
 
-// Static assets to pre-cache on install
 const PRECACHE_ASSETS = [
-  '/',
   OFFLINE_URL,
   '/manifest.json',
-  '/Tinerary_icon.png',
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
 ];
 
-// Install: pre-cache essential assets
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(PRECACHE_ASSETS);
-    })
-  );
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_ASSETS)));
   self.skipWaiting();
 });
 
-// Activate: clean up old caches
+// Clears every older cache, including the pages tinerary-v4 and before kept.
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames
-          .filter((name) => name !== CACHE_NAME)
-          .map((name) => caches.delete(name))
-      );
-    })
+    caches.keys().then((names) =>
+      Promise.all(names.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name)))
+    )
   );
   self.clients.claim();
 });
 
-// Fetch: network-first for navigations and API calls, cache-first for static assets
+const isBuiltFile = (url) =>
+  url.pathname.startsWith('/_next/static/') ||
+  url.pathname.startsWith('/icons/') ||
+  /\.(png|jpg|jpeg|svg|gif|webp|ico|woff2?)$/.test(url.pathname);
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  const url = new URL(request.url);
-
-  // Skip non-GET requests
   if (request.method !== 'GET') return;
-
-  // Skip cross-origin requests (e.g., Supabase, Google Fonts CDN)
+  const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for navigation requests (HTML pages)
+  // Pages: always the network. Offline, the offline page.
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          return response;
-        })
-        .catch(async () => {
-          const cached = await caches.match(request);
-          return cached || caches.match(OFFLINE_URL);
-        })
-    );
+    event.respondWith(fetch(request).catch(() => caches.match(OFFLINE_URL)));
     return;
   }
 
-  // Network-first for API routes
-  if (url.pathname.startsWith('/api/')) {
-    event.respondWith(
-      fetch(request).catch(() => caches.match(request))
-    );
-    return;
-  }
-
-  // Cache-first for static assets (_next/static, images, icons)
-  if (
-    url.pathname.startsWith('/_next/static/') ||
-    url.pathname.startsWith('/icons/') ||
-    url.pathname.match(/\.(png|jpg|jpeg|svg|gif|webp|ico|woff2?)$/)
-  ) {
+  // Built files and images: from the cache when there, kept for next time.
+  if (isBuiltFile(url)) {
     event.respondWith(
       caches.match(request).then((cached) => {
         if (cached) return cached;
         return fetch(request).then((response) => {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          if (response.ok) {
+            const clone = response.clone();
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, clone)));
+          }
           return response;
         });
       })
     );
-    return;
   }
-
-  // Network-first for everything else (Next.js pages, dynamic content)
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        const clone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-        return response;
-      })
-      .catch(() => caches.match(request))
-  );
+  // Everything else (api, data): left to the browser, never stored.
 });
 
 // ─── Push Notifications ────────────────────────────────────────────────

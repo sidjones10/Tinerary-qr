@@ -1,0 +1,84 @@
+name: Android app
+
+# Story 106: builds the Play Store bundle (.aab) for com.tinerary.app.
+# Signed with the upload key when the four ANDROID_UPLOAD_* secrets are set,
+# unsigned otherwise. Nothing here uploads to Play; Sid does that by hand.
+# See docs/android.md.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["android/**", ".github/workflows/android.yml"]
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    name: Build the .aab
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the bundle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon --stacktrace
+
+      - name: Sign with the upload key
+        if: env.KEYSTORE_BASE64 != ''
+        working-directory: android/app/build/outputs/bundle/release
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.keystore"
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 \
+            -keystore "$RUNNER_TEMP/upload.keystore" \
+            -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" \
+            app-release.aab "$KEY_ALIAS"
+          jarsigner -verify app-release.aab
+          {
+            echo "### upload key"
+            echo "SHA-256 (public, goes in lib/android-app.ts):"
+            echo '```'
+            keytool -list -v -keystore "$RUNNER_TEMP/upload.keystore" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | grep "SHA256:" | sed 's/.*SHA256: //'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          rm -f "$RUNNER_TEMP/upload.keystore"
+
+      - name: Say when it isn't signed
+        if: env.KEYSTORE_BASE64 == ''
+        run: |
+          echo "### unsigned. add the ANDROID_UPLOAD_* secrets (docs/android.md) before uploading to Play" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Name the file
+        id: name
+        run: |
+          version=$(grep -m1 'versionName' android/app/build.gradle | sed -E 's/.*"(.*)".*/\1/')
+          code=$(grep -m1 'versionCode' android/app/build.gradle | sed -E 's/[^0-9]//g')
+          signed=$([ -n "$KEYSTORE_BASE64" ] && echo signed || echo unsigned)
+          echo "file=tinerary-${version}-${code}-${signed}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.name.outputs.file }}
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30
+          if-no-files-found: error

@@ -24,6 +24,8 @@ export const PHASE_2_ROUTES = [
   "/affiliate",
   "/mentions",
   "/pricing",
+  // Story 104: a promotion page offers a priced booking; nothing on tinerary is for sale today.
+  "/promotion",
 ]
 
 /** Returns true if the given path is a Phase 2 route. */

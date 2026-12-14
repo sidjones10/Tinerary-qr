@@ -12,6 +12,7 @@ import { PrivacySettings } from "@/components/privacy-settings"
 import { LanguageSettings } from "@/components/language-settings"
 import { HelpSupportSettings } from "@/components/help-support-settings"
 import { BusinessSettings } from "@/components/business-settings"
+import { PHASE_2_ENABLED } from "@/lib/phase2"
 import { AppHeader } from "@/components/app-header"
 import { ArrowLeft, Loader2 } from "lucide-react"
 import Link from "next/link"
@@ -41,7 +42,7 @@ function SettingsContent() {
         {activeSection === "privacy" && <PrivacySettings />}
         {activeSection === "language" && <LanguageSettings />}
         {activeSection === "help" && <HelpSupportSettings />}
-        {activeSection === "business" && <BusinessSettings />}
+        {PHASE_2_ENABLED && activeSection === "business" && <BusinessSettings />}
       </div>
     </div>
   )

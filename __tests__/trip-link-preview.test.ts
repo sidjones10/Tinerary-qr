@@ -15,6 +15,8 @@ vi.mock("@/lib/trip-share", async (importOriginal) => ({
   resolveTripSlug: (slug: string) => resolveTripSlug(slug),
   resolveTripAddress: (slug: string) => resolveTripAddress(slug),
 }))
+// Story 105: the metadata reads the public view for the day count; no database here.
+vi.mock("@/lib/trip-page-server", () => ({ loadPublicTripPage: async () => null }))
 // The page component pulls in the whole client trip page; only its metadata is under test.
 vi.mock("@/components/trip-page-client", () => ({ TripPageClient: () => null }))
 

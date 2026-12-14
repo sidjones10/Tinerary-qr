@@ -70,7 +70,7 @@ export default function StealTripPage() {
         if (data !== id) logDiscoverStealIfFromDiscover(id)
         router.replace(data === id ? `/event/${id}` : `${editHref(data)}&stolen=1`)
       })
-      .catch(() => setError("We couldn't copy this trip. Check your connection and try again."))
+      .catch(() => setError(typeof navigator !== "undefined" && navigator.onLine === false ? "you’re offline. check your connection, then try again." : "that’s on us, not you. try again in a minute."))
   }, [id, user, isLoading, router, again])
 
   return (

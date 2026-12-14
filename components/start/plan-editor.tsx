@@ -15,6 +15,7 @@ import { tripPath } from "@/lib/trip-link"
 import { LinkReady } from "@/components/start/link-ready"
 import { NameStep } from "@/components/name-step"
 import { useOwnName } from "@/hooks/use-own-name"
+import { honestFailureText } from "@/lib/send-link"
 import { SendGate } from "@/components/start/send-gate"
 import { DeleteTrip } from "@/components/delete-trip"
 import { DANGER_ZONE, leaveFlash } from "@/lib/trip-delete"
@@ -987,7 +988,7 @@ export function PlanEditor() {
             ? "your cover photo didn’t upload. try again, or remove it and save."
             : why === "words"
               ? "something in this plan goes against the community guidelines. change it, then save."
-              : "that didn’t save. check your connection, then try again.",
+              : honestFailureText(),
         )
         return
       }
@@ -1086,7 +1087,7 @@ export function PlanEditor() {
       setEditError(
         e instanceof Error && e.message === "photo"
           ? "your cover photo didn’t upload. try again, or remove it and save."
-          : "that didn’t save. check your connection, then try again.",
+          : honestFailureText(),
       )
       setSavingEdits(false)
     }

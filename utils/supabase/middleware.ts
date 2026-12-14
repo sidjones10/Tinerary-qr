@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
+import { SHARED_COOKIE, cookieOptionsFor } from "@/lib/shared-device"
 
 /**
  * `verify: true` asks Supabase who the visitor is, for a page that turns
@@ -12,6 +13,8 @@ export async function createClient(request: NextRequest, { verify = true }: { ve
   let supabaseResponse = NextResponse.next({
     request,
   })
+  // Story 102: on a shared device a renewed sign-in stays a session cookie.
+  const shared = request.cookies.get(SHARED_COOKIE)?.value === "1"
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -36,7 +39,7 @@ export async function createClient(request: NextRequest, { verify = true }: { ve
             supabaseResponse.cookies.set({
               name,
               value,
-              ...options,
+              ...cookieOptionsFor(shared, options ?? {}),
             })
           })
         },

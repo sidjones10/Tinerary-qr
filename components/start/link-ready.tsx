@@ -108,7 +108,7 @@ export function LinkReady({ state, card, url = "", id = "", failure = "other", o
     try {
       await onVisibilityChange(visibility === "public" ? "private" : "public")
     } catch {
-      setSwitchError("that didn’t save. check your connection and try again.")
+      setSwitchError(typeof navigator !== "undefined" && navigator.onLine === false ? "you’re offline. check your connection, then try again." : "that’s on us, not you. try again in a minute.")
     } finally {
       setSwitching(false)
     }

@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/client"
-import { arrivalPath, cleanEmail, sendLinkErrorText, type SendLinkAnswer, type SendLinkError } from "@/lib/send-link"
+import { arrivalPath, checkEmailText, cleanEmail, postEmailStep, type SendLinkAnswer, type SendLinkError } from "@/lib/send-link"
+import { addWaiting } from "@/lib/pending-confirm"
+import { EmailStepError, SharedDeviceSwitch } from "@/components/email-step-parts"
 import type { PlanDraft } from "@/lib/start-flow"
 import { Spinner } from "@/components/start/start-chrome"
 
@@ -28,6 +30,7 @@ export function SendGate({ draft, backPath, onClose, then = null }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<SendLinkError | null>(null)
   const [mailedTo, setMailedTo] = useState("")
+  const [shared, setShared] = useState(false)
   const [providers, setProviders] = useState({ apple: false, google: false })
   const field = useRef<HTMLInputElement>(null)
   const arrive = arrivalPath(draft.kind, null, then)
@@ -40,36 +43,27 @@ export function SendGate({ draft, backPath, onClose, then = null }: Props) {
       .catch(() => {})
   }, [])
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const submit = async (e?: React.FormEvent) => {
+    e?.preventDefault()
     if (busy) return
     const address = cleanEmail(email)
     if (!address) return setError("email")
     setBusy(true)
     setError(null)
-    try {
-      const res = await fetch("/api/start/send-link", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email: address, draft, ...(then ? { then } : {}) }),
-      })
-      const answer = (await res.json().catch(() => null)) as SendLinkAnswer | null
-      if (answer?.status === "signed-in") {
-        // The account is there and this browser is signed in to it. Load the
-        // editor afresh so it sees that, and it sends the plan on arrival.
-        window.location.assign(arrive)
-        return
-      }
-      if (answer?.status === "check-email") {
-        setMailedTo(address)
-        return
-      }
-      setError(answer?.status === "error" ? answer.reason : "other")
-    } catch {
-      setError("other")
-    } finally {
-      setBusy(false)
+    const answer = await postEmailStep<SendLinkAnswer>("/api/start/send-link", { email: address, draft, ...(then ? { then } : {}), ...(shared ? { shared: true } : {}) })
+    if (answer.status === "signed-in") {
+      // The account is there and this browser is signed in to it. Load the
+      // editor afresh so it sees that, and it sends the plan on arrival.
+      window.location.assign(arrive)
+      return
     }
+    if (answer.status === "check-email") {
+      // Story 102: the plan waits on this device (the editor keeps the draft)
+      // for 7 days, and home says so until the link is tapped.
+      addWaiting({ key: "draft", kind: "plan", title: draft.title || "", email: address, path: arrive, then })
+      setMailedTo(address)
+    } else setError(answer.reason)
+    setBusy(false)
   }
 
   const continueWith = async (provider: "apple" | "google") => {
@@ -92,9 +86,11 @@ export function SendGate({ draft, backPath, onClose, then = null }: Props) {
           check your email
         </h2>
         <p role="status" className="text-[15px] leading-[22px]">
-          we sent a link to <strong className="[overflow-wrap:anywhere] normal-case">{mailedTo}</strong>. open it on any device and your plan will be there, {then === "open" ? "saved and open" : "ready to send"}.
+          <span className="normal-case">{checkEmailText(draft.title || "")}</span>
         </p>
-        <p className="text-[13px] leading-[18px] text-brand-muted">your plan is saved. you can close this page.</p>
+        <p className="text-[13px] leading-[18px] text-brand-muted">
+          we sent it to <strong className="[overflow-wrap:anywhere] normal-case">{mailedTo}</strong>. your plan is kept on this device for 7 days. you can close this page.
+        </p>
         <button type="button" onClick={() => setMailedTo("")} className={`self-start border-0 bg-transparent p-0 text-sm font-bold text-brand-ink underline ${FOCUS}`}>
           use a different email
         </button>
@@ -130,11 +126,8 @@ export function SendGate({ draft, backPath, onClose, then = null }: Props) {
           aria-describedby={error ? "send-gate-error" : undefined}
           className="brand-field normal-case"
         />
-        {error && (
-          <p id="send-gate-error" role="alert" className="text-[13px] font-semibold leading-[18px]">
-            {sendLinkErrorText(error)}
-          </p>
-        )}
+        {error && <EmailStepError id="send-gate-error" error={error} busy={busy} onRetry={() => submit()} />}
+        <SharedDeviceSwitch shared={shared} onChange={setShared} />
         <button type="submit" disabled={busy} className={`bg-brand border-0 ${BUTTON} disabled:opacity-60`}>
           {busy ? <Spinner /> : null}
           {then === "open" ? "save it" : "add people"}

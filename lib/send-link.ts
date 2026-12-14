@@ -13,11 +13,15 @@
 export type SendLinkAnswer =
   /** Signed in on this device: carry on and send. */
   | { status: "signed-in" }
-  /** A link was emailed; the plan is waiting behind it. */
-  | { status: "check-email" }
+  /** A link was emailed; the plan is waiting behind it. `title` names it on the screen. */
+  | { status: "check-email"; title?: string }
   | { status: "error"; reason: SendLinkError }
 
-export type SendLinkError = "email" | "busy" | "mail" | "other"
+/**
+ * offline: the device has no connection (the only time the screen says so).
+ * server:  something on our side broke (story 102). "other" reads the same.
+ */
+export type SendLinkError = "email" | "busy" | "mail" | "offline" | "server" | "other"
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
@@ -37,9 +41,53 @@ export function sendLinkErrorText(reason: SendLinkError): string {
       return "too many tries from here. wait a few minutes, then try again."
     case "mail":
       return "we couldn’t send the email. check the address, then try again."
+    case "offline":
+      return OFFLINE_TEXT
     default:
-      return "that didn’t work. check your connection, then try again."
+      return SERVER_FAULT_TEXT
   }
+}
+
+/** Story 102: what a server fault says. Never "check your connection". */
+export const SERVER_FAULT_TEXT = "that’s on us, not you. your plan is saved on this device. try again in a minute."
+
+/**
+ * Story 102: which error a failed request was. Offline only when the device
+ * says it is; a request that threw while online, or any 5xx without a
+ * reason of its own, is ours.
+ */
+export function failureFrom(seen: { online: boolean; thrown?: boolean; status?: number; reason?: SendLinkError | null }): SendLinkError {
+  if (!seen.online) return "offline"
+  if (seen.thrown) return "server"
+  const known: SendLinkError[] = ["email", "busy", "mail"]
+  if (seen.reason && known.includes(seen.reason)) return seen.reason
+  return "server"
+}
+
+/** The words under "check your email", the same for every address (story 102). */
+export function checkEmailText(title: string, action: "save" | "steal" = "save"): string {
+  const name = title.trim()
+  return `tap the link to ${action} ${name || (action === "steal" ? "the plan" : "your plan")}.`
+}
+
+/**
+ * Posts one of the email steps and says what happened, in story 102's terms.
+ * `fetch` throwing while the device is offline is "offline"; everything else
+ * that is not a clear answer is "server".
+ */
+export async function postEmailStep<T extends SendLinkAnswer>(url: string, body: unknown): Promise<T | { status: "error"; reason: SendLinkError }> {
+  const online = () => (typeof navigator === "undefined" ? true : navigator.onLine !== false)
+  if (!online()) return { status: "error", reason: "offline" }
+  let res: Response
+  try {
+    res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+  } catch {
+    return { status: "error", reason: failureFrom({ online: online(), thrown: true }) }
+  }
+  const answer = (await res.json().catch(() => null)) as T | null
+  if (res.ok && answer && answer.status !== "error") return answer
+  const reason = answer && answer.status === "error" ? answer.reason : null
+  return { status: "error", reason: failureFrom({ online: online(), status: res.status, reason }) }
 }
 
 /**
@@ -63,3 +111,15 @@ export const MAX_PENDING_BYTES = 3_000_000
 
 /** Version of the terms a one-field account agrees to by continuing. */
 export const TERMS_VERSION = "1.0.0"
+
+/** Story 102: is the device offline right now? Only then do we say "check your connection". */
+export function deviceOffline(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false
+}
+
+export const OFFLINE_TEXT = "you’re offline. check your connection, then try again."
+
+/** What a failed save says: offline when the device is, otherwise it is on us. */
+export function honestFailureText(offline = deviceOffline()): string {
+  return offline ? OFFLINE_TEXT : SERVER_FAULT_TEXT
+}

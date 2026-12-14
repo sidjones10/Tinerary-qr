@@ -23,6 +23,7 @@ export default function SavePlanPage() {
   const { user, isLoading } = useAuth()
   const [failed, setFailed] = useState(false)
   const started = useRef(false)
+  const offline = typeof navigator !== "undefined" && navigator.onLine === false
   const returnTo = id ? saveReturnPath(id, back) : "/"
 
   useEffect(() => {
@@ -58,7 +59,7 @@ export default function SavePlanPage() {
           <div className="brand-card p-6">
             <h1 className="brand-heading text-2xl lowercase">that didn’t save</h1>
             <p role="alert" className="mt-2 text-brand-muted lowercase">
-              check your connection, then try again.
+              {offline ? "you’re offline. check your connection, then try again." : "that’s on us, not you. try again in a minute."}
             </p>
             <div className="mt-5 flex flex-col gap-3">
               <button

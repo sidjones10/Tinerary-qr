@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { createClient } from "@/utils/supabase/server"
 import { adminClient } from "@/lib/server/admin-client"
 import { safeNext } from "@/lib/send-link"
+import { SHARED_COOKIE } from "@/lib/shared-device"
 
 /**
  * Where an emailed sign-in link lands: /auth/confirm?token_hash=…&next=…
@@ -34,21 +35,29 @@ export async function GET(request: Request) {
   }
 
   if (tokenHash) {
-    const supabase = await createClient()
+    // Story 102: a link asked for on a shared device signs in for this browser session only.
+    const shared = url.searchParams.get("shared") === "1"
+    const supabase = await createClient({ shared })
     // "email", not "magiclink": for an address with no account yet,
     // generateLink({ type: "magiclink" }) makes the account and hands back a
     // sign-up token, which Supabase only finds when checked as "email" (or
     // "signup"). "email" finds both kinds.
     const { data, error } = await supabase.auth.verifyOtp({ type: "email", token_hash: tokenHash })
     if (!error && data.session && data.user) {
-      if (data.user.app_metadata?.email_unverified) {
-        const admin = adminClient()
-        if (admin) {
-          await admin.auth.admin.updateUserById(data.user.id, { app_metadata: { email_unverified: false } }).catch(() => null)
-          await admin.auth.admin.signOut(data.session.access_token, "others").catch(() => null)
-        }
+      const admin = adminClient()
+      if (admin) {
+        const unverified = data.user.app_metadata?.email_unverified === true
+        // Story 102: count emailed-link sign-ins; after the second, a password is offered once.
+        const linkSignIns = Number(data.user.app_metadata?.link_sign_ins || 0) + 1
+        await admin.auth.admin
+          .updateUserById(data.user.id, { app_metadata: { link_sign_ins: linkSignIns, ...(unverified ? { email_unverified: false } : {}) } })
+          .catch(() => null)
+        if (unverified) await admin.auth.admin.signOut(data.session.access_token, "others").catch(() => null)
       }
-      return NextResponse.redirect(`${origin}${next}`)
+      const res = NextResponse.redirect(`${origin}${next}`)
+      if (shared) res.cookies.set(SHARED_COOKIE, "1", { path: "/", sameSite: "lax" })
+      else res.cookies.delete(SHARED_COOKIE)
+      return res
     }
   }
   return NextResponse.redirect(`${origin}/auth?message=${encodeURIComponent("that link has expired or was already used. enter your email to get a new one.")}`)

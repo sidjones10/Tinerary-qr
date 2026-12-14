@@ -8,6 +8,8 @@ import { ConsentProvider } from "@/providers/consent-provider"
 import { OnboardingWrapper } from "@/components/onboarding-wrapper"
 import { NameGate } from "@/components/name-gate"
 import { KeepAccountNotice } from "@/components/keep-account-notice"
+import { WaitingNotice } from "@/components/waiting-notice"
+import { PasswordOffer } from "@/components/password-offer"
 import { GlobalErrorHandler } from "@/components/global-error-handler"
 import { I18nProvider } from "@/providers/i18n-provider"
 import { PWARegister } from "@/components/pwa-register"
@@ -83,10 +85,12 @@ export default function RootLayout({
               <GlobalErrorHandler>
                 <ConsentProvider>
                   <KeepAccountNotice everywhere />
+                  <WaitingNotice />
                   <OnboardingWrapper>
                     {children}
                   </OnboardingWrapper>
                   <NameGate />
+                  <PasswordOffer />
                 </ConsentProvider>
               </GlobalErrorHandler>
               <Toaster />

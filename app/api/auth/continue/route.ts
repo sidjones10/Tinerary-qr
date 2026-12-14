@@ -5,6 +5,10 @@ import { sendSignInLinkEmail } from "@/lib/email-notifications"
 import { getClientIp, rateLimit } from "@/lib/rate-limit"
 import { cleanEmail, TERMS_VERSION, type SendLinkAnswer } from "@/lib/send-link"
 import { continueAction, continueNext } from "@/lib/save-steal"
+import { serverFault } from "@/lib/server/log-fault"
+import { SHARED_COOKIE } from "@/lib/shared-device"
+
+const ROUTE = "/api/auth/continue"
 
 // Same allowance as "send the link": enough for typos, not for a list of emails.
 const LIMIT = { maxRequests: 10, windowSeconds: 15 * 60 }
@@ -32,15 +36,23 @@ export async function POST(request: Request) {
   const rl = await rateLimit(`continue:${getClientIp(request)}`, LIMIT)
   if (!rl.allowed) return answer({ status: "error", reason: "busy" }, 429)
 
-  const body = (await request.json().catch(() => null)) as { email?: unknown; next?: unknown } | null
+  const body = (await request.json().catch(() => null)) as { email?: unknown; next?: unknown; shared?: unknown } | null
   const email = cleanEmail(body?.email)
   if (!email) return answer({ status: "error", reason: "email" }, 400)
   const next = continueNext(body?.next)
   if (!next) return answer({ status: "error", reason: "other" }, 400)
-  const reason = continueAction(next) === "save" ? "finish-save" : "finish-steal"
+  const action = continueAction(next)
+  const shared = body?.shared === true
+
+  // Already signed in on this device: no email, the page does it straight away.
+  const supabase = await createClient({ shared })
+  const {
+    data: { user: current },
+  } = await supabase.auth.getUser()
+  if (current) return answer({ status: "signed-in" })
 
   const admin = adminClient()
-  if (!admin) return answer({ status: "error", reason: "other" }, 500)
+  if (!admin) return serverFault(ROUTE, "service role key is not configured", { request })
 
   // A new address gets an account, the same one-field account "add people" makes.
   const { data: created, error: createError } = await admin.auth.admin.createUser({
@@ -66,20 +78,31 @@ export async function POST(request: Request) {
     ])
 
     const token = await signInToken(admin, email)
-    const supabase = await createClient()
     const { error: signInError } = token ? await supabase.auth.verifyOtp({ type: "magiclink", token_hash: token }) : { error: new Error("no token") }
-    if (signInError) return answer({ status: "error", reason: "other" }, 500)
+    if (signInError) return serverFault(ROUTE, "could not sign in a new account", { detail: signInError, request, userId })
+    const res = answer({ status: "signed-in" })
+    if (shared) res.cookies.set(SHARED_COOKIE, "1", { path: "/", sameSite: "lax", httpOnly: false })
 
     // A way back in later, or on another device. Not waited on, and not fatal.
     const later = await signInToken(admin, email)
     if (later) await sendSignInLinkEmail({ email, tokenHash: later, next: "/dashboard", reason: "sign-in" }).catch(() => null)
-    return answer({ status: "signed-in" })
+    return res
   }
 
-  // The address has an account. Email the way back; the page there finishes the job.
+  // The address has an account. Story 102: the email asks them to confirm
+  // it's them; the save or steal page finishes the job once they tap. Nothing
+  // is attached before that tap.
+  const title = await planTitle(admin, next)
   const token = await signInToken(admin, email)
-  if (!token) return answer({ status: "error", reason: "other" }, 500)
-  const sent = await sendSignInLinkEmail({ email, tokenHash: token, next, reason })
-  if (!sent.success) return answer({ status: "error", reason: "mail" }, 502)
-  return answer({ status: "check-email" })
+  if (!token) return serverFault(ROUTE, "could not make a sign-in token", { request })
+  const sent = await sendSignInLinkEmail({ email, tokenHash: token, next, reason: action === "save" ? "confirm-save" : "confirm-steal", title, shared })
+  if (!sent.success) return serverFault(ROUTE, "the confirm email did not send", { detail: sent.error, request, status: 502, body: { status: "error", reason: "mail" } })
+  return answer({ status: "check-email", title })
+}
+
+/** The title of the plan a save or steal page is for, as its page shows it to anyone with the link. */
+async function planTitle(admin: NonNullable<ReturnType<typeof adminClient>>, next: string): Promise<string> {
+  const id = new URL(next, "https://tinerary.invalid").pathname.split("/")[2]
+  const { data } = await admin.from("itineraries").select("title, is_public").eq("id", id).maybeSingle()
+  return data && data.is_public !== false && typeof data.title === "string" ? data.title.trim().slice(0, 200) : ""
 }

@@ -49,7 +49,7 @@ export interface FullScreenProps {
   cards: DiscoverCardData[]
   loading: boolean
   /** Story 67: the place open now, or null. */
-  place: { label: string; key: string | null } | null
+  place: { label: string; key: string | null; pageHref?: string | null } | null
   /** How many other discover plans share this plan's place (0 when none). */
   othersForPlace: (card: DiscoverCardData, index: number) => number
   selected: number
@@ -322,7 +322,7 @@ export function FullScreen(props: FullScreenProps) {
               })}
               {place && (
                 <li data-slide className="relative flex h-full snap-start snap-always flex-col bg-white pt-20">
-                  <PlaceEndCard label={place.label} count={cards.length} onLeave={onLeavePlace} className="min-h-0 flex-1 rounded-none" />
+                  <PlaceEndCard label={place.label} count={cards.length} onLeave={onLeavePlace} pageHref={place.pageHref} className="min-h-0 flex-1 rounded-none" />
                 </li>
               )}
             </ul>

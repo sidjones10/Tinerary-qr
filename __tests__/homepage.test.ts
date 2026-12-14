@@ -198,7 +198,7 @@ describe("bottom and footer", () => {
 
   it("links discover, explore, about, terms, privacy, instagram, tiktok and a contact address", () => {
     const links = footerLinks({ instagram: "https://www.instagram.com/x", tiktok: "https://www.tiktok.com/@x", contact: "hi@tinerary.com" })
-    expect(links.map((l) => l.label)).toEqual(["discover", "explore", "about", "terms", "privacy", "instagram", "tiktok", "hi@tinerary.com"])
+    expect(links.map((l) => l.label)).toEqual(["discover", "explore", "places", "about", "terms", "privacy", "instagram", "tiktok", "hi@tinerary.com"])
     expect(links.at(-1)!.href).toBe("mailto:hi@tinerary.com")
   })
 

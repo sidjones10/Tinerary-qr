@@ -103,7 +103,7 @@ describe("the only header", () => {
   })
 
   it("is on the trip page, discover and profiles, which no longer draw their own logo", () => {
-    for (const file of ["components/trip-page/trip-page-view.tsx", "app/discover/page.tsx", "components/public-profile.tsx"]) {
+    for (const file of ["components/trip-page/trip-page-view.tsx", "components/discover/discover-page.tsx", "components/public-profile.tsx"]) {
       const source = read(file)
       expect(source, file).toContain("<AppHeader />")
       expect(source, file).not.toMatch(/brand-wordmark|aria-label="Tinerary home"/)

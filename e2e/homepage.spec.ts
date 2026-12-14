@@ -59,7 +59,8 @@ test.describe("story 98: the homepage", () => {
     page.on("request", (r) => requested.push(r.url()))
     await page.goto("/")
 
-    await expect(page).toHaveTitle("tinerary: plan a trip, add your people, or steal one")
+    // Story 105: the title tag capitalises the name; everything on the page stays lowercase.
+    await expect(page).toHaveTitle("Tinerary: plan a trip, add your people, or steal one")
     const h1 = page.getByRole("heading", { level: 1 })
     await expect(h1).toHaveText("your trip deserves to leave the group chat.")
     await expect(page.getByText("plan it, add your people, or steal a trip from someone who already went. free.")).toBeVisible()

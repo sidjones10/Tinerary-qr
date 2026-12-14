@@ -239,13 +239,13 @@ describe("discover card", () => {
 
 describe("one discover feed", () => {
   it("is the only feed: /discover uses it, and the home draws the same card", () => {
-    expect(read("app/discover/page.tsx")).toContain("<DiscoverFeed")
+    expect(read("components/discover/discover-page.tsx")).toContain("<DiscoverFeed")
     expect(read("components/home/home-feed.tsx")).toContain("<DiscoverCard")
     expect(existsSync(join(root, "components/discovery-feed.tsx"))).toBe(false)
   })
 
   it("no longer has the guest version of the page", () => {
-    const page = read("app/discover/page.tsx")
+    const page = read("components/discover/discover-page.tsx")
     expect(page).not.toContain("guest")
     expect(read("app/browse/page.tsx")).toContain('redirect("/discover")')
   })

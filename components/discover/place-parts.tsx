@@ -82,7 +82,20 @@ export function PlanPlaceFooter({
 }
 
 /** After the last plan for a place: "that’s every amsterdam plan". */
-export function PlaceEndCard({ label, count, onLeave, className }: { label: string; count: number; onLeave: () => void; className?: string }) {
+export function PlaceEndCard({
+  label,
+  count,
+  onLeave,
+  className,
+  pageHref,
+}: {
+  label: string
+  count: number
+  onLeave: () => void
+  className?: string
+  /** Story 105: the place's own page, /places/<town>. */
+  pageHref?: string | null
+}) {
   return (
     <div className={cn("flex flex-col justify-center gap-4 rounded-3xl bg-white px-4 py-6 text-brand-ink", className)}>
       <div aria-hidden="true" className="flex items-center">
@@ -96,6 +109,11 @@ export function PlaceEndCard({ label, count, onLeave, className }: { label: stri
       </div>
       <h2 className="break-words font-display text-[30px] font-bold leading-[34px] tracking-[-0.01em]">that’s every {label} plan</h2>
       <p className="text-[15px] leading-[22px] text-brand-muted">you’ve seen all {count}. think yours would be better?</p>
+      {pageHref && (
+        <Link href={pageHref} className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-4">
+          see every {label} plan on one page
+        </Link>
+      )}
       <StartLink className="bg-brand flex h-14 w-full items-center justify-center gap-2 rounded-full border-2 border-brand-ink font-display text-lg font-bold">
         <Plus className="h-5 w-5" strokeWidth={2.75} aria-hidden="true" />
         start one

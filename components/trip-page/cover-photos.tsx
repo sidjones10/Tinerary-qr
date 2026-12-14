@@ -27,7 +27,13 @@ export async function fetchPlanCoverPhotos(tripId: string): Promise<CoverMedia[]
   }
 }
 
-export function CoverPhotos({ tripId, title, noun }: { tripId: string; title: string; noun: "trip" | "event" }) {
+/** Story 105: the alt text names the place: "photo 1 of 2 for oaxaca food tour, in Oaxaca, Mexico". */
+export function coverAlt(i: number, count: number, title: string, place: string | null | undefined): string {
+  const where = (place ?? "").trim()
+  return `photo ${i + 1} of ${count} for ${title}${where ? `, in ${where}` : ""}`
+}
+
+export function CoverPhotos({ tripId, title, noun, place = null }: { tripId: string; title: string; noun: "trip" | "event"; place?: string | null }) {
   const [photos, setPhotos] = useState<CoverMedia[] | null>(null)
 
   useEffect(() => {
@@ -55,7 +61,7 @@ export function CoverPhotos({ tripId, title, noun }: { tripId: string; title: st
               <div className="aspect-[4/3] overflow-hidden rounded-[18px] border-2 border-brand-ink bg-brand-tint">
                 <img
                   src={photo.url}
-                  alt={`photo ${i + 1} of ${count} for ${title}`}
+                  alt={coverAlt(i, count, title, place)}
                   loading="lazy"
                   decoding="async"
                   className="h-full w-full object-cover"

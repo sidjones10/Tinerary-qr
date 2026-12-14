@@ -389,7 +389,7 @@ export function startMock() {
     if (delayMs) await new Promise((r) => setTimeout(r, delayMs))
 
     // A path a test made fail answers 500, as a broken backend would.
-    const fault = Object.keys(faults).find((path) => url.pathname === path)
+    const fault = Object.keys(faults).find((path) => faults[path] && url.pathname === path)
     if (fault) return send(faults[fault], { code: faults[fault], msg: "test fault" })
 
     // Resend: the email is kept, not sent.

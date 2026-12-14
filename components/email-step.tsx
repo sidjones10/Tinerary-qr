@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/client"
-import { cleanEmail, sendLinkErrorText, type SendLinkAnswer, type SendLinkError } from "@/lib/send-link"
+import { checkEmailText, cleanEmail, postEmailStep, type SendLinkAnswer, type SendLinkError } from "@/lib/send-link"
+import { addWaiting } from "@/lib/pending-confirm"
+import { EmailStepError, SharedDeviceSwitch } from "@/components/email-step-parts"
 import { continueAction } from "@/lib/save-steal"
 import { Spinner } from "@/components/start/start-chrome"
 
@@ -15,13 +17,11 @@ const COPY = {
     heading: "save it to your list",
     intro: "your email keeps your saved plans in one place. no password needed.",
     button: "save it",
-    mailed: "open it on any device and the plan will be saved to your list.",
   },
   steal: {
     heading: "steal it",
     intro: "your email keeps your copy yours, so you can change it later. no password needed.",
     button: "steal it",
-    mailed: "open it on any device and your own copy will be there, ready to change.",
   },
 }
 
@@ -43,6 +43,8 @@ export function EmailStep({ next, backHref }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<SendLinkError | null>(null)
   const [mailedTo, setMailedTo] = useState("")
+  const [title, setTitle] = useState("")
+  const [shared, setShared] = useState(false)
   const [providers, setProviders] = useState({ apple: false, google: false })
   const field = useRef<HTMLInputElement>(null)
 
@@ -54,35 +56,27 @@ export function EmailStep({ next, backHref }: Props) {
       .catch(() => {})
   }, [])
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const submit = async (e?: React.FormEvent) => {
+    e?.preventDefault()
     if (busy) return
     const address = cleanEmail(email)
     if (!address) return setError("email")
     setBusy(true)
     setError(null)
-    try {
-      const res = await fetch("/api/auth/continue", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email: address, next }),
-      })
-      const answer = (await res.json().catch(() => null)) as SendLinkAnswer | null
-      if (answer?.status === "signed-in") {
-        // Signed in on this browser now: load the page afresh and it does the rest.
-        window.location.assign(next)
-        return
-      }
-      if (answer?.status === "check-email") {
-        setMailedTo(address)
-        return
-      }
-      setError(answer?.status === "error" ? answer.reason : "other")
-    } catch {
-      setError("other")
-    } finally {
-      setBusy(false)
+    const answer = await postEmailStep<SendLinkAnswer>("/api/auth/continue", { email: address, next, ...(shared ? { shared: true } : {}) })
+    if (answer.status === "signed-in") {
+      // Signed in on this browser now: load the page afresh and it does the rest.
+      window.location.assign(next)
+      return
     }
+    if (answer.status === "check-email") {
+      // Story 102: kept on this device for 7 days; home says so until the link is tapped.
+      const action = continueAction(next)
+      addWaiting({ key: next, kind: action, title: answer.title || "", email: address, path: next })
+      setTitle(answer.title || "")
+      setMailedTo(address)
+    } else setError(answer.reason)
+    setBusy(false)
   }
 
   const continueWith = async (provider: "apple" | "google") => {
@@ -105,7 +99,10 @@ export function EmailStep({ next, backHref }: Props) {
           check your email
         </h1>
         <p role="status" className="text-[15px] leading-[22px]">
-          we sent a link to <strong className="[overflow-wrap:anywhere] normal-case">{mailedTo}</strong>. {copy.mailed}
+          <span className="normal-case">{checkEmailText(title, continueAction(next))}</span>
+        </p>
+        <p className="text-[13px] leading-[18px] text-brand-muted">
+          we sent it to <strong className="[overflow-wrap:anywhere] normal-case">{mailedTo}</strong>. nothing is saved until you tap it.
         </p>
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <button type="button" onClick={() => setMailedTo("")} className={`border-0 bg-transparent p-0 font-bold text-brand-ink underline ${FOCUS}`}>
@@ -147,11 +144,8 @@ export function EmailStep({ next, backHref }: Props) {
           aria-describedby={error ? "email-step-error" : undefined}
           className="brand-field normal-case"
         />
-        {error && (
-          <p id="email-step-error" role="alert" className="text-[13px] font-semibold leading-[18px]">
-            {sendLinkErrorText(error)}
-          </p>
-        )}
+        {error && <EmailStepError id="email-step-error" error={error} busy={busy} onRetry={() => submit()} />}
+        <SharedDeviceSwitch shared={shared} onChange={setShared} />
         <button type="submit" disabled={busy} className={`bg-brand border-0 ${BUTTON} disabled:opacity-60`}>
           {busy ? <Spinner /> : null}
           {copy.button}

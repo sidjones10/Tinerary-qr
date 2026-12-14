@@ -175,7 +175,7 @@ test("offline: the screen says check your connection, and the plan is still on t
   await page.getByLabel("email").fill(KNOWN)
   await context.setOffline(true)
   await page.getByRole("button", { name: "save it" }).click()
-  await expect(page.getByRole("alert")).toHaveText("you’re offline. check your connection, then try again.")
+  await expect(page.locator("#send-gate-error")).toHaveText("you’re offline. check your connection, then try again.")
   await context.setOffline(false)
   expect(await page.evaluate(() => JSON.stringify(localStorage))).toContain("Lake Day")
 })
@@ -187,7 +187,7 @@ test("a server fault: that’s on us, a retry button, and the draft is still on 
   await page.getByRole("button", { name: "just save it" }).filter({ visible: true }).click()
   await page.getByLabel("email").fill(KNOWN)
   await page.getByRole("button", { name: "save it" }).click()
-  await expect(page.getByRole("alert")).toHaveText("that’s on us, not you. your plan is saved on this device. try again in a minute.")
+  await expect(page.locator("#send-gate-error")).toHaveText("that’s on us, not you. your plan is saved on this device. try again in a minute.")
   expect(await page.evaluate(() => JSON.stringify(localStorage))).toContain("Lake Day")
   const logged = (await mock()).tables.error_logs ?? []
   expect(logged.some((row) => row.component === "/api/start/send-link" && /sign-in token/.test(row.error_message))).toBe(true)

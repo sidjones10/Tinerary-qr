@@ -764,7 +764,7 @@ export function failureText(failure: SendFailure, kind: StartKind): { body: stri
   }
   return {
     body: `we couldn’t make your link. your ${noun} is still here, nothing’s lost.`,
-    hint: "still stuck? check your connection, then try again.",
+    hint: typeof navigator !== "undefined" && navigator.onLine === false ? "you’re offline. check your connection, then try again." : "that’s on us, not you. try again in a minute.",
   }
 }
 

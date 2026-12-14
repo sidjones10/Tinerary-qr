@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   if (admin) {
     const { data } = await admin.auth.admin.generateLink({ type: "magiclink", email })
     const token = data?.properties?.hashed_token
-    if (token) await sendSignInLinkEmail({ email, tokenHash: token, next: safeNext(typeof body?.next === "string" ? body.next : null), reason: "sign-in" }).catch(() => null)
+    if (token) await sendSignInLinkEmail({ email, tokenHash: token, next: safeNext(typeof body?.next === "string" ? body.next : null), reason: "sign-in", shared: body?.shared === true }).catch(() => null)
   }
   return NextResponse.json({ ok: true })
 }

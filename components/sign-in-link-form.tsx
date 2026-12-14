@@ -1,13 +1,15 @@
 "use client"
 
 import { useState } from "react"
-import { cleanEmail, sendLinkErrorText } from "@/lib/send-link"
+import { cleanEmail, failureFrom, sendLinkErrorText } from "@/lib/send-link"
+import { SharedDeviceSwitch } from "@/components/email-step-parts"
 
 /** On the sign-in page: get a link by email, for an account with no password (or a forgotten one). */
 export function SignInLinkForm({ next }: { next?: string | null }) {
   const [email, setEmail] = useState("")
   const [state, setState] = useState<"idle" | "busy" | "sent">("idle")
   const [error, setError] = useState("")
+  const [shared, setShared] = useState(false)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -19,12 +21,12 @@ export function SignInLinkForm({ next }: { next?: string | null }) {
       const res = await fetch("/api/auth/sign-in-link", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email: address, next: next || undefined }),
+        body: JSON.stringify({ email: address, next: next || undefined, ...(shared ? { shared: true } : {}) }),
       })
       if (res.ok) return setState("sent")
-      setError(sendLinkErrorText(res.status === 429 ? "busy" : "other"))
+      setError(sendLinkErrorText(res.status === 429 ? "busy" : "server").replace(" your plan is saved on this device.", ""))
     } catch {
-      setError(sendLinkErrorText("other"))
+      setError(sendLinkErrorText(failureFrom({ online: navigator.onLine !== false, thrown: true })).replace(" your plan is saved on this device.", ""))
     }
     setState("idle")
   }
@@ -58,6 +60,7 @@ export function SignInLinkForm({ next }: { next?: string | null }) {
           email me a link
         </button>
       </div>
+      <SharedDeviceSwitch shared={shared} onChange={setShared} />
       {error && (
         <p role="alert" className="text-[13px] font-semibold text-brand-ink">
           {error}

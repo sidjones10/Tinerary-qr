@@ -10,6 +10,7 @@ import { EMAIL_ORIGIN, START_URL, planLink } from "@/lib/email/links"
 import { EmailSuppressedError, SUPPRESSED_ERROR, isSuppressionExempt, suppressedAmong } from "@/lib/email-suppression"
 import { cancelledEmail, deletionWarningEmail, passwordResetEmail, signInAlertEmail } from "@/lib/emails/account-security"
 import { buildInviteEmail, type InviteTrip } from "@/lib/invite-email"
+import { confirmEmailCopy } from "@/lib/emails/confirm-save"
 
 // ─── Preview capture (story 48) ───────────────────────────────────────
 // The admin email preview renders each template by calling the real send
@@ -336,10 +337,17 @@ export async function sendPasswordResetEmail(email: string, resetUrl: string) {
  * Copy is lowercase, like the rest of the interface.
  */
 /** Why the sign-in link was asked for; it sets the email's heading and button. */
-export type SignInLinkReason = "first-plan" | "finish-plan" | "finish-save-plan" | "sign-in" | "finish-save" | "finish-steal"
+export type SignInLinkReason = "first-plan" | "finish-plan" | "finish-save-plan" | "sign-in" | "finish-save" | "finish-steal" | "confirm-save" | "confirm-steal"
 
-export async function sendSignInLinkEmail(params: { email: string; tokenHash: string; next: string; reason: SignInLinkReason }) {
-  const copy = {
+/**
+ * `confirm-save` / `confirm-steal` (story 102): an address that already has an
+ * account, from someone signed out. Nothing is attached until the button is
+ * tapped. `title` names the plan. `shared`: the link signs in for that
+ * browser session only ("this is a shared device").
+ */
+export async function sendSignInLinkEmail(params: { email: string; tokenHash: string; next: string; reason: SignInLinkReason; title?: string; shared?: boolean }) {
+  const confirm = params.reason === "confirm-save" || params.reason === "confirm-steal" ? confirmEmailCopy(params.title || "", params.reason === "confirm-steal" ? "steal" : "save") : null
+  const copy = confirm ?? {
     "first-plan": {
       heading: "your plan is saved",
       body: "your link is ready to share. this button signs you back in to tinerary, on this device or any other. no password needed.",
@@ -371,12 +379,14 @@ export async function sendSignInLinkEmail(params: { email: string; tokenHash: st
       body: "this button signs you in, on this device or any other. no password needed.",
       button: "sign in to tinerary",
     },
-  }[params.reason]
-  const { subject, preheader } = emailCopy(
+  }[params.reason as Exclude<SignInLinkReason, "confirm-save" | "confirm-steal">]
+  const standard = emailCopy(
     params.reason === "first-plan" ? "sign_in_link_first_plan" : params.reason === "finish-plan" ? "sign_in_link_finish_plan" : "sign_in_link",
   )
+  const subject = confirm ? confirm.subject.replace(/[\r\n]+/g, " ").slice(0, 200) : standard.subject
+  const preheader = confirm ? "one tap and it’s yours. nothing changes until you tap." : standard.preheader
   try {
-    const url = `${APP_URL}/auth/confirm?token_hash=${encodeURIComponent(params.tokenHash)}&next=${encodeURIComponent(params.next)}`
+    const url = `${APP_URL}/auth/confirm?token_hash=${encodeURIComponent(params.tokenHash)}&next=${encodeURIComponent(params.next)}${params.shared ? "&shared=1" : ""}`
     const { html, text } = emailLayout({
       preheader,
       heading: copy.heading,

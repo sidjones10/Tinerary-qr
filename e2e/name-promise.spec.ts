@@ -4,8 +4,9 @@ import { mock, resetMock } from "./helpers"
 /**
  * Story 58: say who sees your name, right at the name box.
  *
- * A guest is told, directly under the first-name box, that only people on
- * the plan see their name. And it is true: since story 91 that is the owner
+ * A guest is told, directly under the first-name box, that anyone with the
+ * plan's link can see their name (story 103's words). And it is true: since
+ * story 91 names go to the owner
  * and people holding the plan's share link; anyone who finds the plan by its
  * readable address sees no names at all. Names are not in the page's first
  * HTML or its link preview either.
@@ -44,7 +45,7 @@ test("the line sits directly under the name box, and the old line stays above it
   await expect(above).toBeVisible()
   await page.getByRole("button", { name: "i’m in" }).filter({ visible: true }).click()
   const box = page.getByLabel("your first name").filter({ visible: true })
-  const promise = page.getByText("only people on this plan see your name.", { exact: true }).filter({ visible: true })
+  const promise = page.getByText("anyone with this plan’s link can see your name.", { exact: true }).filter({ visible: true })
   await expect(box).toBeVisible()
   await expect(promise).toBeVisible()
 

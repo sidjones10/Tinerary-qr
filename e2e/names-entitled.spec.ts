@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test"
 import { resetMock, signIn, USER_ID } from "./helpers"
 
 /**
- * Story 69: "only people on this plan see your name" has to be true.
+ * Story 69: names stay with the people a plan was shared with (story 103
+ * words it "anyone with this plan's link can see your name").
  *
  * Story 91 sets who is on the plan: the owner and people holding the share
  * link (or added by the owner). They see first names, before answering too.

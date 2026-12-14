@@ -25,7 +25,7 @@ import { getEnv } from "@/lib/env-validation"
 import { logGrowthEvent } from "@/lib/growth"
 import { viewerTimeZone } from "@/lib/device-defaults"
 import { findStreetAddress, takeStreetAddress } from "@/lib/stop-address"
-import { NOTE_PRIVATE_LINE } from "@/lib/stop-notes"
+import { ADDRESS_SWITCH_OFF, detailLine, NOTE_SWITCH_OFF, STEAL_LEFT_BEHIND } from "@/lib/who-sees"
 import { COVER_COPY, coverHref } from "@/lib/cover-media"
 import {
   addDay,
@@ -221,7 +221,8 @@ function rememberAddressAnswer(key: string) {
 /**
  * Story 63: an address typed into a stop's name or note, on a public plan,
  * is asked about once: "hide it from people who aren't on the plan?". Yes
- * moves it into the stop's address, which only people on the plan see.
+ * moves it into the stop's address, which people who find the plan on
+ * discover don't see.
  */
 function AddressPrompt({ stop, onHide }: { stop: PlanStop; onHide: (patch: Partial<Omit<PlanStop, "id">>) => void }) {
   const field = findStreetAddress(stop.name) ? "name" : findStreetAddress(stop.note) ? "note" : null
@@ -283,7 +284,7 @@ function AddressesSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean
       <p id="show-addresses-note" className="text-[13px] leading-[18px] text-brand-muted">
         {on
           ? "anyone who finds this on discover sees every address."
-          : "people who aren’t on the plan see each stop’s area, not the street address."}
+          : ADDRESS_SWITCH_OFF}
       </p>
     </div>
   )
@@ -310,7 +311,7 @@ function NotesSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) =>
         </button>
       </div>
       <p id="show-notes-note" className="text-[13px] leading-[18px] text-brand-muted">
-        {on ? "anyone who finds this on discover sees every note." : NOTE_PRIVATE_LINE}
+        {on ? "anyone who finds this on discover sees every note." : NOTE_SWITCH_OFF}
       </p>
     </div>
   )
@@ -333,7 +334,8 @@ function StopRow({
   onDelete,
   onMove,
   hidesAddresses = false,
-  hidesNotes = false,
+  addressLine,
+  noteLine,
 }: {
   stop: PlanStop
   number: number
@@ -355,8 +357,9 @@ function StopRow({
   onMove: (dayId: string, dayNumber: number) => void
   /** Story 63: a public plan that keeps exact addresses to the people on it. */
   hidesAddresses?: boolean
-  /** Story 90: a public plan that keeps notes to the people on it. */
-  hidesNotes?: boolean
+  /** Story 103: who sees the address and the note, said under each. */
+  addressLine: string
+  noteLine: string
 }) {
   const panelId = `stop-details-${stop.id}`
   return (
@@ -437,14 +440,12 @@ function StopRow({
                 value={stop.address}
                 maxLength={200}
                 onChange={(e) => onEdit({ address: e.target.value })}
-                aria-describedby={hidesAddresses ? `stop-address-note-${stop.id}` : undefined}
+                aria-describedby={`stop-address-note-${stop.id}`}
                 className={DETAIL_FIELD}
               />
-              {hidesAddresses && (
-                <p id={`stop-address-note-${stop.id}`} className="text-[13px] leading-[18px] text-brand-muted">
-                  only people on the plan see it. others see the area.
-                </p>
-              )}
+              <p id={`stop-address-note-${stop.id}`} className="text-[13px] leading-[18px] text-brand-muted">
+                {addressLine}
+              </p>
             </div>
             <div className="col-span-2 flex min-w-0 flex-col gap-1.5 md:col-span-1">
               <label htmlFor={`stop-note-${stop.id}`} className={FIELD_LABEL}>
@@ -460,14 +461,12 @@ function StopRow({
                 value={stop.note}
                 maxLength={280}
                 onChange={(e) => onEdit({ note: e.target.value })}
-                aria-describedby={hidesNotes ? `stop-note-line-${stop.id}` : undefined}
+                aria-describedby={`stop-note-line-${stop.id}`}
                 className={DETAIL_FIELD}
               />
-              {hidesNotes && (
-                <p id={`stop-note-line-${stop.id}`} className="text-[13px] leading-[18px] text-brand-muted">
-                  {NOTE_PRIVATE_LINE}
-                </p>
-              )}
+              <p id={`stop-note-line-${stop.id}`} className="text-[13px] leading-[18px] text-brand-muted">
+                {noteLine}
+              </p>
             </div>
           </div>
           {stop.time && dayDate === "" && (
@@ -833,7 +832,7 @@ export function PlanEditor() {
           setDraft(plan.draft)
           if (plan.source.mode === "draft") setSaveState("saved")
         }
-        if (params?.get("stolen") === "1") setMessage("this is your copy. change anything; the original stays the same.")
+        if (params?.get("stolen") === "1") setMessage(`this is your copy. ${STEAL_LEFT_BEHIND} change anything; the original stays the same.`)
       })
       .catch(() => setMissing(true))
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1132,9 +1131,11 @@ export function PlanEditor() {
   const blocked = loading ? "hang on, almost there." : blockedText(draft)
 
   // Story 63: on a public plan, exact addresses are for the people on it unless the owner says otherwise.
-  const hidesAddresses = !!draft && !isPrivate && draft.visibility === "public" && draft.showAddresses !== true
-  // Story 90: notes too, unless the owner shows them to everyone.
-  const hidesNotes = !!draft && !isPrivate && draft.visibility === "public" && draft.showNotes !== true
+  const listed = !!draft && !isPrivate && draft.visibility === "public"
+  const hidesAddresses = listed && draft.showAddresses !== true
+  // Story 103: under every address and note, who sees it.
+  const addressLine = detailLine("address", { listed, shownToEveryone: draft?.showAddresses === true })
+  const noteLine = detailLine("note", { listed, shownToEveryone: draft?.showNotes === true })
 
   const stopList = (day: PlanDay, dayIndex: number) => (
     <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
@@ -1162,7 +1163,8 @@ export function PlanEditor() {
           onDelete={() => update({ days: deleteStop(days, stop.id) })}
           onMove={(dayId, dayNumber) => update({ days: moveStopToDay(days, stop.id, dayId) }, movedText(stop, dayNumber))}
           hidesAddresses={hidesAddresses}
-          hidesNotes={hidesNotes}
+          addressLine={addressLine}
+          noteLine={noteLine}
         />
       ))}
     </ol>

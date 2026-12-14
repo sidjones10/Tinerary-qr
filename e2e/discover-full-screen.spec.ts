@@ -63,7 +63,7 @@ const CARDS = [
   card(7, { location: "lisbon, portugal", title: "lisbon two" }),
 ]
 
-// What only people on the plan may see. Discover must never send it.
+// What people who find the plan on discover may not see. Discover must never send it.
 const SECRET_ADDRESS = "1427 secret lane"
 const SECRET_NOTE = "door code is 4321"
 

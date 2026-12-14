@@ -1,7 +1,7 @@
 "use client"
 
 import { saveHref } from "@/lib/save-steal"
-import { NOTE_PRIVATE_LINE } from "@/lib/stop-notes"
+import { ADDRESS_SWITCH_OFF, canSteal, NOTE_SWITCH_OFF, STEAL_SWITCH_LABEL, STEAL_SWITCH_OFF, STEAL_SWITCH_ON } from "@/lib/who-sees"
 import { coverHref } from "@/lib/cover-media"
 import { editHref } from "@/lib/start-flow"
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
@@ -81,6 +81,8 @@ export interface TripPageTrip {
   show_exact_addresses?: boolean
   /** The owner's "show notes to everyone" (story 90). */
   show_notes_public?: boolean
+  /** Story 103: on a private plan, whether people with the link may steal it. */
+  allow_link_steal?: boolean
   /** Only for the owner: why an admin hid this from discover (story 78). */
   hidden_reason?: string | null
   /** The owner's "ask me before a new person sees details" (story 91). */
@@ -553,14 +555,14 @@ function AddressesSwitch({ trip }: { trip: TripPageTrip }) {
       initial={trip.show_exact_addresses === true}
       label="show exact addresses to everyone"
       onText="anyone who finds this on discover sees every address."
-      offText="people who aren’t on the plan see each stop’s area, not the street address."
+      offText={ADDRESS_SWITCH_OFF}
     />
   )
 }
 
 /**
- * Story 90: likewise for notes. Off by default: only people on the plan see
- * them. The seed plans turn it on, because their notes are written for everyone.
+ * Story 90: likewise for notes. Off by default: people who find the plan on
+ * discover don't see them. The seed plans turn it on, because their notes are written for everyone.
  */
 function NotesSwitch({ trip }: { trip: TripPageTrip }) {
   return (
@@ -570,7 +572,24 @@ function NotesSwitch({ trip }: { trip: TripPageTrip }) {
       initial={trip.show_notes_public === true}
       label="show notes to everyone"
       onText="anyone who finds this on discover sees every note."
-      offText={NOTE_PRIVATE_LINE}
+      offText={NOTE_SWITCH_OFF}
+    />
+  )
+}
+
+/**
+ * Story 103: on a private plan, the owner chooses whether people with the
+ * link can steal it. On by default. Plans on discover can always be stolen.
+ */
+function StealSwitch({ trip }: { trip: TripPageTrip }) {
+  return (
+    <ShowToEveryoneSwitch
+      tripId={trip.id}
+      column="allow_link_steal"
+      initial={trip.allow_link_steal !== false}
+      label={STEAL_SWITCH_LABEL}
+      onText={STEAL_SWITCH_ON}
+      offText={STEAL_SWITCH_OFF}
     />
   )
 }
@@ -584,7 +603,7 @@ function ShowToEveryoneSwitch({
   offText,
 }: {
   tripId: string
-  column: "show_exact_addresses" | "show_notes_public"
+  column: "show_exact_addresses" | "show_notes_public" | "allow_link_steal"
   initial: boolean
   label: string
   onText: string
@@ -1017,7 +1036,9 @@ export function TripPageView({
     </section>
   )
 
-  const wantYourOwn = (
+  // Story 103: the owner of a private plan can switch stealing off.
+  const stealable = canSteal(trip)
+  const wantYourOwn = stealable && (
     <>
       <h2 className="font-display text-lg font-bold leading-6">want your own version?</h2>
       <p className="as-typed mb-2.5 text-sm leading-5 text-brand-muted">
@@ -1084,18 +1105,20 @@ export function TripPageView({
           ? { label: answeredText(rsvp.choice ?? "going", rsvp.name), action: "change", onAction: rsvp.change }
           : visitor
             ? {
-                label: `steal this ${noun}`,
+                label: stealable ? `steal this ${noun}` : `save this ${noun}`,
                 action: "",
                 // Both stay one tap away, just smaller.
                 row: (
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link
-                      href={stealHref(trip.id)}
-                      className="bg-brand inline-flex min-h-[44px] min-w-[min(100%,10em)] flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-center font-display text-base font-bold leading-5 text-brand-ink"
-                    >
-                      <Copy className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
-                      <span className="min-w-0">steal this {noun}</span>
-                    </Link>
+                    {stealable && (
+                      <Link
+                        href={stealHref(trip.id)}
+                        className="bg-brand inline-flex min-h-[44px] min-w-[min(100%,10em)] flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-center font-display text-base font-bold leading-5 text-brand-ink"
+                      >
+                        <Copy className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+                        <span className="min-w-0">steal this {noun}</span>
+                      </Link>
+                    )}
                     <SaveButton tripId={trip.id} userId={signedIn ? userId : null} className={`${PILL_OUTLINE} shrink-0`} />
                   </div>
                 ),
@@ -1158,7 +1181,7 @@ export function TripPageView({
             </p>
           </div>
 
-          {asking && stops.length > 0 && (
+          {asking && stops.length > 0 && stealable && (
             <section className="flex flex-col gap-1 rounded-3xl border-2 border-brand-ink p-4 shadow-[4px_4px_0_var(--brand-ink)] lg:hidden">
               {wantYourOwn}
             </section>
@@ -1188,6 +1211,7 @@ export function TripPageView({
               {kind === "owner" && isOwner && signedIn && trip.listed && <AddressesSwitch trip={trip} />}
               {kind === "owner" && isOwner && signedIn && trip.listed && <NotesSwitch trip={trip} />}
               {kind === "owner" && isOwner && signedIn && <AskFirstSwitch trip={trip} />}
+              {kind === "owner" && isOwner && signedIn && !trip.listed && <StealSwitch trip={trip} />}
               {isOwner && signedIn && rows !== null && (
                 <PlanAnswers tripId={trip.id} refreshKey={rows.map((r) => r.response).join(",")} onChanged={rsvp.reload} />
               )}
@@ -1243,14 +1267,16 @@ export function TripPageView({
         {answered && (
           <div className="flex flex-col gap-1">
             <Answered rsvp={rsvp} />
-            <StealButton tripId={trip.id} noun={noun} />
+            {stealable && <StealButton tripId={trip.id} noun={noun} />}
           </div>
         )}
         {visitor && (
           <div className="flex flex-wrap items-center gap-2">
-            <div className="min-w-0 flex-1">
-              <StealButton tripId={trip.id} noun={noun} />
-            </div>
+            {stealable && (
+              <div className="min-w-0 flex-1">
+                <StealButton tripId={trip.id} noun={noun} />
+              </div>
+            )}
             <SaveButton tripId={trip.id} userId={signedIn ? userId : null} className={BIG_OUTLINE} />
           </div>
         )}

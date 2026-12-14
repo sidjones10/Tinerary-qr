@@ -220,7 +220,7 @@ function Photos({ tripId, extras, userId, reload, plan, focusDay }: PanelProps &
           <p className="font-display text-lg font-bold leading-6">no photos yet</p>
           <p className="text-sm leading-5 text-brand-muted">
             {inside ? "add the first one. " : ""}
-            {isPublic ? "anyone who finds this can see photos." : "only people on the plan see photos."}
+            {isPublic ? "anyone who finds this can see photos." : "anyone with your link sees photos."}
           </p>
           {add && <div className="mt-1.5">{add}</div>}
           {share && <div className="mt-1.5 w-full">{share}</div>}

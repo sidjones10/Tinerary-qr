@@ -113,7 +113,7 @@ describe("who's in", () => {
     expect(namesWithheld(rows)).toBe(false)
     expect(namesWithheld([{ first_name: "riley", response: "going", is_you: true }])).toBe(false)
     expect(NAMES_HIDDEN).toBe("names show once you’re in or a maybe.")
-    expect(NAME_PROMISE).toBe("only people on this plan see your name.")
+    expect(NAME_PROMISE).toBe("anyone with this plan’s link can see your name.")
   })
   it("what the bar says after answering", () => {
     expect(answeredText("going", "riley")).toBe("you’re in, riley")

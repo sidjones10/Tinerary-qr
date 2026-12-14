@@ -93,7 +93,7 @@ export interface PlanDraft {
   showAddresses?: boolean
   /**
    * Story 90: on a public plan, "show notes to everyone". Off (absent or
-   * false) by default: only people on the plan see notes.
+   * false) by default: people who find the plan on discover don't see notes.
    */
   showNotes?: boolean
 }

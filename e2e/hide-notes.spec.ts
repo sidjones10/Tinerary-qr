@@ -127,7 +127,7 @@ test("the editor says who sees notes, and keeps each note when saving", async ({
   await page.goto(`/start/plan?edit=${TRIP_ID}`)
   await page.getByRole("button", { name: /details for stop 1/ }).click()
   await expect(page.getByRole("textbox", { name: "note", exact: true })).toHaveValue(DOOR)
-  await expect(page.getByText("only people on the plan see notes.").first()).toBeVisible()
+  await expect(page.getByText("anyone with your link sees this. people who find the plan on discover don’t.").first()).toBeVisible()
   await expect(page.getByRole("switch", { name: "show notes to everyone" }).filter({ visible: true })).toHaveAttribute("aria-checked", "false")
   await shot(page, "editor")
   await largestText(page)

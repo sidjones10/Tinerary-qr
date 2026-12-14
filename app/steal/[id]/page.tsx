@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/client"
 import { stealAgainHref, stealHref, stealStep } from "@/lib/steal"
 import { EmailStep } from "@/components/email-step"
 import { logDiscoverStealIfFromDiscover } from "@/lib/discover-events"
+import { STEAL_OFF_MESSAGE } from "@/lib/who-sees"
 
 /**
  * The one place a trip gets stolen. Signed out: one question, an email
@@ -59,9 +60,13 @@ export default function StealTripPage() {
         const { data, error: rpcError } = result
         if (rpcError || !data) {
           setError(
-            rpcError?.code === "42501"
-              ? "This trip isn't public any more, so it can't be copied."
-              : "We couldn't copy this trip. Check your connection and try again.",
+            rpcError?.hint === "steal_off"
+              ? STEAL_OFF_MESSAGE
+              : rpcError?.code === "42501"
+                ? "this isn’t open to copy any more."
+                : typeof navigator !== "undefined" && navigator.onLine === false
+                  ? "you’re offline. check your connection, then try again."
+                  : "that’s on us, not you. try again in a minute.",
           )
           return
         }
@@ -94,7 +99,7 @@ export default function StealTripPage() {
           </div>
         ) : error ? (
           <div className="brand-card p-6">
-            <h1 className="brand-heading text-2xl">That didn&apos;t work</h1>
+            <h1 className="brand-heading text-2xl lowercase">that didn’t work</h1>
             <p role="alert" className="mt-2 text-brand-muted">
               {error}
             </p>
@@ -109,17 +114,17 @@ export default function StealTripPage() {
                   window.location.reload()
                 }}
               >
-                Try again
+                try again
               </button>
               <Link href={`/event/${id}`} className="btn-brand-outline">
-                Back to the trip
+                back to the plan
               </Link>
             </div>
           </div>
         ) : (
           <p role="status" className="flex items-center gap-3 font-display text-xl font-bold lowercase">
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-            Making your copy…
+            making your copy…
           </p>
         )}
       </main>

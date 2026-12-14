@@ -116,7 +116,7 @@ export function summaryLine(stopNames: string[], ownerFirstName: string, shown =
 }
 
 /** Under the first-name box: who will see what is typed there. */
-export const NAME_PROMISE = "only people on this plan see your name."
+export { NAME_PROMISE } from "@/lib/who-sees"
 /** In "who's in", for someone who gets the counts and not the names. */
 export const NAMES_HIDDEN = "names show once you’re in or a maybe."
 

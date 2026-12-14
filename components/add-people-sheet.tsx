@@ -7,6 +7,7 @@ import { countShare, logGrowthEvent } from "@/lib/growth"
 import { useShareToken } from "@/lib/share-link"
 import { publicOrigin, tripShareUrl } from "@/lib/trip-link"
 import { tripPageDates } from "@/lib/trip-page"
+import { LINK_SEES_ALL } from "@/lib/who-sees"
 
 /** Story 65: the one line under the sheet's buttons. */
 export const ADD_PEOPLE_LINE = "anyone with this link can answer. no sign-up, just a first name."
@@ -123,6 +124,7 @@ export function AddPeopleBody({
           {shownLink(url)}
         </span>
       </div>
+      <p data-link-sees className="text-sm leading-5 text-brand-muted">{LINK_SEES_ALL}</p>
       <button type="button" onClick={copy} className={`${PRIMARY} ${state === "copied" ? "!bg-brand-ink !text-white" : ""}`}>
         {state === "copied" ? (
           <Check className="h-5 w-5 shrink-0" strokeWidth={3} aria-hidden="true" />

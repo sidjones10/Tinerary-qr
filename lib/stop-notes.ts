@@ -55,5 +55,3 @@ export function shownNote(
   return column && column.trim() ? column : null
 }
 
-/** The editor line under a note box on a public plan. */
-export const NOTE_PRIVATE_LINE = "only people on the plan see notes."

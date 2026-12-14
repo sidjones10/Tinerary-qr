@@ -125,7 +125,7 @@ export const COVER_COPY = {
   photosHelp: "up to 3 photos. the first one is the cover. people swipe sideways through the rest, then land on your plan.",
   noneHelp: "no photos. discover shows your plan card, built from your title and stops.",
   publicLabel: "public. shown on discover.",
-  albumNote: "these are separate from the group photos, which only people on the plan see.",
+  albumNote: "these are separate from the group photos, which only people with your link see.",
   backing: "your title always sits on a dark backing, so it reads on any photo. anyone on discover can see these photos, so pick ones your friends are fine with.",
   privateNote: (kind: "trip" | "event") => `this ${kind} is private, so it isn't on discover. the cover shows once you make it public.`,
   add: (n: number) => `add photo ${n}`,

@@ -35,8 +35,13 @@ const PILL =
   "inline-flex h-11 min-w-0 items-center justify-center gap-1.5 rounded-full border-2 border-brand-ink text-sm font-semibold text-brand-ink"
 const SECTION_TITLE = "font-display text-[22px] font-bold leading-7"
 const SIDE_NOTE = "text-[13px] font-semibold text-brand-muted"
-/** A sideways row on a phone, a plain stack from desktop width. */
-const RAIL = "m-0 flex list-none gap-3 overflow-x-auto pb-1.5 pl-0.5 pr-1.5 pt-0.5 lg:flex-col lg:overflow-visible"
+/**
+ * A sideways row on a phone, a plain stack from desktop width. `relative` keeps
+ * everything inside it (the hidden screen-reader lines too) clipped by the row:
+ * without it, those lines in the cards scrolled out of view stuck out past the
+ * screen and Chrome laid the whole page out wider than the phone (story 108).
+ */
+const RAIL = "relative m-0 flex list-none gap-3 overflow-x-auto pb-1.5 pl-0.5 pr-1.5 pt-0.5 lg:flex-col lg:overflow-visible"
 const STACK = "m-0 flex list-none flex-col gap-3 pb-1.5 pl-0.5 pr-1.5 pt-0.5"
 
 const ANSWERS: { value: TripAnswer; label: string; icon: typeof Check }[] = [

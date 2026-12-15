@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client"
+import { sendDiscoverEvent } from "@/lib/discover-events"
 import { getGuestToken } from "@/lib/guest-identity"
 import type { DiscoverView } from "@/lib/discover-view"
 
@@ -61,7 +61,8 @@ const seen = new Set<string>()
 /** One "entered full screen" per visit is enough to count the visit. */
 const entered = new Set<string>()
 
-export function logDiscoverViewEvent(eventType: DiscoverViewEvent, view: DiscoverView, tripId: string | null) {
+/** `source` is story 107's: "swipe" when the last swipe (or the → key) opened the plan. */
+export function logDiscoverViewEvent(eventType: DiscoverViewEvent, view: DiscoverView, tripId: string | null, source: "swipe" | "key" | null = null) {
   const visit = currentVisit(store())
   if (eventType === "card_seen" && tripId) {
     const key = `${view}:${tripId}`
@@ -72,7 +73,7 @@ export function logDiscoverViewEvent(eventType: DiscoverViewEvent, view: Discove
     if (entered.has(visit.id)) return
     entered.add(visit.id)
   }
-  send(eventType, view, tripId, visit.id)
+  send(eventType, view, tripId, visit.id, source)
 }
 
 /** Once per visit, when discover opens: counts the visit in the view it opened in. */
@@ -82,22 +83,15 @@ export function startDiscoverVisit(view: DiscoverView) {
   if (view === "full") logDiscoverViewEvent("full_screen_entered", view, null)
 }
 
-function send(eventType: DiscoverViewEvent, view: DiscoverView, tripId: string | null, visit: string) {
-  try {
-    void createClient()
-      .rpc("log_discover_event", {
-        p_event_type: eventType,
-        p_itinerary_id: tripId,
-        p_visitor_id: getGuestToken(),
-        p_place_key: null,
-        p_view: view,
-        p_visit_id: visit,
-      })
-      .then(
-        () => undefined,
-        () => undefined,
-      )
-  } catch {
-    // ignore
+function send(eventType: DiscoverViewEvent, view: DiscoverView, tripId: string | null, visit: string, source: string | null = null) {
+  const args: Record<string, unknown> = {
+    p_event_type: eventType,
+    p_itinerary_id: tripId,
+    p_visitor_id: getGuestToken(),
+    p_place_key: null,
+    p_view: view,
+    p_visit_id: visit,
   }
+  if (source) args.p_source = source
+  sendDiscoverEvent(args)
 }

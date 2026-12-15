@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowLeft, ChevronDown, MapPin, Plus, X } from "lucide-react"
+import { ArrowLeft, ChevronDown, ChevronLeft, MapPin, Plus, X } from "lucide-react"
 import { StartLink } from "@/components/start/start-link"
 import { chipText, moreCountText } from "@/lib/discover-place"
 import { tripPath } from "@/lib/trip-link"
@@ -127,5 +127,22 @@ export function PlaceEndCard({
         back to everything
       </button>
     </div>
+  )
+}
+
+/** Story 107: "swipe left for more lisbon", once, over the card's right side. */
+export function SwipeHint({ text, className }: { text: string; className?: string }) {
+  return (
+    <p
+      role="status"
+      data-swipe-hint
+      className={cn(
+        "pointer-events-none absolute right-4 top-[22%] z-10 flex max-w-[calc(100%-2rem)] items-center gap-1.5 rounded-full border-2 border-brand-ink bg-white px-3.5 py-2 text-[15px] font-bold text-brand-ink shadow-[3px_3px_0_var(--brand-ink)] motion-safe:animate-in motion-safe:fade-in",
+        className,
+      )}
+    >
+      <ChevronLeft className="h-[18px] w-[18px] flex-none" strokeWidth={2.75} aria-hidden="true" />
+      <span className="as-typed min-w-0">{text}</span>
+    </p>
   )
 }

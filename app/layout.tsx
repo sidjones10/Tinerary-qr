@@ -1,4 +1,5 @@
 import type React from "react"
+import { SwipeBack } from "@/components/discover/swipe-back"
 import "@/app/globals.css"
 import type { Metadata, Viewport } from "next"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -90,6 +91,7 @@ export default function RootLayout({
                     {children}
                   </OnboardingWrapper>
                   <NameGate />
+                  <SwipeBack />
                   <PasswordOffer />
                 </ConsentProvider>
               </GlobalErrorHandler>

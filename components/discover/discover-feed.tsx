@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, Maximize } from "lucide-
 import { StartLink } from "@/components/start/start-link"
 import { DiscoverCard, DiscoverCardSkeleton } from "@/components/discover/discover-card"
 import { FullScreen } from "@/components/discover/full-screen"
-import { PlaceChip, PlaceEndCard, PlanPlaceFooter } from "@/components/discover/place-parts"
+import { PlaceChip, PlaceEndCard, PlanPlaceFooter, SwipeHint } from "@/components/discover/place-parts"
 import { fetchDiscoverCards } from "@/lib/discover-data"
 import { placeCount, placeFeed, placeFeedBySlug, placeLabel } from "@/lib/discover-place"
 import { discoverHref, readDiscoverParams } from "@/lib/discover-url"
@@ -22,6 +22,19 @@ import { useInputKind } from "@/hooks/use-input-kind"
 import { useRememberedView } from "@/components/discover/use-discover-view"
 import { parseView, VIEW_PARAM, withView, type DiscoverView } from "@/lib/discover-view"
 import { logDiscoverViewEvent, startDiscoverVisit, visitId } from "@/lib/discover-view-events"
+import { useSideSwipe } from "@/components/discover/use-side-swipe"
+import { useHintSeen } from "@/components/discover/full-hint"
+import {
+  PLAN_PANEL_KEY,
+  readFresh,
+  standardStep,
+  SWIPE_HINT_KEY,
+  SWIPE_OPENED_KEY,
+  swipeHintText,
+  writeFresh,
+  type PlaceSource,
+  type SideStep,
+} from "@/lib/side-swipe"
 
 /** The grid is for the saved, liked and profile lists only; discover itself is one card at a time. */
 export const CARD_GRID = "grid list-none grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-7 p-0"
@@ -73,10 +86,6 @@ export function DiscoverFeed(props: { viewerId: string | null; className?: strin
   )
 }
 
-// How far a finger has to move sideways, and how much more sideways than up or
-// down, for it to count as a swipe into (or back out of) a plan's place.
-const SWIPE_MIN = 60
-const SWIPE_RATIO = 1.5
 // Story 88: only the card on screen and this many either side are drawn. The
 // rest keep an empty slot of the same height, so the feed scrolls the same
 // distance and a phone is never asked to lay out 200 cards at once. Being
@@ -116,7 +125,24 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
   const placeInFull = useRef(false)
   // Set when this page pushed the place-mode entry, so leaving can go back to it.
   const pushedPlace = useRef(false)
-  const touch = useRef<{ x: number; y: number } | null>(null)
+  // Story 107: the plan whose row opens on its plan card in full screen (the
+  // one a place was entered from, or the one a swipe opened, on the way back).
+  const [planPanelFor, setPlanPanelFor] = useState<string | null>(null)
+  useEffect(() => {
+    let store: Storage | null = null
+    try {
+      store = sessionStorage
+    } catch {
+      // ignore
+    }
+    const id = readFresh(store, PLAN_PANEL_KEY)
+    if (id) setPlanPanelFor(id)
+    try {
+      store?.removeItem(PLAN_PANEL_KEY)
+    } catch {
+      // ignore
+    }
+  }, [])
 
   const load = useCallback(() => {
     let cancelled = false
@@ -237,7 +263,7 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
 
   /** Into place mode from this plan: one history entry, however many plans follow. */
   const enterPlace = useCallback(
-    (card: DiscoverCardData) => {
+    (card: DiscoverCardData, source: PlaceSource) => {
       if (!cards || placeCount(cards, card) < 2) return
       const key = placeKey(card.location)
       if (!key) return
@@ -254,12 +280,40 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
         // Storage can be unavailable; they come back to the top instead.
       }
       pushedPlace.current = true
-      if (full) placeInFull.current = true
-      logDiscoverEvent("place_mode_entered", card.id, key.town)
+      if (full) {
+        placeInFull.current = true
+        // Story 107: in full screen the place opens on this plan's plan card.
+        setPlanPanelFor(card.id)
+      }
+      logDiscoverEvent("place_mode_entered", card.id, key.town, view, visitId(), source)
       router.push(discoverHref(pathname, search, { place: placeSlug(key), from: card.id }), { scroll: false })
     },
-    [cards, inPlace, selected, total, goTo, router, pathname, search, full],
+    [cards, inPlace, selected, total, goTo, router, pathname, search, full, view],
   )
+
+  /**
+   * Story 107: the last step of a swipe (or →) opens the plan's page. Back
+   * (or a swipe right there) returns here, on the same card, and in full
+   * screen on its plan card.
+   */
+  const openPlan = useCallback(
+    (card: DiscoverCardData, source: "swipe" | "key") => {
+      rememberFeedPosition(card.id)
+      let store: Storage | null = null
+      try {
+        store = sessionStorage
+      } catch {
+        // ignore
+      }
+      if (full) writeFresh(store, PLAN_PANEL_KEY, card.id)
+      writeFresh(store, SWIPE_OPENED_KEY, tripPath(card))
+      logDiscoverViewEvent("card_opened", view, card.id, source)
+      router.push(tripPath(card))
+    },
+    [full, view, router],
+  )
+
+
 
   /** Back to the everything feed, at the card they left. */
   const leavePlace = useCallback(() => {
@@ -272,6 +326,17 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
     }
     router.replace(discoverHref(pathname, search, { place: null }), { scroll: false })
   }, [inPlace, router, pathname, search])
+
+  /** One step of story 107, from a swipe or an arrow key. */
+  const takeStep = useCallback(
+    (card: DiscoverCardData | undefined, step: SideStep, source: "swipe" | "key") => {
+      if (step === "leave_place") leavePlace()
+      else if (!card) return
+      else if (step === "enter_place") enterPlace(card, source)
+      else openPlan(card, source)
+    },
+    [enterPlace, openPlan, leavePlace],
+  )
 
   // Whenever place mode starts or ends (a tap, the back button, a link), start
   // at the right card: the top of the place, or the card they left.
@@ -370,23 +435,22 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remembered])
 
-  const onTouchStart = (event: React.TouchEvent) => {
-    const t = event.changedTouches[0]
-    touch.current = t ? { x: t.clientX, y: t.clientY } : null
+  // Story 107: how many other plans share a card's place.
+  const othersFor = useCallback((card: DiscoverCardData) => (cards ? Math.max(0, placeCount(cards, card) - 1) : 0), [cards])
+  const cardAt = (target: HTMLElement) => {
+    const id = target.closest<HTMLElement>("li[data-plan]")?.dataset.plan
+    return id ? shown.find((card) => card.id === id) : undefined
   }
-  const onTouchEnd = (event: React.TouchEvent) => {
-    const start = touch.current
-    touch.current = null
-    const t = event.changedTouches[0]
-    if (!start || !t) return
-    // A card with its own sideways panels (story 66) handles its own swipes.
-    if ((event.target as HTMLElement | null)?.closest?.("[data-panels]")) return
-    const dx = t.clientX - start.x
-    const dy = t.clientY - start.y
-    if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * SWIPE_RATIO) return
-    if (dx < 0 && !inPlace && shown[selected]) enterPlace(shown[selected])
-    if (dx > 0 && inPlace) leavePlace()
-  }
+  // Story 107: a swipe left on a card enters its place, then opens the plan; right goes back.
+  const swipe = useSideSwipe({
+    canStart: (target) => !!target.closest("[data-card-id]") && !target.closest("[data-panels]"),
+    decide: (dir, target) => {
+      const card = cardAt(target)
+      return card ? standardStep(dir, { inPlace, others: othersFor(card) }) : null
+    },
+    mover: (target) => target.closest<HTMLElement>("[data-card-id]"),
+    onStep: (step, target) => takeStep(cardAt(target), step, "swipe"),
+  })
 
   const step = (delta: number) => {
     const next = moveSelection(selected, delta, total)
@@ -405,16 +469,16 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
         leavePlace()
         return
       }
-      // Sideways: into a plan's place, or back out to everything. A card with
-      // its own panels (story 66) takes these first while it has one to move to.
-      if (event.key === "ArrowRight" && !inPlace && shown[selected]) {
+      // Story 107, sideways as a swipe does: → into the plan's place, then
+      // open the plan; ← back out of the place.
+      const dir = { ArrowRight: "left", ArrowLeft: "right" } as const
+      const side = dir[event.key as keyof typeof dir]
+      if (side) {
+        const card = shown[selected]
+        const step = card ? standardStep(side, { inPlace, others: othersFor(card) }) : side === "right" && inPlace ? "leave_place" : null
+        if (!step) return
         event.preventDefault()
-        enterPlace(shown[selected])
-        return
-      }
-      if (event.key === "ArrowLeft" && inPlace) {
-        event.preventDefault()
-        leavePlace()
+        takeStep(card, step, "key")
         return
       }
       const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
@@ -436,13 +500,13 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [shown, total, selected, goTo, router, inPlace, enterPlace, leavePlace, full])
+  }, [shown, total, selected, goTo, router, inPlace, leavePlace, takeStep, othersFor, full])
 
   const footerFor = (card: DiscoverCardData, index: number) => {
     const label = placeLabel(card)
     // In place mode: how many plans are still below this one. Elsewhere: every other plan there.
     const others = !label ? null : inPlace ? shown.length - 1 - index || null : Math.max(0, (cards ? placeCount(cards, card) : 0) - 1)
-    return <PlanPlaceFooter label={label} others={others} onMore={() => enterPlace(card)} original={origins[card.id] ?? null} />
+    return <PlanPlaceFooter label={label} others={others} onMore={() => enterPlace(card, "button")} original={origins[card.id] ?? null} />
   }
 
   // Whether → does anything on the card on screen: photo panels to move
@@ -451,6 +515,24 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
   const morePlace = current && cards ? Math.max(0, placeCount(cards, current) - 1) : 0
   const sideways = !inPlace && !!current && morePlace > 0
   const sidewaysText = "for more from that place"
+
+  // Story 107: the first time on a touch screen, a small hint on the first
+  // card whose place has more plans. Once per person, ever.
+  const swipeHint = useHintSeen(SWIPE_HINT_KEY, viewerId)
+  const [hintCard, setHintCard] = useState<string | null>(null)
+  useEffect(() => {
+    if (inputKind !== "touch" || swipeHint.seen !== false || inPlace || loading || hintCard) return
+    const card = shown[selected]
+    if (!card || othersFor(card) <= 0 || !placeLabel(card)) return
+    setHintCard(card.id)
+    swipeHint.markSeen()
+  }, [inputKind, swipeHint, inPlace, loading, hintCard, shown, selected, othersFor])
+  useEffect(() => {
+    if (!hintCard) return
+    const timer = window.setTimeout(() => setHintCard(null), 6000)
+    return () => window.clearTimeout(timer)
+  }, [hintCard])
+  const hintFor = (card: DiscoverCardData) => (hintCard === card.id && !inPlace ? swipeHintText(placeLabel(card)) : null)
 
   const pickFilter = (value: DiscoverFilter) => {
     setFilter(value)
@@ -477,6 +559,10 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
         onSelect={setSelected}
         onLeave={leaveFull}
         onEnterPlace={enterPlace}
+        enteredFrom={inPlace ? (placeCards?.[0]?.id ?? null) : null}
+        planPanelFor={planPanelFor}
+        onStep={(card, step, source) => takeStep(card, step, source)}
+        swipeHint={(card) => hintFor(card)}
         onLeavePlace={leavePlace}
         onOpen={(card) => {
           rememberFeedPosition(card.id)
@@ -540,6 +626,13 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
               <kbd className={KBD}>→</kbd> {sidewaysText}.
             </>
           )}
+          {/* Story 107: in a place, → opens the plan on screen. */}
+          {inPlace && current && (
+            <>
+              {" "}
+              <kbd className={KBD}>→</kbd> opens it.
+            </>
+          )}
           {inPlace && (
             <>
               {" "}
@@ -595,7 +688,7 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
         </div>
       ) : (
         <div className="relative mx-auto w-full max-w-[480px]">
-        <ul ref={list} data-feed style={feedStyle} className={feedClass} onScroll={onScroll} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+        <ul ref={list} data-feed style={feedStyle} className={feedClass} onScroll={onScroll} {...swipe}>
           {shown.map((card, index) => {
             if (Math.abs(index - selected) > DRAWN_EITHER_SIDE) {
               return <li key={card.id} data-slide data-plan={card.id} data-title={card.title} aria-hidden="true" className={cn(slideClass, "relative")} />
@@ -621,6 +714,7 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
                 // to its end and then hands the next swipe back to the feed.
                 className="min-h-0 flex-1 overflow-y-auto"
               />
+              {hintFor(card) && <SwipeHint text={hintFor(card)!} />}
               <p className="flex h-11 flex-none items-center justify-center gap-1.5 text-sm font-semibold">
                 {index < shown.length - 1 || inPlace ? (
                   <>
@@ -670,7 +764,7 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
               shown[selected] &&
               cards &&
               placeCount(cards, shown[selected]) > 1 && (
-                <button type="button" className={control} onClick={() => enterPlace(shown[selected])}>
+                <button type="button" className={control} onClick={() => enterPlace(shown[selected], "button")}>
                   into this plan’s place
                   <ArrowRight className="h-4 w-4 flex-none" strokeWidth={2.5} aria-hidden="true" />
                 </button>
@@ -683,3 +777,4 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
     </div>
   )
 }
+

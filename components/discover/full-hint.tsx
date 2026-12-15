@@ -11,18 +11,18 @@ import { FULL_HINT_KEY } from "@/lib/full-screen"
  * the account when someone is signed in (their user metadata), so it does not
  * come back on a new phone, a new browser or after clearing storage.
  */
-function seenOnDevice(): boolean {
+function seenOnDevice(key: string): boolean {
   try {
-    return localStorage.getItem(FULL_HINT_KEY) === "1"
+    return localStorage.getItem(key) === "1"
   } catch {
     // No storage: don't nag on every visit.
     return true
   }
 }
 
-function markOnDevice() {
+function markOnDevice(key: string) {
   try {
-    localStorage.setItem(FULL_HINT_KEY, "1")
+    localStorage.setItem(key, "1")
   } catch {
     // ignore
   }
@@ -30,20 +30,25 @@ function markOnDevice() {
 
 /** null while the account is being asked, then true or false. markSeen() writes the device and the account. */
 export function useFullHintSeen(viewerId: string | null): { seen: boolean | null; markSeen: () => void } {
+  return useHintSeen(FULL_HINT_KEY, viewerId)
+}
+
+/** Any once-ever hint, remembered under `key` on the device and on the account (story 107 uses it too). */
+export function useHintSeen(key: string, viewerId: string | null): { seen: boolean | null; markSeen: () => void } {
   const [seen, setSeen] = useState<boolean | null>(null)
 
   const saveToAccount = useCallback(() => {
     void createClient()
-      .auth.updateUser({ data: { [FULL_HINT_KEY]: true } })
+      .auth.updateUser({ data: { [key]: true } })
       .then(
         () => undefined,
         () => undefined,
       )
-  }, [])
+  }, [key])
 
   useEffect(() => {
     let cancelled = false
-    const onDevice = seenOnDevice()
+    const onDevice = seenOnDevice(key)
     if (!viewerId) {
       setSeen(onDevice)
       return
@@ -54,8 +59,8 @@ export function useFullHintSeen(viewerId: string | null): { seen: boolean | null
       .then(
         ({ data }) => {
           if (cancelled) return
-          const onAccount = data.user?.user_metadata?.[FULL_HINT_KEY] === true
-          if (onAccount) markOnDevice()
+          const onAccount = data.user?.user_metadata?.[key] === true
+          if (onAccount) markOnDevice(key)
           else if (onDevice) saveToAccount()
           setSeen(onAccount || onDevice)
         },
@@ -64,13 +69,13 @@ export function useFullHintSeen(viewerId: string | null): { seen: boolean | null
     return () => {
       cancelled = true
     }
-  }, [viewerId, saveToAccount])
+  }, [key, viewerId, saveToAccount])
 
   const markSeen = useCallback(() => {
-    markOnDevice()
+    markOnDevice(key)
     setSeen(true)
     if (viewerId) saveToAccount()
-  }, [viewerId, saveToAccount])
+  }, [key, viewerId, saveToAccount])
 
   return { seen, markSeen }
 }

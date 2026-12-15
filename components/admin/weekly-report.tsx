@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
-import { DISCOVER_FULL_METRICS, DISCOVER_VIEW_ROWS, perVisit, WEEKLY_METRICS, changeText, weekColumns, weekLabel, type WeekColumn, type WeeklyMetricRow } from "@/lib/admin-metrics"
+import { DISCOVER_FULL_METRICS, DISCOVER_PLACE_METRICS, DISCOVER_VIEW_ROWS, perVisit, WEEKLY_METRICS, changeText, weekColumns, weekLabel, type WeekColumn, type WeeklyMetricRow } from "@/lib/admin-metrics"
 
 /** Loads admin_weekly_report(): this week so far plus `fullWeeks` full weeks before it. */
 export function useWeeklyReport(fullWeeks: number, includeExcluded: boolean) {
@@ -169,7 +169,7 @@ export function DiscoverViewsTable({ weeks }: { weeks: WeekColumn[] }) {
                 {weekBefore && <td className={cell}>{weekBefore.values[row.full]}</td>}
               </tr>
             ))}
-            {DISCOVER_FULL_METRICS.map((def) => (
+            {[...DISCOVER_FULL_METRICS, ...DISCOVER_PLACE_METRICS].map((def) => (
               <tr key={def.key} className="border-b border-[#2c2420]/5 align-top last:border-0" data-metric={def.key}>
                 <th scope="row" className="min-w-[14rem] px-4 py-3 text-left font-medium" title={def.help}>
                   {def.label}

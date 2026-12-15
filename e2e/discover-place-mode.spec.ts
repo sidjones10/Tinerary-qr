@@ -182,8 +182,9 @@ test("a sideways swipe enters place mode and a swipe back leaves it", async ({ b
     const box = (await page.locator(`[data-card-id="${ams1.id}"]`).boundingBox())!
     const y = box.y + box.height / 2
     const x0 = box.x + box.width / 2 - dx / 2
-    await page.locator("ul[data-feed]").dispatchEvent("touchstart", { touches: [{ identifier: 1, clientX: x0, clientY: y }], changedTouches: [{ identifier: 1, clientX: x0, clientY: y }] })
-    await page.locator("ul[data-feed]").dispatchEvent("touchend", { touches: [], changedTouches: [{ identifier: 1, clientX: x0 + dx, clientY: y + 4 }] })
+    // Story 107: a swipe only counts when it starts on the card.
+    await page.locator(`[data-card-id="${ams1.id}"]`).dispatchEvent("touchstart", { touches: [{ identifier: 1, clientX: x0, clientY: y }], changedTouches: [{ identifier: 1, clientX: x0, clientY: y }] })
+    await page.locator(`[data-card-id="${ams1.id}"]`).dispatchEvent("touchend", { touches: [], changedTouches: [{ identifier: 1, clientX: x0 + dx, clientY: y + 4 }] })
   }
   await swipe(-160)
   await expect(chip(page)).toContainText("Amsterdam · 3 plans")

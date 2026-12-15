@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/client"
 import { getGuestToken } from "@/lib/guest-identity"
+import type { PlaceSource } from "@/lib/side-swipe"
 
 /**
  * Story 67: measuring the discover loop. How many visitors go into place
@@ -10,21 +11,47 @@ import { getGuestToken } from "@/lib/guest-identity"
  */
 export type DiscoverEvent = "place_mode_entered" | "place_plan_viewed" | "discover_steal"
 
-export function logDiscoverEvent(eventType: DiscoverEvent, tripId: string, place: string | null, view: string | null = null, visit: string | null = null) {
+export function logDiscoverEvent(
+  eventType: DiscoverEvent,
+  tripId: string,
+  place: string | null,
+  view: string | null = null,
+  visit: string | null = null,
+  source: PlaceSource | null = null,
+) {
+  // Story 101: a steal carries the discover visit it started in (migration 134).
+  const args: Record<string, unknown> = {
+    p_event_type: eventType,
+    p_itinerary_id: tripId,
+    p_visitor_id: getGuestToken(),
+    p_place_key: place,
+    p_view: view,
+  }
+  if (visit) args.p_visit_id = visit
+  // Story 107: how place mode was entered (migration 136).
+  if (source) args.p_source = source
+  sendDiscoverEvent(args)
+}
+
+/**
+ * Writes one event through log_discover_event(). Until migration 136 is
+ * live the database doesn't know p_source, so a call carrying it is sent
+ * again without it: the event still counts, only how is lost.
+ */
+export function sendDiscoverEvent(args: Record<string, unknown>) {
   try {
-    // Story 101: a steal carries the discover visit it started in (migration 134).
-    const args: Record<string, unknown> = {
-      p_event_type: eventType,
-      p_itinerary_id: tripId,
-      p_visitor_id: getGuestToken(),
-      p_place_key: place,
-      p_view: view,
-    }
-    if (visit) args.p_visit_id = visit
-    void createClient()
+    const client = createClient()
+    void client
       .rpc("log_discover_event", args)
       .then(
-        () => undefined,
+        ({ error }) => {
+          if (!error || !("p_source" in args)) return
+          const { p_source: _dropped, ...rest } = args
+          return client.rpc("log_discover_event", rest).then(
+            () => undefined,
+            () => undefined,
+          )
+        },
         () => undefined,
       )
   } catch {

@@ -4,7 +4,9 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import Link from "next/link"
 import * as Menu from "@radix-ui/react-dropdown-menu"
 import { ArrowRight, Bookmark, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Compass, Copy, Flag, Link2, MapPin, MoreHorizontal, Pencil, X } from "lucide-react"
-import { PlaceChip, PlaceEndCard } from "@/components/discover/place-parts"
+import { PlaceChip, PlaceEndCard, SwipeHint } from "@/components/discover/place-parts"
+import { useSideSwipe } from "@/components/discover/use-side-swipe"
+import { fullStep, showsPlaceStep, type PlaceSource, type SideStep, type SwipeDirection } from "@/lib/side-swipe"
 import { ReportButton } from "@/components/discover/report-button"
 import { FullHint, useFullHintSeen } from "@/components/discover/full-hint"
 import { useSave } from "@/components/discover/use-save"
@@ -55,8 +57,16 @@ export interface FullScreenProps {
   selected: number
   onSelect: (index: number) => void
   onLeave: () => void
-  onEnterPlace: (card: DiscoverCardData) => void
+  onEnterPlace: (card: DiscoverCardData, source: PlaceSource) => void
   onLeavePlace: () => void
+  /** Story 107: in place mode, the plan the place was entered from (it opens on its plan card). */
+  enteredFrom: string | null
+  /** Story 107: the plan whose panels open on its plan card. */
+  planPanelFor: string | null
+  /** Story 107: a step past a plan's panels (its place, its page) or back out of a place. */
+  onStep: (card: DiscoverCardData | undefined, step: SideStep, source: "swipe" | "key") => void
+  /** Story 107: the first-time "swipe left for more [place]" hint for this plan, or null. */
+  swipeHint: (card: DiscoverCardData) => string | null
   onOpen: (card: DiscoverCardData) => void
   onSaved: (card: DiscoverCardData) => void
   onSteal: (card: DiscoverCardData) => void
@@ -66,7 +76,7 @@ export interface FullScreenProps {
 }
 
 export function FullScreen(props: FullScreenProps) {
-  const { cards, loading, place, selected, onSelect, onLeave, onEnterPlace, onLeavePlace, onOpen, viewerId, inputKind } = props
+  const { cards, loading, place, selected, onSelect, onLeave, onEnterPlace, onLeavePlace, onOpen, viewerId, inputKind, enteredFrom, planPanelFor, onStep } = props
   const root = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLUListElement>(null)
   const reported = useRef(selected)
@@ -164,6 +174,44 @@ export function FullScreen(props: FullScreenProps) {
     [row],
   )
 
+  /**
+   * Story 107: what a swipe (or arrow) in this direction does on plan
+   * `index`: move between its panels, or a step past them.
+   */
+  const sideStep = useCallback(
+    (dir: SwipeDirection, index: number): SideStep | "panel" | null => {
+      const card = cards[index]
+      const el = slides()[index]?.querySelector<HTMLElement>("[data-panels]")
+      if (!card || !el) return dir === "right" && place ? "leave_place" : null
+      const count = el.querySelectorAll(":scope > [data-panel]").length
+      const at = panelAt(el.scrollLeft, el.clientWidth, count)
+      return fullStep(dir, { at, count, inPlace: !!place, others: props.othersForPlace(card, index), entered: card.id === enteredFrom })
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cards, slides, place, enteredFrom, props.othersForPlace],
+  )
+  const sideways = useCallback(
+    (dir: SwipeDirection) => {
+      const step = sideStep(dir, reported.current)
+      if (step === "panel") goToPanel(dir === "left" ? 1 : -1)
+      else if (step) onStep(cards[reported.current], step, "key")
+    },
+    [sideStep, goToPanel, onStep, cards],
+  )
+  const indexOf = (target: HTMLElement) => {
+    const id = target.closest<HTMLElement>("li[data-plan]")?.dataset.plan
+    return id ? cards.findIndex((card) => card.id === id) : -1
+  }
+  const swipe = useSideSwipe({
+    canStart: (target) => !!target.closest("[data-panels]") && !target.closest("[data-handle]"),
+    decide: (dir, target) => {
+      const step = sideStep(dir, indexOf(target))
+      return step === "panel" ? null : step
+    },
+    mover: (target) => target.closest<HTMLElement>("[data-card-id]"),
+    onStep: (step, target) => onStep(cards[indexOf(target)], step, "swipe"),
+  })
+
   // Arrow keys, enter and escape. No single-letter shortcuts.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -183,10 +231,11 @@ export function FullScreen(props: FullScreenProps) {
         goToPlan(reported.current + plan)
         return
       }
-      const side = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
+      // Story 107: past the plan card, → goes on to the place, then the plan's page.
+      const side = ({ ArrowRight: "left", ArrowLeft: "right" } as const)[event.key as "ArrowRight" | "ArrowLeft"]
       if (side) {
         event.preventDefault()
-        goToPanel(side)
+        sideways(side)
         return
       }
       if (event.key === "Enter") {
@@ -201,12 +250,13 @@ export function FullScreen(props: FullScreenProps) {
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [cards, goToPanel, goToPlan, onLeave, onOpen])
+  }, [cards, sideways, goToPlan, onLeave, onOpen])
 
   // Pulling down leaves from the first plan, or from any plan by the handle.
   // Anywhere else the feed's own scrolling goes to the plan before.
   const touch = useRef<{ x: number; y: number; handle: boolean; top: boolean } | null>(null)
   const onTouchStart = (event: React.TouchEvent) => {
+    swipe.onTouchStart(event)
     const t = event.touches[0]
     if (!t) return
     // A finger takes over from any move a key started.
@@ -221,6 +271,7 @@ export function FullScreen(props: FullScreenProps) {
     }
   }
   const onTouchEnd = (event: React.TouchEvent) => {
+    swipe.onTouchEnd(event)
     const start = touch.current
     touch.current = null
     const t = event.changedTouches[0]
@@ -229,6 +280,17 @@ export function FullScreen(props: FullScreenProps) {
   }
 
   const keys = inputKind !== "touch"
+  // Story 107: what the on-screen arrows do from the panel on screen (panel state keeps this fresh).
+  const current = cards[selected]
+  const currentLabel = current ? placeLabel(current) : ""
+  const currentOthers = current ? props.othersForPlace(current, selected) : 0
+  const next: SideStep | "panel" | null = !current
+    ? null
+    : fullStep("left", { at: panel.at, count: panel.count, inPlace: !!place, others: currentOthers, entered: current.id === enteredFrom })
+  const back: SideStep | "panel" | null = !current
+    ? null
+    : fullStep("right", { at: panel.at, count: panel.count, inPlace: !!place, others: currentOthers, entered: current.id === enteredFrom })
+
   const side =
     "inline-flex min-h-12 items-center gap-1.5 rounded-full border-2 border-brand-ink bg-white px-5 text-[15px] font-bold text-brand-ink shadow-[3px_3px_0_var(--brand-pink)] hover:bg-brand-tint disabled:opacity-40"
   const leaveLabel = place ? "exit" : "leave full screen"
@@ -260,16 +322,18 @@ export function FullScreen(props: FullScreenProps) {
 
       <div className="flex min-h-0 flex-1 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-6 lg:pb-6">
         <div className="hidden justify-end lg:flex">
-          <button type="button" className={side} onClick={() => goToPanel(-1)} disabled={panel.at <= 0}>
+          <button type="button" className={side} onClick={() => sideways("right")} disabled={!back}>
             <ChevronLeft className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
-            previous photo
+            {back === "leave_place" ? "back to everything" : "previous photo"}
           </button>
         </div>
 
         <div
           data-full-column
           onTouchStart={onTouchStart}
+          onTouchMove={swipe.onTouchMove}
           onTouchEnd={onTouchEnd}
+          onTouchCancel={swipe.onTouchCancel}
           className="relative h-full w-full overflow-hidden bg-brand-ink lg:aspect-[9/18] lg:h-[calc(100dvh-120px)] lg:max-h-[880px] lg:w-auto lg:rounded-[28px] lg:border-2 lg:border-white lg:shadow-[7px_7px_0_var(--brand-pink)]"
         >
           {loading ? (
@@ -310,7 +374,10 @@ export function FullScreen(props: FullScreenProps) {
                         others={props.othersForPlace(card, index)}
                         inPlace={!!place}
                         viewerId={viewerId}
-                        onEnterPlace={() => onEnterPlace(card)}
+                        onEnterPlace={(source) => onEnterPlace(card, source)}
+                        startOnPlan={card.id === planPanelFor || card.id === enteredFrom}
+                        entered={!!place && card.id === enteredFrom}
+                        hint={props.swipeHint(card)}
                         onOpen={() => onOpen(card)}
                         onSaved={() => props.onSaved(card)}
                         onSteal={() => props.onSteal(card)}
@@ -366,8 +433,8 @@ export function FullScreen(props: FullScreenProps) {
         </div>
 
         <div className="hidden items-center gap-6 lg:flex">
-          <button type="button" className={side} onClick={() => goToPanel(1)} disabled={panel.at >= panel.count - 1}>
-            next photo
+          <button type="button" className={side} onClick={() => sideways("left")} disabled={!next}>
+            {next === "enter_place" ? `more ${currentLabel} plans` : next === "open" ? "open the plan" : "next photo"}
             <ChevronRight className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
           </button>
           <div role="group" aria-label="move between plans" className="flex max-w-[220px] flex-col items-start gap-3">
@@ -400,6 +467,9 @@ function FullPlan({
   onSaved,
   onSteal,
   onPanel,
+  startOnPlan,
+  entered,
+  hint,
 }: {
   card: DiscoverCardData
   active: boolean
@@ -407,7 +477,10 @@ function FullPlan({
   others: number
   inPlace: boolean
   viewerId: string | null
-  onEnterPlace: () => void
+  onEnterPlace: (source: PlaceSource) => void
+  startOnPlan: boolean
+  entered: boolean
+  hint: string | null
   onOpen: () => void
   onSaved: () => void
   onSteal: () => void
@@ -424,11 +497,22 @@ function FullPlan({
   const own = !!viewerId && card.author.id === viewerId
   const label = placeLabel(card)
   // Tapping the place opens place mode, where there is more than one plan for it.
-  const placeTap = !inPlace && label && others > 0 ? onEnterPlace : null
+  const placeTap = !inPlace && label && others > 0 ? () => onEnterPlace("place_name") : null
 
   useEffect(() => {
     onPanel?.({ at, count: panels.length })
   }, [onPanel, at, panels.length])
+
+  // Story 107: a place entered from this plan, or coming back from its page,
+  // opens on its plan card (the last panel).
+  useLayoutEffect(() => {
+    const el = row.current
+    if (!startOnPlan || !el || panels.length < 2) return
+    el.scrollLeft = (panels.length - 1) * el.clientWidth
+    setAt(panels.length - 1)
+    // Only when it is asked for, not on every new panel count.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startOnPlan])
 
   const onScroll = () => {
     const el = row.current
@@ -501,6 +585,7 @@ function FullPlan({
     onCopy: copyLink,
     placeTap,
     count: panels.length,
+    pin: showsPlaceStep({ inPlace, others }),
   }
 
   return (
@@ -520,18 +605,24 @@ function FullPlan({
           e.stopPropagation()
         }}
         onDragStart={(e) => e.preventDefault()}
-        className="flex h-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain motion-reduce:scroll-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className={cn(
+          "flex h-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain motion-reduce:scroll-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+          // Story 107: on the plan card of the plan a place was entered from, a swipe
+          // right goes back out of the place, so the browser doesn't move to the photos.
+          entered && at === panels.length - 1 && "touch-pan-y [&_*]:touch-pan-y",
+        )}
       >
         {panels.map((panel) =>
           panel.type === "photo" ? (
             <PhotoPanel key={panel.index} panel={panel} active={active} near={near} {...shared} />
           ) : panel.type === "plan" ? (
-            <PlanPanel key="plan" panel={panel} others={others} inPlace={inPlace} onEnterPlace={onEnterPlace} onOpen={onOpen} {...shared} />
+            <PlanPanel key="plan" panel={panel} others={others} inPlace={inPlace} onEnterPlace={() => onEnterPlace("button")} onOpen={onOpen} {...shared} />
           ) : (
-            <GradientPanel key="gradient" panel={panel} others={others} inPlace={inPlace} onEnterPlace={onEnterPlace} {...shared} />
+            <GradientPanel key="gradient" panel={panel} others={others} inPlace={inPlace} onEnterPlace={() => onEnterPlace("button")} {...shared} />
           ),
         )}
       </div>
+      {hint && <SwipeHint text={hint} className="top-[30%]" />}
       {!own && (
         <ReportButton
           tripId={card.id}
@@ -564,6 +655,8 @@ interface PanelBits {
   onCopy: () => void
   placeTap: (() => void) | null
   count: number
+  /** Story 107: a small pin after the plan card's dot, for the place step. */
+  pin: boolean
 }
 
 const section = "relative h-full w-full min-w-full flex-none snap-start snap-always"
@@ -598,7 +691,7 @@ function PhotoPanel({ panel, active, near, ...bits }: PanelBits & { panel: Extra
           {createTitle(panel.index === 0 ? titleId : undefined, card.title, "text-[28px] leading-[1.15] text-white")}
           <PlaceLine kind={card.kind} place={place} length={length} onPlace={bits.placeTap} light />
           <Actions {...bits} variant="photo" />
-          <Dots count={bits.count} at={panel.index} light />
+          <Dots count={bits.count} at={panel.index} pin={bits.pin} light />
         </div>
       </div>
     </section>
@@ -647,7 +740,7 @@ function PlanPanel({
           <More {...bits} className="h-11 w-full" />
         </div>
         <MorePlaces label={placeLabel(card)} others={inPlace ? 0 : others} onMore={onEnterPlace} />
-        <Dots count={bits.count} at={panel.index} />
+        <Dots count={bits.count} at={panel.index} pin={bits.pin} />
       </div>
     </section>
   )
@@ -683,7 +776,7 @@ function GradientPanel({
         <div aria-hidden="true" className="min-h-2 flex-1" />
         <MorePlaces label={placeLabel(card)} others={inPlace ? 0 : others} onMore={onEnterPlace} />
         <Actions {...bits} variant="gradient" />
-        <Dots count={bits.count} at={panel.index} />
+        <Dots count={bits.count} at={panel.index} pin={bits.pin} />
       </div>
     </section>
   )
@@ -956,7 +1049,7 @@ function More({ card, onReport, onCopy, className }: PanelBits & { className?: s
  * "2 of 4" in words too (story 87). Hidden from screen readers: each panel is
  * labelled already.
  */
-function Dots({ count, at, light = false }: { count: number; at: number; light?: boolean }): ReactNode {
+function Dots({ count, at, pin = false, light = false }: { count: number; at: number; pin?: boolean; light?: boolean }): ReactNode {
   return (
     <div aria-hidden="true" data-panel-count className="flex flex-none items-center justify-center gap-1.5 pt-0.5">
       {Array.from({ length: count }, (_, i) => {
@@ -975,6 +1068,8 @@ function Dots({ count, at, light = false }: { count: number; at: number; light?:
           />
         )
       })}
+      {/* Story 107: what comes after the plan card, a step into its place. */}
+      {pin && <MapPin data-dot="place" className={cn("h-3 w-3 flex-none", light ? "text-white/80" : "text-brand-ink")} strokeWidth={3} aria-hidden="true" />}
       {count > 1 && <span className={cn("ml-1.5 text-[13px] font-bold leading-4", light ? "text-white" : "text-brand-ink")}>{panelCount(at, count)}</span>}
     </div>
   )

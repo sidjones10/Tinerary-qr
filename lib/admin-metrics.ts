@@ -49,6 +49,12 @@ type DiscoverViewKey =
   | "discover_stolen_full"
   | "discover_visits"
   | "discover_visits_entered_full"
+  | "discover_place_by_swipe"
+  | "discover_place_by_key"
+  | "discover_place_by_button"
+  | "discover_place_by_place_name"
+  | "discover_place_by_chip"
+  | "discover_opened_by_swipe"
 
 export interface DiscoverViewRow {
   label: string
@@ -110,6 +116,40 @@ export const DISCOVER_FULL_METRICS: MetricDefinition[] = [
   },
 ]
 
+/** Story 107 (migration 136): how people get into a plan's place on discover, and plans opened by the last swipe. */
+export const DISCOVER_PLACE_METRICS: MetricDefinition[] = [
+  {
+    key: "discover_place_by_swipe",
+    label: "place mode entered by swipe",
+    help: "a swipe left on a plan, in either view.",
+  },
+  {
+    key: "discover_place_by_button",
+    label: "place mode entered by button",
+    help: "taps on \"more [place] plans\" or \"into this plan’s place\".",
+  },
+  {
+    key: "discover_place_by_place_name",
+    label: "place mode entered by place name",
+    help: "taps on the place name in full screen.",
+  },
+  {
+    key: "discover_place_by_chip",
+    label: "place mode entered by chip",
+    help: "taps on a place chip that opens place mode. none do yet: the chip in place mode only leaves.",
+  },
+  {
+    key: "discover_place_by_key",
+    label: "place mode entered by → key",
+    help: "the → key on a computer.",
+  },
+  {
+    key: "discover_opened_by_swipe",
+    label: "plans opened by the last swipe",
+    help: "plan pages opened by swiping left past the place (or past the plan card when its place has no other plans).",
+  },
+]
+
 /** "2.4", or "–" with no visits. */
 export function perVisit(count: number, visits: number): string {
   if (!(visits > 0)) return "–"
@@ -122,6 +162,7 @@ const DISCOVER_VIEW_METRICS: MetricDefinition[] = [
     { key: row.full, label: `${row.label}, full screen`, help: row.help },
   ]),
   ...DISCOVER_FULL_METRICS,
+  ...DISCOVER_PLACE_METRICS,
 ]
 
 /** The weekly report's rows, in order. Discover's per-view figures are in DISCOVER_VIEW_ROWS. */

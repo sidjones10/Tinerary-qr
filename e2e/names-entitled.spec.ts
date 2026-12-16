@@ -2,15 +2,17 @@ import { expect, test, type Page } from "@playwright/test"
 import { resetMock, signIn, USER_ID } from "./helpers"
 
 /**
- * Story 69: names stay with the people a plan was shared with (story 103
- * words it "anyone with this plan's link can see your name").
+ * Story 69: "before a visitor has answered: show counts only. After they
+ * answer i'm in or maybe: show first names. The owner always sees names.
+ * Someone who answered can't sees counts only."
  *
- * Story 91 sets who is on the plan: the owner and people holding the share
- * link (or added by the owner). They see first names, before answering too.
- * After answering "can't", a person gets counts only ("2 in · 1 maybe ·
- * 1 can’t"). The readable address gets neither. Names that are kept back are not
- * in the HTML or in anything the page fetched; they are not hidden with CSS.
- * And the open answer panel says who made the plan.
+ * Story 91 made everyone holding a plan's share link "on the plan", and for a
+ * while that also gave them the names before answering. It no longer does
+ * (migration 137): the share link gets counts ("2 in · 1 maybe · 0 can’t")
+ * until its holder answers. The readable address gets neither names nor
+ * counts. Names that are kept back are not in the HTML or in anything the
+ * page fetched; they are not hidden with CSS. And the open answer panel says
+ * who made the plan.
  */
 
 const TRIP_ID = "69696969-6969-4696-8696-696969696969"
@@ -77,10 +79,19 @@ test.describe("signed out", () => {
     await expect(page.getByRole("heading", { name: "who’s in" })).toHaveCount(0)
   })
 
-  test("story 91: someone who opened the share link is on the plan, so first names show before answering", async ({ page }) => {
+  test("holding the share link, before answering: counts only, and no name in the HTML or in any response", async ({ page }) => {
     await seed(OTHER_OWNER)
+    const received = everythingReceived(page)
     await page.goto(`/p/${SHARE_LINK}`)
-    for (const name of GUESTS) await expect(whosIn(page).getByText(new RegExp(name))).toBeVisible()
+    await expect(whosIn(page).getByText("2 in · 1 maybe · 0 can’t", { exact: true })).toBeVisible()
+    await expect(whosIn(page).getByText("names show once you’re in or a maybe.")).toBeVisible()
+    await expectNoGuestNames(page, received)
+    // The line fits the phone, also with every piece of text at twice its size.
+    await page.evaluate(() => { document.documentElement.style.fontSize = "200%" })
+    const box = await whosIn(page).locator("[data-whos-in=counts]").boundingBox()
+    expect(box!.x).toBeGreaterThanOrEqual(0)
+    expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })
 
   test("a link-only trip gives a stranger no names either", async ({ page, request }) => {
@@ -173,6 +184,14 @@ test.describe("signed in", () => {
     await page.goto(`/p/${SHARE_LINK}`)
     for (const name of GUESTS) await expect(whosIn(page).getByText(new RegExp(name)).first()).toBeVisible()
     await expect(page.getByText("names show once you’re in or a maybe.")).toHaveCount(0)
+  })
+
+  test("someone else holding the share link gets counts until they answer", async ({ page }) => {
+    await seed(OTHER_OWNER)
+    const received = everythingReceived(page)
+    await page.goto(`/p/${SHARE_LINK}`)
+    await expect(whosIn(page).getByText("2 in · 1 maybe · 0 can’t", { exact: true })).toBeVisible()
+    await expectNoGuestNames(page, received)
   })
 
   test("someone else on the readable address gets no name in any response (story 91)", async ({ page }) => {

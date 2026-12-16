@@ -49,60 +49,24 @@ export interface Message {
 // ─── Get or create conversation between two users ───────────
 
 export async function getOrCreateConversation(
-  currentUserId: string,
+  _currentUserId: string,
   otherUserId: string,
   supabaseClient?: any
 ): Promise<{ success: boolean; conversationId?: string; error?: string }> {
   try {
     const supabase = supabaseClient || createClient()
 
-    // Find existing conversation between these two users
-    const { data: myConversations } = await supabase
-      .from("conversation_participants")
-      .select("conversation_id")
-      .eq("user_id", currentUserId)
+    // The database finds the pair's conversation or starts one. It adds only
+    // the signed-in person and the one other person (migration 137), so
+    // nobody can add themselves to someone else's conversation.
+    const { data: conversationId, error } = await supabase.rpc("start_conversation", {
+      p_other: otherUserId,
+    })
 
-    if (myConversations && myConversations.length > 0) {
-      const myConvoIds = myConversations.map((c: any) => c.conversation_id)
+    if (error) throw error
+    if (!conversationId) throw new Error("Failed to get conversation")
 
-      const { data: sharedConvo } = await supabase
-        .from("conversation_participants")
-        .select("conversation_id")
-        .eq("user_id", otherUserId)
-        .in("conversation_id", myConvoIds)
-        .limit(1)
-        .maybeSingle()
-
-      if (sharedConvo) {
-        return { success: true, conversationId: sharedConvo.conversation_id }
-      }
-    }
-
-    // Create new conversation
-    // Generate UUID client-side so we can insert without .select(),
-    // avoiding the RLS SELECT policy (which requires participants that
-    // don't exist yet).
-    const conversationId = crypto.randomUUID()
-
-    const { error: convoErr } = await supabase
-      .from("conversations")
-      .insert({ id: conversationId })
-
-    if (convoErr) {
-      throw convoErr
-    }
-
-    // Add both participants
-    const { error: partErr } = await supabase
-      .from("conversation_participants")
-      .insert([
-        { conversation_id: conversationId, user_id: currentUserId },
-        { conversation_id: conversationId, user_id: otherUserId },
-      ])
-
-    if (partErr) throw partErr
-
-    return { success: true, conversationId }
+    return { success: true, conversationId: conversationId as string }
   } catch (error) {
     console.error("Error getting/creating conversation:", error)
     return {

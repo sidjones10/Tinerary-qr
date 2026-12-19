@@ -56,7 +56,9 @@ export async function tripMetadata(id: string, knownSlug?: string | null): Promi
   // In a group chat the preview says when, where and the first stops (dates
   // and an event's time included); search engines get one sentence.
   const preview = tripPreviewDescription(trip)
-  const description = indexable ? planSearchDescription({ isTrip, days, location: trip.location, stops: stopNames }) : preview
+  const description = indexable
+    ? `${planSearchDescription({ isTrip, days, location: trip.location, stops: stopNames })} ${isTrip ? "steal this trip" : "steal this night out"} on tinerary.`
+    : preview
 
   // The cover if there is one, otherwise a generated card on the brand gradient.
   const alt = trip.location ? `${trip.title}, ${trip.location}` : trip.title

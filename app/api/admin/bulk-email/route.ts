@@ -4,6 +4,7 @@ import { maskEmail } from "@/lib/mask-email"
 import { rateLimit, getClientIp } from "@/lib/rate-limit"
 import { recordAuditLog, writeAuditLog } from "@/lib/audit-log"
 import {
+  audienceFor,
   BULK_TEMPLATES,
   confirmationMatches,
   hasRecentTest,
@@ -18,6 +19,7 @@ import {
   sendMarketingEmail,
 } from "@/lib/marketing-emails"
 import { unsubscribeUrl } from "@/lib/marketing-unsubscribe"
+import { isNoticeTemplate, sendNoticeEmail } from "@/lib/notice-emails"
 
 /**
  * What still stops a real send (story 47), in words for the admin page.
@@ -83,7 +85,7 @@ export async function POST(request: Request) {
     const template = body?.template
     if (!Object.prototype.hasOwnProperty.call(LIMITS, action)) return fail(400, "unknown step")
     if (!isBulkTemplate(template)) {
-      return fail(400, "only marketing emails can go to everyone")
+      return fail(400, "only marketing emails and service notices can go to everyone")
     }
 
     const ip = getClientIp(request)
@@ -97,7 +99,10 @@ export async function POST(request: Request) {
       unsubscribeUrl: unsubscribeUrl(user.id),
       postalAddress: postalAddress(),
     })
-    const blockers = sendBlockers()
+    // Service notices (story 104) aren't marketing: no pause, no postal address rule.
+    const notice = isNoticeTemplate(template)
+    const blockers = notice ? [] : sendBlockers()
+    const audience = audienceFor(template)
 
     if (action === "preview") {
       return NextResponse.json({ success: true, subject, html, blockers })
@@ -105,11 +110,10 @@ export async function POST(request: Request) {
 
     if (action === "test") {
       if (!user.email) return fail(400, "your account has no email to send a test to")
-      const result = await sendMarketingEmail({
-        template,
-        userId: user.id,
-        test: { email: user.email, name: adminName },
-      })
+      const test = { email: user.email, name: adminName }
+      const result = notice
+        ? await sendNoticeEmail({ template, userId: user.id, test })
+        : await sendMarketingEmail({ template, userId: user.id, test })
       if (!result.success) return fail(502, result.error || "the test did not send")
       await writeAuditLog({
         actor_id: user.id,
@@ -128,7 +132,7 @@ export async function POST(request: Request) {
     // Admins' own sessions only see masked addresses (story 81); the real
     // ones are read with the service role, after the admin check above.
     const service = createServiceRoleClient()
-    const { recipients, suppressed, tooMany } = await loadBulkRecipients(service)
+    const { recipients, suppressed, tooMany } = await loadBulkRecipients(service, audience)
     if (tooMany) {
       return fail(
         413,
@@ -141,9 +145,10 @@ export async function POST(request: Request) {
         actor_id: user.id,
         action: "bulk_email_dry_run",
         ip_address: ip,
-        metadata: { template, subject, count: recipients.length, suppressed },
+        metadata: { template, subject, count: recipients.length, suppressed, audience },
       })
       return NextResponse.json({
+        audience,
         success: true,
         subject,
         count: recipients.length,
@@ -182,8 +187,10 @@ export async function POST(request: Request) {
     let sent = 0
     const errors: { email: string; error: string }[] = []
     for (const r of recipients) {
-      // Checks consent, suppression, pause and address again for each person.
-      const result = await sendMarketingEmail({ template, userId: r.id, db: service })
+      // Checks suppression (and, for marketing, consent, pause and address) again for each person.
+      const result = notice
+        ? await sendNoticeEmail({ template, userId: r.id, db: service })
+        : await sendMarketingEmail({ template, userId: r.id, db: service })
       if (result.success) sent++
       else errors.push({ email: r.email, error: result.error || "unknown error" })
       if (recipients.length > 1) await new Promise((res) => setTimeout(res, 100))

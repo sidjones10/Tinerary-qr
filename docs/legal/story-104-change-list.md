@@ -8,7 +8,7 @@ Checked against the code on `main` at cfc793c (story 103), the Vercel project's 
 
 | # | question | draft today | why it matters |
 | --- | --- | --- | --- |
-| 1 | Effective date and notice | 15 january 2027, with the "what changed" email sent about 15 Dec | The 9 Feb 2026 terms (§18) and privacy page (§14) promised **at least 30 days' notice by email** of material changes. Publishing sooner may break that promise. |
+| 1 | Effective date and notice | 20 january 2027, with the "what changed" email sent about 15 Dec | The 9 Feb 2026 terms (§18) and privacy page (§14) promised **at least 30 days' notice by email** of material changes. Publishing sooner may break that promise. |
 | 2 | Is Tinerary LLC a formed Texas LLC? | kept as the operator | If it isn't formed yet, the operator line and every "Tinerary LLC" must change. |
 | 3 | Contact address | support@tinerary.com (the footer's address) | The old pages used legal@tinerary.app. Nothing in the code shows that mailbox exists. Whichever is used must be read. |
 | 4 | Age | 13+, or older where local law says so; under 18 needs a parent's agreement | The old per-country table (EEA 16, Korea 14, Brazil 18) is gone. The Texas SCOPE Act (HB 18) question from story 94 is still open: tinerary has no age field on the quick sign-ups. A lawyer should decide this. |
@@ -102,15 +102,15 @@ Send only after the reviewer's yes, through the admin bulk email flow (preview, 
 >
 > hi [first name],
 >
-> we rewrote tinerary's terms and privacy page so they describe what tinerary really does. the new versions take effect on 15 january 2027.
+> we rewrote tinerary's terms and privacy page so they describe what tinerary really does. the new versions take effect on 20 january 2027.
 >
 > - tinerary is free. there is nothing to buy on it today. if that changes, we will tell you first.
 > - we took out paid plans, bookings, payments, ai and location tracking. tinerary has none of them.
 > - we now say plainly who sees what: anyone with a plan's link sees the whole plan, and public plans show the area only.
 > - we list every email we send and how to stop each one, and how deleting a plan or your account works.
 >
-> you don't need to do anything. if you keep using tinerary after 15 january, the new terms apply. if you'd rather not, you can delete your account in settings.
+> you don't need to do anything. if you keep using tinerary after 20 january, the new terms apply. if you'd rather not, you can delete your account in settings.
 >
 > [read the terms] [read the privacy page]
 >
-> questions? reply to this email or write to support@tinerary.com.
+> questions? write to support@tinerary.com.

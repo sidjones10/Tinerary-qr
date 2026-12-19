@@ -109,6 +109,11 @@ export const EMAIL_COPY = {
     subject: (v) => `${v.name} replied to your comment on ${v.title}`,
     preheader: "at most one of these an hour for each conversation.",
   },
+  // story 104: a service notice to every account
+  terms_update: {
+    subject: "we rewrote our terms and privacy page",
+    preheader: "they now describe tinerary as it is. nothing to buy, nothing to do.",
+  },
 } satisfies Record<string, EmailCopy>
 
 export type EmailType = keyof typeof EMAIL_COPY

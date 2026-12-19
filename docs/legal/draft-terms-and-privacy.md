@@ -2,7 +2,7 @@
 
 # terms of service
 
-effective 15 january 2027 · version 2.0.0
+effective 20 january 2027 · version 2.0.0
 
 **tinerary is free. there is nothing to buy on it today. if that changes, we will tell you first.**
 
@@ -141,7 +141,7 @@ Tinerary LLC, San Antonio, Texas. Email [support@tinerary.com](mailto:support@ti
 
 # privacy policy
 
-effective 15 january 2027 · version 2.0.0
+effective 20 january 2027 · version 2.0.0
 
 **we collect what it takes to plan things together, and nothing to sell. we don’t sell your information, we don’t show ads, and we don’t track where you are.**
 
@@ -232,6 +232,7 @@ Anyone who can see a plan can make their own copy of it (“steal this trip”).
 | “[name] cancelled [plan]” | when the owner deletes a plan you answered, before it has happened | turn off email notifications, or “trip and event changes”, in [settings, notifications](/settings?section=notifications) |
 | daily digest | one email an evening per plan you own, with new answers and comments; nothing on quiet days | the “daily digest” switch in [settings, notifications](/settings?section=notifications) |
 | replies to your comments | when someone replies to your comment, at most one an hour per conversation | the “replies to your comments” switch in [settings, notifications](/settings?section=notifications) |
+| changes to our terms or privacy page | to every account, only when one of these pages changes in a way that matters | it can’t be turned off, because it tells you about changes to your agreement with us |
 | account deletion warning | 7 days before an account you asked to delete is deleted | press “keep my account”, or let the deletion finish |
 | news from tinerary (marketing) | only if you said yes; off unless you turn it on | the unsubscribe link in every one, or the “marketing & promotions” switch in [settings, notifications](/settings?section=notifications) |
 

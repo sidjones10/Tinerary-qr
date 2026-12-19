@@ -37,6 +37,13 @@ vi.mock("@/lib/marketing-emails", () => {
     sendMarketingEmail: (p: Record<string, any>) => sendMarketingEmail(p),
   }
 })
+// Story 104: service notices. The real templates, a recorded sender.
+const sendNoticeEmail = vi.fn(async (_p: Record<string, any>) => ({ success: true }))
+vi.mock("@/lib/notice-emails", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/notice-emails")>()
+  return { ...real, sendNoticeEmail: (p: Record<string, any>) => sendNoticeEmail(p) }
+})
+
 vi.mock("@/lib/marketing-unsubscribe", () => ({ unsubscribeUrl: (id: string) => `https://x/unsubscribe?u=${id}` }))
 
 const audit: Array<Record<string, unknown>> = []
@@ -139,6 +146,7 @@ const totalSends = () => sendMarketingEmail.mock.calls.length
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {})
   sendMarketingEmail.mockClear()
+  sendNoticeEmail.mockClear()
   paused = false
   address = "po box 1, san antonio, tx"
   audit.length = 0
@@ -376,5 +384,54 @@ describe("send button gate", () => {
     ["paused or no postal address (story 47)", { blocked: true }],
   ])("is disabled when %s", (_label, patch) => {
     expect(bulkSendReady({ ...done, ...patch })).toBe(false)
+  })
+})
+
+describe("story 104: the terms and privacy notice goes to every account", () => {
+  const passedNoticeTest = () =>
+    recentTests.push({
+      actor_id: ADMIN.id,
+      action: "bulk_email_test",
+      template: "terms_update",
+      created_at: new Date().toISOString(),
+    })
+
+  it("reaches every account with an email, marketing on or off, minus suppressed", async () => {
+    const data = await (await post({ action: "dry_run", template: "terms_update" })).json()
+    expect(data.count).toBe(3)
+    expect(data.recipients.map((r: { id: string }) => r.id).sort()).toEqual(["u1", "u2", "u4"])
+    expect(data.audience).toBe("every_account")
+    expect(data.suppressed).toBe(1)
+    expect(totalSends() + sendNoticeEmail.mock.calls.length).toBe(0)
+  })
+
+  it("isn't held back by the marketing pause or a missing postal address", async () => {
+    paused = true
+    address = null
+    passedNoticeTest()
+    const preview = await (await post({ action: "preview", template: "terms_update" })).json()
+    expect(preview.blockers).toEqual([])
+    expect(preview.subject).toBe("we rewrote our terms and privacy page")
+    const res = await post({ action: "send", template: "terms_update", confirmCount: "3" })
+    expect(res.status).toBe(200)
+    expect(sendNoticeEmail.mock.calls.map((c: any) => c[0].userId).sort()).toEqual(["u1", "u2", "u4"])
+    expect(totalSends()).toBe(0)
+  })
+
+  it("still needs a test to yourself first and the count typed back", async () => {
+    expect((await post({ action: "send", template: "terms_update", confirmCount: "3" })).status).toBe(412)
+    passedNoticeTest()
+    expect((await post({ action: "send", template: "terms_update", confirmCount: "2" })).status).toBe(409)
+    expect(sendNoticeEmail).not.toHaveBeenCalled()
+  })
+
+  it("a test goes to the admin only, through the notice sender", async () => {
+    const res = await post({ action: "test", template: "terms_update" })
+    expect(res.status).toBe(200)
+    expect(sendNoticeEmail).toHaveBeenCalledWith({
+      template: "terms_update",
+      userId: ADMIN.id,
+      test: { email: ADMIN.email, name: expect.anything() },
+    })
   })
 })

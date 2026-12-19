@@ -13,18 +13,29 @@ import {
   isMarketingTemplate,
   type MarketingTemplate,
 } from "@/lib/marketing-emails"
+import { NOTICE_TEMPLATES, isNoticeTemplate, type NoticeTemplate } from "@/lib/notice-emails"
 import { confirmationMatches, bulkSendReady } from "@/lib/bulk-email-gate"
 import { loadSuppressedSet } from "@/lib/email-suppression"
 
 export { confirmationMatches, bulkSendReady }
 
-/** Only marketing emails can go to everyone (story 47 keeps them in lib/marketing-emails.ts). */
-export const BULK_TEMPLATES = MARKETING_TEMPLATES
+/**
+ * What can go to everyone: marketing emails (story 47, only to people with
+ * marketing on) and service notices (story 104, to every account).
+ */
+export const BULK_TEMPLATES = { ...MARKETING_TEMPLATES, ...NOTICE_TEMPLATES }
 
-export type BulkTemplate = MarketingTemplate
+export type BulkTemplate = MarketingTemplate | NoticeTemplate
 
 export function isBulkTemplate(value: unknown): value is BulkTemplate {
-  return isMarketingTemplate(value)
+  return isMarketingTemplate(value) || isNoticeTemplate(value)
+}
+
+/** Who a template goes to. */
+export type BulkAudience = "marketing" | "every_account"
+
+export function audienceFor(template: BulkTemplate): BulkAudience {
+  return isNoticeTemplate(template) ? "every_account" : "marketing"
 }
 
 /** A test to the admin's own inbox must have happened within this window. */
@@ -97,18 +108,19 @@ async function readAll<T>(
 /** Everyone a bulk email would go to. Pass the service role client: real addresses are needed to send. */
 export async function loadBulkRecipients(
   db: Db,
+  audience: BulkAudience = "marketing",
 ): Promise<{ recipients: BulkRecipient[]; suppressed: number; tooMany: boolean }> {
   const all = await readAll<ProfileRow>(
-    (from, to) =>
+    (from, to) => {
       // `db` is the service role client: admin_profiles masks addresses.
-      db
-        .from("profiles")
-        .select("id, email, name, username")
-        .eq("marketing_consent", true)
+      let q = db.from("profiles").select("id, email, name, username")
+      if (audience === "marketing") q = q.eq("marketing_consent", true)
+      return q
         .not("email", "is", null)
         .order("created_at", { ascending: true })
         .order("id", { ascending: true })
-        .range(from, to),
+        .range(from, to)
+    },
     MAX_BULK_RECIPIENTS,
   )
 

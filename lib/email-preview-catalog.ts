@@ -8,6 +8,7 @@
  * Billing emails are left out on purpose (story 46): paid plans don't exist.
  */
 import * as email from "@/lib/email-notifications"
+import { sendNoticeEmail } from "@/lib/notice-emails"
 import * as activity from "@/lib/activity-emails"
 import { sendMarketingEmail, type MarketingTemplate } from "@/lib/marketing-emails"
 import { digestLine } from "@/lib/activity-digest"
@@ -122,6 +123,11 @@ export const PREVIEW_TEMPLATES: Record<string, PreviewTemplate> = {
   whatsNew: { label: "what's new (marketing, paused)", send: (to) => marketing("whats_new", to) },
   eventPlanning: { label: "got an event coming up (marketing, paused)", send: (to) => marketing("event_planning", to) },
   seasonPlanning: { label: "season planning (marketing, paused)", send: (to) => marketing("season_planning", to) },
+  // Story 104: service notice to every account, sent only from the bulk email flow.
+  termsUpdate: {
+    label: "terms and privacy changed (notice to every account)",
+    send: (to) => sendNoticeEmail({ template: "terms_update", userId: "preview", test: { email: to, name: SAMPLE.name } }),
+  },
 }
 
 /** Render one template as it would be sent, without sending or logging it. */

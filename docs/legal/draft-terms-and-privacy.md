@@ -246,7 +246,7 @@ We don’t sell your information or share it for advertising. These companies ha
 | Supabase | our database, sign-in, and photo storage | United States (us-east-1) |
 | Vercel | hosts the website; sees each request, including your IP address | United States and its global network |
 | Resend | sends our emails | United States |
-| Upstash | counts requests per IP address for a few minutes, to stop abuse | [region to confirm] |
+| Upstash | counts requests per IP address for a few minutes, to stop abuse | the counts are deleted after a few minutes |
 
 If we add a service that searches for places as you type, it will see what you type into the place box, and we will add it here before it goes live. We may also share information when the law requires it, to protect someone’s safety, or if tinerary changes hands (we would tell you first).
 
@@ -266,7 +266,7 @@ Tinerary uses only what it needs to work. There are no advertising or analytics 
 
 **Deleting your account.** In [settings, account](/settings?section=account), choose to delete your account. It is deleted 30 days later. Until then you can change your mind by pressing “keep my account”, and we email you 7 days before. When it is deleted, your profile, your plans, your answers and your comments are deleted with it.
 
-**Everything else.** We keep your account information until you delete your account. [Retention periods for sign-in records, error records, email send records, discover counts and backups to be set; see change list.]
+**Everything else.** We keep your account information until you delete your account. Sign-in records, error records, records of emails we sent, and discover counts are kept until we delete them; we are setting a time limit for each and will list them here when they are in place.
 
 ## 10. your choices and rights
 

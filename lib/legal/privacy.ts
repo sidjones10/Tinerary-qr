@@ -220,7 +220,7 @@ export const PRIVACY: LegalDoc = {
               ["Supabase", "our database, sign-in, and photo storage", "United States (us-east-1)"],
               ["Vercel", "hosts the website; sees each request, including your IP address", "United States and its global network"],
               ["Resend", "sends our emails", "United States"],
-              ["Upstash", "counts requests per IP address for a few minutes, to stop abuse", "[region to confirm]"],
+              ["Upstash", "counts requests per IP address for a few minutes, to stop abuse", "the counts are deleted after a few minutes"],
             ],
           },
         },
@@ -258,7 +258,7 @@ export const PRIVACY: LegalDoc = {
           p: "**Deleting your account.** In [settings, account](/settings?section=account), choose to delete your account. It is deleted 30 days later. Until then you can change your mind by pressing “keep my account”, and we email you 7 days before. When it is deleted, your profile, your plans, your answers and your comments are deleted with it.",
         },
         {
-          p: "**Everything else.** We keep your account information until you delete your account. [Retention periods for sign-in records, error records, email send records, discover counts and backups to be set; see change list.]",
+          p: "**Everything else.** We keep your account information until you delete your account. Sign-in records, error records, records of emails we sent, and discover counts are kept until we delete them; we are setting a time limit for each and will list them here when they are in place.",
         },
       ],
     },

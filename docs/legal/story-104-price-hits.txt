@@ -1,0 +1,714 @@
+app/admin/businesses/page.tsx:140:                    <Badge className={b.subscription_tier === "premium" ? "bg-amber-100 text-amber-700" : "bg-gray-100 text-gray-700"}>
+app/admin/businesses/page.tsx:141:                      {b.subscription_tier || "free"}
+app/admin/settings/page.tsx:82:    commissionRate: 10,
+app/admin/settings/page.tsx:199:        .from("business_subscriptions")
+app/admin/settings/page.tsx:207:          .from("business_subscriptions")
+app/admin/settings/page.tsx:211:        await supabase.from("business_subscriptions").insert({
+app/admin/settings/page.tsx:415:                    Pages with paywall gates will now enforce subscription
+app/admin/settings/page.tsx:648:              <Label htmlFor="commissionRate">Commission Rate (%)</Label>
+app/admin/settings/page.tsx:650:                id="commissionRate"
+app/admin/settings/page.tsx:654:                value={settings.commissionRate}
+app/admin/settings/page.tsx:655:                onChange={(e) => setSettings({ ...settings, commissionRate: parseInt(e.target.value) || 10 })}
+app/admin/settings/page.tsx:658:              <p className="text-xs text-muted-foreground">Commission percentage on bookings (5-15% recommended)</p>
+app/admin/notifications-health/page.tsx:69:            <p className="text-sm text-[#2c2420]/50">Monitor notification delivery and push subscriptions</p>
+app/affiliate/affiliate-content.tsx:28:import { AFFILIATE_COMMISSIONS } from "@/lib/tiers"
+app/affiliate/affiliate-content.tsx:116:              Users earn commission splits when they share referral links to experiences, promotions, and deals on Tinerary. Tinerary takes a platform cut.
+app/affiliate/affiliate-content.tsx:138:      {/* Commission Splits */}
+app/affiliate/affiliate-content.tsx:142:            <Percent className="size-5 text-primary" /> Affiliate Commission Splits
+app/affiliate/affiliate-content.tsx:148:            {AFFILIATE_COMMISSIONS.map((split) => (
+app/affiliate/affiliate-content.tsx:240:              <CardDescription>Commission earned from experience and booking referrals</CardDescription>
+app/affiliate/affiliate-content.tsx:273:                  <p className="text-xs mt-1">Share promotion referral links to start earning commissions</p>
+app/transactions/page.tsx:21:            title="Transactions & Commission"
+app/transactions/page.tsx:22:            description="Track bookings, commissions, and revenue from Tinerary transactions."
+app/deals/manage/page.tsx:21:  getBusinessSubscription,
+app/deals/manage/page.tsx:23:  type BusinessSubscription,
+app/deals/manage/page.tsx:25:import { isEnterprise, getTierFeatures } from "@/lib/enterprise"
+app/deals/manage/page.tsx:66:    const sub = await getBusinessSubscription(biz.id)
+app/deals/manage/page.tsx:140:  const isEnt = isEnterprise(tier)
+app/deals/manage/page.tsx:141:  const enterpriseFeatures = getTierFeatures(tier)
+app/deals/manage/page.tsx:159:                ? "Enterprise — unlimited promotions with priority booking placement."
+app/deals/manage/page.tsx:160:                : tier === "premium"
+app/deals/manage/page.tsx:161:                  ? "Premium — unlimited promotions with booking integration."
+app/deals/manage/page.tsx:189:                        Limit reached. Upgrade to Premium for unlimited promotions.
+app/deals/manage/page.tsx:240:                                {isEnt && enterpriseFeatures.hasPriorityBookingPlacement && (
+app/deals/manage/page.tsx:283:                      Upgrade to Premium for unlimited promotions, booking integration, and priority placement.
+app/transactions/transactions-content.tsx:35:/* ──────────────── Commission Scale (static config) ──────────────── */
+app/transactions/transactions-content.tsx:38:  { range: "First $2K/mo", rate: "15%", description: "Starting commission rate" },
+app/transactions/transactions-content.tsx:41:  { range: "$50K+/mo", rate: "8%", description: "Enterprise volume rate" },
+app/transactions/transactions-content.tsx:77:    avgCommissionRate: number
+app/transactions/transactions-content.tsx:86:    commission: string
+app/transactions/transactions-content.tsx:167:      const headers = ["ID", "Date", "Type", "Amount", "Commission", "Rate", "Status"]
+app/transactions/transactions-content.tsx:169:        [txn.id, txn.date, txn.type, txn.amount, txn.commission, txn.rate, txn.status].join(",")
+app/transactions/transactions-content.tsx:199:    avgCommissionRate: 0,
+app/transactions/transactions-content.tsx:262:        {/* Avg. Commission Rate */}
+app/transactions/transactions-content.tsx:270:            <p className="mt-3 text-2xl font-bold text-foreground">{summary.avgCommissionRate}%</p>
+app/transactions/transactions-content.tsx:271:            <p className="text-xs text-muted-foreground mt-1">Avg. Commission Rate</p>
+app/transactions/transactions-content.tsx:294:      {/* ── Revenue Chart + Commission Scale (side-by-side on lg) ── */}
+app/transactions/transactions-content.tsx:301:              <CardDescription>Commission earnings over the last 6 months</CardDescription>
+app/transactions/transactions-content.tsx:333:        {/* Commission Scale */}
+app/transactions/transactions-content.tsx:336:            <CardTitle className="text-base">Commission Scale</CardTitle>
+app/transactions/transactions-content.tsx:376:          <CardDescription>Latest commission earnings from bookings and affiliate links</CardDescription>
+app/transactions/transactions-content.tsx:382:                const isRefund = txn.commission.startsWith("-")
+app/transactions/transactions-content.tsx:401:                        {txn.commission}
+app/actions/booking-actions.ts:43:    // Check if the business has booking integration enabled (premium/enterprise)
+app/actions/booking-actions.ts:45:      .from("business_subscriptions")
+app/actions/booking-actions.ts:57:        error: "This business has not enabled booking integration. They need to upgrade to a Premium or Enterprise plan.",
+app/actions/promotion-actions.ts:8:import { recordAffiliateEarning } from "@/lib/commission"
+app/actions/promotion-actions.ts:266:          enterprise_badge_enabled,
+app/actions/promotion-actions.ts:277:    // Apply enterprise priority placement boost:
+app/actions/promotion-actions.ts:278:    // Enterprise businesses with priority_placement get sorted to top
+app/actions/promotion-actions.ts:289:      // Among same priority, enterprise > premium > basic
+app/actions/promotion-actions.ts:290:      const tierRank: Record<string, number> = { enterprise: 3, premium: 2, basic: 1 }
+app/actions/promotion-actions.ts:544:    // Check if the business has booking integration enabled (premium/enterprise)
+app/actions/promotion-actions.ts:546:      .from("business_subscriptions")
+app/actions/promotion-actions.ts:552:    const businessTier = (sub?.tier as "basic" | "premium" | "enterprise") || "basic"
+app/actions/promotion-actions.ts:557:        error: "This business has not enabled booking integration. They need to upgrade to a Premium or Enterprise plan.",
+app/actions/promotion-actions.ts:607:        // Determine user tier for commission split
+app/actions/promotion-actions.ts:766:      .select("user_commission, status")
+app/actions/promotion-actions.ts:770:      (sum: number, e: any) => sum + (e.user_commission || 0),
+app/actions/promotion-actions.ts:830:      .select("affiliate_code, user_commission, status, gross_amount")
+app/actions/promotion-actions.ts:846:      earningsByCode[e.affiliate_code].revenue += Number(e.user_commission || 0)
+app/actions/promotion-actions.ts:989: * Fetch real transaction and commission data for the business transactions page.
+app/actions/promotion-actions.ts:1047:      (sum: number, e: any) => sum + Number(e.user_commission || 0),
+app/actions/promotion-actions.ts:1051:      (sum: number, e: any) => sum + Number(e.user_commission || 0),
+app/actions/promotion-actions.ts:1067:    // Average commission rate
+app/actions/promotion-actions.ts:1068:    const avgCommissionRate =
+app/actions/promotion-actions.ts:1072:            const comm = Number(e.user_commission || 0)
+app/actions/promotion-actions.ts:1088:        (sum: number, e: any) => sum + Number(e.user_commission || 0),
+app/actions/promotion-actions.ts:1099:      const isRefund = Number(e.user_commission) < 0
+app/actions/promotion-actions.ts:1101:      const commission = Number(e.user_commission || 0)
+app/actions/promotion-actions.ts:1102:      const rate = gross > 0 ? Math.round((commission / gross) * 100) : 0
+app/actions/promotion-actions.ts:1111:        type: e.booking_id ? "Booking Commission" : "Affiliate Earning",
+app/actions/promotion-actions.ts:1113:        commission: `${isRefund ? "-" : "+"}$${Math.abs(commission).toFixed(2)}`,
+app/actions/promotion-actions.ts:1130:          avgCommissionRate: Math.round(avgCommissionRate * 10) / 10,
+app/actions/promotion-actions.ts:1159:          avgCommissionRate: 0,
+app/mentions/mentions-content.tsx:36:  getBusinessSubscriptionByUserId,
+app/mentions/mentions-content.tsx:41:  type BusinessSubscription,
+app/mentions/mentions-content.tsx:135:  const [subscription, setSubscription] = useState<BusinessSubscription | null>(null)
+app/mentions/mentions-content.tsx:146:  const isEnt = tier === "enterprise"
+app/mentions/mentions-content.tsx:159:        const { subscription: sub, businessTier } = await getBusinessSubscriptionByUserId(session.user.id)
+app/mentions/mentions-content.tsx:160:        setSubscription(sub)
+app/mentions/mentions-content.tsx:302:      {/* Premium highlight quota banner */}
+app/mentions/mentions-content.tsx:322:              Your Premium plan includes {highlightsIncluded} mention highlights per month. Purchase additional highlights below.
+app/mentions/mentions-content.tsx:328:      {/* Enterprise Unlimited Mentions Banner */}
+app/mentions/mentions-content.tsx:341:                      Enterprise
+app/mentions/mentions-content.tsx:364:                <h3 className="text-sm font-bold text-foreground">Included Highlights Available on Premium</h3>
+app/mentions/mentions-content.tsx:366:                  Premium subscribers get 5 mention highlights per month included at no extra cost.
+app/mentions/mentions-content.tsx:367:                  Enterprise subscribers get unlimited. You can still purchase individual highlights below.
+app/mentions/mentions-content.tsx:412:                  <strong className="text-tinerary-gold"> Enterprise accounts get unlimited auto-highlighting — every mention is highlighted automatically.</strong>
+app/mentions/mentions-content.tsx:449:        {/* Recent Mentions — enterprise auto-highlights all */}
+app/mentions/mentions-content.tsx:528:                  ? "Your Enterprise plan includes unlimited highlights — all mentions are auto-highlighted at no extra cost."
+app/mentions/mentions-content.tsx:529:                  : "Premium subscribers get 5 highlights/month included. Enterprise subscribers get unlimited."}
+app/mentions/mentions-content.tsx:538:                    Your Enterprise plan automatically highlights every organic mention of your business
+app/business/page.tsx:10:import { BUSINESS_TIERS, MENTION_HIGHLIGHTS, ENTERPRISE_FEATURE_COMPARISON } from "@/lib/tiers"
+app/business/page.tsx:48:                  tier.slug === "enterprise"
+app/business/page.tsx:54:                <div className={`${tier.highlighted ? "bg-primary" : tier.slug === "enterprise" ? "bg-brand-ink" : "bg-brand-ink"} px-5 py-5 text-center relative`}>
+app/business/page.tsx:60:                  {tier.slug === "enterprise" && (
+app/business/page.tsx:62:                      <Crown className="size-3 mr-1" /> Premium
+app/business/page.tsx:167:              Premium subscribers get 5 highlights/month included. Enterprise subscribers get unlimited.
+app/business/page.tsx:189:                      {ENTERPRISE_FEATURE_COMPARISON.map((row, i) => (
+app/business/page.tsx:192:                          {[row.basic, row.premium, row.enterprise].map((val, j) => (
+app/actions/business-actions.ts:8:import type { EnterpriseBrandingConfig } from "@/lib/enterprise"
+app/actions/business-actions.ts:10:import type { BusinessSubscription } from "@/lib/business-tier-service"
+app/actions/business-actions.ts:13:const VALID_TIERS: BusinessTierSlug[] = ["basic", "premium", "enterprise"]
+app/actions/business-actions.ts:17:  premium: 1,
+app/actions/business-actions.ts:18:  enterprise: 2,
+app/actions/business-actions.ts:47:      return { profile: null, business: null, promos: null, subscription: null, error: "no_session" }
+app/actions/business-actions.ts:78:    let subscription: any | null = null
+app/actions/business-actions.ts:87:          .from("business_subscriptions")
+app/actions/business-actions.ts:94:      subscription = subResult.data
+app/actions/business-actions.ts:97:    return { profile, business, promos, subscription, error: null }
+app/actions/business-actions.ts:100:    return { profile: null, business: null, promos: null, subscription: null, error: "server_error" }
+app/actions/business-actions.ts:105: * Save enterprise branding configuration.
+app/actions/business-actions.ts:112:  config: EnterpriseBrandingConfig,
+app/actions/business-actions.ts:162:          business_tier: "enterprise" as BusinessTierSlug,
+app/actions/business-actions.ts:173:      // Create a matching subscription record
+app/actions/business-actions.ts:174:      await db.from("business_subscriptions").insert({
+app/actions/business-actions.ts:176:        tier: "enterprise" as BusinessTierSlug,
+app/actions/business-actions.ts:287:    // Create a matching subscription record so the dashboard picks up the tier
+app/actions/business-actions.ts:293:      await db.from("business_subscriptions").insert({
+app/actions/business-actions.ts:300:        paid_amount: tier === "enterprise" ? 399 : tier === "premium" ? 149 : 49,
+app/actions/business-actions.ts:313:// ─── Subscription Mutation Server Actions ────────────────────
+app/actions/business-actions.ts:314:// These wrap the subscription lifecycle operations with server-side
+app/actions/business-actions.ts:317:interface SubscriptionActionResult {
+app/actions/business-actions.ts:320:  subscription?: BusinessSubscription
+app/actions/business-actions.ts:325:  subscriptionId: string,
+app/actions/business-actions.ts:327:): Promise<SubscriptionActionResult> {
+app/actions/business-actions.ts:328:  if (!subscriptionId) return { success: false, error: "Missing subscription ID" }
+app/actions/business-actions.ts:349:      .from("business_subscriptions")
+app/actions/business-actions.ts:351:      .eq("id", subscriptionId)
+app/actions/business-actions.ts:355:      throw new Error("Subscription not found")
+app/actions/business-actions.ts:358:    // Verify the subscription belongs to this user's business
+app/actions/business-actions.ts:371:          .from("business_subscriptions")
+app/actions/business-actions.ts:373:          .eq("id", subscriptionId)
+app/actions/business-actions.ts:378:        return { success: true, subscription: data, chargeAmount: 0 }
+app/actions/business-actions.ts:380:      return { success: true, subscription: currentSub, chargeAmount: 0 }
+app/actions/business-actions.ts:383:    // Ensure billing period dates exist (fix for legacy subscriptions)
+app/actions/business-actions.ts:397:        .from("business_subscriptions")
+app/actions/business-actions.ts:405:        .eq("id", subscriptionId)
+app/actions/business-actions.ts:410:      return { success: true, subscription: data, chargeAmount: 0 }
+app/actions/business-actions.ts:428:      .from("business_subscriptions")
+app/actions/business-actions.ts:438:      .eq("id", subscriptionId)
+app/actions/business-actions.ts:443:    return { success: true, subscription: data, chargeAmount: proratedAmount }
+app/actions/business-actions.ts:450:export async function cancelBusinessSubscription(
+app/actions/business-actions.ts:451:  subscriptionId: string
+app/actions/business-actions.ts:452:): Promise<SubscriptionActionResult> {
+app/actions/business-actions.ts:467:    // Fetch subscription
+app/actions/business-actions.ts:469:      .from("business_subscriptions")
+app/actions/business-actions.ts:471:      .eq("id", subscriptionId)
+app/actions/business-actions.ts:475:      return { success: false, error: "Subscription not found" }
+app/actions/business-actions.ts:490:      .from("business_subscriptions")
+app/actions/business-actions.ts:497:      .eq("id", subscriptionId)
+app/actions/business-actions.ts:502:    return { success: true, subscription: data }
+app/actions/business-actions.ts:504:    console.error("Error canceling subscription:", error)
+app/actions/business-actions.ts:510:  subscriptionId: string
+app/actions/business-actions.ts:511:): Promise<SubscriptionActionResult> {
+app/actions/business-actions.ts:526:    // Fetch subscription
+app/actions/business-actions.ts:528:      .from("business_subscriptions")
+app/actions/business-actions.ts:530:      .eq("id", subscriptionId)
+app/actions/business-actions.ts:534:      return { success: false, error: "Subscription not found" }
+app/actions/business-actions.ts:549:      .from("business_subscriptions")
+app/actions/business-actions.ts:555:      .eq("id", subscriptionId)
+app/actions/business-actions.ts:560:    return { success: true, subscription: data, chargeAmount: 0 }
+app/business-profile/business-profile-content.tsx:69:import type { EnterpriseBrandingConfig } from "@/lib/enterprise"
+app/business-profile/business-profile-content.tsx:70:import { DEFAULT_BRANDING_CONFIG } from "@/lib/enterprise"
+app/business-profile/business-profile-content.tsx:83:  branding_config?: EnterpriseBrandingConfig | null
+app/business-profile/business-profile-content.tsx:84:  enterprise_badge_enabled?: boolean
+app/business-profile/business-profile-content.tsx:126:  premium: {
+app/business-profile/business-profile-content.tsx:131:  enterprise: {
+app/business-profile/business-profile-content.tsx:140:  premium: Crown,
+app/business-profile/business-profile-content.tsx:141:  enterprise: Shield,
+app/business-profile/business-profile-content.tsx:160:        tier === "enterprise"
+app/business-profile/business-profile-content.tsx:162:          : tier === "premium"
+app/business-profile/business-profile-content.tsx:173:        tier === "enterprise"
+app/business-profile/business-profile-content.tsx:175:          : tier === "premium"
+app/business-profile/business-profile-content.tsx:185:      description: "Revenue & commission",
+app/business-profile/business-profile-content.tsx:205:  if (tier === "enterprise") {
+app/business-profile/business-profile-content.tsx:218:  if (tier === "premium") {
+app/business-profile/business-profile-content.tsx:273:          setTier(getEffectiveTier(result.subscription, result.business.business_tier as BusinessTierSlug))
+app/business-profile/business-profile-content.tsx:452:        const brandingConfig: EnterpriseBrandingConfig =
+app/business-profile/business-profile-content.tsx:453:          tier === "enterprise" && business.branding_config
+app/business-profile/business-profile-content.tsx:461:        // ── Enterprise: Full custom branded header ──
+app/business-profile/business-profile-content.tsx:462:        if (tier === "enterprise") {
+app/business-profile/business-profile-content.tsx:502:                {/* Enterprise badge overlay */}
+app/business-profile/business-profile-content.tsx:505:                    <Shield className="size-3 mr-1" /> Enterprise
+app/business-profile/business-profile-content.tsx:632:        // ── Premium: Enhanced business profile ──
+app/business-profile/business-profile-content.tsx:633:        if (tier === "premium") {
+app/business-profile/business-profile-content.tsx:641:                    <Crown className="size-3 mr-1" /> Premium
+app/business-profile/business-profile-content.tsx:1039:            className={`size-10 ${tier === "enterprise" ? "text-primary" : "text-primary"} mx-auto mb-3`}
+app/business-profile/business-profile-content.tsx:1045:            {tier === "enterprise"
+app/business-profile/business-profile-content.tsx:1047:              : tier === "premium"
+app/business-profile/business-profile-content.tsx:1048:              ? "All premium features are active. Upgrade to Enterprise for API access, unlimited mentions, and a dedicated account manager."
+app/business-profile/business-profile-content.tsx:1052:            {tier !== "enterprise" && (
+app/business-profile/business-profile-content.tsx:1055:                  {tier === "basic" ? "Upgrade to Premium" : "View Enterprise"}
+app/api/admin/notifications-health/route.ts:19:      pushSubscriptions,
+app/api/admin/notifications-health/route.ts:27:      adminClient.from("push_subscriptions").select("*", { count: "exact", head: true }),
+app/api/admin/notifications-health/route.ts:53:        pushSubscribers: pushSubscriptions.count || 0,
+app/api/enterprise/webhooks/route.ts:3:import { getApiAccessConfig } from "@/lib/enterprise"
+app/api/enterprise/webhooks/route.ts:8: * Enterprise Webhooks API
+app/api/enterprise/webhooks/route.ts:10: * GET    /api/enterprise/webhooks          — List all webhooks for the business
+app/api/enterprise/webhooks/route.ts:11: * POST   /api/enterprise/webhooks          — Create a new webhook
+app/api/enterprise/webhooks/route.ts:12: * PATCH  /api/enterprise/webhooks?id=<id>  — Update a webhook
+app/api/enterprise/webhooks/route.ts:13: * DELETE /api/enterprise/webhooks?id=<id>  — Delete a webhook
+app/api/enterprise/webhooks/route.ts:45:        { error: "Webhook integrations require an Enterprise plan." },
+app/api/enterprise/webhooks/route.ts:88:        { error: "Webhook integrations require an Enterprise plan." },
+app/api/enterprise/webhooks/route.ts:172:      return NextResponse.json({ error: "Webhook integrations require an Enterprise plan." }, { status: 403 })
+app/api/enterprise/webhooks/route.ts:241:      return NextResponse.json({ error: "Webhook integrations require an Enterprise plan." }, { status: 403 })
+app/api/enterprise/analytics/route.ts:3:import { getTierFeatures, isEnterprise } from "@/lib/enterprise"
+app/api/enterprise/analytics/route.ts:7: * Enterprise Analytics API
+app/api/enterprise/analytics/route.ts:9: * GET /api/enterprise/analytics
+app/api/enterprise/analytics/route.ts:10: * Returns real-time analytics data for enterprise business accounts.
+app/api/enterprise/analytics/route.ts:48:        { error: "API access is not enabled for your plan. Upgrade to Enterprise for API access." },
+app/api/enterprise/analytics/route.ts:120:    // Enterprise gets real-time and additional fields
+app/api/enterprise/analytics/route.ts:121:    if (isEnterprise(tier)) {
+app/api/enterprise/analytics/route.ts:138:    console.error("Enterprise analytics API error:", error)
+app/api/enterprise/reports/route.ts:3:import { getTierFeatures, getDefaultReportConfig, isEnterprise } from "@/lib/enterprise"
+app/api/enterprise/reports/route.ts:7: * Enterprise Reports API
+app/api/enterprise/reports/route.ts:9: * GET /api/enterprise/reports
+app/api/enterprise/reports/route.ts:11: * Enterprise: daily reports with trend analysis, competitor benchmarking, recommendations
+app/api/enterprise/reports/route.ts:12: * Premium: weekly reports with basic insights
+app/api/enterprise/reports/route.ts:50:        { error: "API access is not enabled for your plan. Upgrade to Enterprise for API access." },
+app/api/enterprise/reports/route.ts:67:          error: `Your ${tier} plan supports ${features.reportFrequency} reports. Upgrade to Enterprise for daily reports.`,
+app/api/enterprise/reports/route.ts:109:    // Enterprise-only report sections — computed from real metrics
+app/api/enterprise/reports/route.ts:110:    if (isEnterprise(tier)) {
+app/api/enterprise/reports/route.ts:260:    console.error("Enterprise reports API error:", error)
+app/api/business/reports/route.ts:10: * Report frequency (daily/weekly/monthly) is determined by subscription tier:
+app/api/business/reports/route.ts:12: *   - Premium: weekly
+app/api/business/reports/route.ts:13: *   - Enterprise: daily
+app/api/business/reports/route.ts:38:    // Get subscription tier
+app/api/business/reports/route.ts:40:      .from("business_subscriptions")
+app/api/push/subscribe/route.ts:13:    const { subscription } = await request.json()
+app/api/push/subscribe/route.ts:15:    if (!subscription?.endpoint || !subscription?.keys?.p256dh || !subscription?.keys?.auth) {
+app/api/push/subscribe/route.ts:16:      return NextResponse.json({ error: "Invalid subscription" }, { status: 400 })
+app/api/push/subscribe/route.ts:20:      .from("push_subscriptions")
+app/api/push/subscribe/route.ts:24:          endpoint: subscription.endpoint,
+app/api/push/subscribe/route.ts:25:          p256dh: subscription.keys.p256dh,
+app/api/push/subscribe/route.ts:26:          auth: subscription.keys.auth,
+app/api/push/subscribe/route.ts:33:      console.error("Error saving push subscription:", error)
+app/api/push/subscribe/route.ts:34:      return NextResponse.json({ error: "Failed to save subscription" }, { status: 500 })
+app/api/push/unsubscribe/route.ts:16:      // Remove a specific subscription
+app/api/push/unsubscribe/route.ts:18:        .from("push_subscriptions")
+app/api/push/unsubscribe/route.ts:23:      // Remove all subscriptions for this user
+app/api/push/unsubscribe/route.ts:25:        .from("push_subscriptions")
+app/business-analytics/business-analytics-content.tsx:41:  getBusinessSubscription,
+app/business-analytics/business-analytics-content.tsx:44:  type BusinessSubscription,
+app/business-analytics/business-analytics-content.tsx:47:import { EnterpriseAnalyticsDashboard } from "@/components/enterprise-analytics-dashboard"
+app/business-analytics/business-analytics-content.tsx:118:  const [subscription, setSubscription] = useState<BusinessSubscription | null>(null)
+app/business-analytics/business-analytics-content.tsx:139:    const sub = await getBusinessSubscription(biz.id)
+app/business-analytics/business-analytics-content.tsx:140:    setSubscription(sub)
+app/business-analytics/business-analytics-content.tsx:208:              Upgrade to Premium to unlock audience insights, geographic breakdown, engagement trends, and per-promotion performance metrics.
+app/business-analytics/business-analytics-content.tsx:211:              <Link href="/business">Upgrade to Premium</Link>
+app/business-analytics/business-analytics-content.tsx:493:      {/* Advanced / Real-time analytics section for premium+ tiers */}
+app/business-analytics/business-analytics-content.tsx:494:      {(tier === "premium" || tier === "enterprise") && (
+app/business-analytics/business-analytics-content.tsx:499:              {tier === "enterprise" ? "Real-time Analytics Dashboard" : "Advanced Analytics & Insights"}
+app/business-analytics/business-analytics-content.tsx:501:            {tier === "enterprise" && (
+app/business-analytics/business-analytics-content.tsx:507:          <EnterpriseAnalyticsDashboard tier={tier} businessId={businessId} promotionMetrics={{ views: totalViews, clicks: totalClicks, saves: totalSaves, shares: totalShares }} />
+app/creator/templates/page.tsx:456:                  Create and sell premium trip templates
+app/creator/page.tsx:92:    description: "Create and sell premium trip templates",
+app/creator/page.tsx:112:  { label: "70/30 Affiliate Split", desc: "Enhanced commission rate", icon: Percent },
+app/creator/page.tsx:474:                  All premium creator features are active. Explore your tools above or visit
+app/creators/page.tsx:11:import { BOOST_PACKAGES, AFFILIATE_COMMISSIONS } from "@/lib/tiers"
+app/creators/page.tsx:50:                <p className="text-4xl font-bold text-primary-foreground mt-1">$49</p>
+app/creators/page.tsx:61:                  "Enhanced affiliate commissions (70/30)",
+app/creators/page.tsx:110:                  description: "Create and sell premium trip templates to other travelers.",
+app/creators/page.tsx:161:          {/* Affiliate Commission Splits */}
+app/creators/page.tsx:166:                  <Percent className="size-5 text-primary" /> Affiliate Commission Splits
+app/creators/page.tsx:172:                  {AFFILIATE_COMMISSIONS.map((split) => (
+app/messages/page.tsx:204:  // Real-time subscription
+app/pricing/page.tsx:110:                { href: "/transactions", icon: <Crown className="size-5 text-primary" />, title: "Transactions", desc: "Bookings & commission tracking" },
+app/pricing/page.tsx:139:                    Local businesses pay $49–$399/mo to list promotions, get featured in discovery feeds, and connect with travelers through booking integration and mention highlights.
+app/promotion/[id]/page.tsx:68:    "Experience the world-famous Santorini sunset from the best vantage points on the island. This exclusive tour takes you to three premium locations to witness the spectacular sunset views while enjoying local wine and appetizers. Perfect for couples and photography enthusiasts.",
+app/promotion/[id]/page.tsx:103:      "Witness the famous Santorini sunset from three premium locations",
+components/help-support-settings.tsx:17:  getBusinessSubscriptionByUserId,
+components/help-support-settings.tsx:39:      const { subscription, businessTier } = await getBusinessSubscriptionByUserId(session.user.id)
+components/help-support-settings.tsx:40:      const effectiveTier = getEffectiveTier(subscription, businessTier)
+components/help-support-settings.tsx:107:                    {tier === "enterprise" ? "Enterprise" : "Premium"}
+components/enterprise-account-manager.tsx:7:import type { AccountManager } from "@/lib/enterprise"
+components/enterprise-account-manager.tsx:9:interface EnterpriseAccountManagerProps {
+components/enterprise-account-manager.tsx:13:export function EnterpriseAccountManager({ manager }: EnterpriseAccountManagerProps) {
+components/enterprise-account-manager.tsx:23:            <CardDescription>Your personal point of contact for all enterprise needs</CardDescription>
+components/enterprise-account-manager.tsx:69:              <a href={`mailto:${manager.email}?subject=Enterprise Support Request`}>
+components/webhook-management.tsx:105:      const res = await fetch("/api/enterprise/webhooks")
+components/webhook-management.tsx:133:      const res = await fetch("/api/enterprise/webhooks", {
+components/webhook-management.tsx:167:      const res = await fetch(`/api/enterprise/webhooks?id=${id}`, {
+components/webhook-management.tsx:185:      const res = await fetch(`/api/enterprise/webhooks?id=${id}`, {
+components/performance-report-settings.tsx:21:  getBusinessSubscriptionByUserId,
+components/performance-report-settings.tsx:42:      const { subscription, businessTier } = await getBusinessSubscriptionByUserId(session.user.id)
+components/performance-report-settings.tsx:43:      setTier(getEffectiveTier(subscription, businessTier))
+components/performance-report-settings.tsx:111:            Upgrade to Premium to receive weekly performance reports with detailed promotion analytics delivered to your inbox.
+components/performance-report-settings.tsx:114:            <Link href="/business">Upgrade to Premium</Link>
+components/performance-report-settings.tsx:140:            {frequency === "daily" ? "Enterprise" : "Premium"}
+components/enterprise-analytics-dashboard.tsx:76:interface EnterpriseAnalyticsDashboardProps {
+components/enterprise-analytics-dashboard.tsx:110:  subscriptionRevenue: number
+components/enterprise-analytics-dashboard.tsx:310:export function EnterpriseAnalyticsDashboard({ tier, promotionMetrics, businessId }: EnterpriseAnalyticsDashboardProps) {
+components/enterprise-analytics-dashboard.tsx:313:  const isEnterprise = tier === "enterprise"
+components/enterprise-analytics-dashboard.tsx:314:  const isPremium = tier === "premium"
+components/enterprise-analytics-dashboard.tsx:317:    promotions: [], bookings: [], subscriptionRevenue: 0,
+components/enterprise-analytics-dashboard.tsx:356:    // Fetch subscription revenue
+components/enterprise-analytics-dashboard.tsx:358:      .from("business_subscriptions")
+components/enterprise-analytics-dashboard.tsx:398:      subscriptionRevenue: subRevenue, totalBookingUsers: uniqueUsers,
+components/enterprise-analytics-dashboard.tsx:417:      ["Subscription MRR", `$${analytics.subscriptionRevenue}`],
+components/enterprise-analytics-dashboard.tsx:458:  const mrr = analytics.subscriptionRevenue
+components/enterprise-analytics-dashboard.tsx:647:  // ── Premium: "Advanced analytics + insights" ──────────────
+components/enterprise-analytics-dashboard.tsx:650:  const showKpiCards = isEnterprise || isPremium
+components/enterprise-analytics-dashboard.tsx:651:  const showSecondaryMetrics = isEnterprise || isPremium
+components/enterprise-analytics-dashboard.tsx:652:  const showRevenueTrend = isEnterprise || isPremium
+components/enterprise-analytics-dashboard.tsx:653:  const showFunnel = isEnterprise || isPremium
+components/enterprise-analytics-dashboard.tsx:654:  const showAudienceDemographics = isEnterprise || isPremium
+components/enterprise-analytics-dashboard.tsx:655:  const showGeography = isEnterprise || isPremium
+components/enterprise-analytics-dashboard.tsx:657:  // ── Enterprise: "Real-time analytics dashboard + full API access" ──
+components/enterprise-analytics-dashboard.tsx:662:  const showRealtimeMetrics = isEnterprise
+components/enterprise-analytics-dashboard.tsx:663:  const showApiAccess = isEnterprise
+components/enterprise-analytics-dashboard.tsx:664:  const showRevenueIntelligence = isEnterprise
+components/enterprise-analytics-dashboard.tsx:665:  const showForecast = isEnterprise
+components/enterprise-analytics-dashboard.tsx:666:  const showInsights = isEnterprise
+components/enterprise-analytics-dashboard.tsx:667:  const showCompetitorBenchmarks = isEnterprise
+components/enterprise-analytics-dashboard.tsx:668:  const showCohortRetention = isEnterprise
+components/enterprise-analytics-dashboard.tsx:669:  const showCustomerHealth = isEnterprise
+components/enterprise-analytics-dashboard.tsx:670:  const showDailyReports = isEnterprise
+components/enterprise-analytics-dashboard.tsx:671:  const showWebhooks = isEnterprise
+components/enterprise-analytics-dashboard.tsx:678:          <CardDescription>Upgrade to Premium or Enterprise to unlock advanced analytics.</CardDescription>
+components/enterprise-analytics-dashboard.tsx:696:              <a href="/business" className="text-primary font-medium hover:underline">Enterprise</a>.
+components/enterprise-analytics-dashboard.tsx:849:      {/* ── Revenue Intelligence (Enterprise) ────────────────────── */}
+components/enterprise-analytics-dashboard.tsx:866:                <p className="text-[11px] text-muted-foreground font-medium tracking-wide">Subscription MRR</p>
+components/enterprise-analytics-dashboard.tsx:952:      {/* ── Data-Driven Insights (Enterprise) ─────────────────────── */}
+components/enterprise-analytics-dashboard.tsx:1475:                {isEnterprise && computedGeography.length >= 2 && (
+components/enterprise-analytics-dashboard.tsx:1493:        {/* ── Competitor Benchmarks (Enterprise) ──────────────── */}
+components/enterprise-analytics-dashboard.tsx:1601:        {/* ── Cohort Retention (Enterprise) ───────────────────── */}
+components/enterprise-analytics-dashboard.tsx:1710:        {/* ── Webhooks (Enterprise) ──────────────────────────── */}
+components/enterprise-analytics-dashboard.tsx:1718:      {/* ── Premium → Enterprise Upgrade Banner ──────────────────── */}
+components/enterprise-analytics-dashboard.tsx:1719:      {isPremium && (
+components/enterprise-analytics-dashboard.tsx:1727:                <h3 className="text-sm font-bold text-foreground">Upgrade to Enterprise for the full real-time analytics dashboard</h3>
+components/profile-settings.tsx:17:import { EnterpriseBrandedProfile } from "@/components/enterprise-branded-profile"
+components/profile-settings.tsx:19:import type { EnterpriseBrandingConfig } from "@/lib/enterprise"
+components/profile-settings.tsx:21:  getBusinessSubscription,
+components/profile-settings.tsx:57:  const [brandingConfig, setBrandingConfig] = useState<EnterpriseBrandingConfig | null>(null)
+components/profile-settings.tsx:109:          // Fetch business data + subscription for tier-aware profile editing.
+components/profile-settings.tsx:121:            const sub = await getBusinessSubscription(biz.id)
+components/profile-settings.tsx:123:            setBrandingConfig(biz.branding_config as EnterpriseBrandingConfig | null)
+components/profile-settings.tsx:127:            // still renders for enterprise users who haven't formally created
+components/profile-settings.tsx:291:  const handleSaveBranding = async (config: EnterpriseBrandingConfig) => {
+components/profile-settings.tsx:600:    {/* Enterprise Branding Editor — only shown for business accounts */}
+components/profile-settings.tsx:602:      <EnterpriseBrandedProfile
+components/business-settings.tsx:50:import type { BusinessSubscription } from "@/lib/business-tier-service"
+components/business-settings.tsx:53:  getSubscriptionStatus,
+components/business-settings.tsx:54:} from "@/lib/subscription-lifecycle"
+components/business-settings.tsx:59:  cancelBusinessSubscription,
+components/business-settings.tsx:87:    description: "Boost posts, sell templates, earn enhanced affiliate commissions.",
+components/business-settings.tsx:90:    price: "$49/mo",
+components/business-settings.tsx:98:    price: "$49–$399/mo",
+components/business-settings.tsx:147:  const [subscription, setSubscription] = useState<BusinessSubscription | null>(null)
+components/business-settings.tsx:163:  // Load business preferences, subscription, and check for existing business record
+components/business-settings.tsx:170:        const { business: biz, subscription: sub } = await getBusinessProfileData()
+components/business-settings.tsx:176:            setSubscription(sub as BusinessSubscription)
+components/business-settings.tsx:207:          // Only use preference tier if no subscription overrides it
+components/business-settings.tsx:208:          if (prefs.selectedBusinessTier && !subscription) {
+components/business-settings.tsx:242:    if (!tierParam || !["basic", "premium", "enterprise"].includes(tierParam)) return
+components/business-settings.tsx:249:    } else if (subscription && tierParam !== subscription.tier) {
+components/business-settings.tsx:254:  }, [loaded, searchParams, hasBusinessRecord, subscription, tierParamProcessed])
+components/business-settings.tsx:312:    if (!subscription) {
+components/business-settings.tsx:318:    if (tier === subscription.tier && !subscription.pending_tier) return
+components/business-settings.tsx:321:    const isDowngrade = STANDARD_PRICES[tier] < STANDARD_PRICES[subscription.tier as BusinessTierSlug]
+components/business-settings.tsx:339:    if (!user || !subscription) return
+components/business-settings.tsx:343:      const result = await changeBusinessTier(subscription.id, tier)
+components/business-settings.tsx:354:      if (result.subscription) {
+components/business-settings.tsx:355:        setSubscription(result.subscription)
+components/business-settings.tsx:356:        setSelectedBusinessTier(result.subscription.tier as BusinessTierSlug)
+components/business-settings.tsx:357:        savePreferences(isBusinessMode, selectedType, result.subscription.tier as BusinessTierSlug)
+components/business-settings.tsx:360:      const subStatus = result.subscription ? getSubscriptionStatus(result.subscription) : null
+components/business-settings.tsx:364:        const currentTier = BUSINESS_TIERS.find(t => t.slug === result.subscription?.tier)
+components/business-settings.tsx:377:          description: "Your subscription has been updated.",
+components/business-settings.tsx:384:        subscription.tier as BusinessTierSlug,
+components/business-settings.tsx:387:        subscription.current_period_end || null
+components/business-settings.tsx:391:      if (result.subscription && !subStatus?.pendingDowngradeTo) {
+components/business-settings.tsx:402:            .update({ business_tier: result.subscription.tier })
+components/business-settings.tsx:418:  const handleCancelSubscription = async () => {
+components/business-settings.tsx:419:    if (!subscription) return
+components/business-settings.tsx:422:      const result = await cancelBusinessSubscription(subscription.id)
+components/business-settings.tsx:426:          description: result.error || "Failed to cancel subscription.",
+components/business-settings.tsx:431:      if (result.subscription) {
+components/business-settings.tsx:432:        setSubscription(result.subscription)
+components/business-settings.tsx:434:      const periodEnd = subscription.current_period_end
+components/business-settings.tsx:435:        ? new Date(subscription.current_period_end).toLocaleDateString()
+components/business-settings.tsx:438:        title: "Subscription canceled",
+components/business-settings.tsx:442:      console.error("Error canceling subscription:", error)
+components/business-settings.tsx:445:        description: error?.message || "Failed to cancel subscription.",
+components/business-settings.tsx:454:    if (!subscription) return
+components/business-settings.tsx:457:      const result = await resubscribeBusiness(subscription.id)
+components/business-settings.tsx:466:      if (result.subscription) {
+components/business-settings.tsx:467:        setSubscription(result.subscription)
+components/business-settings.tsx:471:        description: "Your subscription has been reactivated. No additional charge for this billing period.",
+components/business-settings.tsx:481:    if (!subscription) return
+components/business-settings.tsx:484:      const result = await changeBusinessTier(subscription.id, subscription.tier as BusinessTierSlug)
+components/business-settings.tsx:485:      if (result.success && result.subscription) {
+components/business-settings.tsx:486:        setSubscription(result.subscription)
+components/business-settings.tsx:489:          description: `You'll stay on the ${BUSINESS_TIERS.find(t => t.slug === subscription.tier)?.name || subscription.tier} plan.`,
+components/business-settings.tsx:531:        // Also load subscription for the new business
+components/business-settings.tsx:535:            .from("business_subscriptions")
+components/business-settings.tsx:541:            setSubscription(sub as BusinessSubscription)
+components/business-settings.tsx:685:                ? "You're on the Creator tier at $49/month."
+components/business-settings.tsx:686:                : "Choose a Business subscription that fits your needs."}
+components/business-settings.tsx:707:                {/* Subscription status banners */}
+components/business-settings.tsx:708:                {subscription?.cancel_at_period_end && (
+components/business-settings.tsx:713:                      You have access to all {BUSINESS_TIERS.find(t => t.slug === subscription.tier)?.name} features until{" "}
+components/business-settings.tsx:714:                      {new Date(subscription.current_period_end).toLocaleDateString()}.
+components/business-settings.tsx:728:                {subscription?.pending_tier && !subscription.cancel_at_period_end && (
+components/business-settings.tsx:733:                      Your plan will switch to {BUSINESS_TIERS.find(t => t.slug === subscription.pending_tier)?.name}{" "}
+components/business-settings.tsx:734:                      (${BUSINESS_TIERS.find(t => t.slug === subscription.pending_tier)?.price}/mo) on{" "}
+components/business-settings.tsx:735:                      {new Date(subscription.current_period_end).toLocaleDateString()}.
+components/business-settings.tsx:736:                      You keep all {BUSINESS_TIERS.find(t => t.slug === subscription.tier)?.name} features until then.
+components/business-settings.tsx:751:                {subscription && subscription.current_period_end && !subscription.cancel_at_period_end && !subscription.pending_tier && (() => {
+components/business-settings.tsx:752:                  const periodEnd = new Date(subscription.current_period_end)
+components/business-settings.tsx:755:                  const currentTier = BUSINESS_TIERS.find(t => t.slug === subscription.tier)
+components/business-settings.tsx:772:                  const isCurrent = subscription?.tier === tier.slug
+components/business-settings.tsx:773:                  const isSelected = !subscription && selectedBusinessTier === tier.slug
+components/business-settings.tsx:774:                  const isPendingDowngrade = subscription?.pending_tier === tier.slug
+components/business-settings.tsx:775:                  const isUpgradeFromCurrent = subscription && STANDARD_PRICES[tier.slug] > STANDARD_PRICES[subscription.tier as BusinessTierSlug]
+components/business-settings.tsx:776:                  const isDowngradeFromCurrent = subscription && STANDARD_PRICES[tier.slug] < STANDARD_PRICES[subscription.tier as BusinessTierSlug]
+components/business-settings.tsx:781:                  if (isUpgradeFromCurrent && subscription?.current_period_start && subscription?.current_period_end) {
+components/business-settings.tsx:783:                      subscription.tier as BusinessTierSlug,
+components/business-settings.tsx:785:                      subscription.current_period_start,
+components/business-settings.tsx:786:                      subscription.current_period_end
+components/business-settings.tsx:797:                      disabled={actionLoading || (isCurrent && !subscription?.pending_tier && !subscription?.cancel_at_period_end)}
+components/business-settings.tsx:871:                {subscription && subscription.status === "active" && !subscription.cancel_at_period_end && (
+components/business-settings.tsx:876:                    onClick={handleCancelSubscription}
+components/business-settings.tsx:884:                    Cancel subscription
+components/business-settings.tsx:888:                {subscription?.cancel_at_period_end && (
+components/business-settings.tsx:1092:          {pendingDowngradeTier && subscription && (() => {
+components/business-settings.tsx:1093:            const currentTier = BUSINESS_TIERS.find(t => t.slug === subscription.tier)
+components/business-settings.tsx:1095:            const periodEnd = subscription.current_period_end
+components/business-settings.tsx:1096:              ? new Date(subscription.current_period_end)
+components/enterprise-badge.tsx:7:interface EnterpriseBadgeProps {
+components/enterprise-badge.tsx:21:  premium: {
+components/enterprise-badge.tsx:27:  enterprise: {
+components/enterprise-badge.tsx:29:    label: "Enterprise",
+components/enterprise-badge.tsx:41:export function EnterpriseBadge({ tier, size = "md", showLabel = true, className = "" }: EnterpriseBadgeProps) {
+components/enterprise-badge.tsx:59:interface EnterpriseProfileBadgeProps {
+components/enterprise-badge.tsx:64:export function EnterpriseProfileBadge({ tier, businessName }: EnterpriseProfileBadgeProps) {
+components/enterprise-badge.tsx:65:  if (tier !== "enterprise") {
+components/enterprise-badge.tsx:69:        {tier === "premium" && <CheckCircle2 className="size-5 text-primary" />}
+components/enterprise-badge.tsx:80:          ENTERPRISE
+components/enterprise-badge.tsx:92:  if (tier !== "enterprise") return null
+components/payment-settings.tsx:35:      description: "Premium Subscription",
+components/payment-settings.tsx:42:      description: "Premium Subscription",
+components/affiliate-link-generator.tsx:100:        <CardDescription>Create trackable links to earn commission on bookings</CardDescription>
+components/affiliate-link-generator.tsx:236:              Share this link to earn commission on any bookings made through it
+components/enterprise-branded-profile.tsx:20:import type { EnterpriseBrandingConfig } from "@/lib/enterprise"
+components/enterprise-branded-profile.tsx:21:import { DEFAULT_BRANDING_CONFIG } from "@/lib/enterprise"
+components/enterprise-branded-profile.tsx:23:interface EnterpriseBrandedProfileProps {
+components/enterprise-branded-profile.tsx:25:  brandingConfig?: EnterpriseBrandingConfig | null
+components/enterprise-branded-profile.tsx:26:  onSave?: (config: EnterpriseBrandingConfig) => Promise<void> | void
+components/enterprise-branded-profile.tsx:69:const CTA_STYLES: { value: EnterpriseBrandingConfig["ctaButtonStyle"]; label: string }[] = [
+components/enterprise-branded-profile.tsx:75:const LOGO_POSITIONS: { value: EnterpriseBrandingConfig["logoPosition"]; label: string }[] = [
+components/enterprise-branded-profile.tsx:81:export function EnterpriseBrandedProfile({
+components/enterprise-branded-profile.tsx:86:}: EnterpriseBrandedProfileProps) {
+components/enterprise-branded-profile.tsx:87:  const isEnterprise = tier === "enterprise"
+components/enterprise-branded-profile.tsx:88:  const [config, setConfig] = useState<EnterpriseBrandingConfig>(
+components/enterprise-branded-profile.tsx:92:  const updateField = <K extends keyof EnterpriseBrandingConfig>(
+components/enterprise-branded-profile.tsx:94:    value: EnterpriseBrandingConfig[K]
+components/enterprise-branded-profile.tsx:99:  if (!isEnterprise) {
+components/enterprise-branded-profile.tsx:110:                Available exclusively on the Enterprise plan.
+components/enterprise-branded-profile.tsx:134:              Upgrade to <a href="/business" className="text-primary font-medium hover:underline">Enterprise ($399/mo)</a> to
+components/enterprise-branded-profile.tsx:159:            Enterprise
+components/paywall-gate.tsx:138:    let businessTier: "basic" | "premium" | "enterprise" | null = null
+components/paywall-gate.tsx:153:    // If business account, check actual subscription tier
+components/paywall-gate.tsx:162:        businessTier = (biz.business_tier || "basic") as "basic" | "premium" | "enterprise"
+components/paywall-gate.tsx:165:          .from("business_subscriptions")
+components/paywall-gate.tsx:172:          businessTier = sub.tier as "basic" | "premium" | "enterprise"
+components/paywall-gate.tsx:266:              Subscription required
+lib/tiers.ts:4:import type { BusinessTierConfig } from "./enterprise"
+lib/tiers.ts:40:    price: "$49",
+lib/tiers.ts:49:      "Enhanced affiliate commissions (70/30)",
+lib/tiers.ts:59:    price: "$49–$399",
+lib/tiers.ts:71:      "Dedicated support (Enterprise)",
+lib/tiers.ts:73:      "Revenue & commission reports",
+lib/tiers.ts:78:// ─── Business Advertising Subscription Tiers ───────────────────
+lib/tiers.ts:80:export type BusinessTierSlug = "basic" | "premium" | "enterprise"
+lib/tiers.ts:107:    slug: "premium",
+lib/tiers.ts:108:    name: "Premium",
+lib/tiers.ts:124:    slug: "enterprise",
+lib/tiers.ts:125:    name: "Enterprise",
+lib/tiers.ts:129:      "Top-tier placement + enterprise badge",
+lib/tiers.ts:143:// ─── Enterprise Feature Comparison (for /business page) ─────────
+lib/tiers.ts:148:  premium: string
+lib/tiers.ts:149:  enterprise: string
+lib/tiers.ts:153:export const ENTERPRISE_FEATURE_COMPARISON: FeatureComparison[] = [
+lib/tiers.ts:154:  { feature: "Listing placement", basic: "Standard", premium: "Featured", enterprise: "Top-tier + enterprise badge", category: "placement" },
+lib/tiers.ts:155:  { feature: "Profile badge", basic: "\u2014", premium: "Verified", enterprise: "Enterprise badge", category: "placement" },
+lib/tiers.ts:156:  { feature: "Business profile", basic: "Standard", premium: "Enhanced", enterprise: "\u2713 Full branding suite", category: "profile" },
+lib/tiers.ts:157:  { feature: "Analytics", basic: "Basic dashboard", premium: "Advanced + insights", enterprise: "Real-time + API access", category: "analytics" },
+lib/tiers.ts:158:  { feature: "API access", basic: "\u2014", premium: "\u2014", enterprise: "\u2713 Full REST API", category: "analytics" },
+lib/tiers.ts:159:  { feature: "Support", basic: "Email", premium: "Priority", enterprise: "Dedicated account manager", category: "support" },
+lib/tiers.ts:160:  { feature: "Performance reports", basic: "Monthly", premium: "Weekly", enterprise: "Daily + trend analysis", category: "analytics" },
+lib/tiers.ts:161:  { feature: "Report exports", basic: "\u2014", premium: "CSV", enterprise: "CSV, PDF, JSON (white-label)", category: "analytics" },
+lib/tiers.ts:162:  { feature: "Booking integration", basic: "\u2014", premium: "\u2713", enterprise: "\u2713 Priority placement", category: "booking" },
+lib/tiers.ts:163:  { feature: "Mention Highlights", basic: "\u2014", premium: "5/mo included", enterprise: "Unlimited (auto-highlight)", category: "mentions" },
+lib/tiers.ts:164:  { feature: "Webhook integrations", basic: "\u2014", premium: "\u2014", enterprise: "Up to 10", category: "analytics" },
+lib/tiers.ts:165:  { feature: "Competitor benchmarking", basic: "\u2014", premium: "\u2014", enterprise: "\u2713", category: "analytics" },
+lib/tiers.ts:245:// ─── Affiliate Commission Splits ───────────────────────────────
+lib/tiers.ts:247:export interface AffiliateCommission {
+lib/tiers.ts:253:export const AFFILIATE_COMMISSIONS: AffiliateCommission[] = [
+lib/enterprise.ts:1:// Enterprise Business Plan Feature Service
+lib/enterprise.ts:6:// ─── Enterprise Tier Limits ─────────────────────────────────────
+lib/enterprise.ts:20:  badgeType: "none" | "verified" | "enterprise"
+lib/enterprise.ts:74:  premium: {
+lib/enterprise.ts:75:    slug: "premium",
+lib/enterprise.ts:104:  enterprise: {
+lib/enterprise.ts:105:    slug: "enterprise",
+lib/enterprise.ts:117:      badgeType: "enterprise",
+lib/enterprise.ts:158:export function isEnterprise(tier: BusinessTierSlug): boolean {
+lib/enterprise.ts:159:  return tier === "enterprise"
+lib/enterprise.ts:198:    case "enterprise":
+lib/enterprise.ts:200:    case "premium":
+lib/enterprise.ts:210:    case "enterprise":
+lib/enterprise.ts:212:    case "premium":
+lib/enterprise.ts:220:// ─── Enterprise Branding Config ──────────────────────────────────
+lib/enterprise.ts:222:export interface EnterpriseBrandingConfig {
+lib/enterprise.ts:237:export const DEFAULT_BRANDING_CONFIG: EnterpriseBrandingConfig = {
+lib/enterprise.ts:263:export const ENTERPRISE_ACCOUNT_MANAGERS: AccountManager[] = [
+lib/enterprise.ts:277:    title: "Enterprise Account Director",
+lib/enterprise.ts:300:    includeMetrics: tier === "enterprise"
+lib/enterprise.ts:302:      : tier === "premium"
+lib/enterprise.ts:306:    includeCompetitorBenchmark: tier === "enterprise",
+lib/enterprise.ts:307:    includeTrendAnalysis: tier === "enterprise",
+lib/enterprise.ts:308:    includeRecommendations: tier === "enterprise",
+lib/enterprise.ts:309:    deliveryMethod: tier === "enterprise" ? "both" : "email",
+lib/enterprise.ts:325:  if (tier !== "enterprise") {
+lib/enterprise.ts:339:      "/api/enterprise/analytics",
+lib/enterprise.ts:340:      "/api/enterprise/reports",
+lib/enterprise.ts:341:      "/api/enterprise/promotions",
+lib/enterprise.ts:342:      "/api/enterprise/mentions",
+lib/enterprise.ts:343:      "/api/enterprise/bookings",
+lib/enterprise.ts:344:      "/api/enterprise/profile",
+lib/enterprise.ts:345:      "/api/enterprise/webhooks",
+lib/discovery-algorithm.ts:6:import { getPlacementBoost, getBookingPlacementPriority } from "@/lib/enterprise"
+lib/discovery-algorithm.ts:469:    // Fetch business subscription tiers for featured placement boost
+lib/discovery-algorithm.ts:475:        .select("user_id, business_subscriptions(tier, status)")
+lib/discovery-algorithm.ts:480:          const subs = (biz as any).business_subscriptions
+lib/discovery-algorithm.ts:514:      // Apply featured placement boost for premium/enterprise business accounts
+lib/push-notifications.ts:35: * Automatically removes stale/expired subscriptions.
+lib/push-notifications.ts:47:  const { data: subscriptions, error } = await supabase
+lib/push-notifications.ts:48:    .from("push_subscriptions")
+lib/push-notifications.ts:52:  if (error || !subscriptions?.length) {
+lib/push-notifications.ts:62:    subscriptions.map(async (sub) => {
+lib/push-notifications.ts:74:        // 404 or 410 means the subscription is no longer valid
+lib/push-notifications.ts:84:  // Clean up expired subscriptions
+lib/push-notifications.ts:87:      .from("push_subscriptions")
+lib/creator-service.ts:2:import { BOOST_PACKAGES, AFFILIATE_COMMISSIONS } from "@/lib/tiers"
+lib/creator-service.ts:629:// ─── Enhanced Affiliate Commission (70/30) ───────────────────
+lib/creator-service.ts:631:export function getAffiliateCommission(userTier: string): {
+lib/email-notifications.ts:599:  const TIER_NAMES: Record<string, string> = { basic: "Basic", premium: "Premium", enterprise: "Enterprise" }
+lib/email-notifications.ts:600:  const TIER_PRICES: Record<string, number> = { basic: 49, premium: 149, enterprise: 399 }
+lib/database.types.ts:535:          business_tier: "basic" | "premium" | "enterprise"
+lib/database.types.ts:541:          enterprise_badge_enabled: boolean
+lib/database.types.ts:560:          business_tier?: "basic" | "premium" | "enterprise"
+lib/database.types.ts:566:          enterprise_badge_enabled?: boolean
+lib/database.types.ts:585:          business_tier?: "basic" | "premium" | "enterprise"
+lib/database.types.ts:591:          enterprise_badge_enabled?: boolean
+lib/database.types.ts:739:      business_subscriptions: {
+lib/database.types.ts:743:          tier: "basic" | "premium" | "enterprise"
+lib/database.types.ts:750:          pending_tier: "basic" | "premium" | "enterprise" | null
+lib/database.types.ts:759:          tier: "basic" | "premium" | "enterprise"
+lib/database.types.ts:766:          pending_tier?: "basic" | "premium" | "enterprise" | null
+lib/database.types.ts:775:          tier?: "basic" | "premium" | "enterprise"
+lib/database.types.ts:782:          pending_tier?: "basic" | "premium" | "enterprise" | null
+lib/database.types.ts:950:export type BusinessSubscription = Database["public"]["Tables"]["business_subscriptions"]["Row"]
+lib/paywall.ts:3:// Central config for all subscription gating. Every spoke page
+lib/paywall.ts:10:// business_subscriptions.pricing_override.
+lib/paywall.ts:70:    requiredTier: "premium",  // locked for basic
+lib/paywall.ts:73:    upgradeMessage: "Upgrade to Premium to unlock audience insights, geographic data, and engagement trends.",
+lib/paywall.ts:77:    requiredTier: "premium",  // locked for basic
+lib/paywall.ts:80:    upgradeMessage: "Upgrade to Premium to highlight organic mentions and boost visibility.",
+lib/paywall.ts:83:    label: "Transactions & Commission",
+lib/paywall.ts:84:    requiredTier: "premium",
+lib/paywall.ts:87:    upgradeMessage: "Upgrade to Premium to access booking revenue and commission tracking.",
+lib/paywall.ts:122:    upgradeMessage: "Upgrade to Creator to create and sell premium trip templates.",
+lib/paywall.ts:137:  premium: 1,
+lib/paywall.ts:138:  enterprise: 2,
+lib/paywall.ts:151:// Per-business price adjustments stored in business_subscriptions.
+lib/paywall.ts:168:  premium: 149,
+lib/paywall.ts:169:  enterprise: 399,
+lib/business-plan.ts:28:  premium: {
+lib/business-plan.ts:38:  enterprise: {
+lib/business-plan.ts:65:      reason: `Your ${tier} plan allows up to ${limits.maxActivePromotions} active promotions. Upgrade to Premium for unlimited promotions.`,
+lib/business-tier-service.ts:5:export interface BusinessSubscription {
+lib/business-tier-service.ts:36:  premium: {
+lib/business-tier-service.ts:47:  enterprise: {
+lib/business-tier-service.ts:66:export async function getBusinessSubscription(
+lib/business-tier-service.ts:68:): Promise<BusinessSubscription | null> {
+lib/business-tier-service.ts:72:    // First try to find an active subscription
+lib/business-tier-service.ts:74:      .from("business_subscriptions")
+lib/business-tier-service.ts:83:      console.error("Error fetching active business subscription:", activeError)
+lib/business-tier-service.ts:86:    // Fall back to a canceled subscription that is still within its paid period
+lib/business-tier-service.ts:88:      .from("business_subscriptions")
+lib/business-tier-service.ts:96:      console.error("Error fetching canceled business subscription:", canceledError)
+lib/business-tier-service.ts:105:export async function getBusinessSubscriptionByUserId(
+lib/business-tier-service.ts:107:): Promise<{ subscription: BusinessSubscription | null; businessId: string | null; businessTier: BusinessTierSlug | null }> {
+lib/business-tier-service.ts:116:    if (!business) return { subscription: null, businessId: null, businessTier: null }
+lib/business-tier-service.ts:118:    const subscription = await getBusinessSubscription(business.id)
+lib/business-tier-service.ts:120:      subscription,
+lib/business-tier-service.ts:125:    return { subscription: null, businessId: null, businessTier: null }
+lib/business-tier-service.ts:131: * - Active subscriptions return their tier.
+lib/business-tier-service.ts:132: * - Canceled subscriptions still return their paid tier if within the billing period.
+lib/business-tier-service.ts:136:  subscription: BusinessSubscription | null,
+lib/business-tier-service.ts:139:  if (!subscription) return fallbackTier || "basic"
+lib/business-tier-service.ts:141:  if (subscription.status === "active") return subscription.tier
+lib/business-tier-service.ts:145:    subscription.status === "canceled" &&
+lib/business-tier-service.ts:146:    subscription.current_period_end &&
+lib/business-tier-service.ts:147:    new Date(subscription.current_period_end) > new Date()
+lib/business-tier-service.ts:149:    return subscription.tier
+lib/business-tier-service.ts:200:// Featured feed score boost for premium/enterprise businesses
+lib/business-tier-service.ts:203:    case "enterprise":
+lib/business-tier-service.ts:205:    case "premium":
+lib/subscription-lifecycle.ts:4:import type { BusinessSubscription } from "@/lib/business-tier-service"
+lib/subscription-lifecycle.ts:9:  premium: 1,
+lib/subscription-lifecycle.ts:10:  enterprise: 2,
+lib/subscription-lifecycle.ts:51:// ─── Subscription Actions ────────────────────────────────────
+lib/subscription-lifecycle.ts:53:export interface SubscriptionActionResult {
+lib/subscription-lifecycle.ts:56:  subscription?: BusinessSubscription
+lib/subscription-lifecycle.ts:61: * Subscribe to a tier (new subscription or resubscribe in same period).
+lib/subscription-lifecycle.ts:63: * Rule 1: If the user already has a canceled subscription within the current
+lib/subscription-lifecycle.ts:69:): Promise<SubscriptionActionResult> {
+lib/subscription-lifecycle.ts:74:    // Check for existing subscription (active or recently canceled)
+lib/subscription-lifecycle.ts:76:      .from("business_subscriptions")
+lib/subscription-lifecycle.ts:89:        .from("business_subscriptions")
+lib/subscription-lifecycle.ts:102:      return { success: true, subscription: data, chargeAmount: 0 }
+lib/subscription-lifecycle.ts:105:    // Case: Reactivate a cancel-at-period-end subscription — no charge
+lib/subscription-lifecycle.ts:113:        .from("business_subscriptions")
+lib/subscription-lifecycle.ts:125:      return { success: true, subscription: data, chargeAmount: 0 }
+lib/subscription-lifecycle.ts:128:    // Case: New subscription
+lib/subscription-lifecycle.ts:136:        .from("business_subscriptions")
+lib/subscription-lifecycle.ts:153:      return { success: true, subscription: data, chargeAmount: price }
+lib/subscription-lifecycle.ts:158:      .from("business_subscriptions")
+lib/subscription-lifecycle.ts:172:    return { success: true, subscription: data, chargeAmount: price }
+lib/subscription-lifecycle.ts:180: * Cancel a subscription.
+lib/subscription-lifecycle.ts:183: * current_period_end. The subscription is marked cancel_at_period_end.
+lib/subscription-lifecycle.ts:185:export async function cancelSubscription(
+lib/subscription-lifecycle.ts:186:  subscriptionId: string
+lib/subscription-lifecycle.ts:187:): Promise<SubscriptionActionResult> {
+lib/subscription-lifecycle.ts:193:      .from("business_subscriptions")
+lib/subscription-lifecycle.ts:200:      .eq("id", subscriptionId)
+lib/subscription-lifecycle.ts:206:    return { success: true, subscription: data }
+lib/subscription-lifecycle.ts:208:    console.error("Error canceling subscription:", error)
+lib/subscription-lifecycle.ts:219:  subscriptionId: string
+lib/subscription-lifecycle.ts:220:): Promise<SubscriptionActionResult> {
+lib/subscription-lifecycle.ts:226:      .from("business_subscriptions")
+lib/subscription-lifecycle.ts:232:      .eq("id", subscriptionId)
+lib/subscription-lifecycle.ts:237:    return { success: true, subscription: data, chargeAmount: 0 }
+lib/subscription-lifecycle.ts:254:  subscriptionId: string,
+lib/subscription-lifecycle.ts:256:): Promise<SubscriptionActionResult> {
+lib/subscription-lifecycle.ts:261:    // Fetch current subscription
+lib/subscription-lifecycle.ts:263:      .from("business_subscriptions")
+lib/subscription-lifecycle.ts:265:      .eq("id", subscriptionId)
+lib/subscription-lifecycle.ts:269:      throw new Error("Subscription not found")
+lib/subscription-lifecycle.ts:276:          .from("business_subscriptions")
+lib/subscription-lifecycle.ts:281:          .eq("id", subscriptionId)
+lib/subscription-lifecycle.ts:286:        return { success: true, subscription: data, chargeAmount: 0 }
+lib/subscription-lifecycle.ts:288:      return { success: true, subscription: currentSub, chargeAmount: 0 }
+lib/subscription-lifecycle.ts:291:    // Ensure billing period dates exist (fix for subscriptions created before period tracking)
+lib/subscription-lifecycle.ts:301:        .from("business_subscriptions")
+lib/subscription-lifecycle.ts:309:        .eq("id", subscriptionId)
+lib/subscription-lifecycle.ts:314:      return { success: true, subscription: data, chargeAmount: 0 }
+lib/subscription-lifecycle.ts:327:      .from("business_subscriptions")
+lib/subscription-lifecycle.ts:337:      .eq("id", subscriptionId)
+lib/subscription-lifecycle.ts:342:    return { success: true, subscription: data, chargeAmount: proratedAmount }
+lib/subscription-lifecycle.ts:349:// ─── Subscription Status Helpers ─────────────────────────────
+lib/subscription-lifecycle.ts:351:export interface SubscriptionStatus {
+lib/subscription-lifecycle.ts:354:  /** Whether the subscription will cancel at period end */
+lib/subscription-lifecycle.ts:360:  /** Whether the subscription is within a paid period */
+lib/subscription-lifecycle.ts:364:export function getSubscriptionStatus(
+lib/subscription-lifecycle.ts:365:  subscription: BusinessSubscription | null
+lib/subscription-lifecycle.ts:366:): SubscriptionStatus {
+lib/subscription-lifecycle.ts:367:  if (!subscription) {
+lib/subscription-lifecycle.ts:378:  const periodEnd = subscription.current_period_end
+lib/subscription-lifecycle.ts:379:    ? new Date(subscription.current_period_end)
+lib/subscription-lifecycle.ts:384:    activeTier: subscription.tier,
+lib/subscription-lifecycle.ts:385:    willCancel: subscription.cancel_at_period_end,
+lib/subscription-lifecycle.ts:386:    pendingDowngradeTo: subscription.pending_tier || null,
+lib/subscription-lifecycle.ts:387:    periodEnd: subscription.current_period_end || null,
+lib/commission.ts:1:// Commission calculation utilities for affiliate earnings
+lib/commission.ts:9:// Commission split percentages by user tier
+lib/commission.ts:10:const COMMISSION_SPLITS: Record<string, { user: number; platform: number }> = {
+lib/commission.ts:16:export interface CommissionBreakdown {
+lib/commission.ts:18:  userCommission: number
+lib/commission.ts:19:  platformCommission: number
+lib/commission.ts:25: * Calculate the commission split for a given gross amount and user tier.
+lib/commission.ts:27:export function calculateCommission(
+lib/commission.ts:30:): CommissionBreakdown {
+lib/commission.ts:31:  const split = COMMISSION_SPLITS[userTier] || COMMISSION_SPLITS.user
+lib/commission.ts:33:  const userCommission = Math.round(grossAmount * split.user * 100) / 100
+lib/commission.ts:34:  const platformCommission = Math.round(grossAmount * split.platform * 100) / 100
+lib/commission.ts:38:    userCommission,
+lib/commission.ts:39:    platformCommission,
+lib/commission.ts:46: * Estimate commission for a product purchase based on typical partner rates.
+lib/commission.ts:48:export function estimateProductCommission(
+lib/commission.ts:52:): CommissionBreakdown {
+lib/commission.ts:53:  // Typical affiliate commission rates by partner
+lib/commission.ts:63:  const grossCommission = Math.round(productPrice * partnerRate * 100) / 100
+lib/commission.ts:65:  return calculateCommission(grossCommission, userTier)
+lib/commission.ts:79:}): Promise<{ success: boolean; commission?: CommissionBreakdown; error?: string }> {
+lib/commission.ts:82:  const commission = calculateCommission(grossAmount, userTier)
+lib/commission.ts:91:        gross_amount: commission.grossAmount,
+lib/commission.ts:92:        user_commission: commission.userCommission,
+lib/commission.ts:93:        platform_commission: commission.platformCommission,
+lib/commission.ts:104:    return { success: true, commission }

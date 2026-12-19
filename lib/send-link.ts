@@ -10,6 +10,8 @@
  *                       brings it back, on this device or another.
  */
 
+import { LEGAL_VERSION } from "@/lib/legal/meta"
+
 export type SendLinkAnswer =
   /** Signed in on this device: carry on and send. */
   | { status: "signed-in" }
@@ -109,8 +111,8 @@ export function safeNext(raw: string | null | undefined, fallback = "/dashboard"
 /** The largest plan the server will hold for someone: a cover photo fits, a film does not. */
 export const MAX_PENDING_BYTES = 3_000_000
 
-/** Version of the terms a one-field account agrees to by continuing. */
-export const TERMS_VERSION = "1.0.0"
+/** Version of the terms a one-field account agrees to by continuing (story 104: one number for every sign-up). */
+export const TERMS_VERSION = LEGAL_VERSION
 
 /** Story 102: is the device offline right now? Only then do we say "check your connection". */
 export function deviceOffline(): boolean {

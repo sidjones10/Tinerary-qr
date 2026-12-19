@@ -58,7 +58,7 @@ export function SettingsNav({ activeSection, setActiveSection }: SettingsNavProp
       </div>
 
       <nav className="space-y-1">
-        {navItems.map((item) => (
+        {navItems.filter((item) => !item.phase2 || PHASE_2_ENABLED).map((item) => (
           <button
             key={item.id}
             onClick={() => setActiveSection(item.id)}
@@ -77,6 +77,16 @@ export function SettingsNav({ activeSection, setActiveSection }: SettingsNavProp
           </button>
         ))}
       </nav>
+
+      {/* Story 104: settings links to the same two pages as sign-up. */}
+      <p className="flex gap-4 px-4 text-sm">
+        <Link href="/terms" className="inline-flex min-h-[44px] items-center font-semibold text-brand-ink underline underline-offset-4">
+          terms
+        </Link>
+        <Link href="/privacy" className="inline-flex min-h-[44px] items-center font-semibold text-brand-ink underline underline-offset-4">
+          privacy policy
+        </Link>
+      </p>
 
       <div className="pt-6 border-t">
         <Button

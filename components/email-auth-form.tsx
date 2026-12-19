@@ -1,6 +1,7 @@
 // components/email-auth-form.tsx
 "use client"
 
+import { LEGAL_VERSION } from "@/lib/legal/meta"
 import type React from "react"
 import { useState, useEffect } from "react"
 import Link from "next/link"
@@ -302,9 +303,9 @@ export default function EmailAuthForm() {
             date_of_birth: dateOfBirth,
             account_type: accountType,
             tos_accepted_at: now,
-            tos_version: "1.0.0",
+            tos_version: LEGAL_VERSION,
             privacy_policy_accepted_at: now,
-            privacy_policy_version: "1.0.0",
+            privacy_policy_version: LEGAL_VERSION,
             data_processing_consent: true,
             marketing_consent: marketingAccepted,
           })
@@ -312,10 +313,10 @@ export default function EmailAuthForm() {
 
         // Record consent in audit log (consent_records table)
         await supabase.from("consent_records").insert([
-          { user_id: userId, consent_type: "tos", consent_version: "1.0.0", consent_given: true },
-          { user_id: userId, consent_type: "privacy_policy", consent_version: "1.0.0", consent_given: true },
-          { user_id: userId, consent_type: "data_processing", consent_version: "1.0.0", consent_given: true },
-          { user_id: userId, consent_type: "marketing", consent_version: "1.0.0", consent_given: marketingAccepted },
+          { user_id: userId, consent_type: "tos", consent_version: LEGAL_VERSION, consent_given: true },
+          { user_id: userId, consent_type: "privacy_policy", consent_version: LEGAL_VERSION, consent_given: true },
+          { user_id: userId, consent_type: "data_processing", consent_version: LEGAL_VERSION, consent_given: true },
+          { user_id: userId, consent_type: "marketing", consent_version: LEGAL_VERSION, consent_given: marketingAccepted },
         ])
 
         // Process referral (non-blocking)

@@ -288,8 +288,8 @@ export function startMock() {
       table("guest_rsvps_removed").push(...rows.splice(at, 1))
       return true
     },
-    // Migration 132: names go to people on the plan. Anyone else gets their
-    // own answer only.
+    // Migrations 132 and 137: names go to the owner and to people on the plan
+    // who are in or a maybe. Anyone else gets counts and their own answer.
     trip_whos_in: (args, user) => {
       const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
       if (!trip) return []
@@ -300,9 +300,12 @@ export function startMock() {
       const mine = (r) => Boolean(args?.p_guest_token) && r.guest_token === args.p_guest_token
       // Counts (empty names) for someone who may answer but isn't on the plan.
       if (!role || !(inside || shareOk(trip, args?.p_share_token) || rows.some(mine))) return []
+      // Migration 137 (story 69): on the plan is not enough. Names go to the
+      // owner, and to someone on the plan who answered "i'm in" or "maybe".
+      const named = role === "owner" || (role === "group" && rows.some((r) => mine(r) && !r.held && (r.response === "going" || r.response === "maybe")))
       return rows
         .filter((r) => !r.held || role === "owner" || mine(r))
-        .map((r) => ({ first_name: inside || mine(r) ? r.first_name : "", response: r.response, is_you: mine(r) }))
+        .map((r) => ({ first_name: named || mine(r) ? r.first_name : "", response: r.response, is_you: mine(r) }))
     },
     trip_stop_addresses: (args, user) => {
       const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)

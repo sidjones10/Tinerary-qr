@@ -7,7 +7,8 @@ import { mock, resetMock } from "./helpers"
  * A guest is told, directly under the first-name box, that anyone with the
  * plan's link can see their name (story 103's words). And it is true: since
  * story 91 names go to the owner
- * and people holding the plan's share link; anyone who finds the plan by its
+ * and people holding the plan's share link, once they answer "i'm in" or
+ * "maybe" (story 69, migration 137); anyone who finds the plan by its
  * readable address sees no names at all. Names are not in the page's first
  * HTML or its link preview either.
  */
@@ -71,9 +72,10 @@ test("story 91: a visitor from the readable address gets no names and no counts"
   for (const name of GUESTS) expect(html).not.toContain(name)
 })
 
-test("story 91: someone who opened the share link is on the plan and sees who else is, before and after answering", async ({ page }) => {
+test("someone who opened the share link sees counts, then who else is in once they answer (story 69)", async ({ page }) => {
   await page.goto(`/p/${SHARE_LINK}`)
-  for (const name of GUESTS) await expect(page.getByText(new RegExp(name)).first()).toBeVisible()
+  await expect(page.getByText("names show once you’re in or a maybe.").filter({ visible: true })).toBeVisible()
+  for (const name of GUESTS) expect(await page.content()).not.toContain(name)
   await page.getByRole("button", { name: "i’m in" }).filter({ visible: true }).click()
   await page.getByLabel("your first name").filter({ visible: true }).fill("Riley")
   await page.getByRole("button", { name: "send" }).filter({ visible: true }).click()

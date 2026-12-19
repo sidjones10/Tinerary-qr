@@ -7,7 +7,9 @@ import { loadPublicTripPage } from "@/lib/trip-page-server"
 import { createClient } from "@/lib/supabase/server"
 import { fetchTripOwner } from "@/lib/trip-owner"
 import { shownName } from "@/lib/display-name"
-import { resolveTripAddress, type TripAddress } from "@/lib/trip-share"
+import { canonicalTripUrl, resolveTripAddress, type TripAddress } from "@/lib/trip-share"
+import { PlanStructuredData } from "@/components/plan-structured-data"
+import { getCanonicalSiteUrl } from "@/lib/site-url"
 
 interface PageProps {
   params: Promise<{ slug: string }>
@@ -82,5 +84,13 @@ export default async function ShortTripPage({ params, searchParams }: PageProps)
   // details come with the browser's own read, which can.
   const shareToken = address.kind === "share" ? lower : null
   const initial = await loadPublicTripPage(address.id)
-  return <TripPageClient id={address.id} initial={initial} shareToken={shareToken} />
+  const client = <TripPageClient id={address.id} initial={initial} shareToken={shareToken} />
+  // Story 105: only a public plan's readable address carries structured data, never a share link.
+  if (!initial || shareToken) return client
+  return (
+    <>
+      <PlanStructuredData trip={initial} url={canonicalTripUrl(address.id, getCanonicalSiteUrl(), initial.slug)} />
+      {client}
+    </>
+  )
 }

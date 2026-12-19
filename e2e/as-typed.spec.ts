@@ -151,12 +151,11 @@ for (const who of ["signed out", "signed in as a guest", "signed in as the organ
       expect(clipped).toBe(0)
     })
 
-    test("the link preview names the day and the time, and keeps the title as typed", async ({ request }) => {
+    test("the link preview of this private plan says only 'a plan on tinerary' (story 105)", async ({ request }) => {
       const html = await (await request.get(`/p/${SLUG}`)).text()
       const meta = (property: string) => html.match(new RegExp(`<meta property="${property}" content="([^"]*)"`))?.[1] ?? ""
-      const decode = (s: string) => s.replace(/&#x27;/g, "'").replace(/&amp;/g, "&")
-      expect(decode(meta("og:title"))).toContain(TITLE)
-      expect(decode(meta("og:description"))).toContain("sun, feb 7 · 7:30 pm")
+      expect(meta("og:title")).toBe("a plan on tinerary")
+      expect(html).not.toMatch(/<meta[^>]*Maya/)
     })
   })
 }

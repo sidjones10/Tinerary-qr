@@ -1,3 +1,26 @@
+/**
+ * Story 105: never indexed. The same list as NOINDEX_ROUTES in lib/seo.ts
+ * (a test keeps them in step): a plan's share link, the start flow, sign-in,
+ * settings, the signed-in home, alerts, admin, and the save and steal flows.
+ */
+const NOINDEX_SOURCES = [
+  "/p/:token([0-9a-fA-F]{32})",
+  "/start",
+  "/start/:path*",
+  "/auth",
+  "/auth/:path*",
+  "/settings",
+  "/settings/:path*",
+  "/dashboard",
+  "/dashboard/:path*",
+  "/notifications",
+  "/notifications/:path*",
+  "/admin",
+  "/admin/:path*",
+  "/save/:path*",
+  "/steal/:path*",
+]
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Put the title, description and og/twitter tags in <head> of the first
@@ -41,6 +64,10 @@ const nextConfig = {
           },
         ],
       },
+      ...NOINDEX_SOURCES.map((source) => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
     ]
   },
 }

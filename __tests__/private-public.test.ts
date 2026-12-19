@@ -104,7 +104,6 @@ describe("a private trip is in no list", () => {
   const lists = [
     "app/api/itineraries/featured/route.ts",
     "app/for-you/page.tsx",
-    "app/sitemap.ts",
     "components/member-profile-legacy.tsx",
     "lib/featured-trips.ts",
     "lib/discovery-algorithm.ts",
@@ -125,11 +124,16 @@ describe("a private trip is in no list", () => {
     expect(listed.length).toBe(shared.length)
   })
 
-  it("is kept out of search engines but still opens and unfurls", () => {
+  it("is kept out of search engines; its link preview says only 'a plan on tinerary' (story 105)", () => {
     expect(NOINDEX).toEqual({ index: false, follow: false })
     const source = read("lib/trip-metadata.ts")
-    expect(source).toContain("...(trip.listed ? {} : { robots: NOINDEX })")
+    expect(source).toContain("if (!trip || !trip.listed) return privatePlan(")
     expect(read("lib/trip-share.ts")).toContain("listed: data.show_on_discover === true")
+  })
+
+  it("the sitemap lists only what discover lists (story 105)", () => {
+    expect(read("lib/seo-data.ts")).toContain('rpc("discover_cards"')
+    expect(read("app/sitemap.ts")).toContain("indexablePlans(")
   })
 })
 

@@ -12,6 +12,8 @@ import { lengthLine } from "@/lib/trip-page"
 import { tripPath } from "@/lib/trip-link"
 
 export const HOME_TITLE = "tinerary: plan a trip, add your people, or steal one"
+/** Story 105: the title tag search engines show. The name is capitalised there only. */
+export const HOME_SEARCH_TITLE = "Tinerary: plan a trip, add your people, or steal one"
 export const HOME_DESCRIPTION = "plan it, add your people, or steal a trip from someone who already went. free."
 
 export const HOME_COPY = {
@@ -202,6 +204,8 @@ export function footerLinks(social: { instagram: string; tiktok: string; contact
   const links: FooterLink[] = [
     { href: "/discover", label: "discover" },
     { href: "/explore", label: "explore" },
+    // Story 105: every place page is one tap from every public page.
+    { href: "/places", label: "places" },
     { href: "/about", label: "about" },
     { href: "/terms", label: "terms" },
     { href: "/privacy", label: "privacy" },

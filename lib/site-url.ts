@@ -24,3 +24,22 @@ function stripTrailingSlash(url: string): string {
 export function getSiteUrlObject(): URL {
   return new URL(getSiteUrl())
 }
+
+/**
+ * Story 105: the one address search engines are given. tinerary.com
+ * redirects to www.tinerary.com (a Vercel domain setting), and the Play app's
+ * links are on www, so canonical links, og:url, the sitemap and robots.txt
+ * all say www. Any other origin (a preview, localhost) is used as it is.
+ */
+export const CANONICAL_ORIGIN = "https://www.tinerary.com"
+
+export function getCanonicalSiteUrl(): string {
+  const site = getSiteUrl()
+  try {
+    const host = new URL(site).hostname.toLowerCase()
+    if (host === "tinerary.com" || host === "www.tinerary.com") return CANONICAL_ORIGIN
+  } catch {
+    // Not a URL: fall through and use it as given.
+  }
+  return site
+}

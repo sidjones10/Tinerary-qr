@@ -119,6 +119,18 @@
     overflow-x: hidden;
     max-width: 100vw;
   }
+  /* Story 108: the page is never laid out wider than the phone. Overflow on
+     html alone does not stop it: anything placed absolutely with no positioned
+     parent (an invisible screen-reader line, say) is measured against the page
+     itself, and Chrome on Android then widens the page to fit it, so pinching
+     out shrinks the app into the left half of the screen. Making body the
+     parent of those, and clipping it sideways, keeps them inside the screen.
+     `clip` (not `hidden`) so body does not become a scroll box and sticky
+     headers keep working. Zooming in is untouched. */
+  body {
+    position: relative;
+    overflow-x: clip;
+  }
 }
 
 /* ── Brand component classes (built on the tokens above) ─────────────────

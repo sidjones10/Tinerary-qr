@@ -672,6 +672,8 @@ export function TripExtras({
 }) {
   const [extras, setExtras] = useState<Extras | null>(null)
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading")
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
   const [picked, setPicked] = useState<ExtraSection | null>(null)
   const [picking, setPicking] = useState(false)
   const [switching, setSwitching] = useState<ExtraSection | null>(null)
@@ -709,7 +711,8 @@ export function TripExtras({
   if (state === "loading") {
     return (
       <div role="status" aria-busy="true" className="flex flex-col gap-2">
-        <span className="sr-only">loading the extras…</span>
+        {/* Story 105: only once the browser is loading them, never in the server HTML. */}
+        {mounted && <span className="sr-only">loading the extras…</span>}
         <span aria-hidden="true" className="brand-skeleton block h-7 w-24 rounded-full" />
         <span aria-hidden="true" className="brand-skeleton block h-11 rounded-full" />
       </div>

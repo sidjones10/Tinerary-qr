@@ -1,37 +1,36 @@
-"use client"
+import type { Metadata } from "next"
+import { DiscoverPage } from "@/components/discover/discover-page"
+import { MIN_PLACE_PLANS, placePages, placePath } from "@/lib/seo"
+import { fetchIndexCandidates } from "@/lib/seo-data"
 
-import { AppHeader } from "@/components/app-header"
-import { DiscoverFeed } from "@/components/discover/discover-feed"
-import { useAuth } from "@/providers/auth-provider"
+const TITLE = "discover trips and nights out"
+const DESCRIPTION = "trips and nights out people actually planned. steal one and make it yours."
+
+interface PageProps {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>
+}
 
 /**
- * /discover: the public discover page. Anyone can read it; the signed-in
- * home's "discover" tab shows the same feed.
+ * Story 105: one address for what discover shows. The feed is /discover
+ * whatever its view; place mode (?place=) is the place's own page once that
+ * page can be found.
  */
-export default function DiscoverPage() {
-  const { user } = useAuth()
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+  const raw = (await searchParams)?.place
+  const place = (Array.isArray(raw) ? raw[0] : raw)?.trim().toLowerCase() || null
+  let canonical = "/discover"
+  if (place) {
+    const pages = placePages(await fetchIndexCandidates().catch(() => []), MIN_PLACE_PLANS)
+    if (pages.some((p) => p.slug === place)) canonical = placePath(place)
+  }
+  return {
+    title: TITLE,
+    description: DESCRIPTION,
+    alternates: { canonical },
+    openGraph: { title: TITLE, description: DESCRIPTION, url: canonical, siteName: "Tinerary", type: "website" },
+  }
+}
 
-  return (
-    <div className="brand-page flex min-h-dvh flex-col">
-      <AppHeader />
-      {/* Story 88: on a phone the feed gets the screen. The title band is for wider
-          screens; the heading stays for screen readers. The gradient is still on
-          the header's "start something" and every card's "steal this". */}
-      <h1 className="sr-only md:hidden">discover</h1>
-      <div className="bg-brand hidden rounded-b-[28px] px-5 pb-4 pt-3 md:block md:px-[5%] md:pb-[30px] md:pt-5">
-        <div className="mx-auto flex max-w-[1120px] flex-col md:gap-2">
-          <h1 className="font-display text-[26px] font-bold leading-[30px] md:text-[2.75rem] md:leading-[1.15]">discover</h1>
-          <p className="hidden text-[17px] leading-[26px] md:block">
-            trips and nights out people actually planned. steal one and make it yours.
-          </p>
-        </div>
-      </div>
-
-      <main className="px-5 pt-4 md:px-[5%] md:pb-12 md:pt-7">
-        <div className="mx-auto max-w-[1120px]">
-          <DiscoverFeed viewerId={user?.id ?? null} />
-        </div>
-      </main>
-    </div>
-  )
+export default function Page() {
+  return <DiscoverPage />
 }

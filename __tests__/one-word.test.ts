@@ -9,6 +9,10 @@ import { tripNoun } from "@/lib/trip-type"
 const ROOT = join(__dirname, "..")
 // Whole word only: "itineraryId" in an API error names a parameter, not the thing.
 const WORD = /\bitinerar(y|ies)\b/i
+// Story 105 (Sid, 13 Dec 2026): the one place the word is meant. The about
+// page explains the name, and plan pages' search titles ("…: 3-day new
+// orleans itinerary", lib/seo.ts) use the word people search for.
+const MEANT = new Set(["tinerary, like itinerary without the i."])
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -66,7 +70,7 @@ describe("one word for the thing", () => {
           .split("\n")
           .forEach((line, i) => {
             for (const text of copyIn(line)) {
-              if (WORD.test(text)) {
+              if (WORD.test(text) && !MEANT.has(text.trim())) {
                 hits.push(`${file.slice(ROOT.length + 1)}:${i + 1}: ${text.trim()}`)
               }
             }

@@ -2,14 +2,17 @@ import type { Metadata } from "next"
 import { cookies } from "next/headers"
 import { preload } from "react-dom"
 import { HomeGate } from "@/components/home/home-gate"
-import { DESKTOP_QUERY, HERO_PHOTO, HOME_DESCRIPTION, HOME_TITLE, featuredCards, hasSessionCookie } from "@/lib/homepage"
+import { DESKTOP_QUERY, HERO_PHOTO, HOME_DESCRIPTION, HOME_SEARCH_TITLE, HOME_TITLE, SOCIAL, featuredCards, hasSessionCookie } from "@/lib/homepage"
+import { jsonLdText, siteJsonLd } from "@/lib/seo"
+import { getCanonicalSiteUrl } from "@/lib/site-url"
 import { fetchHomepageFeatured } from "@/lib/homepage-data"
 import { createClient } from "@/lib/supabase/server"
 
 const PREVIEW = "/api/og/home"
 
 export const metadata: Metadata = {
-  title: { absolute: HOME_TITLE },
+  title: { absolute: HOME_SEARCH_TITLE },
+  alternates: { canonical: "/" },
   description: HOME_DESCRIPTION,
   openGraph: {
     title: HOME_TITLE,
@@ -32,11 +35,27 @@ export const metadata: Metadata = {
  * confirmed. Everyone else gets the homepage straight away, featured trips
  * included, with the hero photo asked for before anything else.
  */
+/** Story 105: Organization and WebSite, with Sid's Instagram and TikTok. */
+function SiteStructuredData() {
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: jsonLdText(siteJsonLd(getCanonicalSiteUrl(), [SOCIAL.instagram, SOCIAL.tiktok])) }}
+    />
+  )
+}
+
 export default async function HomePage() {
   const names = (await cookies()).getAll().map((c) => c.name)
   const maybeSignedIn = hasSessionCookie(names)
 
-  if (maybeSignedIn) return <HomeGate maybeSignedIn initialFeatured={null} />
+  if (maybeSignedIn)
+    return (
+      <>
+        <SiteStructuredData />
+        <HomeGate maybeSignedIn initialFeatured={null} />
+      </>
+    )
 
   // The hero photo first: the phone one on phones, the card on desktop.
   preload(HERO_PHOTO.phone.src, {
@@ -55,5 +74,10 @@ export default async function HomePage() {
   })
 
   const featured = featuredCards(await fetchHomepageFeatured(await createClient()))
-  return <HomeGate maybeSignedIn={false} initialFeatured={featured} />
+  return (
+    <>
+      <SiteStructuredData />
+      <HomeGate maybeSignedIn={false} initialFeatured={featured} />
+    </>
+  )
 }

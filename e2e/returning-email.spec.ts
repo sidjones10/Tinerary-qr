@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { mock, resetMock, signIn, USER_ID } from "./helpers"
+import { mock, resetMock, signIn, USER_ID, openEmailedLink } from "./helpers"
 
 /**
  * Story 102: a returning person can save a plan by email.
@@ -263,7 +263,7 @@ test("after the second emailed-link sign-in, a password is offered once, with no
   }
 })
 
-test("stay signed in is on by default; this is a shared device signs in for this browser session only", async ({ page, context }) => {
+test("stay signed in is on by default; this is a shared device signs in for this browser session only, from the emailed link", async ({ page, context }) => {
   await resetMock()
   await buildPlan(page, "Lake Day")
   await page.getByRole("button", { name: "just save it" }).filter({ visible: true }).click()
@@ -272,6 +272,9 @@ test("stay signed in is on by default; this is a shared device signs in for this
   await shared.click()
   await page.getByLabel("email").fill("new.person@example.com")
   await page.getByRole("button", { name: "save it" }).click()
+  // Story 94: nobody is signed in until the emailed link is opened.
+  expect((await context.cookies()).some((c) => c.name.includes("auth-token"))).toBe(false)
+  await openEmailedLink(page, "new.person@example.com")
   await page.waitForURL(/\/(p|event)\//, { timeout: 20_000 })
   const auth = (await context.cookies()).filter((c) => c.name.includes("auth-token"))
   expect(auth.length).toBeGreaterThan(0)

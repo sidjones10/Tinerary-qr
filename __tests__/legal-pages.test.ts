@@ -82,6 +82,7 @@ describe("story 104: the terms and privacy page describe the product that exists
       event_planning: /marketing/,
       activity_digest: /daily digest/,
       comment_reply: /replies/,
+      terms_update: /changes to our terms/,
     }
     const subjects = read("lib/email/subjects.ts")
     const keys = [...subjects.matchAll(/^ {2}([a-z_]+): \{/gm)].map((m) => m[1])

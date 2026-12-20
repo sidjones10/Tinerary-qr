@@ -189,6 +189,11 @@ export const PRIVACY: LegalDoc = {
                 "the “replies to your comments” switch in " + notifications,
               ],
               [
+                "changes to our terms or privacy page",
+                "to every account, only when one of these pages changes in a way that matters",
+                "it can\u2019t be turned off, because it tells you about changes to your agreement with us",
+              ],
+              [
                 "account deletion warning",
                 "7 days before an account you asked to delete is deleted",
                 "press “keep my account”, or let the deletion finish",

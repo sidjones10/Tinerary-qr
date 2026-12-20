@@ -16,7 +16,12 @@ const TEMPLATES = [
   { value: "whats_new", label: "what's new" },
   { value: "event_planning", label: "got an event coming up" },
   { value: "season_planning", label: "season planning (season from the send date)" },
+  // Story 104: a service notice, not marketing. Goes to every account.
+  { value: "terms_update", label: "terms and privacy changed (every account)" },
 ]
+
+/** Service notices go to every account; everything else only to people with marketing emails on. */
+const EVERY_ACCOUNT = new Set(["terms_update"])
 
 interface Recipient {
   id: string
@@ -153,8 +158,9 @@ export function BulkEmailFlow({ onSent }: { onSent?: () => void }) {
         email everyone
       </h3>
       <p className="text-xs text-[#2c2420]/50 mb-4">
-        goes only to people with marketing emails on, minus addresses that bounced or marked us as
-        spam.
+        {EVERY_ACCOUNT.has(template)
+          ? "a service notice: goes to every account with an email, minus addresses that bounced or marked us as spam."
+          : "goes only to people with marketing emails on, minus addresses that bounced or marked us as spam."}
       </p>
 
       {blockers.length > 0 && (
@@ -239,8 +245,8 @@ export function BulkEmailFlow({ onSent }: { onSent?: () => void }) {
           {dryRun && (
             <div className="mt-3">
               <p className="text-sm text-[#2c2420]">
-                <strong>{dryRun.count}</strong> {dryRun.count === 1 ? "person" : "people"} with
-                marketing emails on
+                <strong>{dryRun.count}</strong> {dryRun.count === 1 ? "person" : "people"}{" "}
+                {EVERY_ACCOUNT.has(template) ? "with an account" : "with marketing emails on"}
                 {dryRun.suppressed > 0 && <>, {dryRun.suppressed} suppressed left out</>}.
               </p>
               {dryRun.count > 0 && (
@@ -262,7 +268,8 @@ export function BulkEmailFlow({ onSent }: { onSent?: () => void }) {
             <div className="rounded-xl border border-red-200 bg-red-50/60 p-3">
               <p className="text-sm text-[#2c2420] mb-2">
                 this sends &ldquo;{label}&rdquo; to <strong>{dryRun.count}</strong>{" "}
-                {dryRun.count === 1 ? "person" : "people"}: everyone with marketing emails on, minus{" "}
+                {dryRun.count === 1 ? "person" : "people"}:{" "}
+                {EVERY_ACCOUNT.has(template) ? "every account" : "everyone with marketing emails on"}, minus{" "}
                 {dryRun.suppressed} suppressed {dryRun.suppressed === 1 ? "address" : "addresses"}.
                 it can&rsquo;t be undone.
               </p>

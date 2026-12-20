@@ -44,15 +44,12 @@ describe("send the link, signed out", () => {
     expect(editor).toMatch(/<SendGate/)
   })
 
-  it("never signs anyone in to an account that already exists on the say-so of a typed address", () => {
+  it("never signs anyone in on the say-so of a typed address, new or not (story 94)", () => {
     const route = readFileSync("app/api/start/send-link/route.ts", "utf8")
-    // verifyOtp (the on-the-spot sign-in) only appears inside the branch for a freshly made account.
-    const made = route.indexOf("if (created?.user && !createError)")
-    const existing = route.indexOf("// The address has an account.")
-    const signIn = route.indexOf("verifyOtp(")
-    expect(made).toBeGreaterThan(0)
-    expect(signIn).toBeGreaterThan(made)
-    expect(signIn).toBeLessThan(existing)
-    expect(route.indexOf("verifyOtp(", existing)).toBe(-1)
+    // No on-the-spot sign-in anywhere: every address gets the emailed link.
+    expect(route).not.toMatch(/verifyOtp\(/)
+    // The only "signed-in" answer is for a browser that was already signed in.
+    expect(route.match(/status: "signed-in"/g)).toHaveLength(1)
+    expect(route).toMatch(/if \(current\) return answer\(\{ status: "signed-in" \}\)/)
   })
 })

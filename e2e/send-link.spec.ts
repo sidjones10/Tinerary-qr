@@ -59,10 +59,16 @@ test("apple and google are offered when they are switched on", async ({ page }) 
   await expect(page.getByRole("button", { name: "continue with Google" })).toBeVisible()
 })
 
-test("a new email address: the plan is saved to that account and the link is shown straight away", async ({ page }) => {
+test("a new email address: nobody is signed in on the spot; the emailed link saves the plan to that account", async ({ page }) => {
   await buildPlan(page)
   await page.getByLabel("email").fill("New.Person@Example.com")
   await page.getByRole("button", { name: "add people" }).click()
+
+  // Story 94: a new address waits for its owner to open the link, like any other.
+  await expect(page.getByRole("heading", { name: "check your email" })).toBeVisible({ timeout: 20_000 })
+  expect((await page.context().cookies()).some((c) => c.name.includes("auth-token"))).toBe(false)
+  expect((await mock()).tables.itineraries ?? []).toHaveLength(0)
+  await page.goto(await emailedLink("new.person@example.com"))
 
   // Story 70: the name comes first, then the link.
   await page.getByLabel("what should your friends call you?").fill("Sam", { timeout: 20_000 })

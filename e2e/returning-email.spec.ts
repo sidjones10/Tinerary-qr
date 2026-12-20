@@ -159,7 +159,7 @@ test("steal, an email that has an account: success, one email, the copy is made 
 })
 
 test("a new email sees the same check-your-email words when it has to wait", async ({ page }) => {
-  // (A new address is signed in on the spot; this checks nothing on the known-address screen gives it away.)
+  // (Since story 94 a new address waits for its link too; this checks the screen reads the same either way.)
   await resetMock()
   await buildPlan(page, "Lake Day")
   await page.getByRole("button", { name: "just save it" }).filter({ visible: true }).click()

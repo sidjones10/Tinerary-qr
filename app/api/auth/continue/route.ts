@@ -79,7 +79,7 @@ export async function POST(request: Request) {
     // exactly like an address that already had one.
   }
 
-  // The address has an account. Story 102: the email asks them to confirm
+  // Every address ends here, new or not. Story 102: the email asks them to confirm
   // it's them; the save or steal page finishes the job once they tap. Nothing
   // is attached before that tap.
   const title = await planTitle(admin, next)

@@ -6,6 +6,7 @@
  * Resend, Supabase, the rate limiter and the audit log are all mocked, so
  * nothing here can ever send a real email.
  */
+import { LEGAL_VERSION } from "@/lib/legal/meta"
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { existsSync } from "fs"
 import path from "path"
@@ -403,6 +404,19 @@ describe("story 104: the terms and privacy notice goes to every account", () => 
     expect(data.audience).toBe("every_account")
     expect(data.suppressed).toBe(1)
     expect(totalSends() + sendNoticeEmail.mock.calls.length).toBe(0)
+  })
+
+  it("skips people who already agreed to these terms, and our test accounts", async () => {
+    const row = (id: string, email: string, tos_version: string | null) => ({ ...people[0], id, email, tos_version })
+    people = [
+      ...people,
+      row("old", "old@gmail.com", "1.0.0"),
+      row("new", "new@gmail.com", LEGAL_VERSION),
+      row("qa1", "qa-test-kenji@example.com", "1.0.0"),
+      row("qa2", "qa-test-b@tinerary.invalid", null),
+    ]
+    const data = await (await post({ action: "dry_run", template: "terms_update" })).json()
+    expect(data.recipients.map((r: { id: string }) => r.id).sort()).toEqual(["old", "u1", "u2", "u4"])
   })
 
   it("isn't held back by the marketing pause or a missing postal address", async () => {

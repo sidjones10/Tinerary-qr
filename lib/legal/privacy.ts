@@ -25,7 +25,7 @@ export const PRIVACY: LegalDoc = {
       title: "1. who we are",
       blocks: [
         {
-          p: "Tinerary LLC, a Texas limited liability company, runs tinerary and is responsible for the information described here. Questions go to " +
+          p: "Tinerary is run by an individual in San Antonio, Texas, and is not a registered company yet. That person (“we”, “us”) is responsible for the information described here. Questions go to " +
             mail +
             ". These words go with our [terms](/terms).",
         },
@@ -328,7 +328,7 @@ export const PRIVACY: LegalDoc = {
       title: "15. contact",
       blocks: [
         {
-          p: "Tinerary LLC, San Antonio, Texas. Email " +
+          p: "Tinerary, San Antonio, Texas. Email " +
             mail +
             ", and put “privacy request” in the subject line for anything in section 10.",
         },

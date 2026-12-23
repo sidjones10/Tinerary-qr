@@ -18,6 +18,7 @@ export const TERMS: LegalDoc = {
     "we took out paid plans, bookings, payments, commissions, ai recommendations and location tracking. tinerary has none of them.",
     "we added what tinerary really does: guests who answer with a first name, links that show addresses and notes, public plans that show the area only, and stealing a plan.",
     "we added accounts with no password, where you sign in with a link we email you.",
+    "disputes in the us still go to arbitration in san antonio. the new terms say each person’s claim is handled on its own, and that either side can use small claims court instead.",
     "the privacy page now names the companies that handle your data and every kind of email we send, with how to stop it.",
   ],
   sections: [
@@ -26,7 +27,7 @@ export const TERMS: LegalDoc = {
       title: "1. who we are, and agreeing to these terms",
       blocks: [
         {
-          p: "Tinerary is run by Tinerary LLC, a Texas limited liability company (“tinerary”, “we”, “us”). These terms cover the tinerary website and anything else we run under the tinerary name (together, “tinerary”).",
+          p: "Tinerary is run by an individual in San Antonio, Texas, and is not a registered company yet (“tinerary”, “we”, “us”). These terms cover the tinerary website and anything else we run under the tinerary name (together, “tinerary”).",
         },
         {
           p: "By using tinerary, or by continuing past a screen that links to these terms, you agree to them. If you don’t agree, please don’t use tinerary. Our [privacy page](/privacy) explains what we do with your information and is part of these terms.",
@@ -169,7 +170,7 @@ export const TERMS: LegalDoc = {
       title: "10. tinerary’s own stuff",
       blocks: [
         {
-          p: "The tinerary name, logo, design and code belong to Tinerary LLC. These terms don’t give you any right to use them, except to use tinerary itself.",
+          p: "The tinerary name, logo, design and code belong to the person who runs tinerary. These terms don’t give you any right to use them, except to use tinerary itself.",
         },
       ],
     },
@@ -241,7 +242,7 @@ export const TERMS: LegalDoc = {
             "These terms and the privacy page are the whole agreement between you and tinerary.",
             "If part of these terms can’t be enforced, the rest still applies.",
             "If we don’t enforce something right away, we haven’t given up the right to.",
-            "You can’t transfer these terms to someone else. We can transfer them if tinerary changes hands, and we will tell you if that happens.",
+            "You can’t transfer these terms to someone else. We can transfer them if tinerary becomes a company or changes hands, and we will tell you if that happens.",
             "We aren’t responsible for delays or failures caused by things outside our reasonable control.",
             "These terms are written in English. If they are translated, the English version applies.",
           ],
@@ -251,7 +252,7 @@ export const TERMS: LegalDoc = {
     {
       id: "contact",
       title: "17. contact",
-      blocks: [{ p: "Tinerary LLC, San Antonio, Texas. Email " + mail + "." }],
+      blocks: [{ p: "Tinerary, San Antonio, Texas. Email " + mail + "." }],
     },
   ],
 }

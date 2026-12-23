@@ -2,7 +2,7 @@
 
 # terms of service
 
-effective 20 january 2027 · version 2.0.0
+effective 27 january 2027 · version 2.0.0
 
 **tinerary is free. there is nothing to buy on it today. if that changes, we will tell you first.**
 
@@ -11,11 +11,12 @@ effective 20 january 2027 · version 2.0.0
 > - we took out paid plans, bookings, payments, commissions, ai recommendations and location tracking. tinerary has none of them.
 > - we added what tinerary really does: guests who answer with a first name, links that show addresses and notes, public plans that show the area only, and stealing a plan.
 > - we added accounts with no password, where you sign in with a link we email you.
+> - disputes in the us still go to arbitration in san antonio. the new terms say each person’s claim is handled on its own, and that either side can use small claims court instead.
 > - the privacy page now names the companies that handle your data and every kind of email we send, with how to stop it.
 
 ## 1. who we are, and agreeing to these terms
 
-Tinerary is run by Tinerary LLC, a Texas limited liability company (“tinerary”, “we”, “us”). These terms cover the tinerary website and anything else we run under the tinerary name (together, “tinerary”).
+Tinerary is run by an individual in San Antonio, Texas, and is not a registered company yet (“tinerary”, “we”, “us”). These terms cover the tinerary website and anything else we run under the tinerary name (together, “tinerary”).
 
 By using tinerary, or by continuing past a screen that links to these terms, you agree to them. If you don’t agree, please don’t use tinerary. Our [privacy page](/privacy) explains what we do with your information and is part of these terms.
 
@@ -93,7 +94,7 @@ You can report a plan or a photo from discover. A reported cover photo is hidden
 
 ## 10. tinerary’s own stuff
 
-The tinerary name, logo, design and code belong to Tinerary LLC. These terms don’t give you any right to use them, except to use tinerary itself.
+The tinerary name, logo, design and code belong to the person who runs tinerary. These terms don’t give you any right to use them, except to use tinerary itself.
 
 ## 11. no promises about plans
 
@@ -128,20 +129,20 @@ When we change these terms in a way that matters, we will email account holders 
 - These terms and the privacy page are the whole agreement between you and tinerary.
 - If part of these terms can’t be enforced, the rest still applies.
 - If we don’t enforce something right away, we haven’t given up the right to.
-- You can’t transfer these terms to someone else. We can transfer them if tinerary changes hands, and we will tell you if that happens.
+- You can’t transfer these terms to someone else. We can transfer them if tinerary becomes a company or changes hands, and we will tell you if that happens.
 - We aren’t responsible for delays or failures caused by things outside our reasonable control.
 - These terms are written in English. If they are translated, the English version applies.
 
 ## 17. contact
 
-Tinerary LLC, San Antonio, Texas. Email [support@tinerary.com](mailto:support@tinerary.com).
+Tinerary, San Antonio, Texas. Email [support@tinerary.com](mailto:support@tinerary.com).
 
 
 ---
 
 # privacy policy
 
-effective 20 january 2027 · version 2.0.0
+effective 27 january 2027 · version 2.0.0
 
 **we collect what it takes to plan things together, and nothing to sell. we don’t sell your information, we don’t show ads, and we don’t track where you are.**
 
@@ -153,7 +154,7 @@ effective 20 january 2027 · version 2.0.0
 
 ## 1. who we are
 
-Tinerary LLC, a Texas limited liability company, runs tinerary and is responsible for the information described here. Questions go to [support@tinerary.com](mailto:support@tinerary.com). These words go with our [terms](/terms).
+Tinerary is run by an individual in San Antonio, Texas, and is not a registered company yet. That person (“we”, “us”) is responsible for the information described here. Questions go to [support@tinerary.com](mailto:support@tinerary.com). These words go with our [terms](/terms).
 
 ## 2. what we collect
 
@@ -297,5 +298,5 @@ When we change this page in a way that matters, we will email account holders an
 
 ## 15. contact
 
-Tinerary LLC, San Antonio, Texas. Email [support@tinerary.com](mailto:support@tinerary.com), and put “privacy request” in the subject line for anything in section 10.
+Tinerary, San Antonio, Texas. Email [support@tinerary.com](mailto:support@tinerary.com), and put “privacy request” in the subject line for anything in section 10.
 

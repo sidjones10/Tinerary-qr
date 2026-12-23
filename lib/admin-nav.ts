@@ -10,6 +10,7 @@ export type AdminIcon =
   | "weekly-report"
   | "analytics"
   | "users"
+  | "waitlist"
   | "user-reports"
   | "tickets"
   | "businesses"
@@ -59,6 +60,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     heading: "people",
     items: [
       { key: "users", label: "users", href: "/admin/users" },
+      { key: "waitlist", label: "beta waitlist", href: "/admin/waitlist" },
       { key: "user-reports", label: "reported people", href: "/admin/user-reports" },
       { key: "tickets", label: "support tickets", href: "/admin/tickets" },
       { key: "businesses", label: "businesses and creators", href: "/admin/businesses" },

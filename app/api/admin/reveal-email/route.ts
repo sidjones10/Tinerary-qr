@@ -7,7 +7,8 @@ import { getClientIp, rateLimit } from "@/lib/rate-limit"
  * Story 81: the only way an admin sees a full email address.
  *
  * POST { userId } reveals a person's address; POST { emailLogId } reveals the
- * recipient of one logged email. The reveal is written to the audit log first;
+ * recipient of one logged email; POST { waitlistId } reveals one person on the
+ * beta waitlist. The reveal is written to the audit log first;
  * if that write fails, the address is not returned.
  */
 export async function POST(request: Request) {
@@ -18,7 +19,8 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}))
   const userId = typeof body?.userId === "string" ? body.userId : null
   const emailLogId = typeof body?.emailLogId === "string" ? body.emailLogId : null
-  if (!userId === !emailLogId) {
+  const waitlistId = typeof body?.waitlistId === "string" ? body.waitlistId : null
+  if ([userId, emailLogId, waitlistId].filter(Boolean).length !== 1) {
     return NextResponse.json({ error: "say whose email to reveal" }, { status: 400 })
   }
 
@@ -30,7 +32,7 @@ export async function POST(request: Request) {
   let email: string | null = null
   let label = ""
   let targetId = ""
-  let targetType: "user" | "email_log"
+  let targetType: "user" | "email_log" | "waitlist"
 
   if (userId) {
     targetType = "user"
@@ -42,6 +44,12 @@ export async function POST(request: Request) {
       .maybeSingle()
     email = data?.email ?? null
     label = data?.username ? `@${data.username}` : data?.name || "someone"
+  } else if (waitlistId) {
+    targetType = "waitlist"
+    targetId = waitlistId
+    const { data } = await adminClient.from("beta_waitlist").select("email").eq("id", waitlistId).maybeSingle()
+    email = data?.email ?? null
+    label = "someone on the beta waitlist"
   } else {
     targetType = "email_log"
     targetId = emailLogId!

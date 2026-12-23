@@ -3,7 +3,10 @@
 import { useState } from "react"
 import { maskEmail, isMasked } from "@/lib/mask-email"
 
-type Target = { userId: string; emailLogId?: never } | { emailLogId: string; userId?: never }
+type Target =
+  | { userId: string; emailLogId?: never; waitlistId?: never }
+  | { emailLogId: string; userId?: never; waitlistId?: never }
+  | { waitlistId: string; userId?: never; emailLogId?: never }
 
 /**
  * Story 81: a masked address with a "reveal" button.

@@ -73,7 +73,7 @@ export function actionLabel(action: string): string {
  */
 export const CLIENT_REPORTED_ACTIONS: readonly AdminAction[] = ["admin_sign_in", "user_viewed"]
 
-export type AuditTargetType = "user" | "trip" | "settings" | "email" | "email_log"
+export type AuditTargetType = "user" | "trip" | "settings" | "email" | "email_log" | "waitlist"
 
 export interface AdminActionInput {
   /** The admin who did it: always the signed-in user, never a value from the request body. */

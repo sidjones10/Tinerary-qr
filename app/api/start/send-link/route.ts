@@ -4,6 +4,7 @@ import { adminClient } from "@/lib/server/admin-client"
 import { sendSignInLinkEmail } from "@/lib/email-notifications"
 import { getClientIp, rateLimit } from "@/lib/rate-limit"
 import { arrivalPath, cleanEmail, MAX_PENDING_BYTES, TERMS_VERSION, type SendLinkAnswer } from "@/lib/send-link"
+import { emailBlock } from "@/lib/server/email-guard"
 import { serverFault, logServerFault } from "@/lib/server/log-fault"
 import { SHARED_COOKIE } from "@/lib/shared-device"
 
@@ -55,6 +56,10 @@ export async function POST(request: Request) {
     data: { user: current },
   } = await supabase.auth.getUser()
   if (current) return answer({ status: "signed-in" })
+
+  // Before any account is made or any email is sent.
+  const block = await emailBlock(request, email)
+  if (block) return answer({ status: "error", reason: block }, block === "network" ? 403 : 400)
 
   const admin = adminClient()
   if (!admin) return serverFault(ROUTE, "service role key is not configured", { request })

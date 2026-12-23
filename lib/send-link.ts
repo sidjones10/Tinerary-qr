@@ -22,8 +22,9 @@ export type SendLinkAnswer =
 /**
  * offline: the device has no connection (the only time the screen says so).
  * server:  something on our side broke (story 102). "other" reads the same.
+ * network: the visitor is on Tor. dots: a gmail address full of dots (lib/server/email-guard.ts).
  */
-export type SendLinkError = "email" | "busy" | "mail" | "offline" | "server" | "other"
+export type SendLinkError = "email" | "network" | "dots" | "busy" | "mail" | "offline" | "server" | "other"
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
@@ -39,6 +40,10 @@ export function sendLinkErrorText(reason: SendLinkError): string {
   switch (reason) {
     case "email":
       return "that doesn’t look like an email address. check it and try again."
+    case "network":
+      return "we can’t send email from this network. turn off tor or your vpn, then try again."
+    case "dots":
+      return "that address has a lot of dots in it. gmail ignores them, so try it without."
     case "busy":
       return "too many tries from here. wait a few minutes, then try again."
     case "mail":
@@ -61,7 +66,7 @@ export const SERVER_FAULT_TEXT = "that’s on us, not you. your plan is saved on
 export function failureFrom(seen: { online: boolean; thrown?: boolean; status?: number; reason?: SendLinkError | null }): SendLinkError {
   if (!seen.online) return "offline"
   if (seen.thrown) return "server"
-  const known: SendLinkError[] = ["email", "busy", "mail"]
+  const known: SendLinkError[] = ["email", "network", "dots", "busy", "mail"]
   if (seen.reason && known.includes(seen.reason)) return seen.reason
   return "server"
 }

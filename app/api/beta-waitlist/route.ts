@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server"
+import { emailBlock } from "@/lib/server/email-guard"
+import { sendLinkErrorText } from "@/lib/send-link"
 import { createClient } from "@/lib/supabase/server"
 import { EMAIL_REGEX, cleanCity, cleanInstagramHandle } from "@/lib/beta-waitlist"
 
@@ -12,6 +14,7 @@ const SAVE_FAILED = "We couldn't save that just now. Try again in a minute."
  *
  *   200 { ok: true }   saved, or the email was already on the list
  *   400 { error }      invalid body, email or instagram handle
+ *   403 { error }      the visitor is on Tor (lib/server/email-guard.ts)
  *   500 { error }      the insert failed
  *
  * A new email and one already on the list get the same answer, so the form
@@ -34,6 +37,11 @@ export async function POST(request: Request) {
       { error: "That doesn't look like an email. Check it and try again." },
       { status: 400 },
     )
+  }
+
+  const block = await emailBlock(request, email)
+  if (block) {
+    return NextResponse.json({ error: sendLinkErrorText(block) }, { status: block === "network" ? 403 : 400 })
   }
 
   const instagram = cleanInstagramHandle(body.instagram)

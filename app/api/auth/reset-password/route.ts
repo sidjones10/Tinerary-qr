@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 import { adminClient } from "@/lib/server/admin-client"
 import { sendPasswordReset } from "@/lib/server/password-reset"
+import { emailBlock } from "@/lib/server/email-guard"
+import { sendLinkErrorText } from "@/lib/send-link"
 import { rateLimit, getClientIp } from "@/lib/rate-limit"
 
 // 3 password reset requests per IP per 15 minutes
@@ -36,6 +38,11 @@ export async function POST(request: Request) {
         },
         { status: 400 },
       )
+    }
+
+    // The network only: an existing account with an odd address can still reset.
+    if (await emailBlock(request)) {
+      return NextResponse.json({ success: false, message: sendLinkErrorText("network") }, { status: 403 })
     }
 
     const admin = adminClient()

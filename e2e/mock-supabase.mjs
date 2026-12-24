@@ -56,6 +56,7 @@ function matches(row, filters) {
     const value = row[column] ?? COLUMN_DEFAULTS[column]
     if (op === "eq") return String(value) === raw
     if (op === "neq") return String(value) !== raw
+    if (op === "not" && raw === "is.null") return value != null
     if (op === "is") return raw === "null" ? value == null : String(value) === raw
     if (op === "in") return raw.replace(/^\(|\)$/g, "").split(",").map((v) => v.replace(/^"|"$/g, "")).includes(String(value))
     return true

@@ -11,7 +11,7 @@ effective 27 january 2027 · version 2.0.0
 > - we took out paid plans, bookings, payments, commissions and location tracking. tinerary has none of them.
 > - we added what tinerary really does: guests who answer with a first name, links that show addresses and notes, public plans that show the area only, and stealing a plan.
 > - we added accounts with no password, where you sign in with a link we email you.
-> - disputes in the us still go to arbitration in san antonio. the new terms say each person’s claim is handled on its own, and that either side can use small claims court instead.
+> - disputes in the united states of america still go to arbitration in san antonio. the new terms say each person’s claim is handled on its own, and that either side can use small claims court instead.
 > - the privacy page now names the companies that handle your data and every kind of email we send, with how to stop it.
 
 ## 1. who we are, and agreeing to these terms
@@ -104,7 +104,7 @@ TO THE FULLEST EXTENT THE LAW ALLOWS, TINERARY IS PROVIDED “AS IS” AND “AS
 
 ## 12. limits on our liability
 
-TO THE FULLEST EXTENT THE LAW ALLOWS, TINERARY IS NOT LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, DATA OR GOODWILL. OUR TOTAL LIABILITY FOR ANY CLAIM ABOUT TINERARY IS LIMITED TO ONE HUNDRED US DOLLARS (US$100).
+TO THE FULLEST EXTENT THE LAW ALLOWS, TINERARY IS NOT LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, DATA OR GOODWILL. OUR TOTAL LIABILITY FOR ANY CLAIM ABOUT TINERARY IS LIMITED TO ONE HUNDRED UNITED STATES DOLLARS ($100).
 
 Nothing in these terms limits any right you have that the law doesn’t allow a contract to take away, including consumer protection laws where you live.
 
@@ -116,7 +116,7 @@ To the extent the law allows, you agree to cover tinerary’s reasonable costs i
 
 Please write to us first at [support@tinerary.com](mailto:support@tinerary.com); most problems can be sorted out that way.
 
-**In the United States**, these terms are governed by the laws of the State of Texas. Any dispute will be settled by binding individual arbitration administered by the American Arbitration Association in San Antonio, Texas, except that either side may bring a claim in small claims court.
+**In the United States of America**, these terms are governed by the laws of the State of Texas. Any dispute will be settled by binding individual arbitration administered by the American Arbitration Association in San Antonio, Texas, except that either side may bring a claim in small claims court.
 
 **In the European Union, the United Kingdom and Switzerland**, if you are a consumer, the laws of your country apply, you may bring a claim in your local courts, and the arbitration clause does not apply to you. The same goes anywhere else where the law gives consumers that right.
 
@@ -245,9 +245,9 @@ We don’t sell your information or share it for advertising. These companies ha
 
 | company | what it does | where |
 | --- | --- | --- |
-| Supabase | our database, sign-in, and photo storage | United States (us-east-1) |
-| Vercel | hosts the website; sees each request, including your IP address | United States and its global network |
-| Resend | sends our emails | United States |
+| Supabase | our database, sign-in, and photo storage | United States of America (us-east-1) |
+| Vercel | hosts the website; sees each request, including your IP address | United States of America and its global network |
+| Resend | sends our emails | United States of America |
 | Upstash | counts requests per IP address for a few minutes, to stop abuse | the counts are deleted after a few minutes |
 
 If we add a service that searches for places as you type, it will see what you type into the place box, and we will add it here before it goes live. We may also share information when the law requires it, to protect someone’s safety, or if tinerary changes hands (we would tell you first).
@@ -278,7 +278,7 @@ Tinerary uses only what it needs to work. There are no advertising or analytics 
 - Turn emails off as section 6 describes.
 - Make a plan or your whole account private.
 
-Depending on where you live (for example California, Texas, other US states, the European Union or the United Kingdom), you may have more rights, such as to object to or limit how we use your information, to move it to another service, to appeal a decision we make about your request, or to complain to your data protection authority. Write to us to use any of them; we won’t treat you differently for doing so. We don’t sell or “share” personal information as those laws define it.
+Depending on where you live (for example California, Texas, other states in the United States of America, the European Union or the United Kingdom), you may have more rights, such as to object to or limit how we use your information, to move it to another service, to appeal a decision we make about your request, or to complain to your data protection authority. Write to us to use any of them; we won’t treat you differently for doing so. We don’t sell or “share” personal information as those laws define it.
 
 ## 11. children
 
@@ -290,7 +290,7 @@ Information travels encrypted between your device and tinerary, and our database
 
 ## 13. where your information is kept
 
-Tinerary is run from the United States and your information is stored there. If you use tinerary from somewhere else, your information is moved to the United States, where the laws may differ from yours.
+Tinerary is run from the United States of America and your information is stored there. If you use tinerary from somewhere else, your information is moved to the United States of America, where the laws may differ from yours.
 
 ## 14. changes to this page
 

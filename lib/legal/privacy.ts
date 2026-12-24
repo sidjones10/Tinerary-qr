@@ -222,9 +222,9 @@ export const PRIVACY: LegalDoc = {
           table: {
             head: ["company", "what it does", "where"],
             rows: [
-              ["Supabase", "our database, sign-in, and photo storage", "United States (us-east-1)"],
-              ["Vercel", "hosts the website; sees each request, including your IP address", "United States and its global network"],
-              ["Resend", "sends our emails", "United States"],
+              ["Supabase", "our database, sign-in, and photo storage", "United States of America (us-east-1)"],
+              ["Vercel", "hosts the website; sees each request, including your IP address", "United States of America and its global network"],
+              ["Resend", "sends our emails", "United States of America"],
               ["Upstash", "counts requests per IP address for a few minutes, to stop abuse", "the counts are deleted after a few minutes"],
             ],
           },
@@ -281,7 +281,7 @@ export const PRIVACY: LegalDoc = {
           ],
         },
         {
-          p: "Depending on where you live (for example California, Texas, other US states, the European Union or the United Kingdom), you may have more rights, such as to object to or limit how we use your information, to move it to another service, to appeal a decision we make about your request, or to complain to your data protection authority. Write to us to use any of them; we won’t treat you differently for doing so. We don’t sell or “share” personal information as those laws define it.",
+          p: "Depending on where you live (for example California, Texas, other states in the United States of America, the European Union or the United Kingdom), you may have more rights, such as to object to or limit how we use your information, to move it to another service, to appeal a decision we make about your request, or to complain to your data protection authority. Write to us to use any of them; we won’t treat you differently for doing so. We don’t sell or “share” personal information as those laws define it.",
         },
       ],
     },
@@ -310,7 +310,7 @@ export const PRIVACY: LegalDoc = {
       title: "13. where your information is kept",
       blocks: [
         {
-          p: "Tinerary is run from the United States and your information is stored there. If you use tinerary from somewhere else, your information is moved to the United States, where the laws may differ from yours.",
+          p: "Tinerary is run from the United States of America and your information is stored there. If you use tinerary from somewhere else, your information is moved to the United States of America, where the laws may differ from yours.",
         },
       ],
     },

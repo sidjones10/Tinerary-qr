@@ -18,7 +18,7 @@ export const TERMS: LegalDoc = {
     "we took out paid plans, bookings, payments, commissions and location tracking. tinerary has none of them.",
     "we added what tinerary really does: guests who answer with a first name, links that show addresses and notes, public plans that show the area only, and stealing a plan.",
     "we added accounts with no password, where you sign in with a link we email you.",
-    "disputes in the us still go to arbitration in san antonio. the new terms say each person’s claim is handled on its own, and that either side can use small claims court instead.",
+    "disputes in the united states of america still go to arbitration in san antonio. the new terms say each person’s claim is handled on its own, and that either side can use small claims court instead.",
     "the privacy page now names the companies that handle your data and every kind of email we send, with how to stop it.",
   ],
   sections: [
@@ -191,7 +191,7 @@ export const TERMS: LegalDoc = {
       title: "12. limits on our liability",
       blocks: [
         {
-          p: "TO THE FULLEST EXTENT THE LAW ALLOWS, TINERARY IS NOT LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, DATA OR GOODWILL. OUR TOTAL LIABILITY FOR ANY CLAIM ABOUT TINERARY IS LIMITED TO ONE HUNDRED US DOLLARS (US$100).",
+          p: "TO THE FULLEST EXTENT THE LAW ALLOWS, TINERARY IS NOT LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, DATA OR GOODWILL. OUR TOTAL LIABILITY FOR ANY CLAIM ABOUT TINERARY IS LIMITED TO ONE HUNDRED UNITED STATES DOLLARS ($100).",
         },
         {
           p: "Nothing in these terms limits any right you have that the law doesn’t allow a contract to take away, including consumer protection laws where you live.",
@@ -217,7 +217,7 @@ export const TERMS: LegalDoc = {
             "; most problems can be sorted out that way.",
         },
         {
-          p: "**In the United States**, these terms are governed by the laws of the State of Texas. Any dispute will be settled by binding individual arbitration administered by the American Arbitration Association in San Antonio, Texas, except that either side may bring a claim in small claims court.",
+          p: "**In the United States of America**, these terms are governed by the laws of the State of Texas. Any dispute will be settled by binding individual arbitration administered by the American Arbitration Association in San Antonio, Texas, except that either side may bring a claim in small claims court.",
         },
         {
           p: "**In the European Union, the United Kingdom and Switzerland**, if you are a consumer, the laws of your country apply, you may bring a claim in your local courts, and the arbitration clause does not apply to you. The same goes anywhere else where the law gives consumers that right.",

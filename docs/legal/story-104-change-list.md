@@ -107,7 +107,7 @@ Send only after the reviewer's yes, through the admin bulk email flow (preview, 
 > - tinerary is free. there is nothing to buy on it today. if that changes, we will tell you first.
 > - we took out paid plans, bookings, payments and location tracking. tinerary has none of them.
 > - we now say plainly who sees what: anyone with a plan's link sees the whole plan, and public plans show the area only.
-> - disputes in the us still go to arbitration in san antonio. the new terms say each person's claim is handled on its own, and that either side can use small claims court instead.
+> - disputes in the united states of america still go to arbitration in san antonio. the new terms say each person's claim is handled on its own, and that either side can use small claims court instead.
 > - we list every email we send and how to stop each one, and how deleting a plan or your account works.
 >
 > you don't need to do anything. if you keep using tinerary after 27 january, the new terms apply. if you'd rather not, you can delete your account in settings.

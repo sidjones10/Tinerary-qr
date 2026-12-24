@@ -14,7 +14,13 @@ import { tripPath } from "@/lib/trip-link"
 export const HOME_TITLE = "tinerary: plan a trip, add your people, or steal one"
 /** Story 105: the title tag search engines show. The name is capitalised there only. */
 export const HOME_SEARCH_TITLE = "Tinerary: plan a trip, add your people, or steal one"
-export const HOME_DESCRIPTION = "plan it, add your people, or steal a trip from someone who already went. free."
+/**
+ * The meta description. Kept different from the hero's sub line and near 150
+ * characters: when it was a copy of the sub, Google quoted the page instead
+ * and ran the buttons into it ("...free. start somethingsteal a trip.").
+ */
+export const HOME_DESCRIPTION =
+  "your trip deserves to leave the group chat. plan a trip or a night out, add your people with just a first name, or steal a trip someone already went on. free."
 
 export const HOME_COPY = {
   headline: "your trip deserves to leave the group chat.",

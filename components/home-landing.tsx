@@ -107,7 +107,8 @@ function Hero() {
               <div className="mt-5 flex flex-wrap gap-3 sm:mt-8">
                 <Link href={START_PATH} className="btn-on-brand px-5 sm:px-7">
                   {HOME_COPY.start}
-                </Link>
+                </Link>{" "}
+                {/* The space keeps the two buttons apart in the page's text, where search engines read it. */}
                 <Link href={DISCOVER_PATH} className="btn-on-brand-outline px-5 sm:px-7">
                   {HOME_COPY.steal}
                 </Link>

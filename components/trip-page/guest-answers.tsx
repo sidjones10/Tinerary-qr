@@ -8,7 +8,7 @@ import { RemoveButton } from "./remove-button"
  * For the person who made the plan (story 91): every answer, from people
  * with an account and people who gave just a first name, with "remove"
  * beside each. Answers waiting for an ok ("ask me before a new person sees
- * details") come first, with "ok". Two devices using the same name are both
+ * details") come first, with "let them in". Two devices using the same name are both
  * kept and marked.
  */
 export function PlanAnswers({
@@ -74,7 +74,7 @@ export function PlanAnswers({
               {a.held && (
                 <button
                   type="button"
-                  aria-label={`ok ${a.first_name}`}
+                  aria-label={`let them in: ${a.first_name}`}
                   className="inline-flex min-h-[44px] items-center rounded-full px-3 text-sm font-semibold text-brand-ink underline underline-offset-[3px] hover:bg-brand-tint"
                   onClick={async () => {
                     setFailed("")
@@ -87,7 +87,7 @@ export function PlanAnswers({
                     }
                   }}
                 >
-                  ok
+                  let them in
                 </button>
               )}
               <RemoveButton

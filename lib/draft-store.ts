@@ -37,8 +37,13 @@ export type EditorSource = { mode: "new" } | { mode: "draft"; id: string } | { m
 export interface LoadedPlan {
   source: EditorSource
   draft: PlanDraft
-  /** Private: only the owner can open it. Step 3 has no such choice, so it is kept until they pick one. */
+  /**
+   * Made before every plan had a working link (is_public false): only the
+   * owner can open it. It shows as private, and saving gives it its link.
+   */
   isPrivate: boolean
+  /** Story 92: a stolen copy nobody has saved yet. It is asked who can see it, like a new plan. */
+  freshCopy: boolean
 }
 
 const DAY_MS = 86_400_000
@@ -213,7 +218,7 @@ export function draftFromTrip(trip: any, activities: any[]): PlanDraft {
     date,
     place: text(trip?.location),
     days: toDays(lists),
-    visibility: trip?.show_on_discover === true ? "public" : "private",
+    visibility: trip?.show_on_discover === true && trip?.is_public !== false ? "public" : "private",
     cover: isTrip ? text(trip?.image_url) : "",
     starter: null,
     ...(typeof trip?.show_exact_addresses === "boolean" ? { showAddresses: trip.show_exact_addresses } : {}),
@@ -329,8 +334,9 @@ export async function openPlan(
     if (row && row.is_published !== true) {
       return {
         source: { mode: "draft", id: row.id },
-        draft: draftFromRow(row),
+        draft: row.is_public === false ? { ...draftFromRow(row), visibility: "private" } : draftFromRow(row),
         isPrivate: row.is_public === false,
+        freshCopy: false,
         baseContent: row.content,
         extras: draftExtras(row),
         stopIds: [],
@@ -360,6 +366,7 @@ export async function openPlan(
         source: { mode: "trip", id: trip.id, slug: trip.slug || null },
         draft: draftFromTrip(trip, list),
         isPrivate: trip.is_public === false,
+        freshCopy: !!trip.stolen_from_id && !!trip.created_at && trip.created_at === trip.updated_at,
         baseContent: null,
         extras: {},
         stopIds: list.map((a: any) => a.id),

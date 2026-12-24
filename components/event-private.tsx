@@ -13,8 +13,8 @@ export function EventPrivate() {
         <div className="w-16 h-16 bg-brand-tint rounded-full flex items-center justify-center mx-auto mb-4">
           <Lock className="h-8 w-8 text-primary" />
         </div>
-        <h1 className="text-2xl font-bold mb-4">not shared yet</h1>
-        <p className="text-muted-foreground mb-6">whoever made this hasn’t shared it yet. ask them for the link once they have.</p>
+        <h1 className="text-2xl font-bold mb-4">this plan is private</h1>
+        <p className="text-muted-foreground mb-6">ask whoever made it for their link.</p>
         <div className="flex justify-center space-x-4">
           <Button onClick={() => router.push("/auth")} className="">
             Sign In

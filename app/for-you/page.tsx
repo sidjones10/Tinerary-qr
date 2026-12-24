@@ -217,21 +217,6 @@ export default function ForYouPage() {
   // The same date line as the trip page and the feed.
   const formatDateRange = (startDate?: string | null, endDate?: string | null) => tripDateLine(startDate, endDate)
 
-  // Generate a default cover image based on location
-  const getDefaultCoverImage = (location: string) => {
-    const loc = location?.toLowerCase() || ""
-
-    if (loc.includes("beach")) {
-      return "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&h=600&fit=crop"
-    } else if (loc.includes("mountain")) {
-      return "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&h=600&fit=crop"
-    } else if (loc.includes("city")) {
-      return "https://images.unsplash.com/photo-1514565131-fce0801e5785?w=800&h=600&fit=crop"
-    }
-    // Default travel image
-    return "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=800&h=600&fit=crop"
-  }
-
   return (
     <div className="min-h-screen bg-gradient-to-b from-orange-50 to-pink-50">
       {/* Header */}
@@ -286,13 +271,18 @@ export default function ForYouPage() {
                       onClick={() => handleCardClick(itinerary.id, itinerary.is_draft)}
                     >
                       <div className="relative h-48">
-                        <Image
-                          src={itinerary.image_url || getDefaultCoverImage(itinerary.location)}
-                          alt={itinerary.title}
-                          fill
-                          className="object-cover"
-                          loading="lazy"
-                        />
+                        {/* No cover: the gradient block, never a picture the owner didn't choose (story 92). */}
+                        {itinerary.image_url ? (
+                          <Image
+                            src={itinerary.image_url}
+                            alt={itinerary.title}
+                            fill
+                            className="object-cover"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <div aria-hidden="true" className="bg-brand absolute inset-0" />
+                        )}
                         {itinerary.is_draft ? (
                           <Badge className="absolute top-2 right-2 bg-yellow-500 hover:bg-yellow-600">
                             <Clock className="h-3 w-3 mr-1" />
@@ -384,13 +374,18 @@ export default function ForYouPage() {
                     >
                       <div className="flex h-24">
                         <div className="w-1/3 relative">
-                          <Image
-                            src={trip.image_url || getDefaultCoverImage(trip.location)}
-                            alt={trip.title}
-                            fill
-                            className="object-cover"
-                            loading="lazy"
-                          />
+                          {/* No cover: the gradient block, never a picture the owner didn't choose (story 92). */}
+                          {trip.image_url ? (
+                            <Image
+                              src={trip.image_url}
+                              alt={trip.title}
+                              fill
+                              className="object-cover"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <div aria-hidden="true" className="bg-brand absolute inset-0" />
+                          )}
                         </div>
                         <div className="w-2/3 p-3 flex flex-col justify-between">
                           <div>

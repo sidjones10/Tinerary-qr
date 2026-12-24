@@ -40,6 +40,9 @@ import {
   dayDateText,
   deleteStop,
   draftFromStarter,
+  pickVisibility,
+  privateReasonLine,
+  startingRule,
   startingVisibility,
   editStop,
   draftHref,
@@ -524,17 +527,7 @@ function StopRow({
   )
 }
 
-const VISIBILITY: { value: Visibility; title: string; detail: string; icon: ReactNode }[] = [
-  {
-    value: "private",
-    ...VISIBILITY_COPY.private,
-    icon: (
-      <>
-        <rect x="5" y="11" width="14" height="9" rx="2.5" />
-        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-      </>
-    ),
-  },
+const VISIBILITY: { value: Visibility; title: string; icon: ReactNode }[] = [
   {
     value: "public",
     ...VISIBILITY_COPY.public,
@@ -545,9 +538,38 @@ const VISIBILITY: { value: Visibility; title: string; detail: string; icon: Reac
       </>
     ),
   },
+  {
+    value: "private",
+    ...VISIBILITY_COPY.private,
+    icon: (
+      <>
+        <rect x="5" y="11" width="14" height="9" rx="2.5" />
+        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+      </>
+    ),
+  },
 ]
 
-function WhoCanSeeIt({ value, onChange }: { value: Visibility | null; onChange: (value: Visibility) => void }) {
+/** Story 92: why the plan starts private, where it can't be missed. */
+function PrivateBecause({ line, announce = false }: { line: string; announce?: boolean }) {
+  return (
+    <p
+      {...(announce ? { role: "status" } : {})}
+      data-private-because
+      className={line ? "flex items-start gap-2 rounded-[14px] border-2 border-brand-ink bg-brand-tint px-3.5 py-3 text-[15px] font-bold leading-5" : "sr-only"}
+    >
+      {line && (
+        <Icon size={18} width={2.5}>
+          <rect x="5" y="11" width="14" height="9" rx="2.5" />
+          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+        </Icon>
+      )}
+      <span className="min-w-0">{line}</span>
+    </p>
+  )
+}
+
+function WhoCanSeeIt({ value, because, onChange }: { value: Visibility; because: string; onChange: (value: Visibility) => void }) {
   // Going public is asked about once; going private is not.
   const [asking, setAsking] = useState(false)
   const choose = (next: Visibility) => {
@@ -564,8 +586,8 @@ function WhoCanSeeIt({ value, onChange }: { value: Visibility | null; onChange: 
       <h2 id="who-can-see-it" className="font-display text-[22px] font-bold leading-7 md:mt-1 md:font-sans md:text-sm md:font-semibold md:leading-5">
         who can see it
       </h2>
-      {value === null && <p className="text-sm leading-5 text-brand-muted">not shared yet: only you can open it. pick one to share it.</p>}
-      <div className="flex flex-col gap-2.5">
+      <PrivateBecause line={because} announce />
+      <div className="flex flex-col gap-2.5 md:flex-row">
         {VISIBILITY.map((option) => {
           const on = option.value === value
           return (
@@ -574,15 +596,12 @@ function WhoCanSeeIt({ value, onChange }: { value: Visibility | null; onChange: 
               type="button"
               aria-pressed={on}
               onClick={() => choose(option.value)}
-              className={`flex min-h-[64px] w-full flex-wrap items-center gap-x-3 gap-y-2 rounded-[18px] px-3.5 py-3 text-left text-brand-ink ${FOCUS} ${
+              className={`flex min-h-[64px] w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-[18px] px-3.5 py-3 text-left text-brand-ink ${FOCUS} ${
                 on ? "bg-brand border-2 border-brand-ink" : "border-[1.5px] border-[var(--brand-field)] bg-white"
               }`}
             >
               <Icon size={22}>{option.icon}</Icon>
-              <span className="flex min-w-0 flex-[1_1_150px] flex-col gap-0.5">
-                <span className="text-[15px] font-semibold leading-5">{option.title}</span>
-                <span className={`text-[13px] leading-[18px] ${on ? "text-brand-ink" : "text-brand-muted"}`}>{option.detail}</span>
-              </span>
+              <span className="min-w-0 flex-[1_1_150px] text-[15px] font-semibold leading-5">{option.title}</span>
               {on && (
                 <span className="ml-auto inline-flex h-6 flex-none items-center gap-1 rounded-full bg-white pl-1.5 pr-[9px] text-xs font-bold">
                   <Icon size={14} width={3}>
@@ -714,8 +733,6 @@ export function PlanEditor() {
   const autoSent = useRef(false)
   const shareLogged = useRef(false)
   const [source, setSource] = useState<EditorSource>({ mode: "new" })
-  // Private: only the owner can open it. Kept until they pick who can see it.
-  const [isPrivate, setIsPrivate] = useState(false)
   const [saveState, setSaveState] = useState<SaveState>("idle")
   const [saveTick, setSaveTick] = useState(0)
   const [missing, setMissing] = useState(false)
@@ -724,7 +741,9 @@ export function PlanEditor() {
   const opened = useRef(false)
   // Story 62: a draft built here (not resumed) starts public, or private for a private account.
   const freshDraft = useRef(false)
-  const visibilityPicked = useRef(false)
+  // Story 92: a new plan, a draft or a fresh copy starts private when it holds
+  // something private. A made plan being edited keeps the setting it has.
+  const ruled = useRef(true)
   const saver = useRef<Autosaver<PlanDraft> | null>(null)
   const mounted = useRef(true)
   // Who is signed in right now, for saves that run outside a render.
@@ -772,7 +791,8 @@ export function PlanEditor() {
     }
     const saved = loadDraft()
     if (saved && (sendOnArrival || (saved.starter === starterSlug && saved.kind === kindParam))) {
-      setDraft(saved)
+      // On the way back from the email, what they saw when they tapped stands.
+      setDraft(sendOnArrival ? saved : startingRule(saved))
       setEdited(true)
       return
     }
@@ -821,7 +841,10 @@ export function PlanEditor() {
           wasPrivate: plan.isPrivate,
         }
         setSource(plan.source)
-        setIsPrivate(plan.isPrivate)
+        // A fresh copy is asked who can see it, by the same rule as a new plan.
+        const copied = plan.source.mode === "trip" && params?.get("stolen") === "1" && plan.freshCopy
+        ruled.current = plan.source.mode === "draft" || copied
+        freshDraft.current = copied
         // Typing from this browser that never reached the server (the page was
         // closed or reloaded first) is newer than the row: open that, and save it.
         const unsaved = plan.source.mode === "draft" ? loadUnsaved(plan.source.id) : null
@@ -829,7 +852,7 @@ export function PlanEditor() {
           setDraft(unsaved.hasCover ? unsaved.draft : { ...unsaved.draft, cover: plan.draft.cover })
           setEdited(true)
         } else {
-          setDraft(plan.draft)
+          setDraft(copied ? startingRule({ ...plan.draft, visibility: "public" }) : ruled.current ? startingRule(plan.draft) : plan.draft)
           if (plan.source.mode === "draft") setSaveState("saved")
         }
         if (params?.get("stolen") === "1") setMessage(`this is your copy. ${STEAL_LEFT_BEHIND} change anything; the original stays the same.`)
@@ -841,13 +864,12 @@ export function PlanEditor() {
   // A private account's new plans start private. Read once, as soon as both the
   // account and a fresh draft are here; never over a choice already made.
   useEffect(() => {
-    if (!user || !draft || !freshDraft.current || visibilityPicked.current || source.mode !== "new") return
+    if (!user || !draft || !freshDraft.current || draft.visibilityBy === "you") return
     freshDraft.current = false
     fetchPrivateAccount(user.id)
       .then((privateAccount) => {
-        if (!mounted.current || visibilityPicked.current) return
-        const visibility = startingVisibility(privateAccount)
-        setDraft((current) => (current && current.visibility !== visibility ? { ...current, visibility } : current))
+        if (!mounted.current || startingVisibility(privateAccount) !== "private") return
+        setDraft((current) => (current && current.visibilityBy !== "you" ? { ...current, visibility: "private", visibilityBy: undefined } : current))
       })
       .catch(() => {})
   }, [user, draft, source.mode])
@@ -855,7 +877,7 @@ export function PlanEditor() {
   const update = useCallback((patch: Partial<PlanDraft>, note = "") => {
     setDraft((current) => {
       if (!current) return current
-      const next = { ...current, ...patch }
+      const next = ruled.current ? startingRule({ ...current, ...patch }) : { ...current, ...patch }
       // Kept in this browser until the server has it: the whole draft while it
       // has no row of its own, and after that whatever no save has confirmed yet.
       if (store.current.draftId) saveUnsaved(store.current.draftId, next)
@@ -1017,7 +1039,7 @@ export function PlanEditor() {
       kind: storedKind(draft.kind),
       type: storedKind(draft.kind),
       // The link always works; discover is the organiser's choice.
-      isPublic: !isPrivate,
+      isPublic: true,
       showOnDiscover: draft.visibility === "public",
       showExactAddresses: draft.visibility === "public" && draft.showAddresses === true,
       showNotesPublic: draft.visibility === "public" && draft.showNotes === true,
@@ -1056,7 +1078,7 @@ export function PlanEditor() {
     setPhase("sent")
     // The address remembers what was sent, so a reload shows the link, not a blank editor.
     window.history.replaceState(null, "", sentHref(made.kind, made.id))
-  }, [draft, phase, router, user, source.mode, isPrivate])
+  }, [draft, phase, router, user, source.mode])
 
   // A made trip: write the changes to it and go back to its page.
   const saveEdits = useCallback(async () => {
@@ -1072,7 +1094,7 @@ export function PlanEditor() {
         current = { ...current, cover: uploaded.url }
       }
       const changes = tripChanges(current, store.current.stopIds, {
-        makePublic: store.current.wasPrivate && !isPrivate,
+        makePublic: store.current.wasPrivate,
         tripTimeZone: store.current.timeZone,
         viewerTimeZone: viewerTimeZone() || undefined,
       })
@@ -1090,7 +1112,7 @@ export function PlanEditor() {
       )
       setSavingEdits(false)
     }
-  }, [draft, user, source, savingEdits, isPrivate, router])
+  }, [draft, user, source, savingEdits, router])
 
   // Back from making an account: finish the send that was started.
   useEffect(() => {
@@ -1131,7 +1153,7 @@ export function PlanEditor() {
   const blocked = loading ? "hang on, almost there." : blockedText(draft)
 
   // Story 63: on a public plan, exact addresses are for the people on it unless the owner says otherwise.
-  const listed = !!draft && !isPrivate && draft.visibility === "public"
+  const listed = !!draft && draft.visibility === "public"
   const hidesAddresses = listed && draft.showAddresses !== true
   // Story 103: under every address and note, who sees it.
   const addressLine = detailLine("address", { listed, shownToEveryone: draft?.showAddresses === true })
@@ -1432,6 +1454,14 @@ export function PlanEditor() {
               <Skeleton label={opening ? "opening it up…" : "loading your starter…"} />
             ) : (
               <>
+                {/* Story 92: first on the last step, above the plan itself. */}
+                <div className="px-5 pb-4 pt-2 md:p-0">
+                  <WhoCanSeeIt
+                    value={draft.visibility}
+                    because={privateReasonLine(draft)}
+                    onChange={(visibility) => update(pickVisibility(draft, visibility))}
+                  />
+                </div>
                 <div className="bg-brand-soft mx-5 mt-2 flex flex-col overflow-hidden rounded-3xl md:mx-0 md:mt-0 md:rounded-[28px]">
                   {isTrip && draft.cover && (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -1631,25 +1661,18 @@ export function PlanEditor() {
             )}
           </div>
 
-          {/* Phone: "who can see it" and the send button under the plan. Desktop: the "ready when you are" panel beside it. */}
+          {/* Phone: the send button under the plan. Desktop: the "ready when you are" panel beside it. */}
           <aside className="flex flex-col md:flex-[1_1_300px] md:gap-3 md:rounded-[28px] md:border-2 md:border-brand-ink md:p-6">
             {draft && (
               <>
                 <div className="hidden md:block">
                   <p className="font-display text-[22px] font-bold leading-7">ready when you are</p>
-                  <p className="mt-3 text-[15px] leading-[22px] text-brand-muted">{isPrivate ? `${countLine(draft)} · not shared yet` : readySummary(draft)}</p>
+                  <p className="mt-3 text-[15px] leading-[22px] text-brand-muted">{readySummary(draft)}</p>
                 </div>
                 <div className="px-5 pt-7 md:px-0 md:pt-0">
-                  <WhoCanSeeIt
-                    value={isPrivate ? null : draft.visibility}
-                    onChange={(visibility) => {
-                      visibilityPicked.current = true
-                      setIsPrivate(false)
-                      update({ visibility })
-                    }}
-                  />
-                  {!isPrivate && draft.visibility === "public" && (
-                    <div className="mt-3">
+                  <PrivateBecause line={privateReasonLine(draft)} />
+                  {draft.visibility === "public" && (
+                    <div>
                       <AddressesSwitch on={draft.showAddresses === true} onChange={(on) => update({ showAddresses: on })} />
                       <div className="mt-3">
                         <NotesSwitch on={draft.showNotes === true} onChange={(on) => update({ showNotes: on })} />

@@ -153,6 +153,10 @@ test("the owner sees every answer with remove, and can ask before new people see
   await expect.poll(async () => (await mock()).tables.itineraries[0].ask_before_details).toBe(true)
   await largestText(page)
   await shot(page, "owner-largest-text")
+
+  // It still says on after a reload.
+  await page.reload()
+  await expect(ask).toHaveAttribute("aria-checked", "true")
 })
 
 test("with ask-first on, the share link shows the public view until the owner says ok", async ({ page }) => {
@@ -175,4 +179,33 @@ test("with ask-first on, the share link shows the public view until the owner sa
   await mock({ seed: { guest_rsvps: [dani] } })
   await page.reload()
   await expect(page.getByText(DOOR).first()).toBeVisible()
+})
+
+test("an answer waiting for the owner has \"let them in\", which lets that person in", async ({ page, context, baseURL }) => {
+  await seed(USER_ID, { ask_before_details: true })
+  await mock({
+    seed: {
+      guest_rsvps: [
+        { id: "91919191-9191-4919-8919-000000000102", itinerary_id: TRIP_ID, guest_token: "91919191-9191-4919-8919-000000000202", first_name: "Dani", response: "going", held: true, joined_via: "share_link" },
+      ],
+    },
+  })
+  await signIn(context, baseURL!)
+  await page.goto(`/p/${SLUG}`)
+  const list = page.getByRole("list", { name: "answers" }).filter({ visible: true })
+  const letIn = list.getByRole("button", { name: "let them in: Dani" })
+  await expect(letIn).toHaveText("let them in")
+  await letIn.scrollIntoViewIfNeeded()
+  expect((await letIn.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await shot(page, "let-them-in")
+  await largestText(page)
+  await letIn.scrollIntoViewIfNeeded()
+  const box = (await letIn.boundingBox())!
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+  await shot(page, "let-them-in-largest-text")
+
+  await letIn.click()
+  await expect(letIn).toHaveCount(0)
+  await expect(list.getByText("waiting for you")).toHaveCount(0)
+  expect((await mock()).tables.guest_rsvps.find((r: any) => r.first_name === "Dani").held).toBe(false)
 })

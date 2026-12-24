@@ -13,6 +13,8 @@ import { bulkSendReady } from "@/lib/bulk-email-gate"
  */
 
 const TEMPLATES = [
+  // Story 115: asked once, of people who were never asked.
+  { value: "one_question", label: "one question: do you want marketing emails?" },
   { value: "whats_new", label: "what's new" },
   { value: "event_planning", label: "got an event coming up" },
   { value: "season_planning", label: "season planning (season from the send date)" },
@@ -22,6 +24,29 @@ const TEMPLATES = [
 
 /** Service notices go to every account from before the change; everything else only to people with marketing emails on. */
 const EVERY_ACCOUNT = new Set(["terms_update"])
+
+/** Who gets it, in words: under the picker, after the dry run and before sending. */
+function whoGets(template: string): { about: string; count: string; send: string } {
+  if (EVERY_ACCOUNT.has(template)) {
+    return {
+      about: "a service notice: goes to every account that agreed to the old terms, minus our test accounts and addresses that bounced or marked us as spam.",
+      count: "with an account",
+      send: "every account that agreed to the old terms",
+    }
+  }
+  if (template === "one_question") {
+    return {
+      about: "goes once to people who were never asked and have confirmed their email, minus test accounts and addresses that bounced or marked us as spam. nobody gets it twice.",
+      count: "never asked",
+      send: "everyone never asked",
+    }
+  }
+  return {
+    about: "goes only to people who said yes to marketing emails, minus addresses that bounced or marked us as spam.",
+    count: "with marketing emails on",
+    send: "everyone with marketing emails on",
+  }
+}
 
 interface Recipient {
   id: string
@@ -71,7 +96,7 @@ function Step({
 }
 
 export function BulkEmailFlow({ onSent }: { onSent?: () => void }) {
-  const [template, setTemplate] = useState(TEMPLATES[0].value)
+  const [template, setTemplate] = useState("whats_new")
   const [preview, setPreview] = useState<{ subject: string; html: string } | null>(null)
   const [testSentTo, setTestSentTo] = useState<string | null>(null)
   const [dryRun, setDryRun] = useState<{
@@ -158,9 +183,7 @@ export function BulkEmailFlow({ onSent }: { onSent?: () => void }) {
         email everyone
       </h3>
       <p className="text-xs text-[#2c2420]/50 mb-4">
-        {EVERY_ACCOUNT.has(template)
-          ? "a service notice: goes to every account that agreed to the old terms, minus our test accounts and addresses that bounced or marked us as spam."
-          : "goes only to people with marketing emails on, minus addresses that bounced or marked us as spam."}
+        {whoGets(template).about}
       </p>
 
       {blockers.length > 0 && (
@@ -246,7 +269,7 @@ export function BulkEmailFlow({ onSent }: { onSent?: () => void }) {
             <div className="mt-3">
               <p className="text-sm text-[#2c2420]">
                 <strong>{dryRun.count}</strong> {dryRun.count === 1 ? "person" : "people"}{" "}
-                {EVERY_ACCOUNT.has(template) ? "with an account" : "with marketing emails on"}
+                {whoGets(template).count}
                 {dryRun.suppressed > 0 && <>, {dryRun.suppressed} suppressed left out</>}.
               </p>
               {dryRun.count > 0 && (
@@ -269,7 +292,7 @@ export function BulkEmailFlow({ onSent }: { onSent?: () => void }) {
               <p className="text-sm text-[#2c2420] mb-2">
                 this sends &ldquo;{label}&rdquo; to <strong>{dryRun.count}</strong>{" "}
                 {dryRun.count === 1 ? "person" : "people"}:{" "}
-                {EVERY_ACCOUNT.has(template) ? "every account that agreed to the old terms" : "everyone with marketing emails on"}, minus{" "}
+                {whoGets(template).send}, minus{" "}
                 {dryRun.suppressed} suppressed {dryRun.suppressed === 1 ? "address" : "addresses"}.
                 it can&rsquo;t be undone.
               </p>

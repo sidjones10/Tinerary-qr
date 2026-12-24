@@ -3,8 +3,10 @@
  * the season one. Paused until Sid approves new copy from the marketing plan.
  *
  * Every real send goes through sendMarketingEmail(), which refuses unless:
- *   - the pause is lifted (MARKETING_PAUSED below, changed in a reviewed PR)
- *   - the recipient has marketing emails switched on (off by default)
+ *   - the pause is lifted (MARKETING_PAUSED below, changed in a reviewed PR);
+ *     the one question (story 115) has its own copy and is not held by it
+ *   - the recipient said yes to marketing emails; or, for the one question,
+ *     was never asked, and has not been sent it before
  *   - the address has never bounced or complained
  *   - a postal address is set (MARKETING_POSTAL_ADDRESS)
  * and every email it sends has a one-click unsubscribe link, the
@@ -18,15 +20,20 @@ import { escapeHtml } from "@/lib/sanitize"
 import { FROM_EMAIL, logEmail, sendEmail } from "@/lib/email-notifications"
 import { emailLayout } from "@/lib/email/layout"
 import { emailCopy } from "@/lib/email/subjects"
-import { START_URL } from "@/lib/email/links"
+import { EMAIL_ORIGIN, START_URL } from "@/lib/email/links"
 import { suppressedAmong } from "@/lib/email-suppression"
-import { oneClickUnsubscribeUrl, unsubscribeUrl } from "@/lib/marketing-unsubscribe"
+import { answerUrl, oneClickUnsubscribeUrl, unsubscribeUrl } from "@/lib/marketing-unsubscribe"
 
 /** Lift only when Sid has approved the new copy. */
 export const MARKETING_PAUSED = true
 
 export function isMarketingPaused(): boolean {
   return MARKETING_PAUSED
+}
+
+/** The one question asks whether they want marketing emails, so it goes only to people never asked. */
+export function isOneQuestion(template: unknown): boolean {
+  return template === "one_question"
 }
 
 export const MARKETING_PAUSED_MESSAGE =
@@ -41,6 +48,8 @@ export function postalAddress(): string | null {
 // ── templates ─────────────────────────────────────────────────────────
 
 export interface MarketingRenderInput {
+  /** Whose answer the one question's buttons record. Without it they go nowhere (previews). */
+  userId?: string
   name?: string | null
   unsubscribeUrl: string
   postalAddress: string | null
@@ -71,6 +80,7 @@ interface Copy {
   /** Optional plain list under the paragraphs. */
   list?: string[]
   button: { label: string; url: string }
+  secondButton?: { label: string; url: string }
   /** Fills the season into the subject and preheader (lib/email/subjects.ts). */
   when?: string
 }
@@ -80,9 +90,15 @@ function greeting(name?: string | null): string {
   return first ? `hi ${first},` : "hi,"
 }
 
+const SETTINGS_URL = `${EMAIL_ORIGIN}/settings?section=notifications`
 const START = { label: "start something", url: START_URL }
 
-const COPY: Record<MarketingTemplate, (now: Date) => Copy> = {
+const COPY: Record<MarketingTemplate, (now: Date, userId?: string) => Copy> = {
+  one_question: (_now, userId) => ({
+    paragraphs: ["we're about to start sending plans, trips and the odd birthday reminder. want them? one tap either way."],
+    button: { label: "yes, send them", url: userId ? answerUrl(userId, "yes") : SETTINGS_URL },
+    secondButton: { label: "no thanks", url: userId ? answerUrl(userId, "no") : SETTINGS_URL },
+  }),
   whats_new: () => ({
     paragraphs: ["here's what you can do on tinerary now."],
     list: [
@@ -112,30 +128,36 @@ const COPY: Record<MarketingTemplate, (now: Date) => Copy> = {
   },
 }
 
-export type MarketingTemplate = "whats_new" | "event_planning" | "season_planning"
+export type MarketingTemplate = "one_question" | "whats_new" | "event_planning" | "season_planning"
 
-function footerHtml(input: MarketingRenderInput): string {
+function whyYouGotThis(template: MarketingTemplate): string {
+  return isOneQuestion(template)
+    ? "you're getting this because you have a tinerary account. we only ask once."
+    : "you're getting this because you turned on marketing emails from tinerary."
+}
+
+function footerHtml(template: MarketingTemplate, input: MarketingRenderInput): string {
   const address = input.postalAddress
     ? escapeHtml(input.postalAddress)
     : "[postal address not set. real sends are blocked until it is]"
   return [
-    `you're getting this because you turned on marketing emails from tinerary.`,
+    whyYouGotThis(template),
     `<br><a href="${escapeHtml(input.unsubscribeUrl)}" style="color:#5C4F42;text-decoration:underline;">unsubscribe</a> with one click.`,
     `<br>tinerary · ${address}`,
   ].join("")
 }
 
-function footerText(input: MarketingRenderInput): string {
+function footerText(template: MarketingTemplate, input: MarketingRenderInput): string {
   const address = input.postalAddress || "[postal address not set]"
   return [
-    "you're getting this because you turned on marketing emails from tinerary.",
+    whyYouGotThis(template),
     `unsubscribe with one click: ${input.unsubscribeUrl}`,
     `tinerary · ${address}`,
   ].join("\n")
 }
 
 function render(template: MarketingTemplate, input: MarketingRenderInput): RenderedMarketingEmail {
-  const copy = COPY[template](input.now ?? new Date())
+  const copy = COPY[template](input.now ?? new Date(), input.userId)
   const { subject, preheader } = emailCopy(template, { when: copy.when })
   const list = copy.list
     ? `<ul>${copy.list.map((li) => `<li>${escapeHtml(li)}</li>`).join("")}</ul>`
@@ -149,11 +171,12 @@ function render(template: MarketingTemplate, input: MarketingRenderInput): Rende
     preheader,
     body,
     button: copy.button,
-    footerNote: footerHtml(input),
+    secondButton: copy.secondButton,
+    footerNote: footerHtml(template, input),
   })
   // The layout's text part turns the footer link into "unsubscribe (url)";
   // spell the footer out so the address and link read plainly.
-  const plain = text.includes(input.unsubscribeUrl) ? text : `${text}\n\n${footerText(input)}`
+  const plain = text.includes(input.unsubscribeUrl) ? text : `${text}\n\n${footerText(template, input)}`
   return { subject, preheader, html, text: plain }
 }
 
@@ -161,6 +184,7 @@ export const MARKETING_TEMPLATES: Record<
   MarketingTemplate,
   { label: string; render: (input: MarketingRenderInput) => RenderedMarketingEmail }
 > = {
+  one_question: { label: "one question: do you want marketing emails?", render: (i) => render("one_question", i) },
   whats_new: { label: "what's new", render: (i) => render("whats_new", i) },
   event_planning: { label: "got an event coming up", render: (i) => render("event_planning", i) },
   season_planning: { label: "season planning", render: (i) => render("season_planning", i) },
@@ -200,26 +224,28 @@ export async function sendMarketingEmail(
 
   let email: string
   let name: string | null = null
+  const question = isOneQuestion(template)
+  const db: Db = test ? null : (params.db ?? (await serviceDb()))
 
   if (test) {
     email = test.email
     name = test.name ?? null
   } else {
-    if (paused) return { success: false, error: MARKETING_PAUSED_MESSAGE }
+    if (paused && !question) return { success: false, error: MARKETING_PAUSED_MESSAGE }
     if (!address) {
       return { success: false, error: "no postal address set (MARKETING_POSTAL_ADDRESS), so nothing was sent" }
     }
-    const db = params.db ?? (await serviceDb())
-    // Service role client: the real address and the consent switch.
+    // Service role client: the real address and their answer.
     const { data: person } = await db
       .from("profiles")
-      .select("id, email, name, marketing_consent")
+      .select("id, email, name, marketing_choice, marketing_asked_at")
       .eq("id", userId)
       .maybeSingle()
     if (!person?.email) return { success: false, error: "no email address for this person" }
-    if (person.marketing_consent !== true) {
-      return { success: false, error: "this person has marketing emails off" }
+    if (question ? person.marketing_choice !== "not asked" : person.marketing_choice !== "yes") {
+      return { success: false, error: question ? "this person already answered" : "this person has marketing emails off" }
     }
+    if (question && person.marketing_asked_at) return { success: false, error: "this person was already asked" }
     // Story 50's suppression list: hard bounces, complaints, repeated bounces.
     let blocked: Set<string>
     try {
@@ -232,9 +258,25 @@ export async function sendMarketingEmail(
     }
     email = person.email
     name = person.name ?? null
+
+    if (question) {
+      // Marked before sending, by whoever gets there first, so nobody is ever
+      // asked twice, even if two sends run at once or this one dies halfway.
+      // Service role client.
+      const { data: claimed, error } = await db
+        .from("profiles")
+        .update({ marketing_asked_at: new Date().toISOString() })
+        .eq("id", userId)
+        .eq("marketing_choice", "not asked")
+        .is("marketing_asked_at", null)
+        .select("id")
+      if (error) return { success: false, error: "couldn't mark this person as asked, so nothing was sent" }
+      if (!claimed?.length) return { success: false, error: "this person was already asked" }
+    }
   }
 
   const { subject, html, text } = MARKETING_TEMPLATES[template].render({
+    userId,
     name,
     unsubscribeUrl: unsubscribeUrl(userId),
     postalAddress: address,

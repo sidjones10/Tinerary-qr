@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/use-toast"
 import { Loader2, Lock } from "lucide-react"
 import { useAuth } from "@/providers/auth-provider"
 import { createClient } from "@/lib/supabase/client"
+import { LEGAL_VERSION } from "@/lib/legal/meta"
 import { usePushNotifications } from "@/hooks/use-push-notifications"
 
 export function NotificationSettings() {
@@ -38,8 +39,9 @@ export function NotificationSettings() {
     commentReplies: true,
   })
 
-  // Email consent flag (stored on profiles table)
-  const [marketingConsent, setMarketingConsent] = useState(false)
+  // Story 115: the one saved answer. Null until loaded; "not asked" shows neither button picked.
+  const [marketingChoice, setMarketingChoice] = useState<"yes" | "no" | "not asked" | null>(null)
+  const [savedChoice, setSavedChoice] = useState<typeof marketingChoice>(null)
 
   useEffect(() => {
     const loadPreferences = async () => {
@@ -66,19 +68,11 @@ export function NotificationSettings() {
           }))
         }
 
-        // Load marketing consent from profiles
-        const { data: profile, error: profileError } = await supabase
-          .from("my_profile")
-          .select("marketing_consent")
-          .eq("id", user.id)
-          .single()
-
-        if (profileError && profileError.code !== "PGRST116") {
-          console.error("Error loading profile consent:", profileError)
-        }
-
-        if (profile) {
-          setMarketingConsent(profile.marketing_consent ?? false)
+        const { data: choice, error: choiceError } = await supabase.rpc("my_marketing_choice")
+        if (choiceError) console.error("Error loading marketing choice:", choiceError)
+        else if (choice) {
+          setMarketingChoice(choice)
+          setSavedChoice(choice)
         }
       } catch (error) {
         console.error("Error loading preferences:", error)
@@ -127,22 +121,16 @@ export function NotificationSettings() {
       if (upsertError) throw upsertError
       if (!savedPrefs) throw new Error("Failed to save notification preferences")
 
-      // 2. Save marketing consent to profiles (independent of step 1)
-      // No .select() here: these columns are not readable through `profiles`
-      // from the browser, and returning them would make the update fail.
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .update({
-          marketing_consent: marketingConsent,
+      // 2. The marketing answer, only when they changed it: saving other
+      // switches must not record a "no" nobody gave. The database keeps the record.
+      if (marketingChoice !== savedChoice) {
+        const { error: choiceError } = await supabase.rpc("set_my_marketing_choice", {
+          p_choice: marketingChoice,
+          p_version: LEGAL_VERSION,
         })
-        .eq("id", user.id)
-
-      if (profileError) throw profileError
-
-      // 3. Record consent changes in audit log
-      await supabase.from("consent_records").insert([
-        { user_id: user.id, consent_type: "marketing", consent_version: "1.0.0", consent_given: marketingConsent },
-      ])
+        if (choiceError) throw choiceError
+        setSavedChoice(marketingChoice)
+      }
 
       toast({
         title: t("settings.notifications.preferencesSaved"),
@@ -303,7 +291,21 @@ export function NotificationSettings() {
                 <p className="font-medium">{t("settings.notifications.marketingPromotions")}</p>
                 <p className="text-sm text-muted-foreground">{t("settings.notifications.marketingPromotionsDesc")}</p>
               </div>
-              <Switch checked={marketingConsent} onCheckedChange={() => setMarketingConsent(!marketingConsent)} />
+            </div>
+            <div role="group" aria-label={t("settings.notifications.marketingPromotions")} className="flex flex-wrap gap-2">
+              {(["yes", "no"] as const).map((answer) => (
+                <Button
+                  key={answer}
+                  type="button"
+                  aria-pressed={marketingChoice === answer}
+                  variant={marketingChoice === answer ? "default" : "outline"}
+                  disabled={marketingChoice === null}
+                  onClick={() => setMarketingChoice(answer)}
+                  className="h-auto min-h-11 whitespace-normal"
+                >
+                  {t(answer === "yes" ? "settings.notifications.marketingYes" : "settings.notifications.marketingNo")}
+                </Button>
+              ))}
             </div>
           </div>
         </div>

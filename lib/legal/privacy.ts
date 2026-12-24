@@ -199,9 +199,14 @@ export const PRIVACY: LegalDoc = {
                 "press “keep my account”, or let the deletion finish",
               ],
               [
+                "“one question.”",
+                "once, to ask whether you want marketing emails, if you never told us",
+                "sent once. press “no thanks”, or use its unsubscribe link",
+              ],
+              [
                 "news from tinerary (marketing)",
                 "only if you said yes; off unless you turn it on",
-                "the unsubscribe link in every one, or the “marketing & promotions” switch in " + notifications,
+                "the unsubscribe link in every one, or the “marketing & promotions” choice in " + notifications,
               ],
             ],
           },

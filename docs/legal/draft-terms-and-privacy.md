@@ -236,7 +236,8 @@ Anyone who can see a plan can make their own copy of it (“steal this trip”).
 | replies to your comments | when someone replies to your comment, at most one an hour per conversation | the “replies to your comments” switch in [settings, notifications](/settings?section=notifications) |
 | changes to our terms or privacy page | to every account, only when one of these pages changes in a way that matters | it can’t be turned off, because it tells you about changes to your agreement with us |
 | account deletion warning | 7 days before an account you asked to delete is deleted | press “keep my account”, or let the deletion finish |
-| news from tinerary (marketing) | only if you said yes; off unless you turn it on | the unsubscribe link in every one, or the “marketing & promotions” switch in [settings, notifications](/settings?section=notifications) |
+| “one question.” | once, to ask whether you want marketing emails, if you never told us | sent once. press “no thanks”, or use its unsubscribe link |
+| news from tinerary (marketing) | only if you said yes; off unless you turn it on | the unsubscribe link in every one, or the “marketing & promotions” choice in [settings, notifications](/settings?section=notifications) |
 
 If an email to you bounces hard or is marked as spam, we stop sending to that address.
 

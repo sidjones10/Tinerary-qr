@@ -146,7 +146,18 @@ export function startMock() {
     if (shareOk(trip, args?.p_share_token)) return trip.ask_before_details ? "visitor" : "group"
     return trip.is_public === false ? null : "visitor"
   }
+  // Story 115: one saved answer, kept with its record, as migration 141 does.
+  const saveChoice = (userId, args) => {
+    const person = table("profiles").find((p) => p.id === userId)
+    if (!person) return false
+    Object.assign(person, { marketing_choice: args.p_choice, marketing_choice_version: args.p_version, marketing_consent: args.p_choice === "yes" })
+    table("consent_records").push({ user_id: userId, consent_type: "marketing", consent_version: args.p_version, consent_given: args.p_choice === "yes" })
+    return true
+  }
   const builtIn = {
+    my_marketing_choice: (_args, user) => table("profiles").find((p) => p.id === user)?.marketing_choice ?? "not asked",
+    set_my_marketing_choice: (args, user) => saveChoice(user, args),
+    set_marketing_choice: (args) => saveChoice(args.p_user_id, args),
     resolve_trip_slug: (args) => resolveLink(args?.p_slug),
     resolve_trip_address: (args) => {
       const found = addressOf(args?.p_address)

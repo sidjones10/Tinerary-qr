@@ -11,6 +11,7 @@
 import {
   MARKETING_TEMPLATES,
   isMarketingTemplate,
+  isOneQuestion,
   type MarketingTemplate,
 } from "@/lib/marketing-emails"
 import { NOTICE_TEMPLATES, isNoticeTemplate, type NoticeTemplate } from "@/lib/notice-emails"
@@ -34,10 +35,11 @@ export function isBulkTemplate(value: unknown): value is BulkTemplate {
 }
 
 /** Who a template goes to. */
-export type BulkAudience = "marketing" | "every_account"
+export type BulkAudience = "marketing" | "never_asked" | "every_account"
 
 export function audienceFor(template: BulkTemplate): BulkAudience {
-  return isNoticeTemplate(template) ? "every_account" : "marketing"
+  if (isNoticeTemplate(template)) return "every_account"
+  return isOneQuestion(template) ? "never_asked" : "marketing"
 }
 
 /** A test to the admin's own inbox must have happened within this window. */
@@ -147,9 +149,14 @@ export async function loadBulkRecipients(
   const rows = await readAll<ProfileRow>(
     (from, to) => {
       // `db` is the service role client: admin_profiles masks addresses.
-      let q = db.from("profiles").select("id, email, name, username, tos_version")
-      if (audience === "marketing") q = q.eq("marketing_consent", true)
-      return q
+      if (audience !== "every_account") {
+        // Story 115: by their one saved answer, and only confirmed addresses.
+        return db.rpc("marketing_recipients", { p_choice: audience === "marketing" ? "yes" : "not asked" }).range(from, to)
+      }
+      // Service role: real addresses.
+      return db
+        .from("profiles")
+        .select("id, email, name, username, tos_version")
         .not("email", "is", null)
         .order("created_at", { ascending: true })
         .order("id", { ascending: true })

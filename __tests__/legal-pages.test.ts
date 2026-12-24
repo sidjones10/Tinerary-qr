@@ -77,6 +77,7 @@ describe("story 104: the terms and privacy page describe the product that exists
       signin_alert: /sign-in alert/,
       account_deletion_warning: /deletion warning/,
       trip_cancelled: /cancelled/,
+      one_question: /one question/,
       whats_new: /marketing/,
       season_planning: /marketing/,
       event_planning: /marketing/,

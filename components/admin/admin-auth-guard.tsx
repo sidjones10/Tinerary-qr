@@ -9,13 +9,6 @@ import { Button } from "@/components/ui/button"
 import Link from "next/link"
 import { reportAdminSignIn } from "@/lib/admin-audit-client"
 
-// List of admin email addresses
-// In production, this should be stored in the database or environment variables
-const ADMIN_EMAILS = [
-  process.env.NEXT_PUBLIC_ADMIN_EMAIL,
-  // Add additional admin emails here or load from database
-].filter(Boolean)
-
 interface AdminAuthGuardProps {
   children: React.ReactNode
 }
@@ -37,10 +30,7 @@ export function AdminAuthGuard({ children }: AdminAuthGuardProps) {
         return
       }
 
-      // Check if user email is in admin list
-      const isAdminEmail = ADMIN_EMAILS.includes(user.email || "")
-
-      // Also check database for admin role (more secure)
+      // The database decides. proxy.ts has already checked this on the server.
       const supabase = createClient()
       const { data: profile, error } = await supabase
         .from("profiles")
@@ -50,11 +40,9 @@ export function AdminAuthGuard({ children }: AdminAuthGuardProps) {
 
       if (error) {
         console.error("Error checking admin status:", error)
-        // Fall back to email check only
-        setIsAdmin(isAdminEmail)
+        setIsAdmin(false)
       } else {
-        // User is admin if either email is in list OR has admin role in database
-        setIsAdmin(isAdminEmail || profile?.is_admin === true || profile?.role === "admin")
+        setIsAdmin(profile?.is_admin === true || profile?.role === "admin")
       }
 
       setIsChecking(false)

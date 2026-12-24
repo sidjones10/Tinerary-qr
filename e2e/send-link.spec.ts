@@ -59,10 +59,16 @@ test("apple and google are offered when they are switched on", async ({ page }) 
   await expect(page.getByRole("button", { name: "continue with Google" })).toBeVisible()
 })
 
-test("a new email address: the plan is saved to that account and the link is shown straight away", async ({ page }) => {
+test("a new email address: nobody is signed in on the spot; the emailed link saves the plan to that account", async ({ page }) => {
   await buildPlan(page)
   await page.getByLabel("email").fill("New.Person@Example.com")
   await page.getByRole("button", { name: "add people" }).click()
+
+  // Story 94: a new address waits for its owner to open the link, like any other.
+  await expect(page.getByRole("heading", { name: "check your email" })).toBeVisible({ timeout: 20_000 })
+  expect((await page.context().cookies()).some((c) => c.name.includes("auth-token"))).toBe(false)
+  expect((await mock()).tables.itineraries ?? []).toHaveLength(0)
+  await page.goto(await emailedLink("new.person@example.com"))
 
   // Story 70: the name comes first, then the link.
   await page.getByLabel("what should your friends call you?").fill("Sam", { timeout: 20_000 })
@@ -142,16 +148,16 @@ test("opening the emailed link shows the address is theirs and ends any other se
   await buildPlan(page)
   await page.getByLabel("email").fill("mine@example.com")
   await page.getByRole("button", { name: "add people" }).click()
-  // Story 70: a new account names itself before the link is shown.
-  await page.getByLabel("what should your friends call you?").fill("Mina", { timeout: 20_000 })
-  await page.getByRole("button", { name: "save", exact: true }).click()
-  await expect(page.getByRole("heading", { name: "add your people" })).toBeVisible({ timeout: 20_000 })
+  // Story 94: the new account exists but nobody holds a session on it yet.
+  await expect(page.getByRole("heading", { name: "check your email" })).toBeVisible({ timeout: 20_000 })
+  expect((await page.context().cookies()).some((c) => c.name.includes("auth-token"))).toBe(false)
   expect((await mock()).users.find((u) => u.email === "mine@example.com")?.app_metadata.email_unverified).toBe(true)
 
   const other = await browser.newContext({ baseURL })
   const phone = await other.newPage()
   await phone.goto(await emailedLink("mine@example.com"))
-  await phone.waitForURL(/\/dashboard|\/auth|\/$/)
+  // Story 70: a new account names itself before the link is shown.
+  await expect(phone.getByLabel("what should your friends call you?")).toBeVisible({ timeout: 20_000 })
   const state = await mock()
   const account = state.users.find((u) => u.email === "mine@example.com")!
   expect(account.app_metadata.email_unverified).toBe(false)

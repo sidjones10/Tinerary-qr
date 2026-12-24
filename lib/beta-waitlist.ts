@@ -23,3 +23,8 @@ export function cleanCity(raw: unknown): string | null {
   const value = raw.trim().replace(/\s+/g, " ").slice(0, 80)
   return value || null
 }
+
+/** "waitlist:ig-bio" -> "ig-bio", the tag from the link; a visit with no tag has none. */
+export function waitlistSourceLabel(source: string | null | undefined): string {
+  return source?.replace(/^waitlist:?/, "") || "no tag"
+}

@@ -38,6 +38,10 @@ const PEOPLE = [
 const LOGS = [
   { id: "log-1", recipient_email: "dani@utsa.edu", email_type: "welcome", subject: "you're in", resend_id: "re_abc", error_message: null, metadata: { to: "dani@utsa.edu" } },
 ]
+const WAITLIST = [
+  { id: "w1", email: "sam@example.com", instagram_handle: "sam.trips", city: "san antonio", source: "waitlist:ig-bio", created_at: "2026-12-20T00:00:00Z", invited_at: null },
+  { id: "w2", email: "kai@example.org", instagram_handle: null, city: "write kai@example.org", source: "waitlist", created_at: "2026-12-19T00:00:00Z", invited_at: null },
+]
 
 // A chainable fake of the service-role client: every query resolves to rows.
 function fakeDb() {
@@ -47,7 +51,7 @@ function fakeDb() {
       let head = false
       const rows = () => {
         if (head) return []
-        const src: any[] = name === "profiles" ? PEOPLE : name === "email_logs" ? LOGS : []
+        const src: any[] = name === "profiles" ? PEOPLE : name === "email_logs" ? LOGS : name === "beta_waitlist" ? WAITLIST : []
         return src.filter((r) => filters.every((f) => f(r)))
       }
       const q: any = {
@@ -176,6 +180,44 @@ describe("reveal", () => {
     const res = await reveal({ userId: "u1" })
     expect(res.status).toBe(403)
     expect(audit).toHaveLength(0)
+  })
+})
+
+describe("the beta waitlist", () => {
+  const list = () =>
+    import("@/app/api/admin/waitlist/route").then(({ GET }) => GET(new Request("http://localhost/api/admin/waitlist")))
+
+  it("gives admins the people and where they came from, with every address masked", async () => {
+    const res = await list()
+    expect(res.status).toBe(200)
+    const text = await res.text()
+    expect(text).not.toMatch(FULL)
+    const data = JSON.parse(text)
+    expect(data.people[0]).toMatchObject({ email: "s•••@example.com", instagram_handle: "sam.trips", city: "san antonio" })
+    expect(data.bySource).toEqual([
+      { source: "waitlist:ig-bio", count: 1 },
+      { source: "waitlist", count: 1 },
+    ])
+  })
+
+  it("is refused for non-admins, list and reveal", async () => {
+    isAdmin = false
+    const res = await list()
+    expect(res.status).toBe(403)
+    expect(await res.text()).not.toContain("example.com")
+    expect((await reveal({ waitlistId: "w1" })).status).toBe(403)
+    expect(audit).toHaveLength(0)
+  })
+
+  it("reveals one address and logs it, without the address in the log", async () => {
+    const res = await reveal({ waitlistId: "w1" })
+    expect((await res.json()).email).toBe("sam@example.com")
+    expect(audit[0]).toMatchObject({ action: "email_revealed", target_id: "w1", metadata: { target_type: "waitlist" } })
+    expect(JSON.stringify(audit[0])).not.toContain("sam@example.com")
+  })
+
+  it("won't reveal two targets at once", async () => {
+    expect((await reveal({ waitlistId: "w1", userId: "u1" })).status).toBe(400)
   })
 })
 

@@ -24,7 +24,8 @@ export function SignInLinkForm({ next }: { next?: string | null }) {
         body: JSON.stringify({ email: address, next: next || undefined, ...(shared ? { shared: true } : {}) }),
       })
       if (res.ok) return setState("sent")
-      setError(sendLinkErrorText(res.status === 429 ? "busy" : "server").replace(" your plan is saved on this device.", ""))
+      const answer = await res.json().catch(() => null)
+      setError(sendLinkErrorText(failureFrom({ online: true, status: res.status, reason: answer?.reason })).replace(" your plan is saved on this device.", ""))
     } catch {
       setError(sendLinkErrorText(failureFrom({ online: navigator.onLine !== false, thrown: true })).replace(" your plan is saved on this device.", ""))
     }

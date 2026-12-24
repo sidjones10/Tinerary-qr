@@ -4,18 +4,58 @@ import { createClient } from "@/utils/supabase/middleware"
 import { PHASE_2_ENABLED, PHASE_2_ROUTES } from "@/lib/phase2"
 import { needsUser, PROTECTED_ROUTES } from "@/lib/proxy-routes"
 import { createRedirect, createRedirectsToStart, START_HREF } from "@/lib/start-flow"
+import {
+  ADMIN_DOOR_COOKIE,
+  ADMIN_DOOR_MAX_AGE,
+  adminDoor,
+  cameThroughDoor,
+  doorCookieValue,
+  isAdminApi,
+  isAdminDoor,
+  isAdminPage,
+} from "@/lib/admin-door"
 import { linkSlug, tooManyTriesResponse, tripLinkAllowed } from "@/lib/trip-link-gate"
 
 // Routes that require authentication
 const protectedRoutes = PROTECTED_ROUTES
 
-// Admin email whitelist (matches admin-auth-guard.tsx)
-const ADMIN_EMAILS = [
-  process.env.NEXT_PUBLIC_ADMIN_EMAIL,
-].filter(Boolean)
+/** The site's own "not found" page, at the address that was asked for. */
+function notFoundPage(req: NextRequest) {
+  return NextResponse.rewrite(new URL("/no-such-page/here", req.url))
+}
+
+/** Admin status comes from the database only, as in lib/auth/require-admin.ts. */
+async function isAdminUser(supabase: Awaited<ReturnType<typeof createClient>>["supabase"], userId: string) {
+  const { data: profile } = await supabase.from("profiles").select("is_admin, role").eq("id", userId).single()
+  return profile?.is_admin === true || profile?.role === "admin"
+}
 
 export async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname
+
+  // The admin area's private address: see lib/admin-door.ts.
+  const door = adminDoor()
+  if (door && isAdminDoor(path, door)) {
+    const res = NextResponse.redirect(new URL("/admin", req.url))
+    res.headers.set("Cache-Control", "no-store")
+    res.cookies.set(ADMIN_DOOR_COOKIE, await doorCookieValue(door), {
+      httpOnly: true,
+      secure: req.nextUrl.protocol === "https:",
+      sameSite: "lax",
+      path: "/",
+      maxAge: ADMIN_DOOR_MAX_AGE,
+    })
+    return res
+  }
+  if (isAdminApi(path)) {
+    // Each route still checks for itself that the caller is an admin.
+    return (await cameThroughDoor(req.cookies.get(ADMIN_DOOR_COOKIE)?.value, door))
+      ? NextResponse.next()
+      : NextResponse.json({ error: "Not found" }, { status: 404 })
+  }
+  if (isAdminPage(path) && !(await cameThroughDoor(req.cookies.get(ADMIN_DOOR_COOKIE)?.value, door))) {
+    return notFoundPage(req)
+  }
 
   // /p/<link>: an address that keeps trying links that lead nowhere waits.
   const slug = linkSlug(path)
@@ -54,6 +94,17 @@ export async function proxy(req: NextRequest) {
     return NextResponse.redirect(new URL("/dashboard", req.url))
   }
 
+  // Admin pages: signed out goes to sign in, anyone but an admin is told
+  // there is no such page.
+  if (isAdminPage(path)) {
+    if (!user) {
+      const redirectUrl = new URL("/auth", req.url)
+      redirectUrl.searchParams.set("redirectTo", path)
+      return NextResponse.redirect(redirectUrl)
+    }
+    if (!(await isAdminUser(supabase, user.id))) return notFoundPage(req)
+  }
+
   // Phase 2 route gating: when disabled, only admins can access Phase 2 pages
   if (!PHASE_2_ENABLED) {
     const isPhase2Route = PHASE_2_ROUTES.some((route) => path.startsWith(route))
@@ -66,21 +117,7 @@ export async function proxy(req: NextRequest) {
         return NextResponse.redirect(redirectUrl)
       }
 
-      // Check admin status: email whitelist + database role
-      const isAdminEmail = ADMIN_EMAILS.includes(user.email || "")
-
-      let isAdmin = isAdminEmail
-      if (!isAdmin) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("is_admin, role")
-          .eq("id", user.id)
-          .single()
-
-        isAdmin = profile?.is_admin === true || profile?.role === "admin"
-      }
-
-      if (!isAdmin) {
+      if (!(await isAdminUser(supabase, user.id))) {
         return NextResponse.redirect(new URL("/dashboard", req.url))
       }
     }
@@ -102,5 +139,7 @@ export const config = {
      *   verifier fetches it, and it must not cost a session lookup)
      */
     "/((?!_next/static|_next/image|favicon.ico|public|api|\\.well-known).*)",
+    // The admin routes are the exception among api routes: see lib/admin-door.ts.
+    "/api/admin/:path*",
   ],
 }

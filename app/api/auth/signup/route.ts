@@ -3,6 +3,8 @@ import { createClient } from "@/utils/supabase/server"
 import { createServiceRoleClient } from "@/lib/supabase/server"
 import { getSiteUrl } from "@/lib/env-validation"
 import { sendWelcomeEmail } from "@/lib/email-notifications"
+import { emailBlock } from "@/lib/server/email-guard"
+import { sendLinkErrorText } from "@/lib/send-link"
 import { rateLimit, getClientIp } from "@/lib/rate-limit"
 
 // 5 sign-up attempts per IP per 15 minutes
@@ -51,6 +53,11 @@ export async function POST(request: Request) {
         },
         { status: 400 },
       )
+    }
+
+    const block = await emailBlock(request, email)
+    if (block) {
+      return NextResponse.json({ success: false, message: sendLinkErrorText(block) }, { status: block === "network" ? 403 : 400 })
     }
 
     // Validate password strength

@@ -5,8 +5,8 @@ import { sendSignInLinkEmail } from "@/lib/email-notifications"
 import { getClientIp, rateLimit } from "@/lib/rate-limit"
 import { cleanEmail, TERMS_VERSION, type SendLinkAnswer } from "@/lib/send-link"
 import { continueAction, continueNext } from "@/lib/save-steal"
+import { emailBlock } from "@/lib/server/email-guard"
 import { serverFault } from "@/lib/server/log-fault"
-import { SHARED_COOKIE } from "@/lib/shared-device"
 
 const ROUTE = "/api/auth/continue"
 
@@ -25,11 +25,9 @@ async function signInToken(admin: NonNullable<ReturnType<typeof adminClient>>, e
  * Story 94. POST { email, next } from "save" or "steal", signed out.
  * `next` is the save or steal page that asked (lib/save-steal.ts).
  *
- *   a new address       an account is made and this browser is signed in to
- *                       it there and then; the page reloads and does the
- *                       save or steal. A link for later goes to the address.
- *   an address with an  nobody is signed in on the say-so of a typed address.
- *   account already     The emailed link signs them in and lands on `next`,
+ *   any address         nobody is signed in on the say-so of a typed address.
+ *                       A new address gets its account made first. The
+ *                       emailed link signs them in and lands on `next`,
  *                       which does the save or steal.
  */
 export async function POST(request: Request) {
@@ -50,6 +48,10 @@ export async function POST(request: Request) {
     data: { user: current },
   } = await supabase.auth.getUser()
   if (current) return answer({ status: "signed-in" })
+
+  // Before any account is made or any email is sent.
+  const block = await emailBlock(request, email)
+  if (block) return answer({ status: "error", reason: block }, block === "network" ? 403 : 400)
 
   const admin = adminClient()
   if (!admin) return serverFault(ROUTE, "service role key is not configured", { request })
@@ -77,19 +79,12 @@ export async function POST(request: Request) {
       { user_id: userId, consent_type: "data_processing", consent_version: TERMS_VERSION, consent_given: true },
     ])
 
-    const token = await signInToken(admin, email)
-    const { error: signInError } = token ? await supabase.auth.verifyOtp({ type: "magiclink", token_hash: token }) : { error: new Error("no token") }
-    if (signInError) return serverFault(ROUTE, "could not sign in a new account", { detail: signInError, request, userId })
-    const res = answer({ status: "signed-in" })
-    if (shared) res.cookies.set(SHARED_COOKIE, "1", { path: "/", sameSite: "lax", httpOnly: false })
-
-    // A way back in later, or on another device. Not waited on, and not fatal.
-    const later = await signInToken(admin, email)
-    if (later) await sendSignInLinkEmail({ email, tokenHash: later, next: "/dashboard", reason: "sign-in" }).catch(() => null)
-    return res
+    // Story 94 fix: nobody is signed in on the say-so of a typed address,
+    // new or not. The new account waits for its owner to open the link,
+    // exactly like an address that already had one.
   }
 
-  // The address has an account. Story 102: the email asks them to confirm
+  // Every address ends here, new or not. Story 102: the email asks them to confirm
   // it's them; the save or steal page finishes the job once they tap. Nothing
   // is attached before that tap.
   const title = await planTitle(admin, next)

@@ -55,15 +55,11 @@ describe("no sign-up page, no date of birth", () => {
     expect(step).toMatch(/13 or older/)
   })
 
-  it("the email step's server never signs anyone in to an account that already exists", () => {
+  it("the email step's server never signs anyone in on the say-so of a typed address, new or not (story 94)", () => {
     const route = read("app/api/auth/continue/route.ts")
-    const made = route.indexOf("if (created?.user && !createError)")
-    const existing = route.indexOf("// The address has an account.")
-    const signIn = route.indexOf("verifyOtp(")
-    expect(made).toBeGreaterThan(0)
-    expect(signIn).toBeGreaterThan(made)
-    expect(signIn).toBeLessThan(existing)
-    expect(route.indexOf("verifyOtp(", existing)).toBe(-1)
+    expect(route).not.toMatch(/verifyOtp\(/)
+    expect(route.match(/status: "signed-in"/g)).toHaveLength(1)
+    expect(route).toMatch(/if \(current\) return answer\(\{ status: "signed-in" \}\)/)
   })
 })
 

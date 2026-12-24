@@ -80,7 +80,7 @@ describe("trip link preview", () => {
       "Apr 10 – 11, 2027 · Austin, TX · Coffee on South Congress, Barton Springs, Tacos",
     )
     // Story 105: search engines get one sentence (lib/seo.ts); the chat preview keeps the dates.
-    expect(meta.description).toBe("a trip in Austin, TX: Coffee on South Congress, Barton Springs and Tacos.")
+    expect(meta.description).toBe("a trip in Austin, TX: Coffee on South Congress, Barton Springs and Tacos. steal this trip on tinerary.")
     expect((meta.twitter as { description?: string })?.description).toBe(meta.openGraph?.description)
     expect(imageUrl(first(meta.openGraph?.images))).toBe("https://cdn.example.com/cover.jpg")
     expect((meta.twitter as { card?: string })?.card).toBe("summary_large_image")

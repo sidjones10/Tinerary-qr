@@ -4,8 +4,8 @@ import { adminClient } from "@/lib/server/admin-client"
 import { sendSignInLinkEmail } from "@/lib/email-notifications"
 import { getClientIp, rateLimit } from "@/lib/rate-limit"
 import { arrivalPath, cleanEmail, MAX_PENDING_BYTES, TERMS_VERSION, type SendLinkAnswer } from "@/lib/send-link"
+import { emailBlock } from "@/lib/server/email-guard"
 import { serverFault, logServerFault } from "@/lib/server/log-fault"
-import { SHARED_COOKIE } from "@/lib/shared-device"
 
 const ROUTE = "/api/start/send-link"
 
@@ -56,6 +56,10 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser()
   if (current) return answer({ status: "signed-in" })
 
+  // Before any account is made or any email is sent.
+  const block = await emailBlock(request, email)
+  if (block) return answer({ status: "error", reason: block }, block === "network" ? 403 : 400)
+
   const admin = adminClient()
   if (!admin) return serverFault(ROUTE, "service role key is not configured", { request })
 
@@ -84,22 +88,13 @@ export async function POST(request: Request) {
       { user_id: userId, consent_type: "data_processing", consent_version: TERMS_VERSION, consent_given: true },
     ])
 
-    // Signed in here and now, so the link can be shown straight away.
-    const token = await signInToken(admin, email)
-    const { error: signInError } = token ? await supabase.auth.verifyOtp({ type: "magiclink", token_hash: token }) : { error: new Error("no token") }
-    if (signInError) return serverFault(ROUTE, "could not sign in a new account", { detail: signInError, request, userId })
-    const res = answer({ status: "signed-in" })
-    if (shared) res.cookies.set(SHARED_COOKIE, "1", { path: "/", sameSite: "lax", httpOnly: false })
-
-    // And a link for later, or for another device. Not waited on, and not
-    // fatal: the plan is already theirs.
-    const later = await signInToken(admin, email)
-    if (later) await sendSignInLinkEmail({ email, tokenHash: later, next: "/dashboard", reason: "first-plan" }).catch(() => null)
-    return res
+    // Story 94 fix: no session on the say-so of a typed address. The plan
+    // waits in pending_plans and the emailed link brings it back, as for an
+    // address that already had an account.
   }
 
-  // The address has an account. Nobody is signed in on the say-so of a typed
-  // address: the plan waits, and the email asks them to confirm it's them.
+  // New or existing address: nobody is signed in on the say-so of a typed
+  // address. The plan waits, and the email asks them to confirm it's them.
   const kind = draft.kind === "trip" ? "trip" : "event"
   const then = body.then === "open" ? "open" : null
   const { data: pending, error: pendingError } = await admin.from("pending_plans").insert({ email, draft }).select("token").single()

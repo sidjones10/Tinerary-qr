@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server"
+import { emailBlock } from "@/lib/server/email-guard"
+import { sendLinkErrorText } from "@/lib/send-link"
 import { createClient } from "@/lib/supabase/server"
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -13,6 +15,7 @@ const UNIQUE_VIOLATION = "23505"
  *   200 { ok: true, status: "joined" }    row inserted
  *   200 { ok: true, status: "already" }   email was already on the list
  *   400 { error }                         invalid body or email
+ *   403 { error }      the visitor is on Tor (lib/server/email-guard.ts)
  *   500 { error }                         the insert failed
  */
 export async function POST(request: Request) {
@@ -32,6 +35,11 @@ export async function POST(request: Request) {
       { error: "That doesn't look like an email address. Check it and try again." },
       { status: 400 },
     )
+  }
+
+  const block = await emailBlock(request, email)
+  if (block) {
+    return NextResponse.json({ error: sendLinkErrorText(block) }, { status: block === "network" ? 403 : 400 })
   }
 
   const source = typeof body.source === "string" ? body.source.slice(0, 100) : null

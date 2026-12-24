@@ -15,7 +15,7 @@ export const TERMS: LegalDoc = {
   effectiveIso: LEGAL_EFFECTIVE_ISO,
   topLine: "tinerary is free. there is nothing to buy on it today. if that changes, we will tell you first.",
   changed: [
-    "we took out paid plans, bookings, payments, commissions, ai recommendations and location tracking. tinerary has none of them.",
+    "we took out paid plans, bookings, payments, commissions and location tracking. tinerary has none of them.",
     "we added what tinerary really does: guests who answer with a first name, links that show addresses and notes, public plans that show the area only, and stealing a plan.",
     "we added accounts with no password, where you sign in with a link we email you.",
     "disputes in the us still go to arbitration in san antonio. the new terms say each person’s claim is handled on its own, and that either side can use small claims court instead.",

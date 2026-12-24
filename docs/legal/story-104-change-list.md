@@ -105,7 +105,7 @@ Send only after the reviewer's yes, through the admin bulk email flow (preview, 
 > we rewrote tinerary's terms and privacy page so they describe what tinerary really does. the new versions take effect on 27 january 2027.
 >
 > - tinerary is free. there is nothing to buy on it today. if that changes, we will tell you first.
-> - we took out paid plans, bookings, payments, ai and location tracking. tinerary has none of them.
+> - we took out paid plans, bookings, payments and location tracking. tinerary has none of them.
 > - we now say plainly who sees what: anyone with a plan's link sees the whole plan, and public plans show the area only.
 > - disputes in the us still go to arbitration in san antonio. the new terms say each person's claim is handled on its own, and that either side can use small claims court instead.
 > - we list every email we send and how to stop each one, and how deleting a plan or your account works.

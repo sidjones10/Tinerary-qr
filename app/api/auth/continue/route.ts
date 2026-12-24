@@ -3,6 +3,7 @@ import { createClient } from "@/utils/supabase/server"
 import { adminClient } from "@/lib/server/admin-client"
 import { sendSignInLinkEmail } from "@/lib/email-notifications"
 import { getClientIp, rateLimit } from "@/lib/rate-limit"
+import { ageOn, MIN_AGE, parseBirthDate } from "@/lib/age"
 import { cleanEmail, TERMS_VERSION, type SendLinkAnswer } from "@/lib/send-link"
 import { continueAction, continueNext } from "@/lib/save-steal"
 import { emailBlock } from "@/lib/server/email-guard"
@@ -22,9 +23,10 @@ async function signInToken(admin: NonNullable<ReturnType<typeof adminClient>>, e
 }
 
 /**
- * Story 94. POST { email, next } from "save" or "steal", signed out.
+ * Story 94. POST { email, birthDate, next } from "save" or "steal", signed out.
  * `next` is the save or steal page that asked (lib/save-steal.ts).
  *
+ *   under 18            refused before an account, an email or a record exists.
  *   any address         nobody is signed in on the say-so of a typed address.
  *                       A new address gets its account made first. The
  *                       emailed link signs them in and lands on `next`,
@@ -34,7 +36,7 @@ export async function POST(request: Request) {
   const rl = await rateLimit(`continue:${getClientIp(request)}`, LIMIT)
   if (!rl.allowed) return answer({ status: "error", reason: "busy" }, 429)
 
-  const body = (await request.json().catch(() => null)) as { email?: unknown; next?: unknown; shared?: unknown } | null
+  const body = (await request.json().catch(() => null)) as { email?: unknown; next?: unknown; birthDate?: unknown; shared?: unknown } | null
   const email = cleanEmail(body?.email)
   if (!email) return answer({ status: "error", reason: "email" }, 400)
   const next = continueNext(body?.next)
@@ -48,6 +50,12 @@ export async function POST(request: Request) {
     data: { user: current },
   } = await supabase.auth.getUser()
   if (current) return answer({ status: "signed-in" })
+
+  // The answer is the same whether or not the address has an account, so the
+  // screen never tells. Nothing is kept from someone who is refused.
+  const birthDate = parseBirthDate(body?.birthDate)
+  if (!birthDate) return answer({ status: "error", reason: "birth" }, 400)
+  if (ageOn(birthDate) < MIN_AGE) return answer({ status: "error", reason: "age" }, 403)
 
   // Before any account is made or any email is sent.
   const block = await emailBlock(request, email)
@@ -71,7 +79,7 @@ export async function POST(request: Request) {
     // Continuing is agreeing; the screen says so next to the button.
     await admin
       .from("profiles")
-      .update({ tos_accepted_at: now, tos_version: TERMS_VERSION, privacy_policy_accepted_at: now, privacy_policy_version: TERMS_VERSION, data_processing_consent: true })
+      .update({ tos_accepted_at: now, tos_version: TERMS_VERSION, privacy_policy_accepted_at: now, privacy_policy_version: TERMS_VERSION, data_processing_consent: true, date_of_birth: birthDate, account_type: "standard" })
       .eq("id", userId)
     await admin.from("consent_records").insert([
       { user_id: userId, consent_type: "tos", consent_version: TERMS_VERSION, consent_given: true },
@@ -82,6 +90,14 @@ export async function POST(request: Request) {
     // Story 94 fix: nobody is signed in on the say-so of a typed address,
     // new or not. The new account waits for its owner to open the link,
     // exactly like an address that already had one.
+  }
+
+  // An address that already had an account keeps what is on file: the person
+  // typing has not shown it is theirs.
+
+  if (action === "steal") {
+    // Counted once the screen is finished; the admin page compares it with taps.
+    await admin.from("growth_events").insert({ event_type: "steal_finished", itinerary_id: next.split(/[/?]/)[2] })
   }
 
   // Every address ends here, new or not. Story 102: the email asks them to confirm

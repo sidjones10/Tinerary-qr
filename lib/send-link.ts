@@ -10,6 +10,7 @@
  *                       brings it back, on this device or another.
  */
 
+import { MIN_AGE } from "@/lib/age"
 import { LEGAL_VERSION } from "@/lib/legal/meta"
 
 export type SendLinkAnswer =
@@ -24,7 +25,7 @@ export type SendLinkAnswer =
  * server:  something on our side broke (story 102). "other" reads the same.
  * network: the visitor is on Tor. dots: a gmail address full of dots (lib/server/email-guard.ts).
  */
-export type SendLinkError = "email" | "network" | "dots" | "busy" | "mail" | "offline" | "server" | "other"
+export type SendLinkError = "email" | "network" | "dots" | "busy" | "mail" | "offline" | "server" | "other" | "birth" | "age"
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
@@ -40,6 +41,10 @@ export function sendLinkErrorText(reason: SendLinkError): string {
   switch (reason) {
     case "email":
       return "that doesn’t look like an email address. check it and try again."
+    case "birth":
+      return "that doesn’t look like a date. type it as month, day, year, like 07/04/2001."
+    case "age":
+      return `tinerary is ${MIN_AGE} and over, so we can’t make you an account. nothing you typed was kept.`
     case "network":
       return "we can’t send email from this network. turn off tor or your vpn, then try again."
     case "dots":
@@ -66,7 +71,7 @@ export const SERVER_FAULT_TEXT = "that’s on us, not you. your plan is saved on
 export function failureFrom(seen: { online: boolean; thrown?: boolean; status?: number; reason?: SendLinkError | null }): SendLinkError {
   if (!seen.online) return "offline"
   if (seen.thrown) return "server"
-  const known: SendLinkError[] = ["email", "network", "dots", "busy", "mail"]
+  const known: SendLinkError[] = ["email", "network", "dots", "busy", "mail", "birth", "age"]
   if (seen.reason && known.includes(seen.reason)) return seen.reason
   return "server"
 }

@@ -5,15 +5,15 @@ import Link from "next/link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { Loader2 } from "lucide-react"
 import { AppHeader } from "@/components/app-header"
-import { EmailStep } from "@/components/email-step"
+import { CopyToKeep } from "@/components/copy-to-keep"
 import { useAuth } from "@/providers/auth-provider"
 import { createClient } from "@/lib/supabase/client"
 import { saveHref, saveReturnPath } from "@/lib/save-steal"
 
 /**
  * Story 94: where "save" goes for someone who is not signed in. Signed out:
- * one question, an email address. Signed in (straight away for a new
- * address, or from the emailed link): the plan is saved to their list, once,
+ * the plan is shown, and keeping it asks for an email and a date of birth.
+ * Signed in (from the emailed link): the plan is saved to their list, once,
  * and they are back on the plan they tapped "save" on.
  */
 export default function SavePlanPage() {
@@ -54,7 +54,7 @@ export default function SavePlanPage() {
       <AppHeader />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-6 py-16 text-center">
         {!isLoading && !user && id ? (
-          <EmailStep next={saveHref(id, back || "")} backHref={returnTo} />
+          <CopyToKeep id={id} next={saveHref(id, back || "")} backHref={returnTo} />
         ) : failed ? (
           <div className="brand-card p-6">
             <h1 className="brand-heading text-2xl lowercase">that didn’t save</h1>

@@ -35,7 +35,7 @@ describe("where save and steal send a signed-out visitor", () => {
   })
 })
 
-describe("no sign-up page, no date of birth", () => {
+describe("no sign-up page", () => {
   it("save and steal never open the full sign-up page", () => {
     for (const file of [
       "components/trip-page/trip-page-view.tsx",
@@ -47,12 +47,19 @@ describe("no sign-up page, no date of birth", () => {
     }
   })
 
-  it("the email step asks for an email address and nothing else", () => {
+  it("the email step asks for an email address and a date of birth, nothing else", () => {
     const step = read("components/email-step.tsx")
-    expect(step.match(/<input/g)).toHaveLength(1)
+    expect(step.match(/<input/g)).toHaveLength(2)
     expect(step).toMatch(/type="email"/)
-    expect(step).not.toMatch(/type="password"|Checkbox|date of birth|<select/i)
-    expect(step).toMatch(/confirm you’re \{MIN_AGE\} or older/)
+    expect(step).toMatch(/your email, and your date of birth\. tinerary is \$\{MIN_AGE\} and over\./)
+    expect(step).not.toMatch(/type="password"|Checkbox|<select/i)
+  })
+
+  it("the server refuses under 18 and a missing date before any account, email or record", () => {
+    const route = read("app/api/auth/continue/route.ts")
+    const refused = route.indexOf('reason: "age"')
+    expect(refused).toBeGreaterThan(0)
+    for (const later of ["createUser(", "emailBlock(request", ".insert(", "sendSignInLinkEmail("]) expect(route.indexOf(later), later).toBeGreaterThan(refused)
   })
 
   it("the email step's server never signs anyone in on the say-so of a typed address, new or not (story 94)", () => {

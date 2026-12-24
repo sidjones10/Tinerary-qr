@@ -18,6 +18,8 @@ export type MetricKey =
   | "shared_link_opens"
   | "guest_answers"
   | "steals"
+  | "steal_taps"
+  | "steal_screens_finished"
   | "public_plans_added"
   | "people_total"
   | "plans_total"
@@ -196,6 +198,16 @@ export const WEEKLY_METRICS: MetricDefinition[] = [
     key: "steals",
     label: "steals",
     help: "copies made with steal this trip or steal this event.",
+  },
+  {
+    key: "steal_taps",
+    label: "tapped steal, signed out",
+    help: "someone signed out opening the steal screen. one per device per plan per half hour. counted since story 94.",
+  },
+  {
+    key: "steal_screens_finished",
+    label: "finished the steal screen",
+    help: "signed out, typed an email and a date of birth, and got the email. counted since story 94.",
   },
   {
     key: "public_plans_added",

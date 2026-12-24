@@ -2,12 +2,12 @@ import { createClient } from "@/lib/supabase/client"
 import { getGuestToken } from "@/lib/guest-identity"
 
 /**
- * First-party growth logging. Only the two events the browser alone knows
+ * First-party growth logging. Only the events the browser alone knows
  * about are sent from here; guest RSVPs, saves, steals and referred sign-ups
  * are recorded by database triggers. Failures are swallowed: measuring must
  * never break the page.
  */
-export type ClientGrowthEvent = "share_tapped" | "link_opened_logged_out"
+export type ClientGrowthEvent = "share_tapped" | "link_opened_logged_out" | "steal_tapped"
 
 export function logGrowthEvent(eventType: ClientGrowthEvent, tripId: string, options: { viaShareLink?: boolean } = {}) {
   try {

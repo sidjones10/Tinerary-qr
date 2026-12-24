@@ -1,9 +1,8 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { MIN_AGE } from "@/lib/age"
+import { birthDateTyping, MIN_AGE, parseBirthDate } from "@/lib/age"
 import Link from "next/link"
-import { createClient } from "@/lib/supabase/client"
 import { checkEmailText, cleanEmail, postEmailStep, type SendLinkAnswer, type SendLinkError } from "@/lib/send-link"
 import { addWaiting } from "@/lib/pending-confirm"
 import { EmailStepError, SharedDeviceSwitch } from "@/components/email-step-parts"
@@ -14,17 +13,12 @@ const FOCUS = "focus-visible:outline focus-visible:outline-[3px] focus-visible:o
 const BUTTON = `flex h-14 w-full items-center justify-center gap-2.5 rounded-full font-display text-lg font-bold text-brand-ink ${FOCUS}`
 
 const COPY = {
-  save: {
-    heading: "save it to your list",
-    intro: "your email keeps your saved plans in one place. no password needed.",
-    button: "save it",
-  },
-  steal: {
-    heading: "steal it",
-    intro: "your email keeps your copy yours, so you can change it later. no password needed.",
-    button: "steal it",
-  },
+  save: { heading: "keep it on your list", button: "save it" },
+  steal: { heading: "keep your copy", button: "steal it" },
 }
+
+/** Sid's words (story 94, 24 Dec). They don't say which answer is the right one. */
+const ASK = `your email, and your date of birth. tinerary is ${MIN_AGE} and over.`
 
 interface Props {
   /** The save or steal page that asked: where this person comes back to. */
@@ -34,27 +28,22 @@ interface Props {
 }
 
 /**
- * Story 94: what "save" and "steal" ask a signed-out person for. An email
- * address, or one tap on Apple or Google where those are switched on.
- * Nothing else: no password, no age field, nothing to tick.
+ * Story 94: what "save" and "steal" ask a signed-out person for: an email
+ * address and a date of birth. No password, no name, nothing to tick.
  */
 export function EmailStep({ next, backHref }: Props) {
   const copy = COPY[continueAction(next)]
   const [email, setEmail] = useState("")
+  const [birthDate, setBirthDate] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<SendLinkError | null>(null)
   const [mailedTo, setMailedTo] = useState("")
   const [title, setTitle] = useState("")
   const [shared, setShared] = useState(false)
-  const [providers, setProviders] = useState({ apple: false, google: false })
   const field = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     field.current?.focus()
-    fetch("/api/auth/providers")
-      .then((res) => (res.ok ? res.json() : null))
-      .then((found) => found && setProviders({ apple: found.apple === true, google: found.google === true }))
-      .catch(() => {})
   }, [])
 
   const submit = async (e?: React.FormEvent) => {
@@ -62,9 +51,10 @@ export function EmailStep({ next, backHref }: Props) {
     if (busy) return
     const address = cleanEmail(email)
     if (!address) return setError("email")
+    if (!parseBirthDate(birthDate)) return setError("birth")
     setBusy(true)
     setError(null)
-    const answer = await postEmailStep<SendLinkAnswer>("/api/auth/continue", { email: address, next, ...(shared ? { shared: true } : {}) })
+    const answer = await postEmailStep<SendLinkAnswer>("/api/auth/continue", { email: address, birthDate, next, ...(shared ? { shared: true } : {}) })
     if (answer.status === "signed-in") {
       // Signed in on this browser now: load the page afresh and it does the rest.
       window.location.assign(next)
@@ -78,19 +68,6 @@ export function EmailStep({ next, backHref }: Props) {
       setMailedTo(address)
     } else setError(answer.reason)
     setBusy(false)
-  }
-
-  const continueWith = async (provider: "apple" | "google") => {
-    setBusy(true)
-    setError(null)
-    const { error: failed } = await createClient().auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
-    })
-    if (failed) {
-      setError("other")
-      setBusy(false)
-    }
   }
 
   if (mailedTo) {
@@ -122,7 +99,7 @@ export function EmailStep({ next, backHref }: Props) {
       <h1 id="email-step-title" className="font-display text-2xl font-bold leading-7">
         {copy.heading}
       </h1>
-      <p className="text-[15px] leading-[22px] text-brand-muted">{copy.intro}</p>
+      <p className="text-[15px] leading-[22px] text-brand-muted">{ASK}</p>
       <form onSubmit={submit} noValidate className="flex flex-col gap-3">
         <label htmlFor="email-step-email" className="text-[13px] font-bold leading-[18px]">
           email
@@ -145,6 +122,24 @@ export function EmailStep({ next, backHref }: Props) {
           aria-describedby={error ? "email-step-error" : undefined}
           className="brand-field normal-case"
         />
+        <label htmlFor="email-step-birth" className="text-[13px] font-bold leading-[18px]">
+          date of birth
+        </label>
+        <input
+          id="email-step-birth"
+          type="text"
+          inputMode="numeric"
+          autoComplete="bday"
+          placeholder="mm/dd/yyyy"
+          value={birthDate}
+          onChange={(e) => {
+            setBirthDate(birthDateTyping(e.target.value, birthDate))
+            if (error === "birth" || error === "age") setError(null)
+          }}
+          aria-invalid={error === "birth"}
+          aria-describedby={error ? "email-step-error" : undefined}
+          className="brand-field"
+        />
         {error && <EmailStepError id="email-step-error" error={error} busy={busy} onRetry={() => submit()} />}
         <SharedDeviceSwitch shared={shared} onChange={setShared} />
         <button type="submit" disabled={busy} className={`bg-brand border-0 ${BUTTON} disabled:opacity-60`}>
@@ -152,21 +147,6 @@ export function EmailStep({ next, backHref }: Props) {
           {copy.button}
         </button>
       </form>
-      {(providers.apple || providers.google) && (
-        <div className="flex flex-col gap-2.5">
-          <span className="text-center text-[13px] leading-[18px] text-brand-muted">or</span>
-          {providers.apple && (
-            <button type="button" disabled={busy} onClick={() => continueWith("apple")} className={`border-2 border-brand-ink bg-white ${BUTTON}`}>
-              continue with <span className="normal-case">Apple</span>
-            </button>
-          )}
-          {providers.google && (
-            <button type="button" disabled={busy} onClick={() => continueWith("google")} className={`border-2 border-brand-ink bg-white ${BUTTON}`}>
-              continue with <span className="normal-case">Google</span>
-            </button>
-          )}
-        </div>
-      )}
       <p className="text-[13px] leading-[18px] text-brand-muted">
         by continuing you agree to the{" "}
         <Link href="/terms" target="_blank" className="font-semibold text-brand-ink underline">
@@ -176,7 +156,7 @@ export function EmailStep({ next, backHref }: Props) {
         <Link href="/privacy" target="_blank" className="font-semibold text-brand-ink underline">
           privacy policy
         </Link>
-        , and confirm you’re {MIN_AGE} or older.
+        .
       </p>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <Link href={`/auth?redirectTo=${encodeURIComponent(next)}`} className={`font-bold text-brand-ink underline ${FOCUS}`}>

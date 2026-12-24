@@ -100,11 +100,12 @@ function SearchContent() {
       <Link href={`/event/${item.id}`} key={item.id}>
         <Card className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer">
           <div className="relative h-48">
-            {item.image_url ? (
-              <Image src={item.image_url} alt={item.title} fill className="object-cover" />
-            ) : (
-              <div aria-hidden="true" className="bg-brand absolute inset-0" />
-            )}
+            <Image
+              src={item.image_url || "/placeholder.svg?height=400&width=600"}
+              alt={item.title}
+              fill
+              className="object-cover"
+            />
             <Badge className="absolute top-2 left-2 bg-violet-500">{tripTypeLabel(isTrip)}</Badge>
           </div>
           <CardContent className="p-4">

@@ -127,12 +127,8 @@ test("an address typed into a note on a public plan is asked about once", async 
   await page.getByLabel("stop 1 name").fill("dinner")
   await page.getByRole("button", { name: /details for stop 1/ }).click()
   await page.getByRole("textbox", { name: "note", exact: true }).fill("at 1418 W Magnolia Ave, bring chips")
-  // Story 92: a note makes the plan start private. This owner makes it public.
-  const everyone = page.getByRole("button", { name: "anyone with the link or on discover" })
-  await expect(everyone).toHaveAttribute("aria-pressed", "false")
-  await everyone.click()
-  await page.getByRole("button", { name: "make it public" }).click()
-  await expect(everyone).toHaveAttribute("aria-pressed", "true")
+  // Story 62: a new plan starts public.
+  await expect(page.getByRole("button", { name: /^public/ }).filter({ visible: true }).first()).toHaveAttribute("aria-pressed", "true")
 
   const question = page.getByText("this looks like an address. hide it from people who aren’t on the plan?")
   await expect(question).toBeVisible()

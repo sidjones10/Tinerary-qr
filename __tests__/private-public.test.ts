@@ -19,9 +19,8 @@ const read = (path: string) => readFileSync(join(__dirname, "..", path), "utf8")
 
 describe("two settings: private and public", () => {
   it("words them as the create flow does", () => {
-    // Reworded by story 92, one line each.
-    expect(VISIBILITY_COPY.private.title).toBe("only people i add")
-    expect(VISIBILITY_COPY.public.title).toBe("anyone with the link or on discover")
+    expect(`${VISIBILITY_COPY.private.title}. ${VISIBILITY_COPY.private.detail}`).toBe("private. only people with the link can see it.")
+    expect(`${VISIBILITY_COPY.public.title}. ${VISIBILITY_COPY.public.detail}`).toBe("public. anyone can find it on discover and steal it.")
   })
 
   // Story 62 reversed this: new plans start public (see public-by-default.test.ts).
@@ -67,8 +66,10 @@ describe("two settings: private and public", () => {
 describe("changing the setting", () => {
   it("asks once on the way to public, and never on the way to private", () => {
     expect(needsPublicConfirm("private", "public")).toBe(true)
+    expect(needsPublicConfirm(null, "public")).toBe(true)
     expect(needsPublicConfirm("public", "private")).toBe(false)
     expect(needsPublicConfirm("public", "public")).toBe(false)
+    expect(needsPublicConfirm(null, "private")).toBe(false)
   })
 
   it("says strangers will be able to see and steal it", () => {

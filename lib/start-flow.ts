@@ -3,7 +3,6 @@
  * Pure helpers live here so the screens stay thin and the rules are testable.
  */
 
-import { looksLikeStreetAddress } from "@/lib/stop-address"
 import { clockText, parseClockTime } from "@/lib/stop-times"
 
 /** What the person is starting. "plan" is the internal name for an event and is stored as the existing `event` type. */
@@ -50,10 +49,10 @@ export function toVisibility(value: unknown): Visibility {
   return value === "public" || value === "discover" ? "public" : "private"
 }
 
-/** The choice as the create flow words it: one line each (story 92). */
-export const VISIBILITY_COPY: Record<Visibility, { title: string }> = {
-  public: { title: "anyone with the link or on discover" },
-  private: { title: "only people i add" },
+/** The choice as the create flow words it. */
+export const VISIBILITY_COPY: Record<Visibility, { title: string; detail: string }> = {
+  private: { title: "private", detail: "only people with the link can see it." },
+  public: { title: "public", detail: "anyone can find it on discover and steal it." },
 }
 
 /** Asked once when something private is about to become public. Going back to private asks nothing. */
@@ -62,8 +61,8 @@ export const MAKE_PUBLIC_WARNING = "strangers will be able to see it and steal i
 export const MAKE_PUBLIC_YES = "make it public"
 export const MAKE_PUBLIC_NO = "keep it private"
 
-/** True when a change of setting has to be confirmed first: only private to public. */
-export function needsPublicConfirm(from: Visibility, to: Visibility): boolean {
+/** True when a change of setting has to be confirmed first: only private (or not shared yet) to public. */
+export function needsPublicConfirm(from: Visibility | null, to: Visibility): boolean {
   return to === "public" && from !== "public"
 }
 
@@ -83,12 +82,6 @@ export interface PlanDraft {
   /** A trip has one entry per day. An event always has exactly one. */
   days: PlanDay[]
   visibility: Visibility
-  /**
-   * Story 92: who set `visibility`. "you" once the owner tapped an option,
-   * and it is then left alone. "rule" when something private in the plan
-   * (privateReason) made it start private. Absent: the plain default.
-   */
-  visibilityBy?: "you" | "rule"
   /** The cover photo as a data URL until the trip is sent, or "" for none. Trips only. */
   cover: string
   /** The starter this draft was built from, so reloading does not rebuild it. */
@@ -145,7 +138,7 @@ export function startingVisibility(privateAccount: boolean): Visibility {
 export function draftFromStarter(chosen: StartKind, starter: Starter | null, visibility: Visibility = startingVisibility(false)): PlanDraft {
   // A starter knows what it is; from scratch, the type is the one chosen.
   const kind = starter ? starter.kind : chosen
-  return startingRule({
+  return {
     kind,
     title: starter ? starter.name : kind === "trip" ? "untitled trip" : "untitled event",
     date: "",
@@ -156,64 +149,7 @@ export function draftFromStarter(chosen: StartKind, starter: Starter | null, vis
     visibility,
     cover: "",
     starter: starter ? starter.slug : null,
-  })
-}
-
-/**
- * Story 92: starters for family and close friends. Their plans start private.
- * Only "bach-weekend" is a row in plan_starters today; the others start
- * private the day they are added.
- */
-const PRIVATE_STARTERS: Record<string, string> = {
-  "bach-weekend": "this is a bach weekend",
-  reunion: "this is a reunion",
-  "family-reunion": "this is a family reunion",
-  "birthday-at-home": "this is a birthday at home",
-}
-
-/**
- * A stop's address box that holds more than a venue or a city. Any number in
- * it counts, so addresses that don't read like US ones do too ("calle 60
- * #491"). Wrong now and then for a venue ("pier 39"), on the private side.
- */
-const isExactAddress = (address: string) => looksLikeStreetAddress(address) || /\d/.test(address)
-
-export type PrivateReason = "starter" | "address" | "note" | "photo"
-
-/** Why a plan starts private, or null when nothing in it is private. */
-export function privateReason(draft: Pick<PlanDraft, "days" | "place" | "cover" | "starter">): PrivateReason | null {
-  const stops = allStops(draft)
-  if (looksLikeStreetAddress(draft.place) || stops.some((s) => isExactAddress(s.address) || looksLikeStreetAddress(s.name))) return "address"
-  if (stops.some((s) => s.note.trim())) return "note"
-  if (draft.cover) return "photo"
-  return draft.starter && draft.starter in PRIVATE_STARTERS ? "starter" : null
-}
-
-/**
- * Story 92: public stays preselected, except while the plan holds something
- * private. A choice the owner made, and a private account's default, stand.
- */
-export function startingRule(draft: PlanDraft): PlanDraft {
-  if (draft.visibilityBy === "you") return draft
-  const reason = privateReason(draft)
-  if (reason && draft.visibility === "public") return { ...draft, visibility: "private", visibilityBy: "rule" }
-  if (!reason && draft.visibilityBy === "rule") return { ...draft, visibility: "public", visibilityBy: undefined }
-  return draft
-}
-
-/** The owner tapped one of the two options. */
-export function pickVisibility(draft: PlanDraft, visibility: Visibility): PlanDraft {
-  return { ...draft, visibility, visibilityBy: "you" }
-}
-
-/** "this has an address in it, so it starts private." Empty when the rule didn't decide. */
-export function privateReasonLine(draft: PlanDraft): string {
-  if (draft.visibilityBy !== "rule") return ""
-  const reason = privateReason(draft)
-  if (!reason) return ""
-  const why =
-    reason === "starter" ? PRIVATE_STARTERS[draft.starter ?? ""] : `this has ${reason === "address" ? "an address" : `a ${reason}`} in it`
-  return `${why}, so it starts private.`
+  }
 }
 
 /** Swap a stop with its neighbour. Out-of-range moves return the list unchanged. */
@@ -512,7 +448,6 @@ export function normalizeDraft(value: unknown): PlanDraft | null {
     place: d.place,
     days,
     visibility: toVisibility(d.visibility),
-    ...(d.visibilityBy === "you" || d.visibilityBy === "rule" ? { visibilityBy: d.visibilityBy } : {}),
     cover: d.kind === "trip" && typeof d.cover === "string" ? d.cover : "",
     starter: typeof d.starter === "string" ? d.starter : null,
     ...(typeof d.showAddresses === "boolean" ? { showAddresses: d.showAddresses } : {}),

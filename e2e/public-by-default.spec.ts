@@ -47,9 +47,8 @@ async function buildPlan(page: Page) {
   await page.locator("#plan-title").focus()
 }
 
-const CHOICE = { public: "anyone with the link or on discover", private: "only people i add" }
 const choice = (page: Page, name: "public" | "private") =>
-  page.getByRole("group", { name: "who can see it" }).filter({ visible: true }).getByRole("button", { name: CHOICE[name] })
+  page.getByRole("group", { name: "who can see it" }).filter({ visible: true }).getByRole("button", { name: new RegExp(`^${name}`) })
 
 test("a new account's new plan is public, shown on the last step and the ready screen", async ({ page }) => {
   await resetMock()

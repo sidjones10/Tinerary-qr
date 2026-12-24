@@ -19,7 +19,6 @@ export type MetricKey =
   | "guest_answers"
   | "steals"
   | "public_plans_added"
-  | "plans_made_private"
   | "people_total"
   | "plans_total"
   | "public_plans_total"
@@ -202,11 +201,6 @@ export const WEEKLY_METRICS: MetricDefinition[] = [
     key: "public_plans_added",
     label: "public plans added",
     help: "trips and events started in the period that are public and listed on discover now.",
-  },
-  {
-    key: "plans_made_private",
-    label: "plans switched from public to private",
-    help: "public trips and events their owner took off discover in the period. each plan counts once a week. counted since story 92.",
   },
 ]
 

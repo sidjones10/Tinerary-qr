@@ -109,7 +109,7 @@ describe("bounce reasons in plain words", () => {
 })
 
 describe("weekly report", () => {
-  it("has the seven figures the story lists plus story 92's, with a definition for each", () => {
+  it("has the seven figures the story lists, with a definition for each", () => {
     expect(WEEKLY_METRICS.map((m) => m.label)).toEqual([
       "signups",
       "people who made a trip or event",
@@ -118,7 +118,6 @@ describe("weekly report", () => {
       "guest answers",
       "steals",
       "public plans added",
-      "plans switched from public to private",
     ])
     for (const m of WEEKLY_METRICS) {
       expect(m.help.length).toBeGreaterThan(10)

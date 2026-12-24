@@ -4,7 +4,9 @@ import { MIN_PLACE_PLANS, placePages, placePath } from "@/lib/seo"
 import { fetchIndexCandidates } from "@/lib/seo-data"
 
 const TITLE = "discover trips and nights out"
-const DESCRIPTION = "trips and nights out people actually planned. steal one and make it yours."
+// Not the band's line under the heading: a copy of it let Google quote the page instead.
+const DESCRIPTION =
+  "trips and nights out real people actually planned, stop by stop. find one you like, steal this trip, make it yours and add your people. free on tinerary."
 
 interface PageProps {
   searchParams?: Promise<Record<string, string | string[] | undefined>>
@@ -28,6 +30,7 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     description: DESCRIPTION,
     alternates: { canonical },
     openGraph: { title: TITLE, description: DESCRIPTION, url: canonical, siteName: "Tinerary", type: "website" },
+    twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
   }
 }
 

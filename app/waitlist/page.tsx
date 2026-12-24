@@ -3,10 +3,15 @@ import { AppHeader } from "@/components/app-header"
 import { SiteFooter } from "@/components/site/site-footer"
 import { BetaWaitlistForm } from "@/components/beta-waitlist-form"
 
+const DESCRIPTION =
+  "your trip deserves to leave the group chat. get on the list for the tinerary beta: plan trips with your people, or steal one someone already planned."
+
 export const metadata: Metadata = {
   // The layout adds " · Tinerary".
   title: "join the beta",
-  description: "your trip deserves to leave the group chat. get on the list for the tinerary beta.",
+  description: DESCRIPTION,
+  openGraph: { title: "join the tinerary beta", description: DESCRIPTION, url: "/waitlist", siteName: "Tinerary", type: "website" },
+  twitter: { card: "summary_large_image", title: "join the tinerary beta", description: DESCRIPTION },
 }
 
 interface PageProps {

@@ -1,6 +1,7 @@
 // components/email-auth-form.tsx
 "use client"
 
+import { MIN_AGE } from "@/lib/age"
 import { LEGAL_VERSION } from "@/lib/legal/meta"
 import type React from "react"
 import { useState, useEffect } from "react"
@@ -99,8 +100,8 @@ export default function EmailAuthForm() {
     if (birthMonth && birthDay && birthYear) {
       const birthDate = new Date(parseInt(birthYear), parseInt(birthMonth) - 1, parseInt(birthDay))
       const age = calculateAge(birthDate)
-      if (age < 13) {
-        setAgeError("You must be at least 13 years old to use Tinerary")
+      if (age < MIN_AGE) {
+        setAgeError(`You must be at least ${MIN_AGE} years old to use Tinerary`)
       } else {
         setAgeError(null)
       }
@@ -193,10 +194,10 @@ export default function EmailAuthForm() {
     // Check age
     const birthDate = new Date(parseInt(birthYear), parseInt(birthMonth) - 1, parseInt(birthDay))
     const age = calculateAge(birthDate)
-    if (age < 13) {
+    if (age < MIN_AGE) {
       toast({
         title: "Age Requirement",
-        description: "You must be at least 13 years old to use Tinerary",
+        description: `You must be at least ${MIN_AGE} years old to use Tinerary`,
         variant: "destructive",
       })
       return
@@ -253,7 +254,7 @@ export default function EmailAuthForm() {
     setAuthResult(null)
 
     try {
-      const accountType = age < 18 ? "minor" : "standard"
+      const accountType = "standard"
       const dateOfBirth = `${birthYear}-${birthMonth}-${birthDay}`
 
       // Check for referral code in URL
@@ -334,9 +335,7 @@ export default function EmailAuthForm() {
           success: true,
           message: needsEmailVerification
             ? "Please check your email and click the confirmation link to activate your account."
-            : age < 18
-              ? "Account created! As a minor, some features require parental consent."
-              : "Account created successfully! Redirecting...",
+            : "Account created successfully! Redirecting...",
           needsVerification: needsEmailVerification,
         })
 

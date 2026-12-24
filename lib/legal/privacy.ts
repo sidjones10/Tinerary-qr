@@ -25,7 +25,7 @@ export const PRIVACY: LegalDoc = {
       title: "1. who we are",
       blocks: [
         {
-          p: "Tinerary LLC, a Texas limited liability company, runs tinerary and is responsible for the information described here. Questions go to " +
+          p: "Tinerary is run by an individual in San Antonio, Texas, and is not a registered company yet. That person (“we”, “us”) is responsible for the information described here. Questions go to " +
             mail +
             ". These words go with our [terms](/terms).",
         },
@@ -40,7 +40,7 @@ export const PRIVACY: LegalDoc = {
           list: [
             "Your email address. That is all an account needs.",
             "A password, only if you choose to set one. We store it scrambled (hashed) and can’t read it.",
-            "Your date of birth, only if you sign up through the email-and-password form, which still asks for it. We use it only to check that you are 13 or older. The quicker ways to join don’t ask for it; they ask you to confirm you’re 13 or older.",
+            "Your date of birth, only if you sign up through the email-and-password form, which still asks for it. We use it only to check that you are 18 or older. The quicker ways to join don’t ask for it; they ask you to confirm you’re 18 or older.",
             "Which version of these pages you agreed to, and when, and whether you said yes to marketing emails (it starts off).",
           ],
         },
@@ -222,9 +222,9 @@ export const PRIVACY: LegalDoc = {
           table: {
             head: ["company", "what it does", "where"],
             rows: [
-              ["Supabase", "our database, sign-in, and photo storage", "United States (us-east-1)"],
-              ["Vercel", "hosts the website; sees each request, including your IP address", "United States and its global network"],
-              ["Resend", "sends our emails", "United States"],
+              ["Supabase", "our database, sign-in, and photo storage", "United States of America (us-east-1)"],
+              ["Vercel", "hosts the website; sees each request, including your IP address", "United States of America and its global network"],
+              ["Resend", "sends our emails", "United States of America"],
               ["Upstash", "counts requests per IP address for a few minutes, to stop abuse", "the counts are deleted after a few minutes"],
             ],
           },
@@ -281,7 +281,7 @@ export const PRIVACY: LegalDoc = {
           ],
         },
         {
-          p: "Depending on where you live (for example California, Texas, other US states, the European Union or the United Kingdom), you may have more rights, such as to object to or limit how we use your information, to move it to another service, to appeal a decision we make about your request, or to complain to your data protection authority. Write to us to use any of them; we won’t treat you differently for doing so. We don’t sell or “share” personal information as those laws define it.",
+          p: "Depending on where you live (for example California, Texas, other states in the United States of America, the European Union or the United Kingdom), you may have more rights, such as to object to or limit how we use your information, to move it to another service, to appeal a decision we make about your request, or to complain to your data protection authority. Write to us to use any of them; we won’t treat you differently for doing so. We don’t sell or “share” personal information as those laws define it.",
         },
       ],
     },
@@ -290,7 +290,7 @@ export const PRIVACY: LegalDoc = {
       title: "11. children",
       blocks: [
         {
-          p: "Tinerary is for people 13 and older. We don’t knowingly collect information from anyone under 13. If you think a child under 13 has given us information, write to " +
+          p: "Tinerary is for people 18 and older. We don’t knowingly collect information from anyone under 18. If you think someone under 18 has given us information, write to " +
             mail +
             " and we will delete it.",
         },
@@ -310,7 +310,7 @@ export const PRIVACY: LegalDoc = {
       title: "13. where your information is kept",
       blocks: [
         {
-          p: "Tinerary is run from the United States and your information is stored there. If you use tinerary from somewhere else, your information is moved to the United States, where the laws may differ from yours.",
+          p: "Tinerary is run from the United States of America and your information is stored there. If you use tinerary from somewhere else, your information is moved to the United States of America, where the laws may differ from yours.",
         },
       ],
     },
@@ -328,7 +328,7 @@ export const PRIVACY: LegalDoc = {
       title: "15. contact",
       blocks: [
         {
-          p: "Tinerary LLC, San Antonio, Texas. Email " +
+          p: "Tinerary, San Antonio, Texas. Email " +
             mail +
             ", and put “privacy request” in the subject line for anything in section 10.",
         },

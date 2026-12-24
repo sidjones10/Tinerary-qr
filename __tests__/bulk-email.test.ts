@@ -6,6 +6,7 @@
  * Resend, Supabase, the rate limiter and the audit log are all mocked, so
  * nothing here can ever send a real email.
  */
+import { LEGAL_VERSION } from "@/lib/legal/meta"
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { existsSync } from "fs"
 import path from "path"
@@ -79,6 +80,8 @@ let emailLogs: Array<{ recipient_email: string; status: string }>
 let suppressions: Array<{ email: string; reason: string }>
 let recentTests: Array<{ actor_id: string; action: string; template: string; created_at: string }>
 
+let authUsers: Record<string, unknown> = {}
+
 function table(name: string, service = false) {
   const filters: Array<(r: any) => boolean> = []
   const q: any = {
@@ -125,7 +128,10 @@ vi.mock("@/utils/supabase/server", () => ({
     auth: { getUser: async () => ({ data: { user: ADMIN } }) },
     from: (n: string) => table(n),
   })),
-  createServiceRoleClient: vi.fn(() => ({ from: (n: string) => table(n, true) })),
+  createServiceRoleClient: vi.fn(() => ({
+    from: (n: string) => table(n, true),
+    auth: { admin: { getUserById: async (id: string) => ({ data: { user: authUsers[id] ?? null }, error: null }) } },
+  })),
 }))
 
 import { POST } from "@/app/api/admin/bulk-email/route"
@@ -403,6 +409,32 @@ describe("story 104: the terms and privacy notice goes to every account", () => 
     expect(data.audience).toBe("every_account")
     expect(data.suppressed).toBe(1)
     expect(totalSends() + sendNoticeEmail.mock.calls.length).toBe(0)
+  })
+
+  it("skips people who already agreed to these terms, and our test accounts", async () => {
+    const row = (id: string, email: string, tos_version: string | null) => ({ ...people[0], id, email, tos_version })
+    people = [
+      ...people,
+      row("old", "old@gmail.com", "1.0.0"),
+      row("new", "new@gmail.com", LEGAL_VERSION),
+      row("qa1", "qa-test-kenji@example.com", "1.0.0"),
+      row("qa2", "qa-test-b@tinerary.invalid", null),
+    ]
+    const data = await (await post({ action: "dry_run", template: "terms_update" })).json()
+    expect(data.recipients.map((r: { id: string }) => r.id).sort()).toEqual(["old", "u1", "u2", "u4"])
+  })
+
+  it("tells real people who joined at 13 and over, but not that version's fake sign-ups", async () => {
+    const row = (id: string, tos_version: string) => ({ ...people[0], id, email: `${id}@gmail.com`, tos_version })
+    people = [row("real", "2.0.0"), row("fake", "2.0.0"), row("typed", "2.0.0"), row("joined18", LEGAL_VERSION)]
+    authUsers = {
+      real: { email_confirmed_at: "2026-12-21", app_metadata: {} },
+      fake: { email_confirmed_at: null, app_metadata: {} },
+      // Typed into the save box and never confirmed from the inbox.
+      typed: { email_confirmed_at: "2026-12-21", app_metadata: { email_unverified: true } },
+    }
+    const data = await (await post({ action: "dry_run", template: "terms_update" })).json()
+    expect(data.recipients.map((r: { id: string }) => r.id)).toEqual(["real"])
   })
 
   it("isn't held back by the marketing pause or a missing postal address", async () => {

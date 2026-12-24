@@ -1,7 +1,8 @@
 /**
- * Service notices (story 104): emails every account gets because something
+ * Service notices (story 104): emails existing accounts get because something
  * about their account or our terms changed. Not marketing, so they go to
- * everyone with an email, not only people with marketing emails on, and
+ * everyone with an email, not only people with marketing emails on (lib/bulk-email.ts skips anyone
+ * who already agreed to the current terms, and our test accounts), and
  * the marketing pause and postal address rules don't hold them back. The
  * suppression list (story 50) still does.
  *
@@ -42,9 +43,11 @@ function renderTermsUpdate(input: NoticeRenderInput): RenderedNoticeEmail {
   const { subject, preheader } = emailCopy("terms_update")
   const p = (t: string) => `<p>${escapeHtml(t)}</p>`
   const list = [
+    "you must now be 18 or older to use tinerary. it was 13. if you’re under 18, please delete your account in settings.",
     "tinerary is free. there is nothing to buy on it today. if that changes, we will tell you first.",
-    "we took out paid plans, bookings, payments, ai and location tracking. tinerary has none of them.",
+    "we took out paid plans, bookings, payments and location tracking. tinerary has none of them.",
     "we now say plainly who sees what: anyone with a plan’s link sees the whole plan, and public plans show the area only.",
+    "disputes in the united states of america still go to arbitration in san antonio. the new terms say each person’s claim is handled on its own, and that either side can use small claims court instead.",
     "we list every email we send and how to stop each one, and how deleting a plan or your account works.",
   ]
   const body = [
@@ -72,7 +75,7 @@ export const NOTICE_TEMPLATES: Record<
   NoticeTemplate,
   { label: string; render: (input: NoticeRenderInput) => RenderedNoticeEmail }
 > = {
-  terms_update: { label: "terms and privacy changed (every account)", render: renderTermsUpdate },
+  terms_update: { label: "terms and privacy changed (accounts from before the change)", render: renderTermsUpdate },
 }
 
 export function isNoticeTemplate(value: unknown): value is NoticeTemplate {

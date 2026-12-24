@@ -52,7 +52,7 @@ describe("no sign-up page, no date of birth", () => {
     expect(step.match(/<input/g)).toHaveLength(1)
     expect(step).toMatch(/type="email"/)
     expect(step).not.toMatch(/type="password"|Checkbox|date of birth|<select/i)
-    expect(step).toMatch(/13 or older/)
+    expect(step).toMatch(/confirm you’re \{MIN_AGE\} or older/)
   })
 
   it("the email step's server never signs anyone in on the say-so of a typed address, new or not (story 94)", () => {

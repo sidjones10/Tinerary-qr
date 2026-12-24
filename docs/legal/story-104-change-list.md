@@ -8,11 +8,11 @@ Checked against the code on `main` at cfc793c (story 103), the Vercel project's 
 
 | # | question | draft today | why it matters |
 | --- | --- | --- | --- |
-| 1 | Effective date and notice | 20 january 2027, with the "what changed" email sent about 15 Dec | The 9 Feb 2026 terms (§18) and privacy page (§14) promised **at least 30 days' notice by email** of material changes. Publishing sooner may break that promise. |
-| 2 | Is Tinerary LLC a formed Texas LLC? | kept as the operator | If it isn't formed yet, the operator line and every "Tinerary LLC" must change. |
+| 1 | Effective date and notice | 27 january 2027, with the "what changed" email sent by 28 Dec (Sid, 23 Dec) | The 9 Feb 2026 terms (§18) and privacy page (§14) promised **at least 30 days' notice by email** of material changes. Publishing sooner may break that promise. |
+| 2 | Is Tinerary LLC a formed Texas LLC? | no, not formed (Sid, 23 Dec). The pages now say an individual runs tinerary | If it isn't formed yet, the operator line and every "Tinerary LLC" must change. |
 | 3 | Contact address | support@tinerary.com (the footer's address) | The old pages used legal@tinerary.app. Nothing in the code shows that mailbox exists. Whichever is used must be read. |
-| 4 | Age | 13+, or older where local law says so; under 18 needs a parent's agreement | The old per-country table (EEA 16, Korea 14, Brazil 18) is gone. The Texas SCOPE Act (HB 18) question from story 94 is still open: tinerary has no age field on the quick sign-ups. A lawyer should decide this. |
-| 5 | Date of birth | described as it is: asked only on the email-and-password form, used only for the 13+ check | Recommend **stop collecting it** (story 94 follow-up): it has no other use now that payments, bookings and location tracking are gone. Then the privacy line comes out. |
+| 4 | Age | 18+, or older where local law says so (Sid, 24 Dec 2026; the first draft said 13+) | The old per-country table (EEA 16, Korea 14, Brazil 18) is gone. The Texas SCOPE Act (HB 18) question from story 94 is still open: tinerary has no age field on the quick sign-ups. A lawyer should decide this. |
+| 5 | Date of birth | described as it is: asked only on the email-and-password form, used only for the 18+ check | Recommend **stop collecting it** (story 94 follow-up): it has no other use now that payments, bookings and location tracking are gone. Then the privacy line comes out. |
 | 6 | Disputes | Texas law, AAA arbitration in San Antonio (as before), now says **individual** arbitration and allows small claims court; EU/UK/Swiss consumer carve-out kept; Brazil and Australia paragraphs removed | "Individual" and the small-claims carve-out are new. Reviewer to confirm. |
 | 7 | Liability cap | US$100 (was "greater of fees paid or $100"; there are no fees) | |
 | 8 | Licence to your content | narrowed to running tinerary, showing plans to the people §5–6 name, stolen copies, and showing public plans on discover and the homepage | The old licence was "transferable, sublicensable… promoting the Service". The homepage "featured" setting (story 98) puts public plans on the homepage, so that use is named. |
@@ -94,7 +94,7 @@ These are true gaps I found. The draft describes the product honestly as it is, 
 
 ## 7. draft email to existing accounts (not sent)
 
-Send only after the reviewer's yes, through the admin bulk email flow (preview, test to self, dry run, typed count). It's a service notice, not marketing, so it goes to every account.
+Send only after the reviewer's yes, through the admin bulk email flow (preview, test to self, dry run, typed count). It's a service notice, not marketing, so it goes to every account that agreed to the old terms. Accounts made since the new pages went live (terms version 2.0.0) and our own test accounts are skipped.
 
 > **subject:** we rewrote our terms and privacy page
 >
@@ -102,14 +102,15 @@ Send only after the reviewer's yes, through the admin bulk email flow (preview, 
 >
 > hi [first name],
 >
-> we rewrote tinerary's terms and privacy page so they describe what tinerary really does. the new versions take effect on 20 january 2027.
+> we rewrote tinerary's terms and privacy page so they describe what tinerary really does. the new versions take effect on 27 january 2027.
 >
 > - tinerary is free. there is nothing to buy on it today. if that changes, we will tell you first.
-> - we took out paid plans, bookings, payments, ai and location tracking. tinerary has none of them.
+> - we took out paid plans, bookings, payments and location tracking. tinerary has none of them.
 > - we now say plainly who sees what: anyone with a plan's link sees the whole plan, and public plans show the area only.
+> - disputes in the united states of america still go to arbitration in san antonio. the new terms say each person's claim is handled on its own, and that either side can use small claims court instead.
 > - we list every email we send and how to stop each one, and how deleting a plan or your account works.
 >
-> you don't need to do anything. if you keep using tinerary after 20 january, the new terms apply. if you'd rather not, you can delete your account in settings.
+> you don't need to do anything. if you keep using tinerary after 27 january, the new terms apply. if you'd rather not, you can delete your account in settings.
 >
 > [read the terms] [read the privacy page]
 >

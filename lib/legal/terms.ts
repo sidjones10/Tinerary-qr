@@ -15,9 +15,11 @@ export const TERMS: LegalDoc = {
   effectiveIso: LEGAL_EFFECTIVE_ISO,
   topLine: "tinerary is free. there is nothing to buy on it today. if that changes, we will tell you first.",
   changed: [
-    "we took out paid plans, bookings, payments, commissions, ai recommendations and location tracking. tinerary has none of them.",
+    "you must now be 18 or older to use tinerary. it was 13.",
+    "we took out paid plans, bookings, payments, commissions and location tracking. tinerary has none of them.",
     "we added what tinerary really does: guests who answer with a first name, links that show addresses and notes, public plans that show the area only, and stealing a plan.",
     "we added accounts with no password, where you sign in with a link we email you.",
+    "disputes in the united states of america still go to arbitration in san antonio. the new terms say each person’s claim is handled on its own, and that either side can use small claims court instead.",
     "the privacy page now names the companies that handle your data and every kind of email we send, with how to stop it.",
   ],
   sections: [
@@ -26,7 +28,7 @@ export const TERMS: LegalDoc = {
       title: "1. who we are, and agreeing to these terms",
       blocks: [
         {
-          p: "Tinerary is run by Tinerary LLC, a Texas limited liability company (“tinerary”, “we”, “us”). These terms cover the tinerary website and anything else we run under the tinerary name (together, “tinerary”).",
+          p: "Tinerary is run by an individual in San Antonio, Texas, and is not a registered company yet (“tinerary”, “we”, “us”). These terms cover the tinerary website and anything else we run under the tinerary name (together, “tinerary”).",
         },
         {
           p: "By using tinerary, or by continuing past a screen that links to these terms, you agree to them. If you don’t agree, please don’t use tinerary. Our [privacy page](/privacy) explains what we do with your information and is part of these terms.",
@@ -38,10 +40,10 @@ export const TERMS: LegalDoc = {
       title: "2. who can use tinerary",
       blocks: [
         {
-          p: "You must be 13 or older, or older if the law where you live sets a higher age for using a service like this. If you are under 18, a parent or guardian must agree to these terms for you.",
+          p: "You must be 18 or older to use tinerary, or older if the law where you live sets a higher age for using a service like this.",
         },
         {
-          p: "Most ways of joining tinerary ask only for an email address and ask you to confirm you’re 13 or older. We don’t knowingly let anyone under 13 use tinerary. If we learn that someone under 13 has an account or has answered a plan, we delete what they gave us.",
+          p: "Most ways of joining tinerary ask only for an email address and ask you to confirm you’re 18 or older. We don’t knowingly let anyone under 18 use tinerary. If we learn that someone under 18 has an account or has answered a plan, we delete what they gave us.",
         },
       ],
     },
@@ -169,7 +171,7 @@ export const TERMS: LegalDoc = {
       title: "10. tinerary’s own stuff",
       blocks: [
         {
-          p: "The tinerary name, logo, design and code belong to Tinerary LLC. These terms don’t give you any right to use them, except to use tinerary itself.",
+          p: "The tinerary name, logo, design and code belong to the person who runs tinerary. These terms don’t give you any right to use them, except to use tinerary itself.",
         },
       ],
     },
@@ -190,7 +192,7 @@ export const TERMS: LegalDoc = {
       title: "12. limits on our liability",
       blocks: [
         {
-          p: "TO THE FULLEST EXTENT THE LAW ALLOWS, TINERARY IS NOT LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, DATA OR GOODWILL. OUR TOTAL LIABILITY FOR ANY CLAIM ABOUT TINERARY IS LIMITED TO ONE HUNDRED US DOLLARS (US$100).",
+          p: "TO THE FULLEST EXTENT THE LAW ALLOWS, TINERARY IS NOT LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, DATA OR GOODWILL. OUR TOTAL LIABILITY FOR ANY CLAIM ABOUT TINERARY IS LIMITED TO ONE HUNDRED UNITED STATES DOLLARS ($100).",
         },
         {
           p: "Nothing in these terms limits any right you have that the law doesn’t allow a contract to take away, including consumer protection laws where you live.",
@@ -216,7 +218,7 @@ export const TERMS: LegalDoc = {
             "; most problems can be sorted out that way.",
         },
         {
-          p: "**In the United States**, these terms are governed by the laws of the State of Texas. Any dispute will be settled by binding individual arbitration administered by the American Arbitration Association in San Antonio, Texas, except that either side may bring a claim in small claims court.",
+          p: "**In the United States of America**, these terms are governed by the laws of the State of Texas. Any dispute will be settled by binding individual arbitration administered by the American Arbitration Association in San Antonio, Texas, except that either side may bring a claim in small claims court.",
         },
         {
           p: "**In the European Union, the United Kingdom and Switzerland**, if you are a consumer, the laws of your country apply, you may bring a claim in your local courts, and the arbitration clause does not apply to you. The same goes anywhere else where the law gives consumers that right.",
@@ -241,7 +243,7 @@ export const TERMS: LegalDoc = {
             "These terms and the privacy page are the whole agreement between you and tinerary.",
             "If part of these terms can’t be enforced, the rest still applies.",
             "If we don’t enforce something right away, we haven’t given up the right to.",
-            "You can’t transfer these terms to someone else. We can transfer them if tinerary changes hands, and we will tell you if that happens.",
+            "You can’t transfer these terms to someone else. We can transfer them if tinerary becomes a company or changes hands, and we will tell you if that happens.",
             "We aren’t responsible for delays or failures caused by things outside our reasonable control.",
             "These terms are written in English. If they are translated, the English version applies.",
           ],
@@ -251,7 +253,7 @@ export const TERMS: LegalDoc = {
     {
       id: "contact",
       title: "17. contact",
-      blocks: [{ p: "Tinerary LLC, San Antonio, Texas. Email " + mail + "." }],
+      blocks: [{ p: "Tinerary, San Antonio, Texas. Email " + mail + "." }],
     },
   ],
 }

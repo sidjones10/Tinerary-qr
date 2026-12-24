@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { MIN_AGE } from "@/lib/age"
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/client"
 import { checkEmailText, cleanEmail, postEmailStep, type SendLinkAnswer, type SendLinkError } from "@/lib/send-link"
@@ -175,7 +176,7 @@ export function EmailStep({ next, backHref }: Props) {
         <Link href="/privacy" target="_blank" className="font-semibold text-brand-ink underline">
           privacy policy
         </Link>
-        , and confirm you’re 13 or older.
+        , and confirm you’re {MIN_AGE} or older.
       </p>
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <Link href={`/auth?redirectTo=${encodeURIComponent(next)}`} className={`font-bold text-brand-ink underline ${FOCUS}`}>

@@ -40,7 +40,7 @@ export const PRIVACY: LegalDoc = {
           list: [
             "Your email address. That is all an account needs.",
             "A password, only if you choose to set one. We store it scrambled (hashed) and can’t read it.",
-            "Your date of birth, only if you sign up through the email-and-password form, which still asks for it. We use it only to check that you are 13 or older. The quicker ways to join don’t ask for it; they ask you to confirm you’re 13 or older.",
+            "Your date of birth, only if you sign up through the email-and-password form, which still asks for it. We use it only to check that you are 18 or older. The quicker ways to join don’t ask for it; they ask you to confirm you’re 18 or older.",
             "Which version of these pages you agreed to, and when, and whether you said yes to marketing emails (it starts off).",
           ],
         },
@@ -290,7 +290,7 @@ export const PRIVACY: LegalDoc = {
       title: "11. children",
       blocks: [
         {
-          p: "Tinerary is for people 13 and older. We don’t knowingly collect information from anyone under 13. If you think a child under 13 has given us information, write to " +
+          p: "Tinerary is for people 18 and older. We don’t knowingly collect information from anyone under 18. If you think someone under 18 has given us information, write to " +
             mail +
             " and we will delete it.",
         },

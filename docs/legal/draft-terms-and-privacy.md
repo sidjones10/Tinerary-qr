@@ -2,12 +2,13 @@
 
 # terms of service
 
-effective 27 january 2027 · version 2.0.0
+effective 27 january 2027 · version 2.1.0
 
 **tinerary is free. there is nothing to buy on it today. if that changes, we will tell you first.**
 
 > **what changed** (shown at the top for 30 days)
 >
+> - you must now be 18 or older to use tinerary. it was 13.
 > - we took out paid plans, bookings, payments, commissions and location tracking. tinerary has none of them.
 > - we added what tinerary really does: guests who answer with a first name, links that show addresses and notes, public plans that show the area only, and stealing a plan.
 > - we added accounts with no password, where you sign in with a link we email you.
@@ -22,9 +23,9 @@ By using tinerary, or by continuing past a screen that links to these terms, you
 
 ## 2. who can use tinerary
 
-You must be 13 or older, or older if the law where you live sets a higher age for using a service like this. If you are under 18, a parent or guardian must agree to these terms for you.
+You must be 18 or older to use tinerary, or older if the law where you live sets a higher age for using a service like this.
 
-Most ways of joining tinerary ask only for an email address and ask you to confirm you’re 13 or older. We don’t knowingly let anyone under 13 use tinerary. If we learn that someone under 13 has an account or has answered a plan, we delete what they gave us.
+Most ways of joining tinerary ask only for an email address and ask you to confirm you’re 18 or older. We don’t knowingly let anyone under 18 use tinerary. If we learn that someone under 18 has an account or has answered a plan, we delete what they gave us.
 
 ## 3. what tinerary is
 
@@ -142,7 +143,7 @@ Tinerary, San Antonio, Texas. Email [support@tinerary.com](mailto:support@tinera
 
 # privacy policy
 
-effective 27 january 2027 · version 2.0.0
+effective 27 january 2027 · version 2.1.0
 
 **we collect what it takes to plan things together, and nothing to sell. we don’t sell your information, we don’t show ads, and we don’t track where you are.**
 
@@ -162,7 +163,7 @@ Tinerary is run by an individual in San Antonio, Texas, and is not a registered 
 
 - Your email address. That is all an account needs.
 - A password, only if you choose to set one. We store it scrambled (hashed) and can’t read it.
-- Your date of birth, only if you sign up through the email-and-password form, which still asks for it. We use it only to check that you are 13 or older. The quicker ways to join don’t ask for it; they ask you to confirm you’re 13 or older.
+- Your date of birth, only if you sign up through the email-and-password form, which still asks for it. We use it only to check that you are 18 or older. The quicker ways to join don’t ask for it; they ask you to confirm you’re 18 or older.
 - Which version of these pages you agreed to, and when, and whether you said yes to marketing emails (it starts off).
 
 ### what you choose to add
@@ -282,7 +283,7 @@ Depending on where you live (for example California, Texas, other states in the 
 
 ## 11. children
 
-Tinerary is for people 13 and older. We don’t knowingly collect information from anyone under 13. If you think a child under 13 has given us information, write to [support@tinerary.com](mailto:support@tinerary.com) and we will delete it.
+Tinerary is for people 18 and older. We don’t knowingly collect information from anyone under 18. If you think someone under 18 has given us information, write to [support@tinerary.com](mailto:support@tinerary.com) and we will delete it.
 
 ## 12. keeping it safe
 

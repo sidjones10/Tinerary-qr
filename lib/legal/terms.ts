@@ -15,6 +15,7 @@ export const TERMS: LegalDoc = {
   effectiveIso: LEGAL_EFFECTIVE_ISO,
   topLine: "tinerary is free. there is nothing to buy on it today. if that changes, we will tell you first.",
   changed: [
+    "you must now be 18 or older to use tinerary. it was 13.",
     "we took out paid plans, bookings, payments, commissions and location tracking. tinerary has none of them.",
     "we added what tinerary really does: guests who answer with a first name, links that show addresses and notes, public plans that show the area only, and stealing a plan.",
     "we added accounts with no password, where you sign in with a link we email you.",
@@ -39,10 +40,10 @@ export const TERMS: LegalDoc = {
       title: "2. who can use tinerary",
       blocks: [
         {
-          p: "You must be 13 or older, or older if the law where you live sets a higher age for using a service like this. If you are under 18, a parent or guardian must agree to these terms for you.",
+          p: "You must be 18 or older to use tinerary, or older if the law where you live sets a higher age for using a service like this.",
         },
         {
-          p: "Most ways of joining tinerary ask only for an email address and ask you to confirm you’re 13 or older. We don’t knowingly let anyone under 13 use tinerary. If we learn that someone under 13 has an account or has answered a plan, we delete what they gave us.",
+          p: "Most ways of joining tinerary ask only for an email address and ask you to confirm you’re 18 or older. We don’t knowingly let anyone under 18 use tinerary. If we learn that someone under 18 has an account or has answered a plan, we delete what they gave us.",
         },
       ],
     },

@@ -52,6 +52,9 @@ export interface BulkRecipient {
   name: string | null
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Db = any
+
 interface ProfileRow {
   id: string
   email: string | null
@@ -65,11 +68,30 @@ const TEST_ADDRESS = /^qa-test-|\.invalid$/i
 
 /**
  * Who a "terms changed" notice is for: people who agreed to an earlier version.
- * Anyone who joined under the current version has already agreed to it, which
- * also keeps the notice away from the fake sign-ups of 20 Dec 2026 onward.
+ * Anyone who joined under the current version has already agreed to it.
  */
 function needsNotice(row: ProfileRow): boolean {
   return row.tos_version !== LEGAL_VERSION && !TEST_ADDRESS.test((row.email || "").trim())
+}
+
+/** The version between 19 and 24 Dec 2026, with the minimum age still 13. It never took effect. */
+const SHORT_LIVED_VERSION = "2.0.0"
+
+/**
+ * Nearly everyone who joined under 2.0.0 is a fake sign-up (20 Dec 2026
+ * onward) that never confirmed its address. Real people among them agreed to
+ * the age of 13, so they are told; an address nobody confirmed is not.
+ */
+async function dropFakeSignUps(db: Db, rows: ProfileRow[]): Promise<ProfileRow[]> {
+  const keep = await Promise.all(
+    rows.map(async (row) => {
+      if (row.tos_version !== SHORT_LIVED_VERSION) return true
+      const { data, error } = await db.auth.admin.getUserById(row.id)
+      if (error) throw new Error(error.message)
+      return !!data?.user?.email_confirmed_at && data.user.app_metadata?.email_unverified !== true
+    }),
+  )
+  return rows.filter((_, i) => keep[i])
 }
 
 /**
@@ -88,9 +110,6 @@ export function filterRecipients(rows: ProfileRow[], suppressed: Set<string>): B
   }
   return out
 }
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Db = any
 
 /**
  * Everyone a bulk send would reach right now: marketing emails on, has an
@@ -138,7 +157,7 @@ export async function loadBulkRecipients(
     },
     MAX_BULK_RECIPIENTS,
   )
-  const all = audience === "every_account" ? rows.filter(needsNotice) : rows
+  const all = audience === "every_account" ? await dropFakeSignUps(db, rows.filter(needsNotice)) : rows
 
   // Story 50: the one suppression list every send checks.
   const suppressed = await loadSuppressedSet(db)

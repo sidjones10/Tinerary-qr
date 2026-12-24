@@ -14,6 +14,7 @@ import {
   isAdminDoor,
   isAdminPage,
 } from "@/lib/admin-door"
+import { codeHref, needsCode } from "@/lib/two-step"
 import { linkSlug, tooManyTriesResponse, tripLinkAllowed } from "@/lib/trip-link-gate"
 
 // Routes that require authentication
@@ -33,6 +34,12 @@ async function isAdminUser(supabase: Awaited<ReturnType<typeof createClient>>["s
 export async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname
 
+  // /p/<link>: an address that keeps trying links that lead nowhere waits.
+  const slug = linkSlug(path)
+  if (slug !== null && !(await tripLinkAllowed(req.headers, slug))) {
+    return tooManyTriesResponse()
+  }
+
   // The admin area's private address: see lib/admin-door.ts.
   const door = adminDoor()
   if (door && isAdminDoor(path, door)) {
@@ -49,23 +56,22 @@ export async function proxy(req: NextRequest) {
   }
   if (isAdminApi(path)) {
     // Each route still checks for itself that the caller is an admin.
-    return (await cameThroughDoor(req.cookies.get(ADMIN_DOOR_COOKIE)?.value, door))
-      ? NextResponse.next()
-      : NextResponse.json({ error: "Not found" }, { status: 404 })
+    if (!(await cameThroughDoor(req.cookies.get(ADMIN_DOOR_COOKIE)?.value, door))) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 })
+    }
+    const { response, user, level } = await createClient(req)
+    if (user && needsCode({ level, factors: user.factors, admin: true })) {
+      return NextResponse.json({ error: "Enter the code from your authenticator app first" }, { status: 403 })
+    }
+    return response
   }
   if (isAdminPage(path) && !(await cameThroughDoor(req.cookies.get(ADMIN_DOOR_COOKIE)?.value, door))) {
     return notFoundPage(req)
   }
 
-  // /p/<link>: an address that keeps trying links that lead nowhere waits.
-  const slug = linkSlug(path)
-  if (slug !== null && !(await tripLinkAllowed(req.headers, slug))) {
-    return tooManyTriesResponse()
-  }
-
   // Only pages that turn people away wait on Supabase to say who this is.
   // Home, a shared trip and the rest are sent straight away.
-  const { supabase, response, user } = await createClient(req, { verify: needsUser(path) })
+  const { supabase, response, user, level } = await createClient(req, { verify: needsUser(path) })
 
   // One way in to create: the old form only stays for opening an existing
   // draft. Everything else starts at /start, signed in or not.
@@ -103,6 +109,15 @@ export async function proxy(req: NextRequest) {
       return NextResponse.redirect(redirectUrl)
     }
     if (!(await isAdminUser(supabase, user.id))) return notFoundPage(req)
+    if (needsCode({ level, factors: user.factors, admin: true })) {
+      return NextResponse.redirect(new URL(codeHref(path + req.nextUrl.search), req.url))
+    }
+  }
+
+  // Someone who turned on two-step sign-in gives their code before any
+  // signed-in page opens. This covers every way in: password, link, Google.
+  if (user && needsCode({ level, factors: user.factors, admin: false })) {
+    return NextResponse.redirect(new URL(codeHref(path + req.nextUrl.search), req.url))
   }
 
   // Phase 2 route gating: when disabled, only admins can access Phase 2 pages

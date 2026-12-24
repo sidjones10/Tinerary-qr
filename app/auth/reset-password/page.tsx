@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Loader2, CheckCircle } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 import { createClient } from "@/lib/supabase-client"
+import { codeHref } from "@/lib/two-step"
 
 export default function ResetPasswordPage() {
   const [isLoading, setIsLoading] = useState(false)
@@ -28,6 +29,14 @@ export default function ResetPasswordPage() {
       const {
         data: { session },
       } = await supabase.auth.getSession()
+      if (session) {
+        // With two-step sign-in on, a new password needs the code first.
+        const { data: level } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+        if (level?.nextLevel === "aal2" && level.currentLevel !== "aal2") {
+          window.location.replace(codeHref("/auth/reset-password"))
+          return
+        }
+      }
       setIsValidSession(!!session)
     }
 

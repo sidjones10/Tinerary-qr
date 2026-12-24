@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
+import { tokenLevel } from "@/lib/two-step"
 import { SHARED_COOKIE, cookieOptionsFor } from "@/lib/shared-device"
 
 /**
@@ -52,12 +53,17 @@ export async function createClient(request: NextRequest, { verify = true }: { ve
   if (!verify) {
     // Still renews an expired session and writes the new cookies.
     await supabase.auth.getSession()
-    return { supabase, response: supabaseResponse, user: null }
+    return { supabase, response: supabaseResponse, user: null, level: null }
   }
 
   const {
     data: { user },
   } = await supabase.auth.getUser()
 
-  return { supabase, response: supabaseResponse, user }
+  // getUser() has just had Supabase check this same token, so what it says
+  // about the code step ("aal2" once a code was entered) can be relied on.
+  const { data } = await supabase.auth.getSession()
+  const level = user ? tokenLevel(data.session?.access_token) : null
+
+  return { supabase, response: supabaseResponse, user, level }
 }

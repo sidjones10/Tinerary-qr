@@ -32,7 +32,7 @@ test("an admin sees the list masked, and a reveal is logged", async ({ page, con
   expect(entries[0]).toMatchObject({ actor_id: USER_ID, target_id: WAITLIST[0].id, metadata: { target_type: "waitlist" } })
 })
 
-test("someone who isn't an admin gets nothing, on the page or from the server", async ({ page, context, baseURL }) => {
+test("someone who isn't an admin finds no such page, and the server refuses the list", async ({ page, context, baseURL }) => {
   await resetMock(0, { profiles: [person(false)], beta_waitlist: WAITLIST })
   const signedOut = await page.request.get("/api/admin/waitlist")
   expect(signedOut.status()).toBe(401)
@@ -40,7 +40,7 @@ test("someone who isn't an admin gets nothing, on the page or from the server", 
   const refused = await page.request.get("/api/admin/waitlist")
   expect(refused.status()).toBe(403)
   expect(await refused.text()).not.toContain("example.com")
-  await page.goto("/admin/waitlist")
-  await expect(page.getByText("Access Denied")).toBeVisible({ timeout: 30_000 })
+  const res = await page.goto("/admin/waitlist")
+  expect(res?.status()).toBe(404)
   await expect(page.getByTestId("waitlist-person")).toHaveCount(0)
 })

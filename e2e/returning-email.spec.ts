@@ -134,7 +134,9 @@ for (const prod of [true, false]) {
 test("save, an email that has an account: success, one email, saved after the tap", async ({ page }) => {
   await seed()
   await page.goto(`/save/${TRIP_ID}?back=${encodeURIComponent(`/p/${SLUG}`)}`)
+  await page.getByRole("button", { name: "keep it" }).click()
   await page.getByLabel("email").fill(KNOWN)
+  await page.getByLabel("date of birth").fill("07/04/2001")
   await page.getByRole("button", { name: "save it" }).click()
   await expectCheckEmail(page, "lake weekend")
   expect(await emailsTo(KNOWN)).toHaveLength(1)
@@ -149,7 +151,9 @@ test("save, an email that has an account: success, one email, saved after the ta
 test("steal, an email that has an account: success, one email, the copy is made after the tap", async ({ page }) => {
   await seed()
   await page.goto(`/steal/${TRIP_ID}`)
+  await page.getByRole("button", { name: "keep it" }).click()
   await page.getByLabel("email").fill(KNOWN)
+  await page.getByLabel("date of birth").fill("07/04/2001")
   await page.getByRole("button", { name: "steal it" }).click()
   await expect(page.getByRole("heading", { name: "check your email" })).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText("tap the link to steal lake weekend.")).toBeVisible()

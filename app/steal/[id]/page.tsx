@@ -9,13 +9,15 @@ import { AppHeader } from "@/components/app-header"
 import { useAuth } from "@/providers/auth-provider"
 import { createClient } from "@/lib/supabase/client"
 import { stealAgainHref, stealHref, stealStep } from "@/lib/steal"
-import { EmailStep } from "@/components/email-step"
+import { CopyToKeep } from "@/components/copy-to-keep"
+import { logGrowthEvent } from "@/lib/growth"
 import { logDiscoverStealIfFromDiscover } from "@/lib/discover-events"
 import { STEAL_OFF_MESSAGE } from "@/lib/who-sees"
 
 /**
- * The one place a trip gets stolen. Signed out: one question, an email
- * address (story 94), then back here. Signed in: copy the trip and open the
+ * The one place a trip gets stolen. Signed out: the copy is
+ * shown, and keeping it asks for an email and a date of birth (story 94),
+ * then back here. Signed in: copy the trip and open the
  * copy for editing.
  */
 export default function StealTripPage() {
@@ -29,7 +31,11 @@ export default function StealTripPage() {
 
   useEffect(() => {
     if (isLoading || !id) return
-    if (!user) return
+    if (!user) {
+      // Counted once per device per half hour by the database (story 94).
+      logGrowthEvent("steal_tapped", id)
+      return
+    }
     if (started.current) return
     started.current = true
 
@@ -83,7 +89,7 @@ export default function StealTripPage() {
       <AppHeader />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-6 py-16 text-center">
         {!isLoading && !user && id ? (
-          <EmailStep next={again ? stealAgainHref(id) : stealHref(id)} backHref={`/event/${id}`} />
+          <CopyToKeep id={id} next={again ? stealAgainHref(id) : stealHref(id)} backHref={`/event/${id}`} />
         ) : myCopyId ? (
           <div className="brand-card p-6">
             <h1 className="brand-heading text-2xl lowercase">you already have a copy</h1>

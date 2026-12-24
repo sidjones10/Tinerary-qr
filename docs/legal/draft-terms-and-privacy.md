@@ -163,7 +163,7 @@ Tinerary is run by an individual in San Antonio, Texas, and is not a registered 
 
 - Your email address. That is all an account needs.
 - A password, only if you choose to set one. We store it scrambled (hashed) and can’t read it.
-- Your date of birth, only if you sign up through the email-and-password form, which still asks for it. We use it only to check that you are 18 or older. The quicker ways to join don’t ask for it; they ask you to confirm you’re 18 or older.
+- Your date of birth, if you join through the email-and-password form or by saving or stealing a plan. We use it only to check that you are 18 or older. If you join while making your own plan, we don’t ask for it; we ask you to confirm you’re 18 or older.
 - Which version of these pages you agreed to, and when, and whether you said yes to marketing emails (it starts off).
 
 ### what you choose to add

@@ -2,11 +2,11 @@ import { expect, test, type Page } from "@playwright/test"
 import { mock, resetMock, signIn, USER_ID } from "./helpers"
 
 /**
- * Story 94: save and steal ask for an email, nothing more.
+ * Story 94: save and steal ask for an email and a date of birth, nothing more.
  *
- * Signed out, "save" and "steal" on someone else's plan ask for an email
- * address and nothing else (no password, no date of birth), then come back
- * with the save or steal done. The last create step offers "just save it",
+ * Signed out, "save" and "steal" on someone else's plan show it
+ * first. "keep it" asks for an email and a date of birth, and the emailed
+ * link comes back with the save or steal done. The last create step offers "just save it",
  * which makes the plan and opens it, with no share sheet.
  * Each test runs at 375px and on desktop.
  */
@@ -74,34 +74,49 @@ async function largestText(page: Page) {
   })
 }
 
-/** One field, an email address; no password, no date of birth, all lowercase, nothing off the side. */
-async function expectEmailOnly(page: Page, heading: string) {
+/** The plan shows first, with nothing asked. "keep it" opens the two fields. */
+async function keepIt(page: Page, heading: string) {
+  const first = page.getByRole("region", { name: heading })
+  await expect(first).toBeVisible({ timeout: 20_000 })
+  await expect(first.getByText("birthday dinner")).toBeVisible()
+  await expect(first.getByText("cake")).toBeVisible()
+  await expect(page.locator("main input")).toHaveCount(0)
+  await page.getByRole("button", { name: "keep it" }).click()
+}
+
+/** An email address and a date of birth; no password or name, all lowercase, nothing off the side. */
+async function expectTwoFields(page: Page, heading: string) {
   const step = page.getByRole("region", { name: heading })
   await expect(step).toBeVisible({ timeout: 20_000 })
-  await expect(step.locator("input")).toHaveCount(1)
+  await expect(step.locator("input")).toHaveCount(2)
+  await expect(step.getByText("your email, and your date of birth. tinerary is 18 and over.")).toBeVisible()
+  await expect(step.getByLabel("date of birth")).toBeVisible()
   await expect(step.getByLabel("email")).toHaveAttribute("type", "email")
   await expect(step.locator('input[type="password"], input[type="checkbox"], select')).toHaveCount(0)
-  await expect(step.getByText(/date of birth|birthday|password rules/i)).toHaveCount(0)
-  await expect(step.getByText(/18 or older/)).toBeVisible()
   const text = (await step.innerText()).replace(/Apple|Google/g, "")
   expect(text).toBe(text.toLowerCase())
   await largestText(page)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await page.screenshot({ path: `test-results/story-94/${heading.replace(/\W+/g, "-")}-largest-text-${test.info().project.name}.png`, fullPage: true })
   await page.reload()
+  await page.getByRole("button", { name: "keep it" }).click()
   await expect(step).toBeVisible({ timeout: 20_000 })
 }
 
-test("signed out, save asks for an email only; the emailed link brings them back with it saved", async ({ page }) => {
+test("signed out, save shows the plan, then asks for an email and date of birth; the emailed link brings them back with it saved", async ({ page }) => {
   await seed()
   await page.goto(`/p/${SLUG}`)
   await page.getByRole("button", { name: "save", exact: true }).filter({ visible: true }).first().click()
   await page.waitForURL(`**/save/${TRIP_ID}**`)
   expect(new URL(page.url()).pathname).not.toBe("/auth")
-  await expectEmailOnly(page, "save it to your list")
+  await page.screenshot({ path: `test-results/story-94/save-first-${test.info().project.name}.png`, fullPage: true })
+  await keepIt(page, "here’s the plan to save")
+  await expectTwoFields(page, "keep it on your list")
   await page.screenshot({ path: `test-results/story-94/save-${test.info().project.name}.png`, fullPage: true })
 
   await page.getByLabel("email").fill("New.Saver@Example.com")
+  await page.getByLabel("date of birth").pressSequentially("07042001")
+  await expect(page.getByLabel("date of birth")).toHaveValue("07/04/2001")
   await page.getByRole("button", { name: "save it" }).click()
   // Story 94: a new address is not signed in on the spot either.
   await expect(page.getByRole("heading", { name: "check your email" })).toBeVisible({ timeout: 20_000 })
@@ -117,15 +132,20 @@ test("signed out, save asks for an email only; the emailed link brings them back
   expect(saves[0].body.user_uuid).toBe(account!.id)
 })
 
-test("signed out, steal asks for an email only; the emailed link opens the new copy", async ({ page }) => {
+test("signed out, steal shows the copy, then asks for an email and date of birth; the emailed link opens the new copy", async ({ page }) => {
   await seed()
   await page.goto(`/p/${SLUG}`)
   await page.getByRole("link", { name: "steal this event" }).filter({ visible: true }).first().click()
   await page.waitForURL(`**/steal/${TRIP_ID}`)
-  await expectEmailOnly(page, "steal it")
+  await expect(page.getByRole("region", { name: "here’s your copy" })).toBeVisible({ timeout: 20_000 })
+  await page.screenshot({ path: `test-results/story-94/steal-first-${test.info().project.name}.png`, fullPage: true })
+  await keepIt(page, "here’s your copy")
+  await expectTwoFields(page, "keep your copy")
   await page.screenshot({ path: `test-results/story-94/steal-${test.info().project.name}.png`, fullPage: true })
 
   await page.getByLabel("email").fill("new.stealer@example.com")
+  await page.getByLabel("date of birth").pressSequentially("07042001")
+  await expect(page.getByLabel("date of birth")).toHaveValue("07/04/2001")
   await page.getByRole("button", { name: "steal it" }).click()
   await expect(page.getByRole("heading", { name: "check your email" })).toBeVisible({ timeout: 20_000 })
   expect(await rpcCalls("steal_itinerary")).toHaveLength(0)
@@ -134,12 +154,51 @@ test("signed out, steal asks for an email only; the emailed link opens the new c
   const steals = await rpcCalls("steal_itinerary")
   expect(steals).toHaveLength(1)
   expect(steals[0].body.p_source_id).toBe(TRIP_ID)
+  // The age is on file, and both ends of the screen are counted, without who it was.
+  const { tables, users } = await mock()
+  const account = users.find((u) => u.email === "new.stealer@example.com")!
+  expect(tables.profiles.find((p) => p.id === account.id).date_of_birth).toBe("2001-07-04")
+  expect(tables.growth_events).toEqual([expect.objectContaining({ event_type: "steal_finished", itinerary_id: TRIP_ID })])
+  expect((await rpcCalls("log_growth_event")).map((c) => c.body.p_event_type)).toContain("steal_tapped")
+})
+
+test("under 18, or with no date, there is no account, no email and nothing kept", async ({ page }) => {
+  await seed()
+  await page.goto(`/steal/${TRIP_ID}`)
+  await page.getByRole("button", { name: "keep it" }).click()
+  await page.getByLabel("email").fill("young@example.com")
+  await page.getByRole("button", { name: "steal it" }).click()
+  await expect(page.getByRole("alert").filter({ hasText: "like 07/04/2001" })).toBeVisible()
+  await page.getByLabel("date of birth").fill(`01/01/${new Date().getFullYear() - 16}`)
+  await page.getByRole("button", { name: "steal it" }).click()
+  await expect(page.getByRole("alert").filter({ hasText: "tinerary is 18 and over" })).toBeVisible()
+  const { users, emails, tables } = await mock()
+  expect(users.some((u) => u.email === "young@example.com")).toBe(false)
+  expect(emails).toHaveLength(0)
+  expect(tables.growth_events ?? []).toHaveLength(0)
+})
+
+test("leaving the screen leaves no account and no plan", async ({ page }) => {
+  await seed()
+  await page.goto(`/steal/${TRIP_ID}`)
+  const before = (await mock()).users.length
+  await page.getByRole("button", { name: "keep it" }).click()
+  await page.getByLabel("email").fill("changed.mind@example.com")
+  await page.getByRole("link", { name: "back to the plan" }).click()
+  await page.waitForURL(/\/(event|p)\//)
+  const { users, tables, emails } = await mock()
+  expect(users).toHaveLength(before)
+  expect(tables.itineraries).toHaveLength(1)
+  expect(emails).toHaveLength(0)
+  expect(await rpcCalls("steal_itinerary")).toHaveLength(0)
 })
 
 test("an email that already has an account: nobody is signed in on the spot, and the emailed link saves it", async ({ page, browser, baseURL }) => {
   await seed()
   await page.goto(`/save/${TRIP_ID}?back=${encodeURIComponent(`/p/${SLUG}`)}`)
+  await page.getByRole("button", { name: "keep it" }).click()
   await page.getByLabel("email").fill("tester@example.com")
+  await page.getByLabel("date of birth").fill("07/04/2001")
   await page.getByRole("button", { name: "save it" }).click()
   await expect(page.getByRole("heading", { name: "check your email" })).toBeVisible()
   expect((await page.context().cookies()).some((c) => c.name.includes("auth-token"))).toBe(false)

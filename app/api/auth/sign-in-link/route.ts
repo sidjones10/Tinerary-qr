@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { emailBlock } from "@/lib/server/email-guard"
 import { adminClient } from "@/lib/server/admin-client"
 import { sendSignInLinkEmail } from "@/lib/email-notifications"
 import { getClientIp, rateLimit } from "@/lib/rate-limit"
@@ -18,6 +19,8 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null)
   const email = cleanEmail(body?.email)
   if (!email) return NextResponse.json({ ok: false, reason: "email" }, { status: 400 })
+  const block = await emailBlock(request, email)
+  if (block) return NextResponse.json({ ok: false, reason: block }, { status: block === "network" ? 403 : 400 })
 
   const admin = adminClient()
   if (admin) {

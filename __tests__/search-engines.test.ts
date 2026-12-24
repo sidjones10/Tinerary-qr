@@ -246,7 +246,7 @@ describe("plan pages", () => {
     loadPublicTripPage.mockResolvedValue(page())
     const meta = await tripMetadata(ID)
     expect(meta.title).toBe("We Take Over New Orleans: 3-day New Orleans itinerary")
-    expect(meta.description).toBe("a 3-day trip in New Orleans, LA: Café du Monde, Frenchmen Street and City Park.")
+    expect(meta.description).toBe("a 3-day trip in New Orleans, LA: Café du Monde, Frenchmen Street and City Park. steal this trip on tinerary.")
   })
 
   it("titles an event '[title]: a night out in [place]'", () => {

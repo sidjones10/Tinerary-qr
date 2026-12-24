@@ -67,7 +67,8 @@ jobs:
   e2e:
     name: Browser tests
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # A full run takes 22 to 25 minutes, so 25 cut off runs that were passing.
+    timeout-minutes: 40
 
     steps:
       - uses: actions/checkout@v4

@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs"
 import { expect, test, type Page } from "@playwright/test"
-import { mock, resetMock, signIn, USER_ID } from "./helpers"
+import { mock, openEmailedLink, resetMock, signIn, USER_ID } from "./helpers"
 
 /**
  * Story 62: new trips and events default to public.
@@ -58,6 +58,7 @@ test("a new account's new plan is public, shown on the last step and the ready s
   await page.getByRole("button", { name: "add people" }).click()
   await page.getByLabel("email").fill("new-person@example.com")
   await page.getByRole("button", { name: "add people" }).click()
+  await openEmailedLink(page, "new-person@example.com")
   const name = page.getByLabel("what should your friends call you?")
   await expect(name).toBeVisible({ timeout: 20_000 })
   await name.fill("Rae")

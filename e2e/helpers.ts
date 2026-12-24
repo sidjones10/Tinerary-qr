@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from "@playwright/test"
+import { expect, type BrowserContext, type Page } from "@playwright/test"
 import { MOCK_URL, TEST_USER, sessionCookie } from "./mock-supabase.mjs"
 
 export const USER_ID: string = TEST_USER.id
@@ -63,4 +63,19 @@ export async function bringCard(page: Page, id: string): Promise<void> {
   await slot.waitFor({ state: "attached" })
   await slot.evaluate((el) => el.scrollIntoView({ block: "start" }))
   await page.locator(`li[data-slide][data-plan="${id}"] [data-card-id="${id}"]`).first().waitFor({ state: "attached" })
+}
+
+/**
+ * Story 94: a new address is never signed in on the spot. This waits for
+ * "check your email", then opens the newest emailed sign-in link to `to`
+ * in the same page, as its owner would.
+ */
+export async function openEmailedLink(page: Page, to: string): Promise<void> {
+  await expect(page.getByRole("heading", { name: "check your email" })).toBeVisible({ timeout: 20_000 })
+  const { emails } = await mock()
+  const mail = [...emails].reverse().find((m) => [m.to].flat().includes(to))
+  expect(mail, `an email to ${to}`).toBeTruthy()
+  const href = /href="([^"]*\/auth\/confirm[^"]*)"/.exec(mail!.html)?.[1]
+  expect(href).toBeTruthy()
+  await page.goto(href!.replace(/&amp;/g, "&"))
 }

@@ -92,7 +92,7 @@ async function expectEmailOnly(page: Page, heading: string) {
   await expect(step).toBeVisible({ timeout: 20_000 })
 }
 
-test("signed out, save asks for an email only, then comes back to the plan with it saved", async ({ page }) => {
+test("signed out, save asks for an email only; the emailed link brings them back with it saved", async ({ page }) => {
   await seed()
   await page.goto(`/p/${SLUG}`)
   await page.getByRole("button", { name: "save", exact: true }).filter({ visible: true }).first().click()
@@ -103,6 +103,11 @@ test("signed out, save asks for an email only, then comes back to the plan with 
 
   await page.getByLabel("email").fill("New.Saver@Example.com")
   await page.getByRole("button", { name: "save it" }).click()
+  // Story 94: a new address is not signed in on the spot either.
+  await expect(page.getByRole("heading", { name: "check your email" })).toBeVisible({ timeout: 20_000 })
+  expect((await page.context().cookies()).some((c) => c.name.includes("auth-token"))).toBe(false)
+  expect(await rpcCalls("toggle_save")).toHaveLength(0)
+  await page.goto(await emailedLink("new.saver@example.com"))
   await page.waitForURL(`**/p/${SLUG}`, { timeout: 20_000 })
   const saves = await rpcCalls("toggle_save")
   expect(saves).toHaveLength(1)
@@ -112,7 +117,7 @@ test("signed out, save asks for an email only, then comes back to the plan with 
   expect(saves[0].body.user_uuid).toBe(account!.id)
 })
 
-test("signed out, steal asks for an email only, then opens the new copy", async ({ page }) => {
+test("signed out, steal asks for an email only; the emailed link opens the new copy", async ({ page }) => {
   await seed()
   await page.goto(`/p/${SLUG}`)
   await page.getByRole("link", { name: "steal this event" }).filter({ visible: true }).first().click()
@@ -122,6 +127,9 @@ test("signed out, steal asks for an email only, then opens the new copy", async 
 
   await page.getByLabel("email").fill("new.stealer@example.com")
   await page.getByRole("button", { name: "steal it" }).click()
+  await expect(page.getByRole("heading", { name: "check your email" })).toBeVisible({ timeout: 20_000 })
+  expect(await rpcCalls("steal_itinerary")).toHaveLength(0)
+  await page.goto(await emailedLink("new.stealer@example.com"))
   await page.waitForURL(new RegExp(`edit=${COPY_ID}`), { timeout: 20_000 })
   const steals = await rpcCalls("steal_itinerary")
   expect(steals).toHaveLength(1)
@@ -192,7 +200,7 @@ test("signed in, the last step offers add people and just save it; just save it 
   expect(made[0].user_id).toBe(USER_ID)
 })
 
-test("signed out, just save it asks for an email only, then opens the plan", async ({ page }) => {
+test("signed out, just save it asks for an email only; the emailed link opens the plan", async ({ page }) => {
   await resetMock()
   await buildPlan(page, "Solo Hike")
   await page.getByRole("button", { name: "just save it" }).filter({ visible: true }).click()
@@ -200,6 +208,9 @@ test("signed out, just save it asks for an email only, then opens the plan", asy
   await expect(gate.locator("input")).toHaveCount(1)
   await gate.getByLabel("email").fill("solo@example.com")
   await gate.getByRole("button", { name: "save it" }).click()
+  await expect(page.getByRole("heading", { name: "check your email" })).toBeVisible({ timeout: 20_000 })
+  expect((await mock()).tables.itineraries ?? []).toHaveLength(0)
+  await page.goto(await emailedLink("solo@example.com"))
   // A new account names itself first (story 70) only when sending; saving goes straight to the plan.
   await page.waitForURL(/\/(p|event)\//, { timeout: 20_000 })
   await expect(page.getByRole("heading", { name: "add your people" })).toHaveCount(0)

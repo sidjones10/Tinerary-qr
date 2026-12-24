@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { mock, resetMock, signIn, USER_ID } from "./helpers"
+import { mock, openEmailedLink, resetMock, signIn, USER_ID } from "./helpers"
 
 /**
  * Story 70: a name is never built from an email address.
@@ -29,6 +29,8 @@ async function sendAsNewPerson(page: Page, email: string): Promise<void> {
   await page.getByRole("button", { name: "add people" }).click()
   await page.getByLabel("email").fill(email)
   await page.getByRole("button", { name: "add people" }).click()
+  // Story 94: the new account is signed in only from its emailed link.
+  await openEmailedLink(page, email)
 }
 
 test("a new account names itself before the link is shown, and there is no skip", async ({ page }) => {

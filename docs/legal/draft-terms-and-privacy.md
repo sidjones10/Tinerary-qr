@@ -2,28 +2,30 @@
 
 # terms of service
 
-effective 20 january 2027 · version 2.0.0
+effective 27 january 2027 · version 2.1.0
 
 **tinerary is free. there is nothing to buy on it today. if that changes, we will tell you first.**
 
 > **what changed** (shown at the top for 30 days)
 >
-> - we took out paid plans, bookings, payments, commissions, ai recommendations and location tracking. tinerary has none of them.
+> - you must now be 18 or older to use tinerary. it was 13.
+> - we took out paid plans, bookings, payments, commissions and location tracking. tinerary has none of them.
 > - we added what tinerary really does: guests who answer with a first name, links that show addresses and notes, public plans that show the area only, and stealing a plan.
 > - we added accounts with no password, where you sign in with a link we email you.
+> - disputes in the united states of america still go to arbitration in san antonio. the new terms say each person’s claim is handled on its own, and that either side can use small claims court instead.
 > - the privacy page now names the companies that handle your data and every kind of email we send, with how to stop it.
 
 ## 1. who we are, and agreeing to these terms
 
-Tinerary is run by Tinerary LLC, a Texas limited liability company (“tinerary”, “we”, “us”). These terms cover the tinerary website and anything else we run under the tinerary name (together, “tinerary”).
+Tinerary is run by an individual in San Antonio, Texas, and is not a registered company yet (“tinerary”, “we”, “us”). These terms cover the tinerary website and anything else we run under the tinerary name (together, “tinerary”).
 
 By using tinerary, or by continuing past a screen that links to these terms, you agree to them. If you don’t agree, please don’t use tinerary. Our [privacy page](/privacy) explains what we do with your information and is part of these terms.
 
 ## 2. who can use tinerary
 
-You must be 13 or older, or older if the law where you live sets a higher age for using a service like this. If you are under 18, a parent or guardian must agree to these terms for you.
+You must be 18 or older to use tinerary, or older if the law where you live sets a higher age for using a service like this.
 
-Most ways of joining tinerary ask only for an email address and ask you to confirm you’re 13 or older. We don’t knowingly let anyone under 13 use tinerary. If we learn that someone under 13 has an account or has answered a plan, we delete what they gave us.
+Most ways of joining tinerary ask only for an email address and ask you to confirm you’re 18 or older. We don’t knowingly let anyone under 18 use tinerary. If we learn that someone under 18 has an account or has answered a plan, we delete what they gave us.
 
 ## 3. what tinerary is
 
@@ -93,7 +95,7 @@ You can report a plan or a photo from discover. A reported cover photo is hidden
 
 ## 10. tinerary’s own stuff
 
-The tinerary name, logo, design and code belong to Tinerary LLC. These terms don’t give you any right to use them, except to use tinerary itself.
+The tinerary name, logo, design and code belong to the person who runs tinerary. These terms don’t give you any right to use them, except to use tinerary itself.
 
 ## 11. no promises about plans
 
@@ -103,7 +105,7 @@ TO THE FULLEST EXTENT THE LAW ALLOWS, TINERARY IS PROVIDED “AS IS” AND “AS
 
 ## 12. limits on our liability
 
-TO THE FULLEST EXTENT THE LAW ALLOWS, TINERARY IS NOT LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, DATA OR GOODWILL. OUR TOTAL LIABILITY FOR ANY CLAIM ABOUT TINERARY IS LIMITED TO ONE HUNDRED US DOLLARS (US$100).
+TO THE FULLEST EXTENT THE LAW ALLOWS, TINERARY IS NOT LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR LOST PROFITS, DATA OR GOODWILL. OUR TOTAL LIABILITY FOR ANY CLAIM ABOUT TINERARY IS LIMITED TO ONE HUNDRED UNITED STATES DOLLARS ($100).
 
 Nothing in these terms limits any right you have that the law doesn’t allow a contract to take away, including consumer protection laws where you live.
 
@@ -115,7 +117,7 @@ To the extent the law allows, you agree to cover tinerary’s reasonable costs i
 
 Please write to us first at [support@tinerary.com](mailto:support@tinerary.com); most problems can be sorted out that way.
 
-**In the United States**, these terms are governed by the laws of the State of Texas. Any dispute will be settled by binding individual arbitration administered by the American Arbitration Association in San Antonio, Texas, except that either side may bring a claim in small claims court.
+**In the United States of America**, these terms are governed by the laws of the State of Texas. Any dispute will be settled by binding individual arbitration administered by the American Arbitration Association in San Antonio, Texas, except that either side may bring a claim in small claims court.
 
 **In the European Union, the United Kingdom and Switzerland**, if you are a consumer, the laws of your country apply, you may bring a claim in your local courts, and the arbitration clause does not apply to you. The same goes anywhere else where the law gives consumers that right.
 
@@ -128,20 +130,20 @@ When we change these terms in a way that matters, we will email account holders 
 - These terms and the privacy page are the whole agreement between you and tinerary.
 - If part of these terms can’t be enforced, the rest still applies.
 - If we don’t enforce something right away, we haven’t given up the right to.
-- You can’t transfer these terms to someone else. We can transfer them if tinerary changes hands, and we will tell you if that happens.
+- You can’t transfer these terms to someone else. We can transfer them if tinerary becomes a company or changes hands, and we will tell you if that happens.
 - We aren’t responsible for delays or failures caused by things outside our reasonable control.
 - These terms are written in English. If they are translated, the English version applies.
 
 ## 17. contact
 
-Tinerary LLC, San Antonio, Texas. Email [support@tinerary.com](mailto:support@tinerary.com).
+Tinerary, San Antonio, Texas. Email [support@tinerary.com](mailto:support@tinerary.com).
 
 
 ---
 
 # privacy policy
 
-effective 20 january 2027 · version 2.0.0
+effective 27 january 2027 · version 2.1.0
 
 **we collect what it takes to plan things together, and nothing to sell. we don’t sell your information, we don’t show ads, and we don’t track where you are.**
 
@@ -153,7 +155,7 @@ effective 20 january 2027 · version 2.0.0
 
 ## 1. who we are
 
-Tinerary LLC, a Texas limited liability company, runs tinerary and is responsible for the information described here. Questions go to [support@tinerary.com](mailto:support@tinerary.com). These words go with our [terms](/terms).
+Tinerary is run by an individual in San Antonio, Texas, and is not a registered company yet. That person (“we”, “us”) is responsible for the information described here. Questions go to [support@tinerary.com](mailto:support@tinerary.com). These words go with our [terms](/terms).
 
 ## 2. what we collect
 
@@ -161,7 +163,7 @@ Tinerary LLC, a Texas limited liability company, runs tinerary and is responsibl
 
 - Your email address. That is all an account needs.
 - A password, only if you choose to set one. We store it scrambled (hashed) and can’t read it.
-- Your date of birth, only if you sign up through the email-and-password form, which still asks for it. We use it only to check that you are 13 or older. The quicker ways to join don’t ask for it; they ask you to confirm you’re 13 or older.
+- Your date of birth, only if you sign up through the email-and-password form, which still asks for it. We use it only to check that you are 18 or older. The quicker ways to join don’t ask for it; they ask you to confirm you’re 18 or older.
 - Which version of these pages you agreed to, and when, and whether you said yes to marketing emails (it starts off).
 
 ### what you choose to add
@@ -244,9 +246,9 @@ We don’t sell your information or share it for advertising. These companies ha
 
 | company | what it does | where |
 | --- | --- | --- |
-| Supabase | our database, sign-in, and photo storage | United States (us-east-1) |
-| Vercel | hosts the website; sees each request, including your IP address | United States and its global network |
-| Resend | sends our emails | United States |
+| Supabase | our database, sign-in, and photo storage | United States of America (us-east-1) |
+| Vercel | hosts the website; sees each request, including your IP address | United States of America and its global network |
+| Resend | sends our emails | United States of America |
 | Upstash | counts requests per IP address for a few minutes, to stop abuse | the counts are deleted after a few minutes |
 
 If we add a service that searches for places as you type, it will see what you type into the place box, and we will add it here before it goes live. We may also share information when the law requires it, to protect someone’s safety, or if tinerary changes hands (we would tell you first).
@@ -277,11 +279,11 @@ Tinerary uses only what it needs to work. There are no advertising or analytics 
 - Turn emails off as section 6 describes.
 - Make a plan or your whole account private.
 
-Depending on where you live (for example California, Texas, other US states, the European Union or the United Kingdom), you may have more rights, such as to object to or limit how we use your information, to move it to another service, to appeal a decision we make about your request, or to complain to your data protection authority. Write to us to use any of them; we won’t treat you differently for doing so. We don’t sell or “share” personal information as those laws define it.
+Depending on where you live (for example California, Texas, other states in the United States of America, the European Union or the United Kingdom), you may have more rights, such as to object to or limit how we use your information, to move it to another service, to appeal a decision we make about your request, or to complain to your data protection authority. Write to us to use any of them; we won’t treat you differently for doing so. We don’t sell or “share” personal information as those laws define it.
 
 ## 11. children
 
-Tinerary is for people 13 and older. We don’t knowingly collect information from anyone under 13. If you think a child under 13 has given us information, write to [support@tinerary.com](mailto:support@tinerary.com) and we will delete it.
+Tinerary is for people 18 and older. We don’t knowingly collect information from anyone under 18. If you think someone under 18 has given us information, write to [support@tinerary.com](mailto:support@tinerary.com) and we will delete it.
 
 ## 12. keeping it safe
 
@@ -289,7 +291,7 @@ Information travels encrypted between your device and tinerary, and our database
 
 ## 13. where your information is kept
 
-Tinerary is run from the United States and your information is stored there. If you use tinerary from somewhere else, your information is moved to the United States, where the laws may differ from yours.
+Tinerary is run from the United States of America and your information is stored there. If you use tinerary from somewhere else, your information is moved to the United States of America, where the laws may differ from yours.
 
 ## 14. changes to this page
 
@@ -297,5 +299,5 @@ When we change this page in a way that matters, we will email account holders an
 
 ## 15. contact
 
-Tinerary LLC, San Antonio, Texas. Email [support@tinerary.com](mailto:support@tinerary.com), and put “privacy request” in the subject line for anything in section 10.
+Tinerary, San Antonio, Texas. Email [support@tinerary.com](mailto:support@tinerary.com), and put “privacy request” in the subject line for anything in section 10.
 

@@ -6,10 +6,10 @@ describe("story 104: the terms and privacy notice email", () => {
   const mail = NOTICE_TEMPLATES.terms_update.render({ name: "Alex Rivera" })
 
   it("says the date the new pages take effect, 30 days or more after it can go out", () => {
-    expect(LEGAL_EFFECTIVE).toBe("20 january 2027")
-    expect(mail.text).toContain("20 january 2027")
-    // Sent no earlier than 19 Dec 2026, the old terms' 30 days' notice holds.
-    const days = (Date.parse(LEGAL_EFFECTIVE_ISO) - Date.parse("2026-12-19")) / 86_400_000
+    expect(LEGAL_EFFECTIVE).toBe("27 january 2027")
+    expect(mail.text).toContain("27 january 2027")
+    // Sent by 28 Dec 2026, the old terms' 30 days' notice holds.
+    const days = (Date.parse(LEGAL_EFFECTIVE_ISO) - Date.parse("2026-12-28")) / 86_400_000
     expect(days).toBeGreaterThanOrEqual(30)
   })
 

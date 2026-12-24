@@ -16,11 +16,11 @@ const TEMPLATES = [
   { value: "whats_new", label: "what's new" },
   { value: "event_planning", label: "got an event coming up" },
   { value: "season_planning", label: "season planning (season from the send date)" },
-  // Story 104: a service notice, not marketing. Goes to every account.
-  { value: "terms_update", label: "terms and privacy changed (every account)" },
+  // Story 104: a service notice, not marketing. Goes to every account from before the change.
+  { value: "terms_update", label: "terms and privacy changed (accounts from before the change)" },
 ]
 
-/** Service notices go to every account; everything else only to people with marketing emails on. */
+/** Service notices go to every account from before the change; everything else only to people with marketing emails on. */
 const EVERY_ACCOUNT = new Set(["terms_update"])
 
 interface Recipient {
@@ -159,7 +159,7 @@ export function BulkEmailFlow({ onSent }: { onSent?: () => void }) {
       </h3>
       <p className="text-xs text-[#2c2420]/50 mb-4">
         {EVERY_ACCOUNT.has(template)
-          ? "a service notice: goes to every account with an email, minus addresses that bounced or marked us as spam."
+          ? "a service notice: goes to every account that agreed to the old terms, minus our test accounts and addresses that bounced or marked us as spam."
           : "goes only to people with marketing emails on, minus addresses that bounced or marked us as spam."}
       </p>
 
@@ -269,7 +269,7 @@ export function BulkEmailFlow({ onSent }: { onSent?: () => void }) {
               <p className="text-sm text-[#2c2420] mb-2">
                 this sends &ldquo;{label}&rdquo; to <strong>{dryRun.count}</strong>{" "}
                 {dryRun.count === 1 ? "person" : "people"}:{" "}
-                {EVERY_ACCOUNT.has(template) ? "every account" : "everyone with marketing emails on"}, minus{" "}
+                {EVERY_ACCOUNT.has(template) ? "every account that agreed to the old terms" : "everyone with marketing emails on"}, minus{" "}
                 {dryRun.suppressed} suppressed {dryRun.suppressed === 1 ? "address" : "addresses"}.
                 it can&rsquo;t be undone.
               </p>

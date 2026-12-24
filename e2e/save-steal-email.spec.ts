@@ -82,7 +82,7 @@ async function expectEmailOnly(page: Page, heading: string) {
   await expect(step.getByLabel("email")).toHaveAttribute("type", "email")
   await expect(step.locator('input[type="password"], input[type="checkbox"], select')).toHaveCount(0)
   await expect(step.getByText(/date of birth|birthday|password rules/i)).toHaveCount(0)
-  await expect(step.getByText(/13 or older/)).toBeVisible()
+  await expect(step.getByText(/18 or older/)).toBeVisible()
   const text = (await step.innerText()).replace(/Apple|Google/g, "")
   expect(text).toBe(text.toLowerCase())
   await largestText(page)

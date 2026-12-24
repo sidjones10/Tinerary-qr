@@ -1,5 +1,6 @@
 "use client"
 
+import { MIN_AGE } from "@/lib/age"
 import { useState, useEffect } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -139,8 +140,8 @@ export function ConsentDialog({ userId, onConsentComplete }: ConsentDialogProps)
     const birthDate = new Date(parseInt(birthYear), parseInt(birthMonth) - 1, parseInt(birthDay))
     const age = calculateAge(birthDate)
 
-    if (age < 13) {
-      setError("You must be at least 13 years old to use Tinerary. We do not collect personal information from children under 13.")
+    if (age < MIN_AGE) {
+      setError(`You must be at least ${MIN_AGE} years old to use Tinerary.`)
       return
     }
 
@@ -285,7 +286,7 @@ export function ConsentDialog({ userId, onConsentComplete }: ConsentDialogProps)
                 </div>
                 <div>
                   <h2 className="font-semibold">Date of Birth</h2>
-                  <p className="text-sm text-muted-foreground">You must be 13 or older to use Tinerary</p>
+                  <p className="text-sm text-muted-foreground">You must be {MIN_AGE} or older to use Tinerary</p>
                 </div>
               </div>
 
@@ -342,7 +343,7 @@ export function ConsentDialog({ userId, onConsentComplete }: ConsentDialogProps)
               <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 rounded-lg p-4 text-sm text-blue-800 dark:text-blue-300">
                 <p className="font-medium mb-1">Why do we ask for your date of birth?</p>
                 <p>
-                  Tinerary offers different features based on your age to comply with privacy laws like COPPA and GDPR. Users aged 13-17 have access to planning features with some restrictions on payments and location tracking.
+                  Only to check that you are {MIN_AGE} or older.
                 </p>
               </div>
 

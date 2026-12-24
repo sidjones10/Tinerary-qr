@@ -16,12 +16,14 @@ import {
 import { NOTICE_TEMPLATES, isNoticeTemplate, type NoticeTemplate } from "@/lib/notice-emails"
 import { confirmationMatches, bulkSendReady } from "@/lib/bulk-email-gate"
 import { loadSuppressedSet } from "@/lib/email-suppression"
+import { LEGAL_VERSION } from "@/lib/legal/meta"
 
 export { confirmationMatches, bulkSendReady }
 
 /**
  * What can go to everyone: marketing emails (story 47, only to people with
- * marketing on) and service notices (story 104, to every account).
+ * marketing on) and service notices (story 104, to every account that
+ * hasn't already agreed to the current terms).
  */
 export const BULK_TEMPLATES = { ...MARKETING_TEMPLATES, ...NOTICE_TEMPLATES }
 
@@ -50,11 +52,46 @@ export interface BulkRecipient {
   name: string | null
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Db = any
+
 interface ProfileRow {
   id: string
   email: string | null
   name: string | null
   username: string | null
+  tos_version?: string | null
+}
+
+/** Our own test accounts: qa-test-* addresses, and .invalid, which can't receive mail. */
+const TEST_ADDRESS = /^qa-test-|\.invalid$/i
+
+/**
+ * Who a "terms changed" notice is for: people who agreed to an earlier version.
+ * Anyone who joined under the current version has already agreed to it.
+ */
+function needsNotice(row: ProfileRow): boolean {
+  return row.tos_version !== LEGAL_VERSION && !TEST_ADDRESS.test((row.email || "").trim())
+}
+
+/** The version between 19 and 24 Dec 2026, with the minimum age still 13. It never took effect. */
+const SHORT_LIVED_VERSION = "2.0.0"
+
+/**
+ * Nearly everyone who joined under 2.0.0 is a fake sign-up (20 Dec 2026
+ * onward) that never confirmed its address. Real people among them agreed to
+ * the age of 13, so they are told; an address nobody confirmed is not.
+ */
+async function dropFakeSignUps(db: Db, rows: ProfileRow[]): Promise<ProfileRow[]> {
+  const keep = await Promise.all(
+    rows.map(async (row) => {
+      if (row.tos_version !== SHORT_LIVED_VERSION) return true
+      const { data, error } = await db.auth.admin.getUserById(row.id)
+      if (error) throw new Error(error.message)
+      return !!data?.user?.email_confirmed_at && data.user.app_metadata?.email_unverified !== true
+    }),
+  )
+  return rows.filter((_, i) => keep[i])
 }
 
 /**
@@ -73,9 +110,6 @@ export function filterRecipients(rows: ProfileRow[], suppressed: Set<string>): B
   }
   return out
 }
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Db = any
 
 /**
  * Everyone a bulk send would reach right now: marketing emails on, has an
@@ -110,10 +144,10 @@ export async function loadBulkRecipients(
   db: Db,
   audience: BulkAudience = "marketing",
 ): Promise<{ recipients: BulkRecipient[]; suppressed: number; tooMany: boolean }> {
-  const all = await readAll<ProfileRow>(
+  const rows = await readAll<ProfileRow>(
     (from, to) => {
       // `db` is the service role client: admin_profiles masks addresses.
-      let q = db.from("profiles").select("id, email, name, username")
+      let q = db.from("profiles").select("id, email, name, username, tos_version")
       if (audience === "marketing") q = q.eq("marketing_consent", true)
       return q
         .not("email", "is", null)
@@ -123,13 +157,14 @@ export async function loadBulkRecipients(
     },
     MAX_BULK_RECIPIENTS,
   )
+  const all = audience === "every_account" ? await dropFakeSignUps(db, rows.filter(needsNotice)) : rows
 
   // Story 50: the one suppression list every send checks.
   const suppressed = await loadSuppressedSet(db)
   const recipients = filterRecipients(all, suppressed)
   const withEmail = new Set(all.filter((r) => r.email).map((r) => r.email!.trim().toLowerCase()))
   const suppressedCount = [...withEmail].filter((e) => suppressed.has(e)).length
-  return { recipients, suppressed: suppressedCount, tooMany: all.length > MAX_BULK_RECIPIENTS }
+  return { recipients, suppressed: suppressedCount, tooMany: rows.length > MAX_BULK_RECIPIENTS }
 }
 
 /** Has this admin sent themselves a test of this template recently? */

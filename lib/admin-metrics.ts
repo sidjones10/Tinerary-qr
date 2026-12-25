@@ -20,6 +20,8 @@ export type MetricKey =
   | "steals"
   | "steal_taps"
   | "steal_screens_finished"
+  | "group_chat_home"
+  | "group_chat_plan_page"
   | "public_plans_added"
   | "people_total"
   | "plans_total"
@@ -182,7 +184,7 @@ export const WEEKLY_METRICS: MetricDefinition[] = [
   {
     key: "links_shared",
     label: "links copied or shared",
-    help: "taps on copy link, share or add people, by anyone, signed in or not.",
+    help: "taps on copy link, share, add people or send to the group chat (with a plan), by anyone, signed in or not.",
   },
   {
     key: "shared_link_opens",
@@ -208,6 +210,16 @@ export const WEEKLY_METRICS: MetricDefinition[] = [
     key: "steal_screens_finished",
     label: "finished the steal screen",
     help: "signed out, typed an email and a date of birth, and got the email. counted since story 94.",
+  },
+  {
+    key: "group_chat_home",
+    label: "send to the group chat, from home",
+    help: "taps on the button on home, with a plan or without. counted since story 114.",
+  },
+  {
+    key: "group_chat_plan_page",
+    label: "send to the group chat, from a plan",
+    help: "taps on the button on a plan's page, by its owner or anyone on it. also counted in links copied or shared.",
   },
   {
     key: "public_plans_added",

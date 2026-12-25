@@ -150,7 +150,7 @@ test.describe("on a phone", () => {
         await expect(name).toBeInViewport({ ratio: 1 })
         expect(await barProblems(page)).toEqual([])
         await name.fill("Ngozi")
-        await page.getByRole("button", { name: "send" }).filter({ visible: true }).click()
+        await page.getByRole("button", { name: "send", exact: true }).filter({ visible: true }).click()
         await expect(page.getByText("you’re in, Ngozi").filter({ visible: true }).first()).toBeVisible()
         expect((await mock()).tables.guest_rsvps.map((r: any) => r.first_name)).toEqual(["Ngozi"])
         // Done answering: whatever opened has closed and the bar fits again.

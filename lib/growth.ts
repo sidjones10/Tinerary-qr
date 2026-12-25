@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/client"
 import { getGuestToken } from "@/lib/guest-identity"
+import type { GroupChatSurface } from "@/lib/group-chat"
 
 /**
  * First-party growth logging. Only the events the browser alone knows
@@ -27,6 +28,24 @@ export function logGrowthEvent(eventType: ClientGrowthEvent, tripId: string, opt
       },
       () => undefined,
     )
+  } catch {
+    // ignore
+  }
+}
+
+/**
+ * Story 114: a tap on "send to the group chat", by where the button was. Home
+ * may send no plan. Before migration 142 the function is missing and the tap
+ * goes uncounted. The message itself is never sent here.
+ */
+export function logGroupChatTap(surface: GroupChatSurface, tripId: string | null) {
+  try {
+    void createClient()
+      .rpc("log_group_chat_tap", { p_surface: surface, p_itinerary_id: tripId, p_visitor_id: getGuestToken() })
+      .then(
+        () => undefined,
+        () => undefined,
+      )
   } catch {
     // ignore
   }

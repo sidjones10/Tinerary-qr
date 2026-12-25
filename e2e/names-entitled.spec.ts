@@ -66,7 +66,7 @@ const whosIn = (page: Page) => page.locator("section", { has: page.getByRole("he
 async function answer(page: Page, choice: string, name: string) {
   await page.getByRole("button", { name: choice, exact: true }).filter({ visible: true }).click()
   await page.getByLabel("your first name").filter({ visible: true }).fill(name)
-  await page.getByRole("button", { name: "send" }).filter({ visible: true }).click()
+  await page.getByRole("button", { name: "send", exact: true }).filter({ visible: true }).click()
 }
 
 test.describe("signed out", () => {

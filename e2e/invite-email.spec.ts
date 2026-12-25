@@ -94,7 +94,7 @@ test("one invite email for everyone, and its answer buttons ask only for a first
   await expect(page.getByRole("button", { name: "maybe", exact: true }).filter({ visible: true })).toHaveAttribute("aria-pressed", "true")
 
   await page.getByLabel("your first name").filter({ visible: true }).fill("Priya")
-  await page.getByRole("button", { name: "send" }).filter({ visible: true }).click()
+  await page.getByRole("button", { name: "send", exact: true }).filter({ visible: true }).click()
   await expect(page.getByText("you’re a maybe, Priya").filter({ visible: true })).toBeVisible()
   const saved = (await mock()).tables.guest_rsvps?.filter((r: any) => r.itinerary_id === TRIP_ID) ?? []
   expect(saved).toHaveLength(1)

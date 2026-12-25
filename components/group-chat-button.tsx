@@ -4,8 +4,10 @@ import { useEffect, useId, useState } from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { Check, Copy, MessageCircle, Share } from "lucide-react"
 import { copyText, FOCUS, OUTLINE, PRIMARY, SHEET, useCanShare } from "@/components/add-people-sheet"
+import { OpenByLinkAsk } from "@/components/open-by-link-ask"
 import { countShare, logGroupChatTap, logGrowthEvent } from "@/lib/growth"
 import { GROUP_CHAT_LABEL, HOME_MESSAGE, groupChatMessage, isPhone, type GroupChatSurface } from "@/lib/group-chat"
+import { useClosed } from "@/lib/open-by-link"
 import { useShareToken } from "@/lib/share-link"
 import { sharePass } from "@/lib/share-pass"
 import { publicOrigin, tripShareUrl } from "@/lib/trip-link"
@@ -18,6 +20,8 @@ export interface GroupChatPlan {
   madeIt: boolean
   /** False when the owner turned answers off. */
   answersOpen?: boolean
+  /** False when only the owner can open it: they are asked before the message shows. */
+  isPublic?: boolean | null
 }
 
 const NO_PLAN = ""
@@ -45,6 +49,8 @@ export function GroupChatButton({
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState<string | null>(null)
   const plan = plans.find((p) => p.id === (picked ?? plans[0]?.id)) ?? null
+
+  const closed = useClosed(plan?.id, plan?.isPublic)
 
   // The link is ready before the tap: iOS refuses a copy after a wait.
   // Someone who opened the plan's share link passes on that same one (story 95).
@@ -85,11 +91,18 @@ export function GroupChatButton({
 
   const start = async () => {
     logGroupChatTap(surface, plan?.id ?? null)
+    setEdited(null)
+    if (closed) {
+      // Its link opens for nobody yet, so nothing is copied until they say yes.
+      setCopied(null)
+      setFailed(false)
+      setOpen(true)
+      return
+    }
     if (plan) {
       logGrowthEvent("share_tapped", plan.id)
       countShare(plan.id)
     }
-    setEdited(null)
     const copying = copy(message)
     setOpen(true)
     await copying
@@ -162,33 +175,39 @@ export function GroupChatButton({
               </select>
             </div>
           )}
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={boxId} className="text-sm font-semibold leading-5">
-              your message. change anything.
-            </label>
-            <textarea
-              id={boxId}
-              rows={5}
-              value={waiting ? "" : text}
-              disabled={waiting}
-              onChange={(e) => setEdited(e.target.value)}
-              className={`w-full resize-none rounded-[18px] border-2 border-brand-ink bg-white px-4 py-3 text-base leading-6 normal-case text-brand-ink [overflow-wrap:anywhere] ${FOCUS}`}
-            />
-          </div>
-          {shareFirst ? (
-            <>
-              {shareButton}
-              <div className="flex">{copyButton}</div>
-            </>
+          {closed && plan ? (
+            <OpenByLinkAsk key={plan.id} tripId={plan.id} className={PRIMARY} />
           ) : (
             <>
-              {copyButton}
-              {shareButton && <div className="flex">{shareButton}</div>}
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor={boxId} className="text-sm font-semibold leading-5">
+                  your message. change anything.
+                </label>
+                <textarea
+                  id={boxId}
+                  rows={5}
+                  value={waiting ? "" : text}
+                  disabled={waiting}
+                  onChange={(e) => setEdited(e.target.value)}
+                  className={`w-full resize-none rounded-[18px] border-2 border-brand-ink bg-white px-4 py-3 text-base leading-6 normal-case text-brand-ink [overflow-wrap:anywhere] ${FOCUS}`}
+                />
+              </div>
+              {shareFirst ? (
+                <>
+                  {shareButton}
+                  <div className="flex">{copyButton}</div>
+                </>
+              ) : (
+                <>
+                  {copyButton}
+                  {shareButton && <div className="flex">{shareButton}</div>}
+                </>
+              )}
+              <p role="status" className={`text-sm leading-5 ${failed ? "text-primary" : "text-brand-muted"}`}>
+                {failed ? "couldn’t copy. press and hold the message to copy it." : isCopied ? "copied. paste it in the chat." : ""}
+              </p>
             </>
           )}
-          <p role="status" className={`text-sm leading-5 ${failed ? "text-primary" : "text-brand-muted"}`}>
-            {failed ? "couldn’t copy. press and hold the message to copy it." : isCopied ? "copied. paste it in the chat." : ""}
-          </p>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

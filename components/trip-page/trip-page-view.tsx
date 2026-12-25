@@ -95,6 +95,8 @@ export interface TripPageTrip {
   on_plan?: boolean
   /** The share link's code this viewer holds, if any (story 91). */
   share_token?: string | null
+  /** False when only the owner can open it (a stolen copy they have not shared). */
+  is_public?: boolean | null
   days: TripPageDay[]
 }
 
@@ -1212,7 +1214,7 @@ export function TripPageView({
               )}
               <GroupChatButton
                 surface="plan page"
-                plans={[{ id: trip.id, slug: trip.slug, title: trip.title, madeIt: isOwner, answersOpen: trip.answers_open }]}
+                plans={[{ id: trip.id, slug: trip.slug, title: trip.title, madeIt: isOwner, answersOpen: trip.answers_open, isPublic: trip.is_public }]}
                 disabled={pending}
                 className={`${PILL_OUTLINE} min-h-[52px] w-full text-[15px]`}
               />

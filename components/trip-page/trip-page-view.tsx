@@ -44,6 +44,7 @@ import { CoverPhotos } from "./cover-photos"
 import type { TripPhoto } from "@/lib/trip-extras"
 import { DAY_STRIP_COUNT, photoAlt } from "@/lib/trip-photos"
 import { AddPeopleSheet, copyText } from "@/components/add-people-sheet"
+import { GroupChatButton } from "@/components/group-chat-button"
 
 export interface TripPageStop {
   id: string
@@ -1209,6 +1210,12 @@ export function TripPageView({
               ) : (
                 <WhosIn rows={rows} invited={invited} owner={kind === "owner" ? trip : undefined} />
               )}
+              <GroupChatButton
+                surface="plan page"
+                plans={[{ id: trip.id, slug: trip.slug, title: trip.title, madeIt: isOwner, answersOpen: trip.answers_open }]}
+                disabled={pending}
+                className={`${PILL_OUTLINE} min-h-[52px] w-full text-[15px]`}
+              />
               {kind === "owner" && isOwner && signedIn && <AnswersSwitch trip={trip} />}
               {kind === "owner" && isOwner && signedIn && trip.listed && <AddressesSwitch trip={trip} />}
               {kind === "owner" && isOwner && signedIn && trip.listed && <NotesSwitch trip={trip} />}

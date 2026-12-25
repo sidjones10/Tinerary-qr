@@ -78,7 +78,7 @@ test("someone who opened the share link sees counts, then who else is in once th
   for (const name of GUESTS) expect(await page.content()).not.toContain(name)
   await page.getByRole("button", { name: "i’m in" }).filter({ visible: true }).click()
   await page.getByLabel("your first name").filter({ visible: true }).fill("Riley")
-  await page.getByRole("button", { name: "send" }).filter({ visible: true }).click()
+  await page.getByRole("button", { name: "send", exact: true }).filter({ visible: true }).click()
   await expect(page.getByText("you’re in, Riley").filter({ visible: true })).toBeVisible()
   for (const name of GUESTS) await expect(page.getByText(new RegExp(name)).first()).toBeVisible()
   // Their own name went to the plan and nowhere else.

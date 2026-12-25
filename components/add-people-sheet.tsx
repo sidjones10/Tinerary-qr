@@ -63,9 +63,13 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
-const FOCUS = "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-ink"
-const PRIMARY = `bg-brand inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full border-0 px-5 font-display text-lg font-bold text-brand-ink transition hover:brightness-95 ${FOCUS}`
-const OUTLINE = `inline-flex min-h-[52px] min-w-[min(100%,8em)] flex-1 items-center justify-center gap-2 rounded-full border-2 border-brand-ink bg-white px-4 text-base font-semibold text-brand-ink no-underline transition hover:bg-brand-tint ${FOCUS}`
+export const FOCUS = "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand-ink"
+export const PRIMARY = `bg-brand inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full border-0 px-5 font-display text-lg font-bold text-brand-ink transition hover:brightness-95 ${FOCUS}`
+export const OUTLINE = `inline-flex min-h-[52px] min-w-[min(100%,8em)] flex-1 items-center justify-center gap-2 rounded-full border-2 border-brand-ink bg-white px-4 text-base font-semibold text-brand-ink no-underline transition hover:bg-brand-tint ${FOCUS}`
+
+/** A sheet from the bottom on a phone, a small window on a desktop. */
+export const SHEET =
+  "brand-page fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col gap-3 overflow-y-auto overscroll-contain rounded-t-[28px] border-t-2 border-brand-ink bg-white px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 lowercase text-brand-ink md:inset-x-auto md:bottom-auto md:left-1/2 md:top-1/2 md:w-[440px] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[28px] md:border-2 md:p-6"
 
 /** True where the device has a share sheet (most phones). Checked after load, so the server's HTML never offers it. */
 export function useCanShare(): boolean {
@@ -198,7 +202,7 @@ export function AddPeopleSheet({
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
-          className="brand-page fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col gap-3 overflow-y-auto overscroll-contain rounded-t-[28px] border-t-2 border-brand-ink bg-white px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 lowercase text-brand-ink md:inset-x-auto md:bottom-auto md:left-1/2 md:top-1/2 md:w-[440px] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-[28px] md:border-2 md:p-6"
+          className={SHEET}
         >
           <div className="flex items-center justify-between gap-3">
             <DialogPrimitive.Title className="font-display text-2xl font-bold leading-7">add people</DialogPrimitive.Title>

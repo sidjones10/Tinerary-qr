@@ -166,7 +166,7 @@ test("with ask-first on, the share link shows the public view until the owner sa
   expect(await page.content()).not.toMatch(/22 Elm|4471/)
   await answerBar(page).first().click()
   await page.getByLabel("your first name").filter({ visible: true }).fill("Dani")
-  await page.getByRole("button", { name: "send" }).filter({ visible: true }).click()
+  await page.getByRole("button", { name: "send", exact: true }).filter({ visible: true }).click()
   await expect(page.getByText("you’re in, Dani").filter({ visible: true })).toBeVisible()
   expect(await page.content()).not.toMatch(/22 Elm|4471/)
 

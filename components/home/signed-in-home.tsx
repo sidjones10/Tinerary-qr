@@ -6,8 +6,10 @@ import { ArrowRight, Check, ChevronDown, CircleHelp, Compass, Copy, Link2, MapPi
 import { DeleteSheet } from "@/components/delete-sheet"
 import { DeleteTrip } from "@/components/delete-trip"
 import { StartLink } from "@/components/start/start-link"
+import { GroupChatButton } from "@/components/group-chat-button"
 import { HomeFeed } from "@/components/home/home-feed"
 import { countShare, logGrowthEvent } from "@/lib/growth"
+import { groupChatPlans } from "@/lib/group-chat"
 import {
   countdown,
   isDated,
@@ -438,6 +440,20 @@ export function SignedInHome({ userId }: { userId: string }) {
                 </a>
               </div>
             </>
+          )}
+          {/* Story 114: one button for home; the sheet asks which plan, or none. */}
+          {plans !== null && !failed && (
+            <GroupChatButton
+              surface="home"
+              pick
+              plans={groupChatPlans(plans.map((p) => ({ ...p, myAnswer: answers[p.id] ?? p.myAnswer }))).map((p) => ({
+                id: p.id,
+                slug: p.slug,
+                title: p.title,
+                madeIt: p.isOwner,
+              }))}
+              className={cn(PILL, "mt-1 h-auto min-h-[52px] w-full max-w-[520px] bg-white px-4 text-[15px] hover:bg-brand-tint")}
+            />
           )}
         </div>
       </div>

@@ -109,6 +109,7 @@ const emailTypeLabels: Record<string, string> = {
   summer_planning: "Summer Planning",
   season_planning: "Season Planning",
   event_planning: "Event Planning",
+  one_question: "One Question",
 }
 
 const emailTypeColors: Record<string, string> = {
@@ -129,6 +130,7 @@ const emailTypeColors: Record<string, string> = {
   summer_planning: "bg-sky-100 text-sky-700",
   season_planning: "bg-sky-100 text-sky-700",
   event_planning: "bg-indigo-100 text-indigo-700",
+  one_question: "bg-pink-100 text-pink-700",
 }
 
 const statusConfig: Record<string, { label: string; className: string; icon: typeof CheckCircle }> = {

@@ -29,7 +29,7 @@ vi.mock("@/lib/email-suppression", () => ({
     new Set(emails.map((e) => e.toLowerCase()).filter((e) => suppressed.has(e))),
 }))
 
-let people: Array<{ id: string; email: string | null; name: string | null; marketing_consent: boolean }>
+let people: Array<{ id: string; email: string | null; name: string | null; marketing_choice: string; marketing_asked_at?: string | null }>
 let emailLogs: Array<{ recipient_email: string; status: string }>
 const updates: Array<{ table: string; values: Record<string, unknown>; id: unknown }> = []
 const inserts: Array<{ table: string; rows: unknown }> = []
@@ -40,10 +40,6 @@ function table(name: string) {
   const q: any = {
     select: () => q,
     eq: (col: string, val: unknown) => {
-      if (pendingUpdate) {
-        updates.push({ table: name, values: pendingUpdate, id: val })
-        for (const p of people) if (p.id === val) Object.assign(p, pendingUpdate)
-      }
       filters.push((r) => r[col] === val)
       return q
     },
@@ -53,6 +49,10 @@ function table(name: string) {
     },
     in: (col: string, vals: unknown[]) => {
       filters.push((r) => vals.includes(r[col]))
+      return q
+    },
+    is: (col: string) => {
+      filters.push((r) => r[col] == null)
       return q
     },
     limit: () => q,
@@ -65,7 +65,14 @@ function table(name: string) {
       return { error: null }
     },
     maybeSingle: async () => ({ data: rows()[0] ?? null, error: null }),
-    then: (res: (v: unknown) => unknown) => Promise.resolve({ data: rows(), error: null }).then(res),
+    then: (res: (v: unknown) => unknown) => {
+      const found = rows()
+      if (pendingUpdate) for (const r of found) {
+        updates.push({ table: name, values: pendingUpdate, id: r.id })
+        Object.assign(r, pendingUpdate)
+      }
+      return Promise.resolve({ data: found, error: null }).then(res)
+    },
   }
   function rows() {
     const src: any[] = name === "profiles" ? people : name === "email_logs" ? emailLogs : []
@@ -73,7 +80,17 @@ function table(name: string) {
   }
   return q
 }
-const db = { from: (n: string) => table(n) }
+const db = {
+  from: (n: string) => table(n),
+  // migration 141: the answer and its record, saved together
+  rpc: async (_n: string, a: { p_user_id: string; p_choice: string; p_version: string }) => {
+    const p = people.find((x) => x.id === a.p_user_id)
+    if (!p) return { data: false, error: null }
+    p.marketing_choice = a.p_choice
+    inserts.push({ table: "consent_records", rows: a })
+    return { data: true, error: null }
+  },
+}
 vi.mock("@/utils/supabase/server", () => ({
   createServiceRoleClient: vi.fn(() => db),
 }))
@@ -102,9 +119,9 @@ beforeEach(() => {
   updates.length = 0
   inserts.length = 0
   people = [
-    { id: "u1", email: "ana@example.com", name: "ana", marketing_consent: true },
-    { id: "u2", email: "ben@example.com", name: "ben", marketing_consent: false },
-    { id: "u3", email: "cam@example.com", name: "cam", marketing_consent: true },
+    { id: "u1", email: "ana@example.com", name: "ana", marketing_choice: "yes" },
+    { id: "u2", email: "ben@example.com", name: "ben", marketing_choice: "no" },
+    { id: "u3", email: "cam@example.com", name: "cam", marketing_choice: "yes" },
   ]
   emailLogs = []
   suppressed = new Set(["cam@example.com"])
@@ -122,7 +139,7 @@ describe("the pause", () => {
   })
 
   it("stops every real marketing send, even to someone with marketing on", async () => {
-    for (const template of Object.keys(MARKETING_TEMPLATES)) {
+    for (const template of Object.keys(MARKETING_TEMPLATES).filter((t) => t !== "one_question")) {
       const res = await sendMarketingEmail({ template: template as any, userId: "u1" })
       expect(res.success).toBe(false)
       expect(res.error).toMatch(/paused/)
@@ -233,7 +250,7 @@ describe("the templates", () => {
         expect(text, `text: ${bad}`).not.toMatch(bad)
       }
       expect(subject).toBe(subject.toLowerCase())
-      expect(html).toContain("/start")
+      expect(html).toContain(key === "one_question" ? "no thanks" : "/start")
     })
   }
 
@@ -261,6 +278,48 @@ describe("the templates", () => {
   })
 })
 
+// ── the one question (story 115) ─────────────────────────────────────
+describe("the one question", () => {
+  const ask = (userId: string) => sendMarketingEmail({ template: "one_question", userId, db })
+
+  it("goes once to someone never asked, with a yes, a no and an unsubscribe link", async () => {
+    people.push({ id: "u4", email: "dot@example.com", name: "dot", marketing_choice: "not asked" })
+    expect((await ask("u4")).success).toBe(true)
+    const mail = resendSend.mock.calls[0][0] as { subject: string; html: string; text: string }
+    expect(mail.subject).toBe("one question.")
+    expect(mail.html).toContain("we're about to start sending plans, trips and the odd birthday reminder.".replace("'", "&#39;"))
+    for (const part of ["answer=yes", "answer=no", "/unsubscribe?u=u4"]) {
+      expect(mail.html).toContain(part)
+      expect(mail.text).toContain(part)
+    }
+    expect(mail.text).toContain(ADDRESS)
+
+    expect((await ask("u4")).error).toMatch(/already asked/)
+    expect(resendSend).toHaveBeenCalledTimes(1)
+  })
+
+  it("never goes to anyone who said yes or no, or to a suppressed address", async () => {
+    people.push({ id: "u5", email: "cam@example.com", name: "c", marketing_choice: "not asked" })
+    for (const id of ["u1", "u2", "u5"]) expect((await ask(id)).success).toBe(false)
+    expect(resendSend).not.toHaveBeenCalled()
+  })
+
+  it("does not send without a postal address", async () => {
+    people.push({ id: "u4", email: "dot@example.com", name: "dot", marketing_choice: "not asked" })
+    delete process.env.MARKETING_POSTAL_ADDRESS
+    expect((await ask("u4")).error).toMatch(/postal address/)
+    expect(people.find((p) => p.id === "u4")!.marketing_asked_at).toBeUndefined()
+  })
+
+  it("an answer link works for its owner only, and an unsubscribe link can't say yes", async () => {
+    const { answerUrl, verifyAnswerToken } = await import("@/lib/marketing-unsubscribe")
+    const token = new URL(answerUrl("u1", "yes")).searchParams.get("t")
+    expect(verifyAnswerToken("u1", token)).toBe(true)
+    expect(verifyAnswerToken("u2", token)).toBe(false)
+    expect(verifyAnswerToken("u1", unsubscribeToken("u1"))).toBe(false)
+  })
+})
+
 // ── unsubscribe ───────────────────────────────────────────────────────
 describe("unsubscribe", () => {
   it("tokens are tied to one person", () => {
@@ -281,7 +340,7 @@ describe("unsubscribe", () => {
       }),
     )
     expect(res.status).toBe(200)
-    expect(people.find((p) => p.id === "u1")!.marketing_consent).toBe(false)
+    expect(people.find((p) => p.id === "u1")!.marketing_choice).toBe("no")
     expect(inserts.find((i) => i.table === "consent_records")).toBeTruthy()
   })
 
@@ -291,7 +350,7 @@ describe("unsubscribe", () => {
       new Request("https://www.tinerary.com/api/unsubscribe?u=u1&t=forged", { method: "POST" }),
     )
     expect(res.status).toBe(400)
-    expect(people.find((p) => p.id === "u1")!.marketing_consent).toBe(true)
+    expect(people.find((p) => p.id === "u1")!.marketing_choice).toBe("yes")
   })
 
   it("is reachable without signing in", async () => {

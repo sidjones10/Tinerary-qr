@@ -14,6 +14,7 @@ import {
 } from "@/lib/bulk-email"
 import {
   isMarketingPaused,
+  isOneQuestion,
   MARKETING_PAUSED_MESSAGE,
   postalAddress,
   sendMarketingEmail,
@@ -25,9 +26,9 @@ import { isNoticeTemplate, sendNoticeEmail } from "@/lib/notice-emails"
  * What still stops a real send (story 47), in words for the admin page.
  * Preview, dry run and a test to yourself work either way.
  */
-function sendBlockers(): string[] {
+function sendBlockers(template: string): string[] {
   const out: string[] = []
-  if (isMarketingPaused()) out.push(MARKETING_PAUSED_MESSAGE)
+  if (isMarketingPaused() && !isOneQuestion(template)) out.push(MARKETING_PAUSED_MESSAGE)
   if (!postalAddress()) {
     out.push(
       "no postal address yet. add MARKETING_POSTAL_ADDRESS in vercel (a po box or virtual mailbox works) before anything can send",
@@ -41,7 +42,7 @@ function sendBlockers(): string[] {
  *
  *   preview  the exact subject and HTML recipients get, rendered for you
  *   test     sends that email to your own address, and nobody else
- *   dry_run  lists who would receive it (marketing on, minus suppressed); sends nothing
+ *   dry_run  lists who would receive it (their answer, minus suppressed); sends nothing
  *   send     needs a test in the last 2 hours and the recipient count typed back,
  *            and is refused while marketing emails are paused or no postal
  *            address is set (story 47)
@@ -95,13 +96,14 @@ export async function POST(request: Request) {
     const t = BULK_TEMPLATES[template]
     const adminName = profile.name || profile.username || "there"
     const { subject, html } = t.render({
+      userId: user.id,
       name: adminName,
       unsubscribeUrl: unsubscribeUrl(user.id),
       postalAddress: postalAddress(),
     })
     // Service notices (story 104) aren't marketing: no pause, no postal address rule.
     const notice = isNoticeTemplate(template)
-    const blockers = notice ? [] : sendBlockers()
+    const blockers = notice ? [] : sendBlockers(template)
     const audience = audienceFor(template)
 
     if (action === "preview") {

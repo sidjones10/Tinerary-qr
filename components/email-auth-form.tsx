@@ -274,6 +274,9 @@ export default function EmailAuthForm() {
             account_type: accountType,
             tos_accepted: true,
             privacy_accepted: true,
+            signup: "form",
+            legal_version: LEGAL_VERSION,
+            marketing: marketingAccepted ? "yes" : "no",
             referred_by: referralCode || undefined,
           },
           // Coming from "Steal this trip" (or any deep link): the emailed
@@ -293,32 +296,11 @@ export default function EmailAuthForm() {
           console.error("Welcome email error:", err),
         )
 
-        const now = new Date().toISOString()
         const userId = data.user.id
 
-        // Update profile with consent data
-        // The profile is created by a database trigger on auth.users insert
-        await supabase
-          .from("profiles")
-          .update({
-            date_of_birth: dateOfBirth,
-            account_type: accountType,
-            tos_accepted_at: now,
-            tos_version: LEGAL_VERSION,
-            privacy_policy_accepted_at: now,
-            privacy_policy_version: LEGAL_VERSION,
-            data_processing_consent: true,
-            marketing_consent: marketingAccepted,
-          })
-          .eq("id", userId)
-
-        // Record consent in audit log (consent_records table)
-        await supabase.from("consent_records").insert([
-          { user_id: userId, consent_type: "tos", consent_version: LEGAL_VERSION, consent_given: true },
-          { user_id: userId, consent_type: "privacy_policy", consent_version: LEGAL_VERSION, consent_given: true },
-          { user_id: userId, consent_type: "data_processing", consent_version: LEGAL_VERSION, consent_given: true },
-          { user_id: userId, consent_type: "marketing", consent_version: LEGAL_VERSION, consent_given: marketingAccepted },
-        ])
+        // Story 115: the date of birth, the terms and the marketing answer are
+        // saved by the database as it makes the account (migration 141). Nobody
+        // is signed in here yet, so saving them from the browser was refused.
 
         // Process referral (non-blocking)
         if (referralCode) {

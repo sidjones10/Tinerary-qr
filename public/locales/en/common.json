@@ -107,6 +107,8 @@
       "marketingDesc": "Promotional content from Tinerary. You can opt in or out at any time.",
       "marketingPromotions": "Marketing & Promotions",
       "marketingPromotionsDesc": "Special deals, feature updates, newsletters, and travel inspiration",
+      "marketingYes": "yes, send them",
+      "marketingNo": "no thanks",
       "activityEmails": "emails about your plans",
       "activityEmailsDesc": "likes and follows never send email.",
       "dailyDigest": "daily digest",

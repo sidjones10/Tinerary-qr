@@ -52,6 +52,8 @@ export interface EmailLayoutInput {
   body: string
   /** The one primary button. */
   button?: EmailButton
+  /** A plain, outlined second answer, for a question with two (story 115). */
+  secondButton?: EmailButton
   /** Small line in the footer, e.g. why they got this email. Trusted HTML. */
   footerNote?: string
 }
@@ -76,14 +78,15 @@ function textOnly(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 }
 
-function buttonHtml(button: EmailButton): string {
+function buttonHtml(button: EmailButton, plain = false): string {
   const href = attr(button.url)
   // Bulletproof button: a table cell carries the colour so Outlook keeps it;
   // the link fills it so the whole 44px is tappable. Padding plus a 22px line
   // makes 44px, and a long label that wraps at 375px stays one block.
+  const fill = plain ? "#ffffff" : BRAND_PINK
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;" data-email-button>
   <tr>
-    <td align="center" height="44" bgcolor="${BRAND_PINK}" class="em-btn-cell" style="background-color:${BRAND_PINK};background-image:${BRAND_GRADIENT};border:2px solid ${BRAND_INK};border-radius:9999px;mso-padding-alt:0 28px;">
+    <td align="center" height="44" bgcolor="${fill}" class="em-btn-cell" style="background-color:${fill};${plain ? "" : `background-image:${BRAND_GRADIENT};`}border:2px solid ${BRAND_INK};border-radius:9999px;mso-padding-alt:0 28px;">
       <a href="${href}" class="em-btn" style="display:inline-block;min-height:44px;box-sizing:border-box;line-height:22px;padding:11px 28px;font-family:${EMAIL_HEADING_STACK};font-size:16px;font-weight:700;color:${BRAND_INK};text-decoration:none;border-radius:9999px;">${textOnly(button.label)}</a>
     </td>
   </tr>
@@ -91,7 +94,7 @@ function buttonHtml(button: EmailButton): string {
 }
 
 export function emailLayout(input: EmailLayoutInput): RenderedEmail {
-  const { preheader, heading, body, button, footerNote } = input
+  const { preheader, heading, body, button, secondButton, footerNote } = input
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -154,6 +157,7 @@ export function emailLayout(input: EmailLayoutInput): RenderedEmail {
         ${heading ? `<h1 class="em-heading" style="margin:0 0 16px;font-family:${EMAIL_HEADING_STACK};font-size:24px;line-height:1.2;font-weight:700;color:${BRAND_INK};">${textOnly(heading)}</h1>` : ""}
         ${body}
         ${button ? buttonHtml(button) : ""}
+        ${secondButton ? buttonHtml(secondButton, true) : ""}
       </td>
     </tr>
     <tr>
@@ -176,6 +180,7 @@ export function emailLayout(input: EmailLayoutInput): RenderedEmail {
     heading ? "" : null,
     htmlToText(body),
     button ? `\n${button.label}: ${button.url}` : "",
+    secondButton ? `\n${secondButton.label}: ${secondButton.url}` : null,
     "",
     "--",
     footerNote ? htmlToText(footerNote) : null,

@@ -100,6 +100,11 @@ export const EMAIL_COPY = {
     subject: "got an event coming up",
     preheader: "start an event and add people. friends answer with a first name.",
   },
+  // story 115: asked once, of people who were never asked
+  one_question: {
+    subject: "one question.",
+    preheader: "want plans, trips and the odd birthday reminder? one tap either way.",
+  },
   // story 44
   activity_digest: {
     subject: (v) => `today on ${v.title}`,

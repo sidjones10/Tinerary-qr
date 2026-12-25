@@ -26,12 +26,14 @@ vi.mock("@/lib/marketing-emails", () => {
   })
   return {
     MARKETING_TEMPLATES: {
+      one_question: { label: "one question", render: render("one question.") },
       whats_new: { label: "what's new", render: render("what's new") },
       season_planning: { label: "season", render: render("season") },
       event_planning: { label: "events", render: render("events") },
     },
     isMarketingTemplate: (v: unknown) =>
-      typeof v === "string" && ["whats_new", "season_planning", "event_planning"].includes(v),
+      typeof v === "string" && ["one_question", "whats_new", "season_planning", "event_planning"].includes(v),
+    isOneQuestion: (v: unknown) => v === "one_question",
     isMarketingPaused: () => paused,
     MARKETING_PAUSED_MESSAGE: "marketing emails are paused",
     postalAddress: () => address,
@@ -74,7 +76,7 @@ let people: Array<{
   email: string | null
   name: string | null
   username: string | null
-  marketing_consent: boolean
+  marketing_choice: string
 }>
 let emailLogs: Array<{ recipient_email: string; status: string }>
 let suppressions: Array<{ email: string; reason: string }>
@@ -130,6 +132,10 @@ vi.mock("@/utils/supabase/server", () => ({
   })),
   createServiceRoleClient: vi.fn(() => ({
     from: (n: string) => table(n, true),
+    // migration 141's list; its own rules are tested in db/marketing-choice-db
+    rpc: (_n: string, args: { p_choice: string }) => ({
+      range: async () => ({ data: people.filter((p) => p.email && p.marketing_choice === args.p_choice), error: null }),
+    }),
     auth: { admin: { getUserById: async (id: string) => ({ data: { user: authUsers[id] ?? null }, error: null }) } },
   })),
 }))
@@ -159,17 +165,17 @@ beforeEach(() => {
   auditWorks = true
   isAdmin = true
   people = [
-    { id: "u1", email: "ana@example.com", name: "ana", username: "ana", marketing_consent: true },
-    { id: "u2", email: "ben@example.com", name: "ben", username: "ben", marketing_consent: true },
+    { id: "u1", email: "ana@example.com", name: "ana", username: "ana", marketing_choice: "yes" },
+    { id: "u2", email: "ben@example.com", name: "ben", username: "ben", marketing_choice: "yes" },
     {
       id: "u3",
       email: "BOUNCE@example.com",
       name: "cat",
       username: "cat",
-      marketing_consent: true,
+      marketing_choice: "yes",
     },
-    { id: "u4", email: "dan@example.com", name: "dan", username: "dan", marketing_consent: false },
-    { id: "u5", email: null, name: "eve", username: "eve", marketing_consent: true },
+    { id: "u4", email: "dan@example.com", name: "dan", username: "dan", marketing_choice: "not asked" },
+    { id: "u5", email: null, name: "eve", username: "eve", marketing_choice: "yes" },
   ]
   emailLogs = [
     // story 50: a later "delivered" report used to hide a bounce; the list doesn't care
@@ -216,6 +222,24 @@ describe("dry run", () => {
     expect(row).toBeTruthy()
     expect(row!.actor_id).toBe(ADMIN.id)
     expect(row!.metadata).toMatchObject({ template: "whats_new", subject: "what's new", count: 2 })
+  })
+})
+
+describe("the one question (story 115)", () => {
+  it("lists only people never asked, not anyone who answered", async () => {
+    people.push({ id: "u6", email: "fay@example.com", name: "fay", username: "fay", marketing_choice: "no" })
+    const data = await (await post({ action: "dry_run", template: "one_question" })).json()
+    expect(data.recipients.map((r: { id: string }) => r.id)).toEqual(["u4"])
+    expect(totalSends()).toBe(0)
+  })
+
+  it("is not held by the marketing pause, but still needs a postal address", async () => {
+    paused = true
+    expect((await (await post({ action: "preview", template: "one_question" })).json()).blockers).toEqual([])
+    address = null
+    const res = await post({ action: "send", template: "one_question", confirmCount: "1" })
+    expect(res.status).toBe(423)
+    expect(totalSends()).toBe(0)
   })
 })
 

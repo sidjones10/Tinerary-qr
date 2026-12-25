@@ -120,6 +120,7 @@ export const PREVIEW_TEMPLATES: Record<string, PreviewTemplate> = {
   },
   // Story 47: marketing emails render through the same sender as a real
   // send (an admin test), with a sample unsubscribe link. Paused for users.
+  oneQuestion: { label: "one question (asked once, of people never asked)", send: (to) => marketing("one_question", to) },
   whatsNew: { label: "what's new (marketing, paused)", send: (to) => marketing("whats_new", to) },
   eventPlanning: { label: "got an event coming up (marketing, paused)", send: (to) => marketing("event_planning", to) },
   seasonPlanning: { label: "season planning (marketing, paused)", send: (to) => marketing("season_planning", to) },

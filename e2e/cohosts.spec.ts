@@ -243,3 +243,69 @@ test("a signed-in guest, a stranger and a first-name guest see no edit controls"
   await page.goto(`/start/stops?plan=${TRIP_ID}`)
   await expect(page.getByRole("heading", { name: "you can’t edit this one" })).toBeVisible()
 })
+
+/* Part 2: who added a stop, and "co-hosting" on home. */
+
+const credited = [
+  { activity_id: HOUSE, itinerary_id: TRIP_ID, added_by: null, edited_by: JORDAN },
+  { activity_id: TACOS, itinerary_id: TRIP_ID, added_by: MAYA, edited_by: null },
+]
+const creditsAsked = async () => (await mock()).log.filter((l) => l.table === "plan_stop_credits").length
+
+test("the owner sees who added a stop and who changed one", async ({ page, context, baseURL }) => {
+  await signIn(context, baseURL!)
+  await seed({ owner: USER_ID, attendees: [{ user_id: MAYA, role: "admin" }, { user_id: JORDAN, role: "admin" }], more: { stop_credits: credited } })
+  await page.goto(`/p/${SLUG}`)
+  await expect(page.getByRole("listitem").filter({ hasText: "tacos" })).toContainText("added by maya")
+  await expect(page.getByRole("listitem").filter({ hasText: "the lake house" })).toContainText("edited by jordan")
+  await shot(page, "owner-sees-names")
+  await largestText(page)
+  expect(await noSideways(page)).toBe(true)
+  await shot(page, "owner-sees-names-largest-text")
+})
+
+test("a guest on the plan sees who added a stop, not who changed one", async ({ page, context, baseURL }) => {
+  await signIn(context, baseURL!)
+  await seed({ owner: OTHER, attendees: [{ user_id: USER_ID, role: "member" }, { user_id: MAYA, role: "admin" }], trip: { show_on_discover: false }, more: { stop_credits: credited } })
+  await page.goto(`/p/${SLUG}`)
+  await expect(page.getByText("added by maya")).toBeVisible()
+  await expect(page.getByText(/edited by/)).toHaveCount(0)
+})
+
+test("the public view never shows the names, signed out or signed in", async ({ page, context, baseURL }) => {
+  await seed({ owner: OTHER, attendees: [{ user_id: MAYA, role: "admin" }], more: { stop_credits: credited } })
+  const publicView = async () => {
+    await page.goto(`/p/${SLUG}`)
+    await expect(page.getByText("tacos").first()).toBeVisible()
+    await expect(page.getByRole("link", { name: "steal this trip" }).filter({ visible: true }).first()).toBeVisible()
+    await expect(page.getByText(/added by|edited by/)).toHaveCount(0)
+  }
+  await publicView()
+  await signIn(context, baseURL!)
+  await publicView()
+  expect(await creditsAsked()).toBe(0)
+})
+
+const homeRow = (over: Record<string, unknown>) => ({
+  id: TRIP_ID, slug: SLUG, title: "TEST Lake Weekend", kind: "trip", location: "Austin, TX", start_date: "2027-07-02", end_date: "2027-07-03",
+  date_tbd: false, share_precise_location: true, is_public: true, is_owner: false, host_name: "sid", stolen_from_name: null, my_answer: null,
+  going_names: ["jordan"], going_count: 1, created_at: "2026-12-01T00:00:00Z", cohost: true, ...over,
+})
+
+test("home lists what they co-host under co-hosting", async ({ page, context, baseURL }) => {
+  await signIn(context, baseURL!)
+  await cohostSeed()
+  await mock({ rpc: { home_plans: [homeRow({}), homeRow({ id: OTHER, slug: "mine", title: "TEST my own thing", start_date: "2027-01-08", end_date: "2027-01-08", is_owner: true, cohost: false, host_name: "Tess" })] } })
+  await page.goto("/")
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("TEST my own thing")
+  const section = page.getByRole("region", { name: "co-hosting" })
+  await expect(section.getByRole("listitem")).toHaveCount(1)
+  await expect(section).toContainText("TEST Lake Weekend")
+  await expect(section).toContainText("co-hosting with sid")
+  await expect(section.getByText("are you in?")).toHaveCount(0)
+  await expect(section.getByRole("button", { name: /delete/ })).toHaveCount(0)
+  await shot(page, "home")
+  await largestText(page)
+  expect(await noSideways(page)).toBe(true)
+  await shot(page, "home-largest-text")
+})

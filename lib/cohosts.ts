@@ -108,6 +108,24 @@ export async function inviteCohost(tripId: string, email: string): Promise<{ ok:
   }
 }
 
+/** By stop: who added it, and (for the owner) who changed it last. */
+export type StopCredits = Record<string, { addedBy: string | null; editedBy: string | null }>
+
+/** plan_stop_credits() rows. The database decides who sees a name. */
+export function creditMap(data: unknown): StopCredits {
+  const out: StopCredits = {}
+  for (const row of Array.isArray(data) ? data : []) {
+    if (row?.activity_id) out[String(row.activity_id)] = { addedBy: row.added_by || null, editedBy: row.edited_by || null }
+  }
+  return out
+}
+
+/** "added by maya", "edited by jordan", "added by maya · edited by jordan", or null. */
+export function creditLine(credit: StopCredits[string] | undefined): string | null {
+  if (!credit) return null
+  return [credit.addedBy && `added by ${credit.addedBy}`, credit.editedBy && `edited by ${credit.editedBy}`].filter(Boolean).join(" · ") || null
+}
+
 /** Takes up any plan this person was made a co-host of by email. Returns how many. */
 export async function claimCohostInvites(): Promise<number> {
   const { data, error } = await createClient().rpc("cohost_invites_claim")

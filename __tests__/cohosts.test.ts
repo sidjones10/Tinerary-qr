@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { buildCohostEmail } from "@/lib/cohost-email"
-import { toPlanCohosts } from "@/lib/cohosts"
+import { creditLine, creditMap, toPlanCohosts } from "@/lib/cohosts"
 
 describe("the co-host email (story 118)", () => {
   const mail = buildCohostEmail({
@@ -30,4 +30,25 @@ describe("the owner's list", () => {
   })
 
   it("is nothing for anyone but the owner", () => expect(toPlanCohosts(null)).toBeNull())
+})
+
+describe("who added a stop", () => {
+  const credits = creditMap([
+    { activity_id: "a", added_by: "maya", edited_by: null },
+    { activity_id: "b", added_by: null, edited_by: "jordan" },
+    { activity_id: "c", added_by: "Maya", edited_by: "jordan" },
+  ])
+
+  it("says who added it, and who changed it", () => {
+    expect(["a", "b", "c", "owner's"].map((id) => creditLine(credits[id]))).toEqual([
+      "added by maya",
+      "edited by jordan",
+      "added by Maya · edited by jordan",
+      null,
+    ])
+  })
+
+  it("is nothing before the database has the function", () => {
+    expect(creditMap(null)).toEqual({})
+  })
 })

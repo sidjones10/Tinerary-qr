@@ -55,6 +55,8 @@ export interface TripPageStop {
   time?: string | null
   location?: string | null
   description?: string | null
+  /** Story 118: "added by maya". Only ever set for people on the plan. */
+  credit?: string | null
 }
 
 export interface TripPageDay {
@@ -1031,6 +1033,7 @@ export function TripPageView({
               time: s.time || null,
               place: s.location || null,
               note: s.description || null,
+              credit: s.credit,
             }))}
           >
             {trip.isTrip && (

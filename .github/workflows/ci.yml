@@ -65,9 +65,14 @@ jobs:
         run: npm run typecheck
 
   e2e:
-    name: Browser tests
+    name: Browser tests (${{ matrix.half }} of 2)
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # Every test runs, half on each machine: together they had outgrown 25 minutes.
+    strategy:
+      fail-fast: false
+      matrix:
+        half: [1, 2]
 
     steps:
       - uses: actions/checkout@v4
@@ -86,7 +91,7 @@ jobs:
       # Builds the site and runs it against a stand-in for Supabase
       # (e2e/mock-supabase.mjs). No real project is touched.
       - name: Browser tests
-        run: npm run test:e2e
+        run: npm run test:e2e -- --shard=${{ matrix.half }}/2
 
   database:
     name: Database tests

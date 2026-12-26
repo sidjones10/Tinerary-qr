@@ -101,9 +101,10 @@ function PlanActions({
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
 
   const who = whosIn(plan, answer)
-  const invited = !plan.isOwner
+  // Being made a co-host doesn't ask "are you in?"; an answer they gave can still be changed.
+  const invited = !plan.isOwner && !(plan.cohost && answer === null)
   // An invitation shows its link once answered, and only when the link opens for other people.
-  const canCopy = plan.isOwner || (answer !== null && plan.isPublic)
+  const canCopy = plan.isOwner || ((answer !== null || plan.cohost) && plan.isPublic)
   // A copy nobody else can open yet: its owner is asked before the link shows.
   // The sheet stays for this visit, so it can show the link after they say yes.
   const closed = useClosed(plan.id, plan.isPublic)
@@ -377,14 +378,15 @@ export function SignedInHome({ userId }: { userId: string }) {
 
   const loading = plans === null || drafts === null
   const sections = homeSections(plans ?? [])
-  const { nextUp, unanswered, answered, undated, past } = sections
+  const { nextUp, cohosting, unanswered, answered, undated, past } = sections
   const allDrafts = drafts ?? []
-  const isNew = !loading && !failed && !nextUp && undated.length === 0 && allDrafts.length === 0 && past.length === 0
+  const isNew = !loading && !failed && !nextUp && cohosting.length === 0 && undated.length === 0 && allDrafts.length === 0 && past.length === 0
   // The card waits for the lists, so nothing is pushed down after it can be read.
   const showSitting = !loading && !failed && sitting !== null
   // A draft on the card is not listed a second time under "drafts".
   const draftList = showSitting && sitting.source === "draft" ? allDrafts.filter((d) => d.id !== sitting.id) : allDrafts
   const onlyDraftIsSitting = allDrafts.length > 0 && draftList.length === 0
+  const someUndated = [...undated, ...cohosting].some((plan) => !isDated(plan))
   const undatedWaiting = undated.filter(needsAnswer).length
   const restCount = restCountText(
     unanswered.length + undatedWaiting,
@@ -443,7 +445,7 @@ export function SignedInHome({ userId }: { userId: string }) {
                 </button>
               </div>
             </>
-          ) : undated.length > 0 ? (
+          ) : someUndated ? (
             <>
               <p className="text-sm font-semibold leading-5">{welcomeLine(name)}</p>
               <h1 className={HERO_TITLE}>{HOME_COPY.undatedTitle}</h1>
@@ -573,6 +575,19 @@ export function SignedInHome({ userId }: { userId: string }) {
                     <p className="text-sm leading-5 text-brand-muted">{HOME_COPY.noDraftsBody}</p>
                   </div>
                 )}
+              </section>
+            )}
+
+            {!loading && cohosting.length > 0 && (
+              <section aria-labelledby="home-cohosting" className="flex flex-col gap-3">
+                <h2 id="home-cohosting" className={SECTION_TITLE}>
+                  co-hosting
+                </h2>
+                <ul aria-labelledby="home-cohosting" className={RAIL}>
+                  {cohosting.map((plan) => (
+                    <PlanCard key={plan.id} {...actions(plan)} className={tile(cohosting.length)} />
+                  ))}
+                </ul>
               </section>
             )}
 

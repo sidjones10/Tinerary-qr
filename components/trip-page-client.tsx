@@ -17,7 +17,7 @@ import { useTripRsvp } from "@/components/trip-page/use-trip-rsvp"
 import { answerFromParam, visitorKind } from "@/lib/trip-page"
 import { currentSharePass, rememberSharePass } from "@/lib/share-pass"
 import { toPlanAccess, type PlanAccess } from "@/lib/plan-access"
-import { claimCohostInvites, COHOST_PARAM } from "@/lib/cohosts"
+import { claimCohostInvites, COHOST_PARAM, creditLine, creditMap, type StopCredits } from "@/lib/cohosts"
 import { logGrowthEvent } from "@/lib/growth"
 import { notePlanOpened } from "@/lib/sitting-plan"
 import { censorText } from "@/lib/content-moderation"
@@ -836,6 +836,25 @@ export function TripPageClient({
     }
   }, [event?.id, user?.id, authLoading, myAnswer, pass]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Story 118: who added a stop. Asked only for someone on the plan; the database decides what they see.
+  const seesNames = access?.on_plan === true
+  const [credits, setCredits] = useState<StopCredits>({})
+  useEffect(() => {
+    if (!event?.id || !isValidUUID(event.id) || !seesNames) {
+      setCredits({})
+      return
+    }
+    let cancelled = false
+    createClient()
+      .rpc("plan_stop_credits", { p_itinerary_id: event.id, p_guest_token: user ? null : getGuestToken(), p_share_token: pass })
+      .then(({ data }) => {
+        if (!cancelled) setCredits(creditMap(data))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [event?.id, user?.id, seesNames, myAnswer, pass, refresh, claims]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const kind = visitorKind({
     isOwner,
     canAnswer: access?.can_answer === true,
@@ -899,6 +918,7 @@ export function TripPageClient({
         location: shownPlace(stop.location, stop.id ? addresses[stop.id] : null, { listed: listedHidden }),
         // Story 90/91: for people outside the plan, a note only when trip_notes() gave it.
         description: shownNote(stop.description, stop.id ? notes.stops[stop.id] : null, { listed: notesHidden }),
+        credit: onPlan && stop.id ? creditLine(credits[stop.id]) : null,
       })),
     })),
     listed: event.show_on_discover === true,

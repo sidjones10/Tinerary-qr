@@ -36,7 +36,7 @@ describe("the message", () => {
 describe("what home can send", () => {
   const plan = (id: string, over: Partial<HomePlan> = {}): HomePlan => ({
     id, slug: id, title: id, kind: "trip", startDate: "2027-03-05", endDate: "2027-03-07", dateTbd: false, location: null, isPublic: true,
-    isOwner: true, hostName: "", stolenFromName: "", myAnswer: null, goingNames: [], goingCount: 0, createdAt: "", ...over,
+    isOwner: true, hostName: "", stolenFromName: "", myAnswer: null, cohost: false, goingNames: [], goingCount: 0, createdAt: "", ...over,
   })
 
   it("offers plans they own or answered, soonest first, and nothing that is over", () => {

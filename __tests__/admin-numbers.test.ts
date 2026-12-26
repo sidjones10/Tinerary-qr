@@ -121,6 +121,8 @@ describe("weekly report", () => {
       "finished the steal screen",
       "send to the group chat, from home",
       "send to the group chat, from a plan",
+      "plans with a co-host",
+      "stops added by co-hosts",
       "public plans added",
     ])
     for (const m of WEEKLY_METRICS) {

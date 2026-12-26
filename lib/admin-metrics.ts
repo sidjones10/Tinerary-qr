@@ -22,6 +22,8 @@ export type MetricKey =
   | "steal_screens_finished"
   | "group_chat_home"
   | "group_chat_plan_page"
+  | "plans_with_cohost"
+  | "cohost_stops"
   | "public_plans_added"
   | "people_total"
   | "plans_total"
@@ -220,6 +222,16 @@ export const WEEKLY_METRICS: MetricDefinition[] = [
     key: "group_chat_plan_page",
     label: "send to the group chat, from a plan",
     help: "taps on the button on a plan's page, by its owner or anyone on it. also counted in links copied or shared.",
+  },
+  {
+    key: "plans_with_cohost",
+    label: "plans with a co-host",
+    help: "plans with at least one co-host by the end of the period. a plan whose co-hosts were all removed since isn't counted.",
+  },
+  {
+    key: "cohost_stops",
+    label: "stops added by co-hosts",
+    help: "stops added in the period by a co-host and still on their plan. counted since story 118.",
   },
   {
     key: "public_plans_added",

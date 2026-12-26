@@ -10,6 +10,8 @@ export interface DayCardStop {
   /** A line under the name, as the organiser typed it. */
   note?: string | null
   place?: string | null
+  /** "added by maya", for people on the plan. */
+  credit?: string | null
 }
 
 /**
@@ -71,6 +73,7 @@ export function DayCard({
                     )}
                   </div>
                   {note && <span className="as-typed break-words text-sm leading-5 text-brand-muted">{note}</span>}
+                  {stop.credit && <span className="as-typed break-words text-[13px] font-semibold leading-[18px] text-brand-muted">{stop.credit}</span>}
                 </div>
               </li>
             )

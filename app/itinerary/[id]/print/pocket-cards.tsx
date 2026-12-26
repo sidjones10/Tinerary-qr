@@ -8,6 +8,7 @@ import { sharePass } from "@/lib/share-pass"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { ArrowLeft, Printer } from "lucide-react"
+import { OpenByLinkAsk } from "@/components/open-by-link-ask"
 import { PocketSheet } from "@/components/pocket-cards/pocket-card"
 import { createClient } from "@/lib/supabase/client"
 import {
@@ -24,6 +25,7 @@ import {
   type PocketCard,
   type TemplateKey,
 } from "@/lib/pocket-cards"
+import { useClosed } from "@/lib/open-by-link"
 import { tripPath } from "@/lib/trip-link"
 import { isTripKind, tripNoun } from "@/lib/trip-type"
 
@@ -40,6 +42,7 @@ interface Loaded {
   cards: PocketCard[]
   back: string
   noun: "trip" | "event"
+  isPublic: boolean | null
 }
 
 async function loadCards(id: string): Promise<Loaded> {
@@ -47,7 +50,7 @@ async function loadCards(id: string): Promise<Loaded> {
   const [{ data: trip, error }, { data: activities, error: stopsError }] = await Promise.all([
     supabase
       .from("itineraries")
-      .select("id, slug, title, start_date, end_date, date_tbd, kind, location, user_id, timezone, show_on_discover")
+      .select("id, slug, title, start_date, end_date, date_tbd, kind, location, user_id, timezone, show_on_discover, is_public")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("activities").select("id, title, start_time, order_index, day, location, description").eq("itinerary_id", id),
@@ -84,6 +87,7 @@ async function loadCards(id: string): Promise<Loaded> {
     cards: buildCards({ ...trip, shareToken: typeof shareToken === "string" ? shareToken : null }, stops, owner),
     back: tripPath(trip),
     noun: tripNoun(isTripKind(trip.kind, trip.start_date, trip.end_date)),
+    isPublic: trip.is_public ?? null,
   }
 }
 
@@ -121,6 +125,8 @@ export default function PocketCardsPrintPage() {
 
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [failed, setFailed] = useState(false)
+  // The code on the cards is the plan's link: a copy only its owner can open is asked about first.
+  const closed = useClosed(id, loaded?.isPublic)
 
   const [template, setTemplate] = useState<TemplateKey>("gradient")
   const [perPage, setPerPage] = useState<PerPage>(4)
@@ -298,6 +304,12 @@ export default function PocketCardsPrintPage() {
               cut lines
             </label>
 
+            {closed && (
+              <OpenByLinkAsk
+                tripId={id}
+                className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full border-2 border-brand-ink bg-white px-4 text-base font-semibold text-brand-ink transition hover:bg-brand-tint"
+              />
+            )}
             <div className="flex flex-col gap-2">
               <button type="button" onClick={() => window.print()} disabled={cards.length === 0} className="btn-brand w-full">
                 <Printer className="h-[18px] w-[18px]" strokeWidth={2.5} aria-hidden="true" />

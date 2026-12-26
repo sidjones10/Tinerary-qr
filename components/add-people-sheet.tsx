@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { Check, Link2, Mail, Share } from "lucide-react"
+import { OpenByLinkAsk } from "@/components/open-by-link-ask"
 import { countShare, logGrowthEvent } from "@/lib/growth"
+import { useClosed } from "@/lib/open-by-link"
 import { useShareToken } from "@/lib/share-link"
 import { publicOrigin, tripShareUrl } from "@/lib/trip-link"
 import { tripPageDates } from "@/lib/trip-page"
@@ -178,6 +180,8 @@ export function AddPeopleSheet({
     end_date?: string | null
     date_tbd?: boolean | null
     location?: string | null
+    /** False when only the owner can open it: they are asked before the link shows. */
+    is_public?: boolean | null
   }
   className: string
   /** The button's face. Defaults to "add people". */
@@ -186,6 +190,7 @@ export function AddPeopleSheet({
 }) {
   const [open, setOpen] = useState(false)
   const canShare = useCanShare()
+  const closed = useClosed(trip.id, trip.is_public)
   // The plan's share link (story 89), asked for ahead of the tap.
   const fetched = useShareToken(trip.id, !trip.shareToken)
   const token = trip.shareToken ?? fetched
@@ -210,7 +215,8 @@ export function AddPeopleSheet({
               close
             </DialogPrimitive.Close>
           </div>
-          {open && url && (
+          {open && closed && <OpenByLinkAsk tripId={trip.id} className={PRIMARY} />}
+          {open && !closed && url && (
             <AddPeopleBody
               title={trip.title}
               url={url}

@@ -887,6 +887,7 @@ export function TripPageClient({
     allow_link_steal: (event.allow_link_steal as boolean | undefined) !== false,
     ask_before_details: (event.ask_before_details as boolean | undefined) === true,
     on_plan: onPlan,
+    is_public: isOwner ? event.is_public : null,
     share_token: pass,
   }
 

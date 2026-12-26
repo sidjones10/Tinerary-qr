@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ArrowRight, Check, ChevronDown, CircleHelp, Compass, Copy, Link2, MapPin, Plus, Trash2, X } from "lucide-react"
+import { AddPeopleSheet } from "@/components/add-people-sheet"
 import { DeleteSheet } from "@/components/delete-sheet"
 import { DeleteTrip } from "@/components/delete-trip"
 import { StartLink } from "@/components/start/start-link"
@@ -28,6 +29,7 @@ import {
 import { answerInvitation, deleteHomeDraft, fetchHomeDrafts, fetchHomeName, fetchHomePlans } from "@/lib/home-data"
 import { draftHref } from "@/lib/start-flow"
 import { fetchShareToken, useShareToken } from "@/lib/share-link"
+import { useClosed } from "@/lib/open-by-link"
 import { publicOrigin, tripPath, tripShareUrl } from "@/lib/trip-link"
 import { DELETED_LINE, deleteDraftAsk, takeFlash } from "@/lib/trip-delete"
 import type { TripAnswer } from "@/lib/trip-page"
@@ -100,6 +102,11 @@ function PlanActions({
   const invited = !plan.isOwner
   // An invitation shows its link once answered, and only when the link opens for other people.
   const canCopy = plan.isOwner || (answer !== null && plan.isPublic)
+  // A copy nobody else can open yet: its owner is asked before the link shows.
+  // The sheet stays for this visit, so it can show the link after they say yes.
+  const closed = useClosed(plan.id, plan.isPublic)
+  const [startedClosed] = useState(closed)
+  const asksFirst = plan.isOwner && (closed || startedClosed)
   // Their own plan, or one they were sent: the link asks friends "are you in?".
   const token = useShareToken(plan.id, canCopy)
   const shown = () => tripShareUrl({ ...plan, shareToken: token }, publicOrigin())
@@ -166,7 +173,16 @@ function PlanActions({
           <ArrowRight className="h-[15px] w-[15px]" strokeWidth={2.5} aria-hidden="true" />
           open
         </Link>
-        {canCopy && (
+        {asksFirst && (
+          <AddPeopleSheet
+            trip={{ id: plan.id, slug: plan.slug, title: plan.title, start_date: plan.startDate, end_date: plan.endDate, date_tbd: plan.dateTbd, location: plan.location, is_public: plan.isPublic }}
+            className={cn(PILL, "flex-[1.3] whitespace-nowrap bg-white px-0 hover:bg-brand-tint")}
+          >
+            <Link2 className="h-[15px] w-[15px]" strokeWidth={2.5} aria-hidden="true" />
+            copy link
+          </AddPeopleSheet>
+        )}
+        {canCopy && !asksFirst && (
           <button type="button" onClick={copy} className={cn(PILL, "flex-[1.3] whitespace-nowrap bg-white px-0 hover:bg-brand-tint")}>
             {copied === "copied" ? (
               <Check className="h-[15px] w-[15px]" strokeWidth={3} aria-hidden="true" />
@@ -451,6 +467,7 @@ export function SignedInHome({ userId }: { userId: string }) {
                 slug: p.slug,
                 title: p.title,
                 madeIt: p.isOwner,
+                isPublic: p.isPublic,
               }))}
               className={cn(PILL, "mt-1 h-auto min-h-[52px] w-full max-w-[520px] bg-white px-4 text-[15px] hover:bg-brand-tint")}
             />

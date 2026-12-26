@@ -11,7 +11,7 @@ import { findStreetAddress } from "@/lib/stop-address"
 import { parseClockTime } from "@/lib/stop-times"
 import { tripPath } from "@/lib/trip-link"
 
-export const SUGGESTIONS_PER_PAGE = 8
+export const SUGGESTIONS_PER_PAGE = 3
 
 /** A row of suggested_stops() (migration 149). */
 export interface SuggestedStopRow {

@@ -28,6 +28,9 @@ export type MetricKey =
   | "opens_discover"
   | "opens_plan"
   | "opens_my_plans"
+  | "suggestions_shown"
+  | "suggestions_added"
+  | "plans_with_suggestion"
   | "public_plans_added"
   | "people_total"
   | "plans_total"
@@ -262,6 +265,21 @@ export const WEEKLY_METRICS: MetricDefinition[] = [
     key: "opens_my_plans",
     label: "opens on my plans",
     help: "signed in, the app opening on home: they chose it, or a plan was waiting for them to confirm. one per person per half hour.",
+  },
+  {
+    key: "suggestions_shown",
+    label: "suggested stops shown",
+    help: "someone editing a plan saw stops from other people's plans. one per person or device per half hour. counted since story 116.",
+  },
+  {
+    key: "suggestions_added",
+    label: "suggested stops added",
+    help: "taps on add beside a suggested stop, whether or not the plan was saved after.",
+  },
+  {
+    key: "plans_with_suggestion",
+    label: "plans saved with a suggested stop",
+    help: "plans saved in the period with at least one suggested stop still in them.",
   },
   {
     key: "public_plans_added",

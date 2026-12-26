@@ -14,6 +14,7 @@ import { DayCard, TypeLabel } from "@/components/brand"
 import { countShare, logGrowthEvent } from "@/lib/growth"
 import { useShareToken } from "@/lib/share-link"
 import { sharePass } from "@/lib/share-pass"
+import { daysUntil } from "@/lib/trip-dates"
 import { publicOrigin, tripShareUrl, tripUrl } from "@/lib/trip-link"
 import { stealHref } from "@/lib/steal"
 import {
@@ -1073,8 +1074,12 @@ export function TripPageView({
     </>
   )
 
+  // Story 119: for the people on the plan, not someone who found it on discover.
+  const until = pending || (kind === "visitor" && !cohost && trip.on_plan !== true) ? "" : daysUntil(trip.start_date, trip.end_date, undefined, trip.date_tbd)
+
   const header = (
     <div className="flex min-w-0 flex-col gap-2.5 lg:flex-1 lg:basis-[420px] lg:gap-3">
+      {until && <p className="font-display text-lg font-bold leading-6 lg:text-xl">{until}</p>}
       <div className="flex items-center gap-2 lg:gap-2.5">
         <TypeLabel type={noun} ink className="lg:min-h-[28px] lg:px-3.5 lg:text-sm" />{" "}
         <span className="text-[13px] font-semibold lg:text-sm">

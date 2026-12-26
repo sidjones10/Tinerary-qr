@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { Moon, Plane } from "lucide-react"
 import { AppHeader } from "@/components/app-header"
 import { SiteFooter } from "@/components/site/site-footer"
@@ -21,6 +22,7 @@ import {
   type FeaturedCard,
 } from "@/lib/homepage"
 import { fetchHomepageFeatured } from "@/lib/homepage-data"
+import { featuredHref } from "@/lib/first-screen"
 import { createClient } from "@/lib/supabase/client"
 
 /** A 1×1 gif: the <source> that keeps a layout's photo from loading where that layout is hidden. */
@@ -159,8 +161,16 @@ function FeaturedTrips({ cards }: { cards: FeaturedCard[] }) {
   )
 }
 
-/** One featured plan. The whole card opens the plan; "steal this trip" sits above that link. */
+/** One featured plan. The whole card opens it on discover; "steal this trip" sits above that link. */
 function FeaturedTripCard({ card }: { card: FeaturedCard }) {
+  const router = useRouter()
+  // Story 119: a tap opens full-screen discover at this card. The link itself
+  // still names the plan's page, for search engines and "open in a new tab".
+  const open = (event: React.MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    router.push(featuredHref(card.id))
+  }
   return (
     <article className="brand-card brand-card-link relative flex h-full flex-col overflow-hidden">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -177,7 +187,7 @@ function FeaturedTripCard({ card }: { card: FeaturedCard }) {
       />
       <div className="flex flex-1 flex-col p-4">
         <h3 className="brand-heading text-xl normal-case">
-          <Link href={card.href} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
+          <Link href={card.href} onClick={open} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
             {card.title}
           </Link>
         </h3>

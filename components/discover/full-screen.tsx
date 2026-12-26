@@ -9,6 +9,7 @@ import { useSideSwipe } from "@/components/discover/use-side-swipe"
 import { fullStep, showsPlaceStep, type PlaceSource, type SideStep, type SwipeDirection } from "@/lib/side-swipe"
 import { ReportButton } from "@/components/discover/report-button"
 import { FullHint, useFullHintSeen } from "@/components/discover/full-hint"
+import { OpenOnMenu } from "@/components/open-on"
 import { useSave } from "@/components/discover/use-save"
 import { dragTarget, panelAt, panelCount } from "@/lib/cover-media"
 import { coverLine, coverWord, moreStopsText, SCRIM_BOTTOM, type DiscoverCardData } from "@/lib/discover"
@@ -63,6 +64,8 @@ export interface FullScreenProps {
   enteredFrom: string | null
   /** Story 107: the plan whose panels open on its plan card. */
   planPanelFor: string | null
+  /** Story 119: the plan that is first because it's for this person's city. */
+  nearId?: string | null
   /** Story 107: a step past a plan's panels (its place, its page) or back out of a place. */
   onStep: (card: DiscoverCardData | undefined, step: SideStep, source: "swipe" | "key") => void
   /** Story 107: the first-time "swipe left for more [place]" hint for this plan, or null. */
@@ -370,12 +373,13 @@ export function FullScreen(props: FullScreenProps) {
                       <FullPlan
                         card={card}
                         active={index === selected}
-                        near={Math.abs(index - selected) <= 1}
+                        close={Math.abs(index - selected) <= 1}
                         others={props.othersForPlace(card, index)}
                         inPlace={!!place}
                         viewerId={viewerId}
                         onEnterPlace={(source) => onEnterPlace(card, source)}
                         startOnPlan={card.id === planPanelFor || card.id === enteredFrom}
+                        near={card.id === props.nearId}
                         entered={!!place && card.id === enteredFrom}
                         hint={props.swipeHint(card)}
                         onOpen={() => onOpen(card)}
@@ -458,6 +462,7 @@ export function FullScreen(props: FullScreenProps) {
 function FullPlan({
   card,
   active,
+  close,
   near,
   others,
   inPlace,
@@ -473,6 +478,8 @@ function FullPlan({
 }: {
   card: DiscoverCardData
   active: boolean
+  /** On screen, or one away. */
+  close: boolean
   near: boolean
   others: number
   inPlace: boolean
@@ -586,6 +593,8 @@ function FullPlan({
     placeTap,
     count: panels.length,
     pin: showsPlaceStep({ inPlace, others }),
+    nearText: near && label ? `near you · ${label.toLowerCase()}` : null,
+    viewerId,
   }
 
   return (
@@ -614,7 +623,7 @@ function FullPlan({
       >
         {panels.map((panel) =>
           panel.type === "photo" ? (
-            <PhotoPanel key={panel.index} panel={panel} active={active} near={near} {...shared} />
+            <PhotoPanel key={panel.index} panel={panel} active={active} close={close} {...shared} />
           ) : panel.type === "plan" ? (
             <PlanPanel key="plan" panel={panel} others={others} inPlace={inPlace} onEnterPlace={() => onEnterPlace("button")} onOpen={onOpen} {...shared} />
           ) : (
@@ -657,18 +666,21 @@ interface PanelBits {
   count: number
   /** Story 107: a small pin after the plan card's dot, for the place step. */
   pin: boolean
+  /** Story 119: "near you · san antonio", or null. */
+  nearText: string | null
+  viewerId: string | null
 }
 
 const section = "relative h-full w-full min-w-full flex-none snap-start snap-always"
 
 /** Page 3: the photo edge to edge, a dark fade, white words. */
-function PhotoPanel({ panel, active, near, ...bits }: PanelBits & { panel: Extract<FullPanel, { type: "photo" }>; active: boolean; near: boolean }) {
+function PhotoPanel({ panel, active, close, ...bits }: PanelBits & { panel: Extract<FullPanel, { type: "photo" }>; active: boolean; close: boolean }) {
   const { card, titleId } = bits
   const bottom = `${INK}${SCRIM_BOTTOM})`
   const { place, length } = placeLengthParts(card)
   return (
     <section data-panel="photo" role="group" aria-roledescription="panel" aria-label={panel.label} className={cn(section, "overflow-hidden bg-brand-ink text-white")}>
-      {(panel.index === 0 || near) && (
+      {(panel.index === 0 || close) && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           data-cover
@@ -687,6 +699,7 @@ function PhotoPanel({ panel, active, near, ...bits }: PanelBits & { panel: Extra
         <div aria-hidden="true" className="min-h-[96px] flex-1" />
         <div aria-hidden="true" className="h-28 flex-none" style={{ background: `linear-gradient(${INK}0), ${bottom})` }} />
         <div data-scrim className="flex flex-none flex-col gap-3 px-5 pb-[max(14px,env(safe-area-inset-bottom))]" style={{ background: bottom }}>
+          {panel.index === 0 && bits.nearText && <NearYou text={bits.nearText} className="bg-brand" />}
           <MadeBy card={card} light />
           {createTitle(panel.index === 0 ? titleId : undefined, card.title, "text-[28px] leading-[1.15] text-white")}
           <PlaceLine kind={card.kind} place={place} length={length} onPlace={bits.placeTap} light />
@@ -759,6 +772,7 @@ function GradientPanel({
   return (
     <section data-panel="gradient" role="group" aria-roledescription="panel" aria-label={panel.label} className={cn(section, "bg-brand overflow-y-auto text-brand-ink")}>
       <div className="flex min-h-full flex-col gap-3 px-5 pb-[max(14px,env(safe-area-inset-bottom))] pt-20">
+        {bits.nearText && <NearYou text={bits.nearText} className="bg-white" />}
         <div className="flex items-center gap-2">
           <KindPill kind={card.kind} />
           <span className="min-w-0 truncate text-sm font-bold">{coverLine(card)}</span>
@@ -779,6 +793,15 @@ function GradientPanel({
         <Dots count={bits.count} at={panel.index} pin={bits.pin} />
       </div>
     </section>
+  )
+}
+
+/** Story 119: why this plan is the first one. */
+function NearYou({ text, className }: { text: string; className: string }) {
+  return (
+    <p data-near className={cn("max-w-full self-start rounded-full border-2 border-brand-ink px-3 py-0.5 text-[13px] font-bold leading-5 text-brand-ink", className)}>
+      {text}
+    </p>
   )
 }
 
@@ -1010,8 +1033,8 @@ function SaveButton({ saved, onSave, className }: { saved: boolean; onSave: () =
   )
 }
 
-/** "more": report and copy link. */
-function More({ card, onReport, onCopy, className }: PanelBits & { className?: string }) {
+/** "more": report, copy link and, signed in, what the app opens on. */
+function More({ card, onReport, onCopy, viewerId, className }: PanelBits & { className?: string }) {
   const item = "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl px-3 text-[15px] font-semibold outline-none data-[highlighted]:bg-brand-tint"
   return (
     <Menu.Root modal={false}>
@@ -1037,6 +1060,7 @@ function More({ card, onReport, onCopy, className }: PanelBits & { className?: s
             <Link2 className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
             copy link
           </Menu.Item>
+          {viewerId && <OpenOnMenu userId={viewerId} />}
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>

@@ -146,6 +146,8 @@ test("the weekly report puts last week beside the week before", async ({ page },
   // Story 101: discover's standard and full-screen views, side by side.
   await expect(page.getByRole("heading", { name: "discover: standard and full screen" })).toBeVisible()
   await expect(page.locator('tr[data-metric="discover_seen"] th')).toContainText("plans seen")
+  // Story 119.
+  await expect(page.locator('tr[data-metric="discover_steals_per_visit"] th')).toContainText("steals per discover visit")
   await expect(page.locator('tr[data-metric="discover_visits_entered_full"] th')).toContainText("visits that entered full screen")
   await expect(page.getByRole("heading", { name: "left out of the numbers" })).toBeVisible()
   await expect(page.getByText("@qa_dani")).toBeVisible()

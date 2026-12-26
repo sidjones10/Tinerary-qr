@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
-import { DISCOVER_FULL_METRICS, DISCOVER_PLACE_METRICS, DISCOVER_VIEW_ROWS, perVisit, WEEKLY_METRICS, changeText, weekColumns, weekLabel, type WeekColumn, type WeeklyMetricRow } from "@/lib/admin-metrics"
+import { DISCOVER_FULL_METRICS, DISCOVER_PLACE_METRICS, DISCOVER_VIEW_ROWS, perVisit, stealsPerVisit, WEEKLY_METRICS, changeText, weekColumns, weekLabel, type WeekColumn, type WeeklyMetricRow } from "@/lib/admin-metrics"
 
 /** Loads admin_weekly_report(): this week so far plus `fullWeeks` full weeks before it. */
 export function useWeeklyReport(fullWeeks: number, includeExcluded: boolean) {
@@ -169,6 +169,17 @@ export function DiscoverViewsTable({ weeks }: { weeks: WeekColumn[] }) {
                 {weekBefore && <td className={cell}>{weekBefore.values[row.full]}</td>}
               </tr>
             ))}
+            {/* Story 119: if this stays at zero through the beta, what the first card does is revisited. */}
+            <tr className="border-b border-[#2c2420]/5 align-top" data-metric="discover_steals_per_visit">
+              <th scope="row" className="min-w-[14rem] px-4 py-3 text-left font-medium">
+                steals per discover visit
+                <span className="mt-0.5 block max-w-md text-xs font-normal leading-snug text-[#2c2420]/60 dark:text-foreground/60">
+                  steals started on discover, in either view, divided by discover visits.
+                </span>
+              </th>
+              <td colSpan={4} className={cn(cell, "text-base font-semibold")}>{stealsPerVisit(v)}</td>
+              {weekBefore && <td colSpan={2} className={cell}>{stealsPerVisit(weekBefore.values)}</td>}
+            </tr>
             {[...DISCOVER_FULL_METRICS, ...DISCOVER_PLACE_METRICS].map((def) => (
               <tr key={def.key} className="border-b border-[#2c2420]/5 align-top last:border-0" data-metric={def.key}>
                 <th scope="row" className="min-w-[14rem] px-4 py-3 text-left font-medium" title={def.help}>

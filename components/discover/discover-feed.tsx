@@ -8,6 +8,12 @@ import { DiscoverCard, DiscoverCardSkeleton } from "@/components/discover/discov
 import { FullScreen } from "@/components/discover/full-screen"
 import { PlaceChip, PlaceEndCard, PlanPlaceFooter, SwipeHint } from "@/components/discover/place-parts"
 import { fetchDiscoverCards } from "@/lib/discover-data"
+import { FEATURED_PARAM, featuredFirst, nearFirst } from "@/lib/first-screen"
+import { cityFor, fetchOpening } from "@/lib/first-screen-data"
+import { fetchHomepageFeatured } from "@/lib/homepage-data"
+import { featuredCards } from "@/lib/homepage"
+import { createClient } from "@/lib/supabase/client"
+import type { PlaceKey } from "@/lib/place-key"
 import { placeCount, placeFeed, placeFeedBySlug, placeLabel } from "@/lib/discover-place"
 import { discoverHref, readDiscoverParams } from "@/lib/discover-url"
 import { logDiscoverEvent, rememberDiscoverSteal } from "@/lib/discover-events"
@@ -118,6 +124,13 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
   const full = search.get(VIEW_PARAM) === "full"
   const view: DiscoverView = full ? "full" : "standard"
   const { remembered, remember } = useRememberedView(viewerId)
+  // Story 119: opened from a featured plan on the homepage, on that card.
+  const featured = search.get(FEATURED_PARAM)
+  // Story 119: when discover opens in full screen, a signed-in person's first
+  // card is a plan for their city. Kept for the whole visit, so the order
+  // doesn't change under them; opening full screen later stays on their card.
+  const [startedFull, setStartedFull] = useState(full)
+  const [city, setCity] = useState<PlaceKey | null>(null)
   const fullButton = useRef<HTMLButtonElement>(null)
   // Set when this page pushed the full-screen entry, so leaving can go back to it.
   const pushedFull = useRef(false)
@@ -150,10 +163,17 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
     setFailed(false)
     // Every plan on discover is loaded, so place mode can count and list a
     // place's plans in the ranked order (discover_cards caps this at 200).
-    fetchDiscoverCards(200)
-      .then((rows) => {
+    Promise.all([
+      fetchDiscoverCards(200),
+      viewerId && !featured ? fetchOpening().then((opening) => cityFor(opening)?.key ?? null) : null,
+      featured ? fetchHomepageFeatured(createClient()).then((found) => featuredCards(found).map((card) => card.id)) : ([] as string[]),
+    ])
+      .then(([ranked, theirCity, lead]) => {
         if (cancelled) return
+        const rows = featured ? featuredFirst(ranked, lead.includes(featured) ? lead : [featured]) : ranked
+        setCity(theirCity)
         setCards(rows)
+        if (featured) setSelected(Math.max(0, rows.findIndex((row) => row.id === featured)))
         fetchCardOrigins(rows.map((row) => row.id)).then((found) => !cancelled && setOrigins(found))
       })
       .catch(() => {
@@ -164,7 +184,8 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
     return () => {
       cancelled = true
     }
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewerId])
 
   // Reload when the viewer changes, so "saved" matches who is looking.
   useEffect(() => load(), [load, viewerId])
@@ -190,7 +211,8 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
           : null,
       }
     : null
-  const everything = useMemo(() => filterCards(cards ?? [], filter), [cards, filter])
+  const near = useMemo(() => nearFirst(filterCards(cards ?? [], filter), startedFull ? city : null, viewerId), [cards, filter, startedFull, city, viewerId])
+  const everything = near.cards
   // Story 93: in photos view, plans with no cover photo sit after the ones that have one.
   const shown = useMemo(() => placeCards ?? everything, [placeCards, everything])
   // In place mode the end card ("that’s every … plan") is one more stop.
@@ -428,6 +450,7 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
     const fromLink = parseView(search.get(VIEW_PARAM))
     if (!fromLink && remembered === "full") {
       wasFull.current = true
+      setStartedFull(true)
       router.replace(`${pathname}${withView(search.toString(), "full")}`, { scroll: false })
     }
     startDiscoverVisit(fromLink ?? remembered)
@@ -561,6 +584,7 @@ function Feed({ viewerId, className }: { viewerId: string | null; className?: st
         onEnterPlace={enterPlace}
         enteredFrom={inPlace ? (placeCards?.[0]?.id ?? null) : null}
         planPanelFor={planPanelFor}
+        nearId={inPlace ? null : near.nearId}
         onStep={(card, step, source) => takeStep(card, step, source)}
         swipeHint={(card) => hintFor(card)}
         onLeavePlace={leavePlace}

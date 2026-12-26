@@ -86,6 +86,10 @@ export const PREVIEW_TEMPLATES: Record<string, PreviewTemplate> = {
         url: `${email.APP_URL}/p/sample`,
       }),
   },
+  cohostAdded: {
+    label: "made a co-host",
+    send: (to) => email.sendCohostEmail({ recipientEmail: to, ownerName: SAMPLE.inviter, trip: { id: SAMPLE.itineraryId, slug: "sample", title: SAMPLE.title } }),
+  },
   passwordReset: { label: "password reset", send: (to) => email.sendPasswordResetEmail(to, `${email.APP_URL}/auth/confirm?token_hash=sample&type=recovery`) },
   signInLink: {
     label: "sign-in link",

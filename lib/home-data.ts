@@ -1,13 +1,19 @@
 import { createClient } from "@/lib/supabase/client"
+import { claimCohostInvites } from "@/lib/cohosts"
 import { toHomeDraft, toHomePlan, type HomeDraft, type HomePlan } from "@/lib/home"
 import { fetchProfileName } from "@/lib/profile-name"
 import type { TripAnswer } from "@/lib/trip-page"
 
 /** Everything the signed-in person owns or was invited to. */
 export async function fetchHomePlans(): Promise<HomePlan[]> {
-  const { data, error } = await createClient().rpc("home_plans")
-  if (error) throw error
-  return (data ?? []).map(toHomePlan)
+  const read = async () => {
+    const { data, error } = await createClient().rpc("home_plans")
+    if (error) throw error
+    return (data ?? []).map(toHomePlan)
+  }
+  // Story 118: a plan they were made a co-host of by email joins the list now.
+  const [plans, claimed] = await Promise.all([read(), claimCohostInvites()])
+  return claimed > 0 ? read() : plans
 }
 
 /** Their drafts, most recently edited first. A sent draft is kept but is no longer a draft. */

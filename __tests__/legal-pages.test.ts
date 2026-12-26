@@ -72,6 +72,7 @@ describe("story 104: the terms and privacy page describe the product that exists
       sign_in_link_first_plan: /sign-in link/,
       sign_in_link_finish_plan: /sign-in link/,
       event_invite: /invitation/,
+      cohost_added: /made you a co-host/,
       countdown_reminder: /day-before/,
       password_reset: /password reset/,
       signin_alert: /sign-in alert/,

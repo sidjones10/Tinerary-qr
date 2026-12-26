@@ -169,6 +169,11 @@ export const PRIVACY: LegalDoc = {
                 "ask that person not to send more. Each one is sent by a person, one at a time",
               ],
               [
+                "“[name] made you a co-host”",
+                "when a plan’s owner types your address to let you edit its stops",
+                "ask that person not to send more. Each one is sent by a person, one at a time",
+              ],
+              [
                 "the day-before reminder",
                 "at 9am the day before a plan starts, to the owner and to account holders who answered “i’m in” or “maybe”",
                 "turn off “email notifications” in " + notifications,

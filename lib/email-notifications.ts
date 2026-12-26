@@ -1,3 +1,5 @@
+import { buildCohostEmail } from "@/lib/cohost-email"
+import type { TripRef } from "@/lib/trip-link"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { Resend } from "resend"
 import { createClient as createServiceClient } from "@supabase/supabase-js"
@@ -305,6 +307,21 @@ export async function sendInviteEmail(params: {
       metadata: { itineraryId: trip.id },
     })
     return { success: false, error: error.message }
+  }
+}
+
+/** Story 118: "[owner] made you a co-host. sign in to edit.", with the plan's share link. */
+export async function sendCohostEmail(params: { recipientEmail: string; ownerName?: string | null; trip: TripRef & { title: string } }) {
+  const email = buildCohostEmail({ ownerName: params.ownerName, trip: params.trip, origin: APP_URL })
+  const log = { recipientEmail: params.recipientEmail, emailType: "cohost_added", subject: email.subject, metadata: { itineraryId: params.trip.id } }
+  try {
+    const { data } = await sendEmail("cohost_added", { from: FROM_EMAIL, to: params.recipientEmail, subject: email.subject, html: email.html, text: email.text })
+    await logEmail({ ...log, status: "sent", resendId: data?.id })
+    return { success: true }
+  } catch (error: any) {
+    console.error("Error sending co-host email:", error)
+    await logEmail({ ...log, status: "failed", errorMessage: error.message })
+    return { success: false }
   }
 }
 

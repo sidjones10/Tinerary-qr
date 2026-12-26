@@ -19,7 +19,7 @@ import { honestFailureText } from "@/lib/send-link"
 import { SendGate } from "@/components/start/send-gate"
 import { DeleteTrip } from "@/components/delete-trip"
 import { DANGER_ZONE, leaveFlash } from "@/lib/trip-delete"
-import { draftSaveRequest, markDraftSent, openPlan, saveDraftRow, saveTrip, tripChanges, type EditorSource } from "@/lib/draft-store"
+import { draftSaveRequest, markDraftSent, openPlan, saveDraftRow, saveTrip, tripChanges, type EditorSource, type OpenedStops } from "@/lib/draft-store"
 import { createAutosaver, type Autosaver } from "@/lib/autosave"
 import { getEnv } from "@/lib/env-validation"
 import { logGrowthEvent } from "@/lib/growth"
@@ -319,7 +319,7 @@ function NotesSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) =>
   )
 }
 
-function StopRow({
+export function StopRow({
   stop,
   number,
   label,
@@ -355,7 +355,8 @@ function StopRow({
   onEdit: (patch: Partial<Omit<PlanStop, "id">>) => void
   onEnter: () => void
   onShift: (by: -1 | 1) => void
-  onDelete: () => void
+  /** Left out when the stop isn't theirs to delete (story 118). */
+  onDelete?: () => void
   onMove: (dayId: string, dayNumber: number) => void
   /** Story 63: a public plan that keeps exact addresses to the people on it. */
   hidesAddresses?: boolean
@@ -512,12 +513,14 @@ function StopRow({
                 </Icon>
                 down
               </button>
-              <button type="button" aria-label={`delete ${label}`} onClick={onDelete} className={`${SMALL_BUTTON} md:px-3.5`}>
-                <Icon size={15} width={2.5}>
-                  {CROSS}
-                </Icon>
-                delete
-              </button>
+              {onDelete && (
+                <button type="button" aria-label={`delete ${label}`} onClick={onDelete} className={`${SMALL_BUTTON} md:px-3.5`}>
+                  <Icon size={15} width={2.5}>
+                    {CROSS}
+                  </Icon>
+                  delete
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -655,7 +658,7 @@ function readAsDataUrl(file: File): Promise<string> {
   })
 }
 
-function Skeleton({ label }: { label: string }) {
+export function Skeleton({ label }: { label: string }) {
   return (
     <>
       <div role="status" className="flex items-center gap-2.5 px-5 pb-3.5 pt-3 text-[15px] font-semibold md:px-0 md:pt-0 md:text-base">
@@ -737,7 +740,7 @@ export function PlanEditor() {
   const onScreen = useRef<PlanDraft | null>(null)
   const handedOver = useRef<PlanDraft | null>(null)
   // What the row held when it was opened, so saving writes back no less.
-  const store = useRef({ draftId: null as string | null, baseContent: null as unknown, extras: {} as Record<string, unknown>, stopIds: [] as string[], date: "", wasPrivate: false, timeZone: null as string | null })
+  const store = useRef({ draftId: null as string | null, baseContent: null as unknown, extras: {} as Record<string, unknown>, stopIds: [] as string[], opened: null as OpenedStops | null, date: "", wasPrivate: false, timeZone: null as string | null })
   // True once the plan holds work that has not been sent: edits made here, or
   // an earlier unsent plan picked back up.
   const [edited, setEdited] = useState(false)
@@ -820,6 +823,7 @@ export function PlanEditor() {
           baseContent: plan.baseContent,
           extras: plan.extras,
           stopIds: plan.stopIds,
+          opened: { draft: plan.draft, order: plan.order },
           date: plan.draft.date,
           timeZone: plan.timeZone,
           wasPrivate: plan.isPrivate,
@@ -1092,6 +1096,7 @@ export function PlanEditor() {
         makePublic: store.current.wasPrivate && !isPrivate,
         tripTimeZone: store.current.timeZone,
         viewerTimeZone: viewerTimeZone() || undefined,
+        before: store.current.opened ?? undefined,
       })
       const client = createClient()
       await saveTrip(client, user.id, source.id, changes)

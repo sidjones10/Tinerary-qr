@@ -7,7 +7,7 @@ import { guestShareLine, type TripExpense } from "@/lib/trip-extras"
  * Someone who has not said "i'm in" sees no money at all.
  */
 
-const E = { currency: "USD", canEdit: false, date: "2027-02-07", category: "other" }
+const E = { currency: "USD", canEdit: false, addedBy: null, date: "2027-02-07", category: "other" }
 
 /** $2,270 that maya paid and nobody split: one person carries all of it. */
 const unsplit: TripExpense[] = [

@@ -10,7 +10,7 @@ import {
 
 /** Story 59: a balance line never says something false. */
 
-const E = { currency: "USD", canEdit: false, date: "2027-02-07", category: "other" }
+const E = { currency: "USD", canEdit: false, addedBy: null, date: "2027-02-07", category: "other" }
 const people = [
   { id: "maya", name: "Maya", going: true },
   { id: "jo", name: "Jo", going: true },
@@ -98,7 +98,7 @@ describe("to settle up", () => {
 
 describe("who has said i'm in", () => {
   const extras = (over: Partial<TripExtras>): TripExtras => ({
-    canAddExpense: false, role: "group", you: null, onDiscover: false, photosPublic: false, currency: "USD",
+    canAddExpense: false, canPost: false, canWritePacking: false, role: "group", you: null, onDiscover: false, photosPublic: false, currency: "USD",
     on: { photos: false, packing: false, expenses: true, comments: false }, people, ...over,
   })
 

@@ -12,6 +12,7 @@ const LOOK = {
   text: "inline-flex h-11 flex-none items-center gap-1 px-1 text-sm font-semibold text-brand-ink underline underline-offset-[3px]",
   action:
     "flex h-12 items-center justify-center gap-2 rounded-full border-2 border-brand-ink bg-white font-display text-base font-bold text-brand-ink hover:bg-brand-tint",
+  quiet: "",
 }
 
 /**
@@ -25,14 +26,17 @@ export function DeleteTrip({
   kind,
   onDeleted,
   variant = "pill",
+  label,
   className,
 }: {
   id: string
   title: string
   kind?: string | null
   onDeleted: () => void
-  /** "pill" is the full button, "text" the small underlined one on a home card, "action" the big one on a profile card. */
-  variant?: "pill" | "text" | "action"
+  /** "pill" is the full button, "text" the small underlined one on a home card, "action" the big one on a profile card, "quiet" words alone (needs `label`). */
+  variant?: "pill" | "text" | "action" | "quiet"
+  /** Other words for the button, read out as they are. */
+  label?: string
   className?: string
 }) {
   const [open, setOpen] = useState(false)
@@ -76,11 +80,11 @@ export function DeleteTrip({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={variant === "pill" ? undefined : `delete ${title}`}
+        aria-label={variant === "pill" || label ? undefined : `delete ${title}`}
         className={cn(LOOK[variant], className)}
       >
-        <Trash2 className="h-[15px] w-[15px] flex-none" strokeWidth={2.5} aria-hidden="true" />
-        {variant === "pill" ? deleteLabel(kind) : "delete"}
+        {variant !== "quiet" && <Trash2 className="h-[15px] w-[15px] flex-none" strokeWidth={2.5} aria-hidden="true" />}
+        {label ?? (variant === "pill" ? deleteLabel(kind) : "delete")}
       </button>
       {open && <DeleteSheet ask={deleteAsk(title, answered)} deleting={deleting} error={error} onDelete={confirm} onKeep={keep} />}
     </>

@@ -44,6 +44,7 @@ import { CoverPhotos } from "./cover-photos"
 import type { TripPhoto } from "@/lib/trip-extras"
 import { DAY_STRIP_COUNT, photoAlt } from "@/lib/trip-photos"
 import { AddPeopleSheet, copyText } from "@/components/add-people-sheet"
+import { ADD_PARAM } from "@/lib/sitting-plan"
 import { GroupChatButton } from "@/components/group-chat-button"
 
 export interface TripPageStop {
@@ -871,12 +872,24 @@ function WhosIn({ rows, invited, owner }: { rows: WhosInRow[]; invited: boolean;
  * share button: "add people" for the owner (story 65), "copy link" for anyone else.
  */
 function TopBar({ trip, kind, pending }: { trip?: TripPageTrip | null; kind: VisitorKind; pending: boolean }) {
+  // Story 117: "add people" on home opens the plan with this sheet up. Only once:
+  // the mark leaves the address, so a reload or a copied address doesn't.
+  const [startOpen, setStartOpen] = useState(false)
+  const theirs = Boolean(trip) && kind === "owner"
+  useEffect(() => {
+    if (!theirs) return
+    const url = new URL(window.location.href)
+    if (url.searchParams.get(ADD_PARAM) !== "1") return
+    url.searchParams.delete(ADD_PARAM)
+    window.history.replaceState(window.history.state, "", url)
+    setStartOpen(true)
+  }, [theirs])
   if (!trip) return null
   const className = `${PILL_OUTLINE} lg:min-w-[132px] lg:px-4 lg:text-[15px]`
   return (
     <div className="flex justify-end lg:order-last lg:self-end">
       {kind === "owner" ? (
-        <AddPeopleSheet trip={trip} className={className}>
+        <AddPeopleSheet trip={trip} className={className} startOpen={startOpen}>
           <UserPlus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
           add people
         </AddPeopleSheet>

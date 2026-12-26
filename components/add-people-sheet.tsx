@@ -170,6 +170,7 @@ export function AddPeopleSheet({
   className,
   children,
   disabled = false,
+  startOpen = false,
 }: {
   trip: {
     id: string
@@ -187,8 +188,13 @@ export function AddPeopleSheet({
   /** The button's face. Defaults to "add people". */
   children?: ReactNode
   disabled?: boolean
+  /** Turns true to open it without a tap (story 117: "add people" on home). */
+  startOpen?: boolean
 }) {
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (startOpen) setOpen(true)
+  }, [startOpen])
   const canShare = useCanShare()
   const closed = useClosed(trip.id, trip.is_public)
   // The plan's share link (story 89), asked for ahead of the tap.

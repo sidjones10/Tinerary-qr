@@ -18,6 +18,7 @@ import { answerFromParam, visitorKind } from "@/lib/trip-page"
 import { currentSharePass, rememberSharePass } from "@/lib/share-pass"
 import { toPlanAccess, type PlanAccess } from "@/lib/plan-access"
 import { logGrowthEvent } from "@/lib/growth"
+import { notePlanOpened } from "@/lib/sitting-plan"
 import { censorText } from "@/lib/content-moderation"
 import { isTripKind, tripDateLine } from "@/lib/trip-type"
 import { sortStops, tripTimeZone } from "@/lib/stop-times"
@@ -754,6 +755,11 @@ export function TripPageClient({
     return () => {
       cancelled = true
     }
+  }, [isOwner, event?.id])
+
+  // Story 117: a plan its owner has just looked at isn't sitting.
+  useEffect(() => {
+    if (isOwner && event?.id) notePlanOpened(event.id)
   }, [isOwner, event?.id])
 
   // Story 91: who this person is to the plan, as the database sees it. The

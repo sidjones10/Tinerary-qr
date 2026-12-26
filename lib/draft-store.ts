@@ -236,6 +236,33 @@ export interface TripChanges {
   addresses: { id: string; address: string }[]
 }
 
+/** A plan's stops as they were when it was opened. */
+export interface OpenedStops {
+  draft: PlanDraft
+  /** Each stop's stored order_index. */
+  order: Record<string, number | null>
+}
+
+/** The columns a stop's own fields fill. */
+type StopValues = ReturnType<typeof stopValues>
+
+function stopValues(draft: PlanDraft, stop: PlanStop, dayIndex: number, date: string | null, zone: string, existing: boolean) {
+  return {
+    title: stop.name.trim(),
+    location: stop.address.trim() || null,
+    // Story 90: the note goes to stop_notes (migration 130); "" clears it there.
+    description: stop.note.trim() || (existing ? "" : null),
+    start_time: stop.time && date ? stopStartTime(date, stop.time, zone) : null,
+    day: draft.kind === "trip" ? `Day ${dayIndex + 1}` : null,
+  }
+}
+
+function stopsAsOpened(draft: PlanDraft, zone: string): Map<string, StopValues> {
+  return new Map(draft.days.flatMap((day, i) => day.stops.map((stop) => [stop.id, stopValues(draft, stop, i, dayDateIso(draft, i), zone, true)] as const)))
+}
+
+const allIds = (draft: PlanDraft) => draft.days.flatMap((day) => day.stops.map((s) => s.id)).join()
+
 /**
  * What saving an edit writes. Stops that were already there are updated by
  * id; new ones are added; only stops the person deleted are removed. A stop
@@ -247,6 +274,12 @@ export function tripChanges(draft: PlanDraft, originalStopIds: string[], opts: {
     tripTimeZone: string | null
     /** The editor's own zone, given to a trip that has none. */
     viewerTimeZone?: string
+    /**
+     * Story 118: the plan as it was opened. With it, a stop is written only
+     * where it was changed here, so what someone else saved meanwhile on the
+     * other stops is kept, and the last save wins stop by stop.
+     */
+    before?: OpenedStops
   },): TripChanges {
   // A trip keeps its zone: every stop is written on that one clock.
   const savedZone = opts.tripTimeZone || opts.viewerTimeZone || null
@@ -256,6 +289,10 @@ export function tripChanges(draft: PlanDraft, originalStopIds: string[], opts: {
   const insert: TripChanges["insert"] = []
   const addresses: TripChanges["addresses"] = []
   const original = new Set(originalStopIds)
+  const before = opts.before ? stopsAsOpened(opts.before.draft, zone) : null
+  // A trip that gets its zone now has every time written on that clock.
+  const rewriteTimes = !opts.tripTimeZone && Boolean(savedZone)
+  const reordered = before !== null && allIds(draft) !== allIds(opts.before!.draft)
   let order = 0
   draft.days.forEach((day, index) => {
     const date = dayDateIso(draft, index)
@@ -264,16 +301,17 @@ export function tripChanges(draft: PlanDraft, originalStopIds: string[], opts: {
       if (existing) kept.add(stop.id)
       const position = order++
       if (!stop.name.trim()) continue
-      const values = {
-        title: stop.name.trim(),
-        location: stop.address.trim() || null,
-        // Story 90: the note goes to stop_notes (migration 130); "" clears it there.
-        description: stop.note.trim() || (existing ? "" : null),
-        start_time: stop.time && date ? stopStartTime(date, stop.time, zone) : null,
-        day: draft.kind === "trip" ? `Day ${index + 1}` : null,
-        order_index: position,
-      }
-      if (existing && UUID.test(stop.id)) {
+      const values = { ...stopValues(draft, stop, index, date, zone, existing), order_index: position }
+      const was = existing ? before?.get(stop.id) : undefined
+      if (was) {
+        const changed: Record<string, unknown> = {}
+        for (const key of Object.keys(was) as (keyof StopValues)[]) {
+          if (values[key] !== was[key] || (key === "start_time" && rewriteTimes)) changed[key] = values[key]
+        }
+        if (reordered && opts.before!.order[stop.id] !== position) changed.order_index = position
+        if (Object.keys(changed).length) update.push({ id: stop.id, values: changed })
+        if ("location" in changed) addresses.push({ id: stop.id, address: stop.address.trim() })
+      } else if (existing && UUID.test(stop.id)) {
         update.push({ id: stop.id, values })
         addresses.push({ id: stop.id, address: stop.address.trim() })
       } else insert.push(values)
@@ -315,6 +353,39 @@ export interface OpenedPlan extends LoadedPlan {
   stopIds: string[]
   /** The time zone saved on a made trip, or null. */
   timeZone: string | null
+  /** Each stop's stored order_index on a made trip. */
+  order: Record<string, number | null>
+}
+
+type OpenedTrip = OpenedPlan & { source: Extract<EditorSource, { mode: "trip" }> }
+
+/** A made trip's row as the editor opens it, with its stops, exact addresses and notes. */
+async function openTrip(supabase: SupabaseClient, trip: any): Promise<OpenedTrip> {
+  const { data: activities, error } = await supabase.from("activities").select("*").eq("itinerary_id", trip.id)
+  if (error) throw error
+  // Story 63: they edit each stop's exact address, not the area others see.
+  const { data: exact } = await supabase.from("stop_addresses").select("activity_id, address").eq("itinerary_id", trip.id)
+  const addresses = addressMap(exact)
+  // Story 90: and each stop's note. A failed read must not open the editor
+  // with the notes looking empty.
+  const { data: noteRows, error: noteError } = await supabase.from("stop_notes").select("activity_id, note").eq("itinerary_id", trip.id)
+  if (noteError && !MISSING_TABLE.has(String(noteError.code))) throw noteError
+  const notes = noteMap(noteRows).stops
+  const list = (activities || []).map((a: any) => ({
+    ...a,
+    ...(addresses[a.id] ? { location: addresses[a.id] } : {}),
+    ...(notes[a.id] ? { description: notes[a.id] } : {}),
+  }))
+  return {
+    source: { mode: "trip", id: trip.id, slug: trip.slug || null },
+    draft: draftFromTrip(trip, list),
+    isPrivate: trip.is_public === false,
+    baseContent: null,
+    extras: {},
+    stopIds: list.map((a: any) => a.id),
+    timeZone: typeof trip.timezone === "string" && trip.timezone ? trip.timezone : null,
+    order: Object.fromEntries(list.map((a: any) => [a.id, a.order_index ?? null])),
+  }
 }
 
 /** Open a draft, a made trip, or (for old /create addresses) whichever the id turns out to be. Null when it is not theirs or not there. */
@@ -335,6 +406,7 @@ export async function openPlan(
         extras: draftExtras(row),
         stopIds: [],
         timeZone: null,
+        order: {},
       }
     }
   }
@@ -342,29 +414,7 @@ export async function openPlan(
   if (tripId && UUID.test(tripId)) {
     const { data: trip } = await supabase.from("itineraries").select("*").eq("id", tripId).eq("user_id", userId).maybeSingle()
     if (trip) {
-      const { data: activities } = await supabase.from("activities").select("*").eq("itinerary_id", trip.id)
-      // Story 63: the owner edits each stop's exact address, not the area others see.
-      const { data: exact } = await supabase.from("stop_addresses").select("activity_id, address").eq("itinerary_id", trip.id)
-      const addresses = addressMap(exact)
-      // Story 90: and each stop's note. Saving writes every note back, so a
-      // failed read must not open the editor with the notes looking empty.
-      const { data: noteRows, error: noteError } = await supabase.from("stop_notes").select("activity_id, note").eq("itinerary_id", trip.id)
-      if (noteError && !MISSING_TABLE.has(String(noteError.code))) throw noteError
-      const notes = noteMap(noteRows).stops
-      const list = (activities || []).map((a: any) => ({
-        ...a,
-        ...(addresses[a.id] ? { location: addresses[a.id] } : {}),
-        ...(notes[a.id] ? { description: notes[a.id] } : {}),
-      }))
-      return {
-        source: { mode: "trip", id: trip.id, slug: trip.slug || null },
-        draft: draftFromTrip(trip, list),
-        isPrivate: trip.is_public === false,
-        baseContent: null,
-        extras: {},
-        stopIds: list.map((a: any) => a.id),
-        timeZone: typeof trip.timezone === "string" && trip.timezone ? trip.timezone : null,
-      }
+      return openTrip(supabase, trip)
     }
   }
   return null
@@ -430,9 +480,49 @@ export async function markDraftSent(supabase: SupabaseClient, userId: string, id
 export async function saveTrip(supabase: SupabaseClient, userId: string, tripId: string, changes: TripChanges): Promise<void> {
   const { error } = await supabase.from("itineraries").update(changes.trip).eq("id", tripId).eq("user_id", userId)
   if (error) throw error
+  await writeStops(supabase, userId, tripId, changes)
+}
+
+/** Story 118: a co-host's save. Stops and nothing else; refused once the owner has removed them. */
+export async function saveStops(supabase: SupabaseClient, userId: string, tripId: string, changes: TripChanges): Promise<void> {
+  if (!(await isCohost(supabase, tripId))) throw new CohostEndedError()
+  await writeStops(supabase, userId, tripId, changes)
+}
+
+/** The owner took them off the co-hosts. */
+export class CohostEndedError extends Error {}
+
+async function isCohost(supabase: SupabaseClient, tripId: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc("plan_access", { p_itinerary_id: tripId, p_guest_token: null, p_share_token: null })
+  if (error) throw error
+  return data?.cohost === true
+}
+
+export interface CohostPlan extends OpenedPlan {
+  /** The stops this co-host added: the ones they may delete. */
+  mine: string[]
+}
+
+/** Story 118: a plan's stops, opened by one of its co-hosts. Null for anyone who isn't one. */
+export async function openStops(supabase: SupabaseClient, userId: string, tripId: string): Promise<CohostPlan | null> {
+  if (!UUID.test(tripId) || !(await isCohost(supabase, tripId))) return null
+  const { data: trip, error } = await supabase.from("itineraries").select("*").eq("id", tripId).maybeSingle()
+  if (error) throw error
+  if (!trip) return null
+  const [plan, { data: credits }] = await Promise.all([
+    openTrip(supabase, trip),
+    supabase.from("stop_credits").select("activity_id").eq("itinerary_id", tripId).eq("added_by", userId),
+  ])
+  return { ...plan, mine: (credits || []).map((c: any) => c.activity_id) }
+}
+
+async function writeStops(supabase: SupabaseClient, userId: string, tripId: string, changes: TripChanges): Promise<void> {
+  // A stop someone else deleted meanwhile stays deleted.
+  const gone = new Set<string>()
   for (const { id, values } of changes.update) {
-    const { error: e } = await supabase.from("activities").update(values).eq("id", id).eq("itinerary_id", tripId)
+    const { data, error: e } = await supabase.from("activities").update(values).eq("id", id).eq("itinerary_id", tripId).select("id")
     if (e) throw e
+    if (Array.isArray(data) && data.length === 0) gone.add(id)
   }
   if (changes.insert.length) {
     const { error: e } = await supabase.from("activities").insert(changes.insert.map((v) => ({ ...v, itinerary_id: tripId, user_id: userId })))
@@ -443,7 +533,7 @@ export async function saveTrip(supabase: SupabaseClient, userId: string, tripId:
     if (e) throw e
   }
   // Story 63: each kept stop's exact address, as typed.
-  const keep = (changes.addresses ?? []).filter((a) => a.address)
+  const keep = (changes.addresses ?? []).filter((a) => a.address && !gone.has(a.id))
   const clear = (changes.addresses ?? []).filter((a) => !a.address).map((a) => a.id)
   if (keep.length) {
     const { error: e } = await supabase

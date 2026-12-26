@@ -38,6 +38,8 @@ import {
 import { madeByHref } from "@/lib/trip-owner"
 import type { TripRsvp } from "./use-trip-rsvp"
 import { PlanAnswers } from "./guest-answers"
+import { Cohosts } from "./cohosts"
+import { CohostBar } from "./cohost-bar"
 import { setAskFirst } from "@/lib/guest-answers"
 import { TripExtras, type PhotoFocus } from "./trip-extras"
 import { CoverPhotos } from "./cover-photos"
@@ -966,10 +968,10 @@ export function TripPageView({
   credit,
   rsvp,
   pending = false,
+  cohost = false,
 }: {
   trip: TripPageTrip
   kind: VisitorKind
-  /** False for a co-host, who gets the owner's bar without "you made this". */
   isOwner: boolean
   signedIn: boolean
   /** The signed-in person, for the extras they can add to. */
@@ -978,6 +980,8 @@ export function TripPageView({
   rsvp: TripRsvp
   /** True while the page is still finding out who is looking (the server's first HTML). */
   pending?: boolean
+  /** Story 118: may add and change stops. */
+  cohost?: boolean
 }) {
   const noun = trip.isTrip ? "trip" : "event"
   const owner = firstName(trip.host_name) || "the organiser"
@@ -991,7 +995,8 @@ export function TripPageView({
   const rows = rsvp.rows
   // Story 95: until the page knows who is looking, nobody is offered "steal":
   // the owner never sees it on their own plan, not even for a moment.
-  const visitor = kind === "visitor" && !pending
+  // A co-host who hasn't answered isn't offered it as the main thing to do (story 118).
+  const visitor = kind === "visitor" && !pending && !cohost
 
   // Story 64: each day of a trip shows its first few photos, with "see all".
   const [photos, setPhotos] = useState<TripPhoto[]>([])
@@ -1011,6 +1016,7 @@ export function TripPageView({
         </h2>
         <span className="text-[13px] font-semibold text-brand-muted lg:text-sm">{stopCountText(stops.length)}</span>
       </div>
+      {!isOwner && !pending && <CohostBar tripId={trip.id} owner={owner} cohost={cohost} signedIn={signedIn} />}
       {days.map((day, i) => {
         return (
           <DayCard
@@ -1239,6 +1245,7 @@ export function TripPageView({
               {isOwner && signedIn && rows !== null && (
                 <PlanAnswers tripId={trip.id} refreshKey={rows.map((r) => r.response).join(",")} onChanged={rsvp.reload} />
               )}
+              {isOwner && signedIn && rows !== null && <Cohosts tripId={trip.id} refreshKey={rows.map((r) => r.response).join(",")} />}
               {asking && (
                 <div className="hidden lg:block">
                   <Ask rsvp={rsvp} signedIn={signedIn} hint="no sign-up. just a first name." madeBy={trip.host_name || "someone"} />
@@ -1283,6 +1290,7 @@ export function TripPageView({
         </main>
       </div>
 
+      {!(cohost && kind === "visitor") && (
       <PinnedBar summary={pinnedSummary} closeWhen={answered} openWhen={asking && rsvp.asksName && !!rsvp.choice}>
         {kind === "owner" && <OwnerActions trip={trip} noun={noun} isOwner={isOwner} />}
         {asking && (
@@ -1305,6 +1313,7 @@ export function TripPageView({
           </div>
         )}
       </PinnedBar>
+      )}
     </div>
   )
 }

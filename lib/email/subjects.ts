@@ -55,6 +55,10 @@ export const EMAIL_COPY = {
     subject: "finish sending your plan",
     preheader: "open this on any device. your plan is ready to send.",
   },
+  cohost_added: {
+    subject: (v) => `${v.inviter} made you a co-host of ${v.title}`,
+    preheader: "sign in to add stops, or change the ones there.",
+  },
   event_invite: {
     subject: (v) => `${v.inviter} invited you to ${v.title}`,
     preheader: "answer i'm in, maybe or can't. no sign-up, just a first name.",

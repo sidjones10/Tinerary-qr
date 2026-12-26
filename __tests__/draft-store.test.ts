@@ -202,3 +202,56 @@ describe("addresses", () => {
     expect(saveStateText("failed")).toContain("not saved")
   })
 })
+
+describe("story 118: only what was changed here is written", () => {
+  const ids = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333"]
+  const zone = "America/Chicago"
+  const at = (day: string, time: string) => stopStartTime(day, time, zone)
+  const trip = { title: "lake", kind: "trip", start_date: "2027-07-01", end_date: "2027-07-02", timezone: zone }
+  const rows = [
+    { id: ids[0], title: "the house", location: "Austin, TX", description: "key", start_time: at("2027-07-01", "10:00"), day: "Day 1", order_index: 0 },
+    { id: ids[1], title: "tacos", location: null, description: null, start_time: at("2027-07-01", "12:00"), day: "Day 1", order_index: 1 },
+    { id: ids[2], title: "kayaks", location: null, description: null, start_time: at("2027-07-02", "09:00"), day: "Day 2", order_index: 2 },
+  ]
+  const draft = draftFromTrip(trip, rows)
+  const before = { draft, order: Object.fromEntries(rows.map((r) => [r.id, r.order_index])) }
+  const changes = (next: PlanDraft) => tripChanges(next, ids, { makePublic: false, tripTimeZone: zone, before })
+  const withDays = (days: PlanDraft["days"]): PlanDraft => ({ ...draft, days })
+
+  it("nothing touched, nothing written", () => {
+    expect(changes(draft)).toMatchObject({ update: [], insert: [], remove: [], addresses: [] })
+  })
+
+  it("one stop's title: that stop's title and nothing else", () => {
+    const next = withDays(draft.days.map((d) => ({ ...d, stops: d.stops.map((s) => (s.id === ids[1] ? { ...s, name: "tacos al pastor" } : s)) })))
+    expect(changes(next)).toMatchObject({ update: [{ id: ids[1], values: { title: "tacos al pastor" } }], addresses: [] })
+    expect(Object.keys(changes(next).update[0].values)).toEqual(["title"])
+  })
+
+  it("an address goes with its exact copy; a cleared note is cleared", () => {
+    const next = withDays(draft.days.map((d) => ({ ...d, stops: d.stops.map((s) => (s.id === ids[0] ? { ...s, address: "9 Pine St, Austin, TX", note: "" } : s)) })))
+    expect(changes(next).update).toEqual([{ id: ids[0], values: { location: "9 Pine St, Austin, TX", description: "" } }])
+    expect(changes(next).addresses).toEqual([{ id: ids[0], address: "9 Pine St, Austin, TX" }])
+  })
+
+  it("a new stop in the middle moves the ones after it, by order only", () => {
+    const added = { ...newStop(), name: "swim" }
+    const next = withDays([{ ...draft.days[0], stops: [draft.days[0].stops[0], added, draft.days[0].stops[1]] }, draft.days[1]])
+    const out = changes(next)
+    expect(out.insert).toHaveLength(1)
+    expect(out.update).toEqual([{ id: ids[1], values: { order_index: 2 } }, { id: ids[2], values: { order_index: 3 } }])
+  })
+
+  it("moved to another day: its day, time and order", () => {
+    const [a, b] = draft.days[0].stops
+    const out = changes(withDays([{ ...draft.days[0], stops: [a] }, { ...draft.days[1], stops: [...draft.days[1].stops, b] }]))
+    expect(out.update.find((u) => u.id === ids[1])!.values).toEqual({ day: "Day 2", start_time: at("2027-07-02", "12:00"), order_index: 2 })
+    expect(out.update.find((u) => u.id === ids[2])!.values).toEqual({ order_index: 1 })
+  })
+
+  it("new dates still move every time; a plan given its first zone gets every time rewritten", () => {
+    expect(changes({ ...draft, date: "2027-08-01" }).update).toHaveLength(3)
+    const first = tripChanges(draft, ids, { makePublic: false, tripTimeZone: null, viewerTimeZone: zone, before })
+    expect(first.update.map((u) => Object.keys(u.values))).toEqual([["start_time"], ["start_time"], ["start_time"]])
+  })
+})

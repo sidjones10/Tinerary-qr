@@ -17,6 +17,7 @@ import { useTripRsvp } from "@/components/trip-page/use-trip-rsvp"
 import { answerFromParam, visitorKind } from "@/lib/trip-page"
 import { currentSharePass, rememberSharePass } from "@/lib/share-pass"
 import { toPlanAccess, type PlanAccess } from "@/lib/plan-access"
+import { claimCohostInvites, COHOST_PARAM } from "@/lib/cohosts"
 import { logGrowthEvent } from "@/lib/growth"
 import { notePlanOpened } from "@/lib/sitting-plan"
 import { censorText } from "@/lib/content-moderation"
@@ -533,6 +534,19 @@ export function TripPageClient({
   // is never cached, so opening the link shows the plan as last saved, and a
   // friend who comes back to a page left open gets it read again, quietly.
   const [refresh, setRefresh] = useState(0)
+  // Story 118: made a co-host by email. Taken up here, then the plan is read
+  // again (a private one opens for them now).
+  const [claims, setClaims] = useState(0)
+  useEffect(() => {
+    if (!user?.id) return
+    let cancelled = false
+    claimCohostInvites().then((n) => {
+      if (n > 0 && !cancelled) setClaims((c) => c + 1)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [user?.id])
   useEffect(() => {
     let hiddenAt = 0
     const onVisibility = () => {
@@ -552,7 +566,7 @@ export function TripPageClient({
 
     const fetchEvent = async () => {
       const urlParams = new URLSearchParams(window.location.search)
-      const isInviteLink = urlParams.has("invite") || urlParams.has("rsvp")
+      const isInviteLink = urlParams.has("invite") || urlParams.has("rsvp") || (!user && urlParams.has(COHOST_PARAM))
 
       // A plan that is not public can only be opened by its people. Someone
       // holding an invite link signs in first, then comes straight back.
@@ -696,7 +710,7 @@ export function TripPageClient({
       cancelled = true
     }
     // The person, not the session object: a token refresh is not a new visit.
-  }, [id, user?.id, authLoading, router, refresh]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [id, user?.id, authLoading, router, refresh, claims]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Track view when event loads successfully
   useEffect(() => {
@@ -792,7 +806,7 @@ export function TripPageClient({
     return () => {
       cancelled = true
     }
-  }, [event?.id, user?.id, authLoading, pass, myAnswer]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [event?.id, user?.id, authLoading, pass, myAnswer, refresh, claims]) // eslint-disable-line react-hooks/exhaustive-deps
   const [addresses, setAddresses] = useState<Record<string, string>>({})
   useEffect(() => {
     if (!event?.id || !isValidUUID(event.id) || authLoading || !arrival) return
@@ -823,7 +837,7 @@ export function TripPageClient({
   }, [event?.id, user?.id, authLoading, myAnswer, pass]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const kind = visitorKind({
-    isOwner: isOwner || isCohost,
+    isOwner,
     canAnswer: access?.can_answer === true,
     answersOpen,
   })
@@ -897,5 +911,5 @@ export function TripPageClient({
     share_token: pass,
   }
 
-  return <TripPageView trip={trip} kind={kind} isOwner={isOwner} signedIn={!!user} userId={user?.id ?? null} credit={credit} rsvp={rsvp} />
+  return <TripPageView trip={trip} kind={kind} isOwner={isOwner} signedIn={!!user} userId={user?.id ?? null} credit={credit} rsvp={rsvp} cohost={!isOwner && access?.cohost === true} />
 }

@@ -124,10 +124,13 @@ export function startMock() {
     table("itinerary_invitations").find(
       (v) => v.itinerary_id === trip.id && v.invitee_id === user && !v.removed_at && counts(v.joined_via, trip.show_on_discover === true),
     )
+  const isCohost = (id, user) => table("itinerary_attendees").some((a) => a.itinerary_id === id && a.user_id === user && a.role === "admin")
   const planRole = (args, user) => {
     const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
     if (!trip) return null
-    if (user && (trip.user_id === user || table("itinerary_attendees").some((a) => a.itinerary_id === trip.id && a.user_id === user && ["owner", "admin"].includes(a.role)))) return "owner"
+    if (user && trip.user_id === user) return "owner"
+    // Migration 145 (story 118): a co-host is on the plan, not an owner.
+    if (user && isCohost(trip.id, user)) return "group"
     const listed = trip.show_on_discover === true
     const removed = Boolean(args?.p_guest_token) && table("guest_rsvps_removed").some((r) => r.itinerary_id === trip.id && r.guest_token === args.p_guest_token)
     if (removed) return "visitor"
@@ -205,7 +208,7 @@ export function startMock() {
         Boolean(user && myInvitation(trip, user)?.held) ||
         Boolean(args?.p_guest_token && table("guest_rsvps").some((r) => r.itinerary_id === trip.id && r.guest_token === args.p_guest_token && r.held))
       const removed = Boolean(args?.p_guest_token) && table("guest_rsvps_removed").some((r) => r.itinerary_id === trip.id && r.guest_token === args.p_guest_token)
-      return { role, on_plan: role === "owner" || role === "group", can_answer: role !== "owner" && !removed && (shareOk(trip, args?.p_share_token) || answered), held }
+      return { role, on_plan: role === "owner" || role === "group", can_answer: role !== "owner" && !removed && (shareOk(trip, args?.p_share_token) || answered), held, cohost: Boolean(user) && trip.user_id !== user && isCohost(trip.id, user) }
     },
     guest_rsvp_respond: (args) => {
       // Migration 112: no answers while the owner has them turned off.
@@ -269,6 +272,59 @@ export function startMock() {
           counts: counts(r.joined_via, listed),
         })),
       ].sort((x, y) => Number(y.held) - Number(x.held))
+    },
+    // Migration 145 (story 118): picking and removing co-hosts.
+    plan_cohosts: (args, user) => {
+      const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
+      if (!trip || trip.user_id !== user) return null
+      const person = (id) => {
+        const p = table("profiles").find((x) => x.id === id)
+        return { user_id: id, first_name: String(p?.name || "someone").split(" ")[0], username: p?.username ?? null }
+      }
+      const attendees = table("itinerary_attendees").filter((a) => a.itinerary_id === trip.id && a.user_id !== user)
+      const cohosts = attendees.filter((a) => a.role === "admin").map((a) => a.user_id)
+      const invited = table("itinerary_invitations").filter((v) => v.itinerary_id === trip.id && !v.removed_at && !v.held && v.status !== "declined" && counts(v.joined_via, trip.show_on_discover === true))
+      const people = [...new Set([...attendees.map((a) => a.user_id), ...invited.map((v) => v.invitee_id)])].filter((id) => !cohosts.includes(id))
+      return {
+        cohosts: cohosts.map(person),
+        waiting: table("cohost_invites").filter((c) => c.itinerary_id === trip.id && !c.claimed_at && !c.cancelled_at).map((c) => ({ id: c.id, email: c.email })),
+        people: people.map(person),
+      }
+    },
+    cohost_add: (args, user) => {
+      if (!builtIn.plan_cohosts(args, user)?.people.some((p) => p.user_id === args.p_user_id)) return false
+      const row = table("itinerary_attendees").find((a) => a.itinerary_id === args.p_itinerary_id && a.user_id === args.p_user_id)
+      if (row) row.role = "admin"
+      else table("itinerary_attendees").push({ id: randomUUID(), itinerary_id: args.p_itinerary_id, user_id: args.p_user_id, role: "admin", only_cohost: true })
+      return true
+    },
+    cohost_remove: (args, user) => {
+      const row = table("itinerary_attendees").find((a) => a.itinerary_id === args?.p_itinerary_id && a.user_id === args?.p_user_id && a.role === "admin")
+      if (!row || table("itineraries").find((t) => t.id === row.itinerary_id)?.user_id !== user) return false
+      row.role = "member"
+      return true
+    },
+    cohost_invite: (args, user) => {
+      if (table("itineraries").find((t) => t.id === args?.p_itinerary_id)?.user_id !== user) return { __error: { code: "42501", message: "only the owner can pick co-hosts" } }
+      const email = String(args.p_email).trim().toLowerCase()
+      if (users.find((u) => u.id === user)?.email === email) return { __error: { code: "22023", message: "that is your own address", hint: "own" } }
+      const row = { id: randomUUID(), itinerary_id: args.p_itinerary_id, email }
+      table("cohost_invites").push(row)
+      return row.id
+    },
+    cohost_invite_cancel: (args) => {
+      const row = table("cohost_invites").find((c) => c.id === args?.p_id)
+      if (row) row.cancelled_at = new Date().toISOString()
+      return Boolean(row)
+    },
+    cohost_invites_claim: (_args, user) => {
+      const me = users.find((u) => u.id === user)
+      const mine = me && me.app_metadata?.email_unverified !== true ? table("cohost_invites").filter((c) => c.email === me.email && !c.claimed_at && !c.cancelled_at) : []
+      for (const c of mine) {
+        c.claimed_at = new Date().toISOString()
+        table("itinerary_attendees").push({ id: randomUUID(), itinerary_id: c.itinerary_id, user_id: user, role: "admin", only_cohost: true })
+      }
+      return mine.length
     },
     trip_answer_remove: (args, user) => {
       if (args?.p_kind === "guest") return builtIn.guest_rsvp_remove({ p_id: args.p_id }, user)
@@ -518,6 +574,8 @@ export function startMock() {
           if (existing) return Object.assign(existing, row)
           const fresh = { id: randomUUID(), created_at: new Date().toISOString(), ...(name === "pending_plans" ? { token: randomUUID().replace(/-/g, "") } : {}), ...row }
           rows.push(fresh)
+          // Migration 145: who added a stop.
+          if (name === "activities") table("stop_credits").push({ activity_id: fresh.id, itinerary_id: fresh.itinerary_id, added_by: tokenSub(req) })
           return fresh
         })
         return wantsRows ? reply(added, 201) : send(201)

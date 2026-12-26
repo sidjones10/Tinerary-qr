@@ -6,12 +6,14 @@
  *   can_answer  may say "i'm in / maybe / can't": holds the share link, the
  *               owner added them, or their answer already counts
  *   held        their answer waits for the owner's ok
+ *   cohost      may add and change stops (story 118)
  */
 export interface PlanAccess {
   role: "owner" | "group" | "visitor"
   on_plan: boolean
   can_answer: boolean
   held: boolean
+  cohost: boolean
 }
 
 /** Anything the database did not say counts as the public view. */
@@ -23,5 +25,6 @@ export function toPlanAccess(data: unknown): PlanAccess {
     on_plan: d.on_plan === true,
     can_answer: d.can_answer === true,
     held: d.held === true,
+    cohost: d.cohost === true,
   }
 }

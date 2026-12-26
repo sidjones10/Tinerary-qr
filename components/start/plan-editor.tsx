@@ -23,6 +23,7 @@ import { draftSaveRequest, markDraftSent, openPlan, saveDraftRow, saveTrip, trip
 import { createAutosaver, type Autosaver } from "@/lib/autosave"
 import { getEnv } from "@/lib/env-validation"
 import { logGrowthEvent } from "@/lib/growth"
+import { AT_PARAM, noteJustSaved, notePlanOpened, parseMissing } from "@/lib/sitting-plan"
 import { viewerTimeZone } from "@/lib/device-defaults"
 import { findStreetAddress, takeStreetAddress } from "@/lib/stop-address"
 import { ADDRESS_SWITCH_OFF, detailLine, NOTE_SWITCH_OFF, STEAL_LEFT_BEHIND } from "@/lib/who-sees"
@@ -170,6 +171,7 @@ function PickerField({
       <input
         id={id}
         type={type}
+        data-missing={id === "plan-date" ? "date" : undefined}
         value={shown}
         onFocus={() => {
           setTyping(value)
@@ -694,6 +696,8 @@ export function PlanEditor() {
   // Story 94: "just save it" makes the plan and opens it, with no share sheet.
   const arrivedToOpen = params?.get("then") === "open"
   const afterSend = useRef<"share" | "open">(arrivedToOpen ? "open" : "share")
+  // Story 117: which missing part to open at, from the card on home.
+  const openAt = useRef<ReturnType<typeof parseMissing>>(null)
   const [sendMode, setSendMode] = useState<"share" | "open">(arrivedToOpen ? "open" : "share")
   // A saved draft, a made trip, or an id from an old /create address.
   const ref = { draft: params?.get("draft") || null, edit: params?.get("edit") || null, id: params?.get("id") || null }
@@ -822,6 +826,9 @@ export function PlanEditor() {
         }
         setSource(plan.source)
         setIsPrivate(plan.isPrivate)
+        // Story 117: opened, so it isn't sitting. From home's card it opens at what's missing.
+        if (plan.source.mode !== "new") notePlanOpened(plan.source.id)
+        openAt.current = parseMissing(params?.get(AT_PARAM))
         // Typing from this browser that never reached the server (the page was
         // closed or reloaded first) is newer than the row: open that, and save it.
         const unsaved = plan.source.mode === "draft" ? loadUnsaved(plan.source.id) : null
@@ -865,6 +872,15 @@ export function PlanEditor() {
     setMessage(note)
     setEdited(true)
   }, [])
+
+  // Opened from home's card: go to the part that's missing, once it is on screen.
+  useEffect(() => {
+    if (!openAt.current || !draft) return
+    const target = document.querySelector<HTMLElement>(`[data-missing="${openAt.current}"]:not([disabled])`)
+    openAt.current = null
+    target?.scrollIntoView({ block: "center" })
+    target?.focus({ preventScroll: true })
+  }, [draft])
 
   // A stop that was just added gets the cursor.
   useEffect(() => {
@@ -1032,6 +1048,7 @@ export function PlanEditor() {
         clearUnsaved(store.current.draftId)
         await markDraftSent(createClient(), user.id, store.current.draftId).catch(() => {})
       }
+      await noteJustSaved(result.itinerary.id)
       clearDraft()
       setEdited(false)
       router.replace(tripPath({ id: result.itinerary.id, slug: result.itinerary.slug }))
@@ -1197,7 +1214,7 @@ export function PlanEditor() {
           {only ? `add the first one, like “${isTrip ? "check in" : "dinner"}”.` : "add a stop, or drop the day."}
         </p>
         <div className="flex flex-wrap justify-center gap-2">
-          <button type="button" aria-label={isTrip ? `add a stop to day ${dayIndex + 1}` : undefined} onClick={() => addStopTo(day)} className={OUTLINE_PILL}>
+          <button type="button" aria-label={isTrip ? `add a stop to day ${dayIndex + 1}` : undefined} data-missing="stops" onClick={() => addStopTo(day)} className={OUTLINE_PILL}>
             <Icon width={2.5}>{PLUS}</Icon>
             add a stop
           </button>
@@ -1292,6 +1309,7 @@ export function PlanEditor() {
     <>
       <button
         type="button"
+        data-missing="people"
         onClick={() => {
           afterSend.current = "share"
           setSendMode("share")

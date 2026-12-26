@@ -9,6 +9,7 @@ import { DeleteTrip } from "@/components/delete-trip"
 import { StartLink } from "@/components/start/start-link"
 import { GroupChatButton } from "@/components/group-chat-button"
 import { HomeFeed } from "@/components/home/home-feed"
+import { SittingCard } from "@/components/home/sitting-card"
 import { countShare, logGrowthEvent } from "@/lib/growth"
 import { groupChatPlans } from "@/lib/group-chat"
 import {
@@ -27,6 +28,7 @@ import {
   type HomePlan,
 } from "@/lib/home"
 import { answerInvitation, deleteHomeDraft, fetchHomeDrafts, fetchHomeName, fetchHomePlans } from "@/lib/home-data"
+import { fetchSittingPlan, type SittingPlan } from "@/lib/sitting-plan"
 import { draftHref } from "@/lib/start-flow"
 import { fetchShareToken, useShareToken } from "@/lib/share-link"
 import { useClosed } from "@/lib/open-by-link"
@@ -293,6 +295,8 @@ const HERO_TITLE = "break-words font-display text-4xl font-bold leading-[38px] t
 export function SignedInHome({ userId }: { userId: string }) {
   const [plans, setPlans] = useState<HomePlan[] | null>(null)
   const [drafts, setDrafts] = useState<HomeDraft[] | null>(null)
+  // Story 117: the one plan left sitting longest, if there is one.
+  const [sitting, setSitting] = useState<SittingPlan | null>(null)
   const [name, setName] = useState("")
   const [failed, setFailed] = useState(false)
   const [answers, setAnswers] = useState<Record<string, TripAnswer>>({})
@@ -326,6 +330,7 @@ export function SignedInHome({ userId }: { userId: string }) {
     fetchHomeDrafts(userId)
       .catch(() => [] as HomeDraft[])
       .then((d) => !cancelled && setDrafts((now) => now ?? d))
+    fetchSittingPlan().then((s) => !cancelled && setSitting(s))
     fetchHomeName(userId)
       .then((n) => !cancelled && setName(n))
       .catch(() => {})
@@ -373,8 +378,13 @@ export function SignedInHome({ userId }: { userId: string }) {
   const loading = plans === null || drafts === null
   const sections = homeSections(plans ?? [])
   const { nextUp, unanswered, answered, undated, past } = sections
-  const draftList = drafts ?? []
-  const isNew = !loading && !failed && !nextUp && undated.length === 0 && draftList.length === 0 && past.length === 0
+  const allDrafts = drafts ?? []
+  const isNew = !loading && !failed && !nextUp && undated.length === 0 && allDrafts.length === 0 && past.length === 0
+  // The card waits for the lists, so nothing is pushed down after it can be read.
+  const showSitting = !loading && !failed && sitting !== null
+  // A draft on the card is not listed a second time under "drafts".
+  const draftList = showSitting && sitting.source === "draft" ? allDrafts.filter((d) => d.id !== sitting.id) : allDrafts
+  const onlyDraftIsSitting = allDrafts.length > 0 && draftList.length === 0
   const undatedWaiting = undated.filter(needsAnswer).length
   const restCount = restCountText(
     unanswered.length + undatedWaiting,
@@ -390,6 +400,7 @@ export function SignedInHome({ userId }: { userId: string }) {
     onAnswer: (value: TripAnswer) => void answer(plan, value),
     onDeleted: () => {
       setPlans((list) => (list ?? []).filter((p) => p.id !== plan.id))
+      setSitting((s) => (s?.id === plan.id ? null : s))
       setFlash(DELETED_LINE)
     },
   })
@@ -487,8 +498,20 @@ export function SignedInHome({ userId }: { userId: string }) {
           {flash && <Check className="h-4 w-4 flex-none" strokeWidth={3} aria-hidden="true" />}
           {flash}
         </p>
+        {showSitting && (
+          <SittingCard
+            plan={sitting}
+            userId={userId}
+            onDeleted={() => {
+              setDrafts((list) => (list ?? []).filter((d) => d.id !== sitting.id))
+              setPlans((list) => (list ?? []).filter((p) => p.id !== sitting.id))
+              setSitting(null)
+              setFlash(DELETED_LINE)
+            }}
+          />
+        )}
         <div className="mx-auto flex max-w-[1040px] flex-col gap-x-10 gap-y-7 lg:flex-row lg:items-start">
-          <div className="flex min-w-0 flex-col gap-7 lg:w-[320px] lg:flex-none">
+          <div className="flex min-w-0 flex-col gap-7 empty:hidden lg:w-[320px] lg:flex-none">
             {loading && (
               <div className="flex flex-col gap-3.5">
                 <p role="status" className="flex items-center gap-2.5 text-[15px] font-semibold">
@@ -513,7 +536,7 @@ export function SignedInHome({ userId }: { userId: string }) {
               </div>
             )}
 
-            {!loading && !isNew && !failed && (
+            {!loading && !isNew && !failed && !onlyDraftIsSitting && (
               <section aria-labelledby="home-drafts" className="flex flex-col gap-3">
                 <div className="flex items-baseline justify-between gap-3">
                   <h2 id="home-drafts" className={SECTION_TITLE}>

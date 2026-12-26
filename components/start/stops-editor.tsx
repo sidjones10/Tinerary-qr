@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { Skeleton, StopRow } from "@/components/start/plan-editor"
 import { BackLink, Spinner, Wordmark } from "@/components/start/start-chrome"
 import { StartClose } from "@/components/start/start-close"
+import { SuggestedStops } from "@/components/start/suggested-stops"
 import { COHOST_COPY } from "@/lib/cohosts"
 import { CohostEndedError, openStops, saveStops, tripChanges, type CohostPlan } from "@/lib/draft-store"
 import { honestFailureText } from "@/lib/send-link"
@@ -245,6 +246,7 @@ export function StopsEditor() {
                   {dayStops(day, dayIndex)}
                 </section>
               ))}
+              <SuggestedStops draft={{ ...draft, days }} planId={planId} onAdd={(next) => update(next)} />
               <div className="flex flex-col gap-2.5 border-t border-brand-line pt-[18px]">
                 <button
                   type="button"

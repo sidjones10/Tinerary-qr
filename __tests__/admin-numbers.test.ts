@@ -127,6 +127,9 @@ describe("weekly report", () => {
       "opens on discover",
       "opens on a plan",
       "opens on my plans",
+      "suggested stops shown",
+      "suggested stops added",
+      "plans saved with a suggested stop",
       "public plans added",
     ])
     for (const m of WEEKLY_METRICS) {

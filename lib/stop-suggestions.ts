@@ -1,0 +1,214 @@
+/**
+ * Story 116: suggested stops, from other people's public plans for the same
+ * place. No places feed and no AI: plain rules over what discover already
+ * shows. The plans come in discover's own order, matched by the same place
+ * rule place mode uses (lib/place-key.ts).
+ */
+import { placeWord, type DiscoverCardData } from "@/lib/discover"
+import { placeKey, samePlace } from "@/lib/place-key"
+import { newStop, type PlanDay, type PlanDraft } from "@/lib/start-flow"
+import { findStreetAddress } from "@/lib/stop-address"
+import { parseClockTime } from "@/lib/stop-times"
+import { tripPath } from "@/lib/trip-link"
+
+export const SUGGESTIONS_PER_PAGE = 3
+
+/** A row of suggested_stops() (migration 149). */
+export interface SuggestedStopRow {
+  plan_id: string
+  title: string
+  area: string | null
+  day_number: number | null
+  /** 0 is Sunday. */
+  weekday: number | null
+  /** "19:30" where the plan is. */
+  clock: string | null
+}
+
+export interface SuggestedStop {
+  key: string
+  title: string
+  area: string
+  time: string
+  /** How many plans have this stop. */
+  plans: number
+  /** The best-ranked plan it is in. */
+  from: { id: string; name: string; href: string }
+  /** The day of the plan being edited it goes on, by index. */
+  day: number
+  /** The weekday that put it there, when that is sure enough to say. */
+  because: string | null
+}
+
+const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+
+function plain(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[’'`]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+}
+
+/** One name for the same stop typed differently: "Breakfast at Boulenc" and "boulenc". */
+export function stopKey(title: string): string {
+  const name = plain(title)
+  return name.replace(/^(breakfast|brunch|lunch|dinner|drinks|coffee) at /, "").replace(/^the /, "") || name
+}
+
+const EVERYDAY = new Set(
+  ("a an and at the to of on in our my for with up out off " +
+    "arrive arrival home head hotel hostel motel airbnb airport flight fly drive travel pack unpack leave return check checkin checkout get ready go " +
+    "eat food breakfast brunch lunch dinner supper snack snacks drinks coffee meal groceries grocery run cook " +
+    "sleep nap rest relax chill free time swim pool games game party shopping hike bar crawl bars fun " +
+    "day night morning afternoon evening big quick late early first last welcome farewell goodbye recovery clean town stop").split(" "),
+)
+const ON_THE_ROAD = /^(check ?in|check ?out|fly|flight|land|leave|leaving|arrive|arrival|back (to|in|home)|return|head home|get to|drive (to|home|back)|shuttle|travel)\b|\b(airport|airbnb|check ?in|check ?out)\b/
+
+/** "dinner", "hotel check in", "get to JFK": true of anyone's trip, and no help on yours. */
+export function isEveryday(title: string): boolean {
+  const name = plain(title)
+  return !name || ON_THE_ROAD.test(name) || name.split(" ").every((word) => EVERYDAY.has(word))
+}
+
+/** "Tlacolula Sunday market" is on a Sunday whatever date the plan has. */
+export function weekdayInTitle(title: string): number | null {
+  const words = plain(title).split(" ")
+  const at = WEEKDAYS.findIndex((day) => words.includes(day) || words.includes(`${day}s`))
+  return at < 0 ? null : at
+}
+
+type Editing = Pick<PlanDraft, "kind" | "date" | "days">
+
+/** The first day of the plan that falls on this weekday, or null. */
+function dayOn(draft: Editing, weekday: number | null): number | null {
+  const start = /^\d{4}-\d{2}-\d{2}$/.test(draft.date) ? new Date(`${draft.date}T00:00:00Z`).getUTCDay() : NaN
+  if (weekday === null || Number.isNaN(start)) return null
+  const at = (weekday - start + 7) % 7
+  return at < draft.days.length ? at : null
+}
+
+const named = (day: PlanDay) => day.stops.filter((stop) => stop.name.trim()).length
+
+function emptiest(days: PlanDay[]): number {
+  let best = 0
+  days.forEach((day, i) => {
+    if (named(day) < named(days[best])) best = i
+  })
+  return best
+}
+
+const minutes = (time: string | null) => {
+  const clock = parseClockTime(time)
+  return clock ? clock.hours * 60 + clock.minutes : null
+}
+/** An event's stops this close to its start are near its time. */
+const NEAR_MINUTES = 120
+
+/** The public plans for this place: not the person's own, not the one being edited, in discover's order. */
+export function plansForPlace(cards: DiscoverCardData[], place: string, own: { userId: string | null; planId: string | null }): DiscoverCardData[] {
+  const key = placeKey(place)
+  return cards.filter((card) => card.id !== own.planId && (!own.userId || card.author.id !== own.userId) && samePlace(key, placeKey(card.location)))
+}
+
+/**
+ * True when no public plan is for this place, so theirs would be the first.
+ * A country or state that has plans in its towns ("Mexico") is not a first.
+ */
+export function isFirstPlan(cards: DiscoverCardData[], place: string): boolean {
+  const key = placeKey(place)
+  if (!key) return false
+  return !cards.some((card) => {
+    const other = placeKey(card.location)
+    return samePlace(key, other) || other?.region === key.town
+  })
+}
+
+/**
+ * What to suggest, best first: stops in the most plans; then, among equals,
+ * ones that suit this plan's days (or an event's time); then discover's order.
+ * Suiting only moves a stop up or down, it never hides one. Stops already in
+ * the plan are left out.
+ */
+export function suggestStops(plans: DiscoverCardData[], rows: SuggestedStopRow[], draft: Editing): SuggestedStop[] {
+  const rank = new Map(plans.map((plan, i) => [plan.id, i]))
+  const have = new Set(draft.days.flatMap((day) => day.stops.map((stop) => stopKey(stop.name))).filter(Boolean))
+  const groups = new Map<string, SuggestedStopRow[]>()
+  for (const row of rows) {
+    if (!rank.has(row.plan_id) || isEveryday(row.title) || findStreetAddress(row.title)) continue
+    const key = stopKey(row.title)
+    if (have.has(key)) continue
+    const same = groups.get(key) ?? []
+    // Twice in one plan is still one plan.
+    if (!same.some((other) => other.plan_id === row.plan_id)) groups.set(key, [...same, row])
+  }
+
+  const isTrip = draft.kind === "trip"
+  const starts = draft.days
+    .flatMap((day) => day.stops.map((stop) => minutes(stop.time)))
+    .filter((at): at is number => at !== null)
+  const eventAt = !isTrip && starts.length ? Math.min(...starts) : null
+  const nearEvent = (row: SuggestedStopRow) => {
+    const at = minutes(row.clock)
+    return eventAt !== null && at !== null && Math.abs(at - eventAt) <= NEAR_MINUTES
+  }
+
+  const list = [...groups.entries()].map(([key, found]) => {
+    const byRank = [...found].sort((a, b) => rank.get(a.plan_id)! - rank.get(b.plan_id)!)
+    const lead = byRank[0]
+    const said = weekdayInTitle(lead.title)
+    const weekdayOf = (row: SuggestedStopRow) => said ?? row.weekday
+    const fits = byRank.find((row) => dayOn(draft, weekdayOf(row)) !== null)
+    const day = fits ? dayOn(draft, weekdayOf(fits)) : null
+    const near = byRank.find(nearEvent)
+    const plan = plans[rank.get(lead.plan_id)!]
+    const wrongDay = said !== null && !!draft.date && day === null
+    const suits = isTrip ? (day !== null ? 1 : wrongDay ? -1 : 0) : (near ? 1 : 0) - (wrongDay ? 1 : 0)
+    // Said out loud only when the name says it, or every plan agrees.
+    const sure = said !== null || (byRank.length > 1 && byRank.every((row) => row.weekday !== null && row.weekday === lead.weekday))
+    const theirDay = lead.day_number !== null && lead.day_number <= draft.days.length ? lead.day_number - 1 : null
+    const stop: SuggestedStop = {
+      key,
+      title: lead.title,
+      area: lead.area ?? "",
+      time: (near ?? fits ?? lead).clock ?? "",
+      plans: byRank.length,
+      from: { id: plan.id, name: plan.author.name, href: tripPath(plan) },
+      day: isTrip ? (day ?? theirDay ?? emptiest(draft.days)) : 0,
+      because: isTrip && sure && day !== null ? WEEKDAYS[weekdayOf(fits!)!] : null,
+    }
+    return { stop, suits, order: rank.get(lead.plan_id)! }
+  })
+  // Sorting keeps the order within a plan, which is its maker's own.
+  return list.sort((a, b) => b.stop.plans - a.stop.plans || b.suits - a.suits || a.order - b.order).map((entry) => entry.stop)
+}
+
+/**
+ * Put a suggestion in the plan as an ordinary stop: in the day's first empty
+ * slot, else before the first stop that is later in the day, else at the end.
+ */
+export function addSuggested(days: PlanDay[], suggestion: SuggestedStop): PlanDay[] {
+  const at = Math.min(suggestion.day, days.length - 1)
+  return days.map((day, index) => {
+    if (index !== at) return day
+    const stop = { ...newStop(suggestion.title), time: suggestion.time, address: suggestion.area, from: suggestion.from.id }
+    const slot = day.stops.findIndex((s) => !s.name.trim() && !s.time && !s.address.trim() && !s.note.trim())
+    if (slot >= 0) return { ...day, stops: day.stops.map((s, i) => (i === slot ? stop : s)) }
+    const mine = minutes(suggestion.time)
+    const later = mine === null ? -1 : day.stops.findIndex((s) => (minutes(s.time) ?? -1) > mine)
+    return { ...day, stops: later < 0 ? [...day.stops, stop] : [...day.stops.slice(0, later), stop, ...day.stops.slice(later)] }
+  })
+}
+
+// ── Words ───────────────────────────────────────────────────────────────────
+
+export const suggestTitle = (place: string) => `people who planned ${placeWord(place)} added these`
+export const firstPlanTitle = (place: string) => `the first ${placeWord(place)} plan on tinerary is yours.`
+export const FIRST_PLAN_BODY = "make it public when you’re done and everyone after you gets your stops."
+export const becauseText = (stop: SuggestedStop) => (stop.because ? `it’s a ${stop.because} thing, so it goes on day ${stop.day + 1}.` : "")
+export const addedText = (stop: SuggestedStop, isTrip: boolean) => (isTrip ? `added ${stop.title} to day ${stop.day + 1}.` : `added ${stop.title}.`)
+/** "tinerary picks" is a name of its own; a person's is "maya's plan". */
+export const fromText = (name: string) => (name === "tinerary picks" ? name : `${name}’s plan`)

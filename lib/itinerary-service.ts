@@ -56,6 +56,8 @@ export interface Activity {
   day?: string
   /** yyyy-mm-dd the stop is on, for a trip with more than one day. Defaults to the trip's start date. */
   date?: string
+  /** Story 116: the public plan this stop was suggested from. */
+  suggestedFrom?: string
 }
 
 export interface PackingItem {
@@ -228,6 +230,7 @@ export async function createItinerary(userId: string, data: CreateItineraryData)
             user_id: userId,
             require_rsvp: activity.requireRsvp || false,
             order_index: index,
+            ...(activity.suggestedFrom ? { suggested_from: activity.suggestedFrom } : {}),
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           }

@@ -17,6 +17,7 @@ import { NameStep } from "@/components/name-step"
 import { useOwnName } from "@/hooks/use-own-name"
 import { honestFailureText } from "@/lib/send-link"
 import { SendGate } from "@/components/start/send-gate"
+import { SuggestedStops } from "@/components/start/suggested-stops"
 import { DeleteTrip } from "@/components/delete-trip"
 import { DANGER_ZONE, leaveFlash } from "@/lib/trip-delete"
 import { draftSaveRequest, markDraftSent, openPlan, saveDraftRow, saveTrip, tripChanges, type EditorSource, type OpenedStops } from "@/lib/draft-store"
@@ -1649,6 +1650,7 @@ export function PlanEditor() {
                       {addStopButton(days[0], 0)}
                     </>
                   )}
+                  <SuggestedStops draft={draft} planId={source.mode === "trip" ? source.id : null} onAdd={(next) => update({ days: next })} />
                 </div>
               </>
             )}

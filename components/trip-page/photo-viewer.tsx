@@ -137,8 +137,8 @@ export function PhotoViewer({
                 ) : (
                   <div className="flex flex-col items-start gap-1">
                     {photo.caption && <p className="as-typed break-words text-base leading-6">{photo.caption}</p>}
-                    <p className="text-[13px] leading-[18px] text-white/75">
-                      {[`from ${photo.by}`, days.find((d) => d.day === photo.day)?.label].filter(Boolean).join(" · ")}
+                    <p className="as-typed text-[13px] leading-[18px] text-white/75">
+                      {[`added by ${photo.by}`, days.find((d) => d.day === photo.day)?.label].filter(Boolean).join(" · ")}
                     </p>
                     {photo.canEdit && (
                       <button

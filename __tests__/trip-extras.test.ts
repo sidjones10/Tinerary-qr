@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  addedByLine,
   balanceHeadline,
   buildSplits,
   categoryTotals,
@@ -12,12 +13,14 @@ import {
   settleUp,
   netBalances,
   everyoneBalances,
+  payerOptions,
   paymentText,
   photosLine,
   sectionIsPublic,
   sectionsOnText,
   shownSections,
   splitLine,
+  splitOptions,
   timeAgo,
   toTripExtras,
   visibilityLabel,
@@ -27,6 +30,8 @@ import {
 
 const base = (over: Partial<TripExtras> = {}): TripExtras => ({
   canAddExpense: true,
+  canPost: true,
+  canWritePacking: true,
   role: "owner",
   you: "maya",
   onDiscover: false,
@@ -45,7 +50,7 @@ const people = [
 
 const split = (ids: string[], amount: number, paidBy: string) =>
   ids.map((id) => ({ user_id: id, amount, paid: id === paidBy }))
-const E = { currency: "USD", canEdit: true }
+const E = { currency: "USD", canEdit: true, addedBy: null }
 
 const expenses: TripExpense[] = [
   { id: "1", title: "hotel deposit", amount: 240, ...E, date: "2026-03-01", category: "accommodation", paid_by: "maya", splits: split(["maya", "jo", "priya", "sam"], 60, "maya") },
@@ -202,5 +207,51 @@ describe("expenses", () => {
     const csv = expensesCsv([{ ...expenses[0], title: 'hotel, "deposit"' }], people)
     expect(csv.split("\n")[0]).toBe("date,description,category,paid by,amount,currency")
     expect(csv.split("\n")[1]).toBe('2026-03-01,"hotel, ""deposit""",accommodation,Maya,240.00,USD')
+  })
+})
+
+describe("story 118: expenses anyone on the plan adds", () => {
+  const ids = (list: { id: string }[]) => list.map((p) => p.id)
+  const guest = { id: "g1", name: "ana", going: false, guest: true }
+  const plan = base({
+    you: "jo",
+    role: "group",
+    people,
+    payers: [{ id: "maya", name: "Maya", going: false }, { id: "jo", name: "Jo", going: false }, { id: "mo", name: "Mo", going: false }, guest],
+  })
+  const byGuest: TripExpense = {
+    id: "9", title: "tacos", amount: 30, ...E, date: "2026-03-13", category: "food", paid_by: "g1",
+    splits: [{ user_id: "maya", amount: 10, paid: false }, { user_id: "jo", amount: 10, paid: false }, { user_id: "g1", amount: 10, paid: true }],
+  }
+
+  it("says who added it only when it wasn't the owner", () => {
+    expect(addedByLine({ ...byGuest, addedBy: "Jo" })).toBe("added by Jo")
+    expect(addedByLine(byGuest)).toBe("")
+  })
+
+  it("anyone on the plan can be the one who paid, you first", () => {
+    expect(ids(payerOptions(plan, null))).toEqual(["jo", "maya", "mo", "g1"])
+    // Someone who has since left stays pickable on what they paid.
+    expect(ids(payerOptions({ ...plan, people: [...people, { id: "lee", name: "Lee", going: false }] }, { ...byGuest, paid_by: "lee" }))).toContain("lee")
+    // Before the database answers with payers: the people who are in.
+    expect(ids(payerOptions({ ...plan, payers: undefined }, null))).toEqual(["jo", "maya", "priya", "sam"])
+  })
+
+  it("only people who are in can be in the split, and a first-name guest when they paid", () => {
+    expect(ids(splitOptions(plan, null, "jo"))).toEqual(["jo", "maya", "priya", "sam"])
+    expect(ids(splitOptions(plan, null, "g1"))).toEqual(["jo", "maya", "priya", "sam", "g1"])
+    expect(ids(splitOptions({ ...plan, people: [...people, guest] }, byGuest, "maya"))).not.toContain("g1")
+  })
+
+  it("people owe a first-name guest who paid, never the other way", () => {
+    expect(settleUp([byGuest])).toEqual([{ from: "jo", to: "g1", amount: 10 }, { from: "maya", to: "g1", amount: 10 }])
+    expect(settleUp([byGuest], [{ id: "p", from: "jo", to: "g1", amount: 10, at: "", canUndo: true }])).toEqual([{ from: "maya", to: "g1", amount: 10 }])
+  })
+
+  it("reads what this person may do, and falls back to the old rule", () => {
+    const raw = { role: "group", you: "jo", on: {} }
+    expect(toTripExtras({ ...raw, can_post: true, can_write_packing: false })).toMatchObject({ canPost: true, canWritePacking: false })
+    expect(toTripExtras(raw)).toMatchObject({ canPost: true, canWritePacking: true })
+    expect(toTripExtras({ ...raw, you: null })).toMatchObject({ canPost: false, canWritePacking: false })
   })
 })

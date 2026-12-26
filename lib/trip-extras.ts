@@ -40,6 +40,10 @@ export interface TripComment {
   name: string
   text: string
   at: string
+  /** Its words were changed after it was posted. */
+  edited: boolean
+  /** Only whoever wrote it. */
+  canEdit: boolean
   canRemove: boolean
 }
 
@@ -57,7 +61,9 @@ export interface TripExpense {
   date: string
   category: string
   paid_by: string | null
-  /** The owner, or whoever added it. */
+  /** Who added it, when it wasn't the owner. */
+  addedBy: string | null
+  /** The owner, a co-host, or whoever added it. */
   canEdit: boolean
   splits: ExpenseSplit[]
 }
@@ -77,6 +83,8 @@ export interface ExpensePerson {
   name: string
   /** In, with an account. Only these people can be put in a new split. */
   going: boolean
+  /** Only a first name, no account. Can have paid for something, never owes. */
+  guest?: boolean
 }
 
 export interface TripExtras {
@@ -93,9 +101,15 @@ export interface TripExtras {
   comments?: TripComment[]
   expenses?: TripExpense[]
   payments?: ExpensePayment[]
-  /** The owner and people who are in can add an expense. */
+  /** Everyone signed in and on the plan can add an expense. */
   canAddExpense: boolean
   people?: ExpensePerson[]
+  /** Who could have paid: people on the plan, guests with only a first name too. */
+  payers?: ExpensePerson[]
+  /** Signed in and on the plan: can add photos and comments, and tick the packing list. */
+  canPost: boolean
+  /** The owner and co-hosts write the packing list. */
+  canWritePacking: boolean
 }
 
 const num = (v: unknown) => {
@@ -111,9 +125,18 @@ export function toTripExtras(raw: unknown): TripExtras | null {
   const on = (r.on ?? {}) as Record<string, unknown>
   const list = <T,>(v: unknown, map: (row: Record<string, unknown>) => T): T[] | undefined =>
     Array.isArray(v) ? v.map((row) => map((row ?? {}) as Record<string, unknown>)) : undefined
+  const you = typeof r.you === "string" ? r.you : null
+  const person = (p: Record<string, unknown>): ExpensePerson => ({
+    id: String(p.id),
+    name: String(p.name ?? "someone"),
+    going: p.going === true,
+    guest: p.guest === true,
+  })
+  // Until migration 147 the database doesn't say; the rule was "signed in and in the group".
+  const mayWrite = (v: unknown) => (typeof v === "boolean" ? v : !!you && r.role !== "visitor")
   return {
     role: r.role,
-    you: typeof r.you === "string" ? r.you : null,
+    you,
     onDiscover: r.on_discover === true,
     photosPublic: r.photos_public === true,
     currency: typeof r.currency === "string" && r.currency ? r.currency : "USD",
@@ -146,6 +169,8 @@ export function toTripExtras(raw: unknown): TripExtras | null {
       name: String(c.name ?? "someone"),
       text: String(c.text ?? ""),
       at: String(c.at ?? ""),
+      edited: c.edited === true,
+      canEdit: c.can_edit === true,
       canRemove: c.can_remove === true,
     })),
     expenses: list(r.expenses, (e) => ({
@@ -156,6 +181,7 @@ export function toTripExtras(raw: unknown): TripExtras | null {
       date: String(e.date ?? ""),
       category: String(e.category ?? "other"),
       paid_by: typeof e.paid_by === "string" ? e.paid_by : null,
+      addedBy: typeof e.added_by === "string" && e.added_by ? e.added_by : null,
       canEdit: e.can_edit === true,
       splits: (Array.isArray(e.splits) ? e.splits : []).map((s: Record<string, unknown>) => ({
         user_id: String(s.user_id),
@@ -172,7 +198,10 @@ export function toTripExtras(raw: unknown): TripExtras | null {
       canUndo: p.can_undo === true,
     })),
     canAddExpense: r.can_add_expense === true,
-    people: list(r.people, (p) => ({ id: String(p.id), name: String(p.name ?? "someone"), going: p.going === true })),
+    people: list(r.people, person),
+    payers: list(r.payers, person),
+    canPost: mayWrite(r.can_post),
+    canWritePacking: mayWrite(r.can_write_packing),
   }
 }
 
@@ -269,6 +298,36 @@ export const EXPENSE_CATEGORIES: { value: string; label: string }[] = [
 
 export function categoryLabel(value: string): string {
   return EXPENSE_CATEGORIES.find((c) => c.value === value)?.label ?? (value || "other").toLowerCase()
+}
+
+/** "added by jo", when it wasn't the owner who added it. */
+export function addedByLine(expense: TripExpense): string {
+  return expense.addedBy ? `added by ${expense.addedBy}` : ""
+}
+
+/**
+ * Who can be picked as having paid: everyone on the plan, you first, and
+ * whoever this expense already names.
+ */
+export function payerOptions(extras: TripExtras, expense: TripExpense | null): ExpensePerson[] {
+  const people = extras.people ?? []
+  const all = [...(extras.payers ?? people.filter((p) => p.going))]
+  const named = people.find((p) => p.id === expense?.paid_by)
+  if (named && !all.some((p) => p.id === named.id)) all.push(named)
+  return all.sort((a, b) => Number(b.id === extras.you) - Number(a.id === extras.you))
+}
+
+/**
+ * Who can be in the split: people who are in with an account, anyone already
+ * in it, and a guest with only a first name when they're the one who paid.
+ */
+export function splitOptions(extras: TripExtras, expense: TripExpense | null, paidBy: string): ExpensePerson[] {
+  const people = (extras.people ?? []).filter(
+    (p) => !p.guest && (p.going || p.id === expense?.paid_by || expense?.splits.some((s) => s.user_id === p.id)),
+  )
+  const payer = payerOptions(extras, expense).find((p) => p.id === paidBy)
+  if (payer?.guest) people.push(payer)
+  return people.sort((a, b) => Number(b.id === extras.you) - Number(a.id === extras.you))
 }
 
 export type SplitType = "equal" | "percentage" | "custom" | "shares"

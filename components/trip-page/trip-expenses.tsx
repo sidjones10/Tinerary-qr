@@ -4,6 +4,9 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 import { Check, Download, Plus } from "lucide-react"
 import {
   EXPENSE_CATEGORIES,
+  addedByLine,
+  payerOptions,
+  splitOptions,
   SPLIT_TYPES,
   balanceLine,
   guestShareLine,
@@ -58,16 +61,14 @@ function ExpenseForm({
 }) {
   const id = useId()
   const you = extras.you
-  // People who are in, plus anyone already on this expense.
-  const people = (extras.people ?? [])
-    .filter((p) => p.going || p.id === expense?.paid_by || expense?.splits.some((s) => s.user_id === p.id))
-    .sort((a, b) => Number(b.id === you) - Number(a.id === you))
+  const payers = payerOptions(extras, expense)
   const startType: SplitType = expense && !isEqualSplit(expense) ? "custom" : "equal"
   const [title, setTitle] = useState(expense?.title ?? "")
   const [amount, setAmount] = useState(expense ? String(expense.amount) : "")
   const [date, setDate] = useState(expense?.date || today())
   const [category, setCategory] = useState(expense?.category ?? "food")
-  const [paidBy, setPaidBy] = useState(expense?.paid_by ?? you ?? people[0]?.id ?? "")
+  const [paidBy, setPaidBy] = useState(expense?.paid_by ?? you ?? payers[0]?.id ?? "")
+  const people = splitOptions(extras, expense, paidBy)
   const [type, setType] = useState<SplitType>(startType)
   const [among, setAmong] = useState<string[]>(
     expense ? expense.splits.map((s) => s.user_id) : people.filter((p) => p.going).map((p) => p.id),
@@ -91,6 +92,13 @@ function ExpenseForm({
       document.body.style.overflow = overflow
     }
   }, [onClose])
+
+  // A guest with only a first name is in the split when they paid, and only then.
+  const pickPayer = (next: string) => {
+    const isGuest = (who: string) => payers.some((p) => p.id === who && p.guest)
+    setAmong((list) => [...list.filter((x) => !isGuest(x)), ...(isGuest(next) ? [next] : [])])
+    setPaidBy(next)
+  }
 
   const total = parseFloat(amount)
   const ordered = people.filter((p) => among.includes(p.id)).map((p) => p.id)
@@ -233,8 +241,8 @@ function ExpenseForm({
             <label htmlFor={`${id}-paid`} className={LABEL}>
               paid by
             </label>
-            <select id={`${id}-paid`} value={paidBy} onChange={(e) => setPaidBy(e.target.value)} className={FORM_FIELD}>
-              {people.map((p) => (
+            <select id={`${id}-paid`} value={paidBy} onChange={(e) => pickPayer(e.target.value)} className={FORM_FIELD}>
+              {payers.map((p) => (
                 <option key={p.id} value={p.id} className="as-typed">
                   {p.name}
                   {p.id === you ? " (you)" : ""}
@@ -371,7 +379,8 @@ function SettleRow({
   onPaid: (debt: Debt) => Promise<void>
 }) {
   const [busy, setBusy] = useState(false)
-  const mine = debt.from === extras.you || debt.to === extras.you
+  // You mark your own share paid; nobody marks yours.
+  const mine = !!extras.you && debt.from === extras.you
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 border-b-[1.5px] border-brand-line py-2">
       <div className="min-w-0">
@@ -457,6 +466,13 @@ export function TripExpenses({
     </button>
   )
 
+  // Someone with only a first name can't add one, but can be named as having paid.
+  const askSomeone = extras.role === "group" && !extras.you && (
+    <p className="text-[13px] leading-[18px] text-brand-muted">
+      paid for something? anyone here with an account can add it and say you paid.
+    </p>
+  )
+
   const form = editing && (
     <ExpenseForm
       tripId={tripId}
@@ -490,6 +506,7 @@ export function TripExpenses({
           </p>
           {addButton && <div className="mt-1.5">{addButton}</div>}
         </div>
+        {askSomeone}
         {form}
       </>
     )
@@ -545,7 +562,7 @@ export function TripExpenses({
                   <p className="shrink-0">{eachLine(e)}</p>
                 </div>
                 <div className="flex items-center justify-between gap-3 text-[13px] leading-[18px] text-brand-muted">
-                  <p>{splitLine(e, people)}</p>
+                  <p className="as-typed min-w-0 break-words">{[splitLine(e, people), addedByLine(e)].filter(Boolean).join(" · ")}</p>
                   {e.canEdit && (
                     <span className="flex shrink-0 flex-wrap items-center justify-end gap-x-3 text-brand-ink">
                       <button
@@ -576,6 +593,7 @@ export function TripExpenses({
               export csv
             </button>
           </div>
+          {askSomeone}
         </>
       ) : (
         <>
@@ -591,7 +609,7 @@ export function TripExpenses({
           )}
           <p className="text-[13px] leading-[18px] text-brand-muted">
             the fewest payments that settle everything. “mark as paid” only records that you settled up outside
-            tinerary; either person can mark one paid. tinerary never moves money.
+            tinerary; only the person who owes can mark it. tinerary never moves money.
           </p>
 
           {payments.length > 0 && (

@@ -50,6 +50,12 @@ export async function addComment(tripId: string, text: string): Promise<void> {
   if (error) fail(error)
 }
 
+/** Changes the words of a comment. Only whoever wrote it. */
+export async function editComment(commentId: string, text: string): Promise<void> {
+  const { error } = await createClient().rpc("trip_comment_edit", { p_id: commentId, p_text: text })
+  if (error) fail(error)
+}
+
 export const PHOTO_MAX_BYTES = 10 * 1024 * 1024
 
 export interface NewPhoto {

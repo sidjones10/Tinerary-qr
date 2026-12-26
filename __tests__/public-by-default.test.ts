@@ -91,7 +91,7 @@ describe("what a visitor to a public plan gets", () => {
     photosPublic: false,
     currency: "USD",
     on: { photos: true, packing: true, expenses: true, comments: true },
-    canAddExpense: false,
+    canAddExpense: false, canPost: false, canWritePacking: false,
     ...over,
   })
 

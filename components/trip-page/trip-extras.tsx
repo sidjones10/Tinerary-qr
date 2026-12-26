@@ -16,6 +16,7 @@ import {
   timeAgo,
   visibilityHint,
   type ExtraSection,
+  type TripComment,
   type TripExtras as Extras,
   type TripPhoto,
 } from "@/lib/trip-extras"
@@ -24,6 +25,7 @@ import {
   addComment,
   addPackingItem,
   addPhotos,
+  editComment,
   fetchTripExtras,
   removeExtra,
   switchSection,
@@ -72,6 +74,11 @@ function SignInLine({ what }: { what: string }) {
       to {what}.
     </p>
   )
+}
+
+/** Signed in with the link, but hasn't answered yet: they can read, not write. */
+function AnswerLine({ what }: { what: string }) {
+  return <p className="text-[13px] leading-[18px] text-brand-muted">say you’re in, or a maybe, to {what}.</p>
 }
 
 /** What the photos section needs to know about the plan to file photos by day. */
@@ -178,7 +185,7 @@ function Photos({ tripId, extras, userId, reload, plan, focusDay }: PanelProps &
     }
   }
 
-  const add = inside && userId && staged.length === 0 && (
+  const add = extras.canPost && userId && staged.length === 0 && (
     <>
       <input
         ref={input}
@@ -219,7 +226,7 @@ function Photos({ tripId, extras, userId, reload, plan, focusDay }: PanelProps &
         <div className={EXTRAS_DASHED}>
           <p className="font-display text-lg font-bold leading-6">no photos yet</p>
           <p className="text-sm leading-5 text-brand-muted">
-            {inside ? "add the first one. " : ""}
+            {extras.canPost ? "add the first one. " : ""}
             {isPublic ? "anyone who finds this can see photos." : "anyone with your link sees photos."}
           </p>
           {add && <div className="mt-1.5">{add}</div>}
@@ -255,6 +262,7 @@ function Photos({ tripId, extras, userId, reload, plan, focusDay }: PanelProps &
                       {p.caption && (
                         <p className="as-typed line-clamp-2 break-words text-[13px] leading-[18px]">{p.caption}</p>
                       )}
+                      <p className="as-typed break-words text-[13px] leading-[18px] text-brand-muted">added by {p.by}</p>
                       {p.canRemove && userId && (
                         <RemoveButton
                           what={`photo from ${p.by}`}
@@ -276,6 +284,7 @@ function Photos({ tripId, extras, userId, reload, plan, focusDay }: PanelProps &
       )}
       {sheet}
       {inside && !userId && <SignInLine what="add photos" />}
+      {inside && userId && !extras.canPost && <AnswerLine what="add photos" />}
       {error && (
         <p role="alert" className={EXTRAS_ERROR}>
           {error}
@@ -379,7 +388,9 @@ function StagedSheet({
 function Packing({ tripId, extras, userId, reload }: PanelProps) {
   const items = extras.packing ?? []
   const inside = extras.role !== "visitor"
-  const canWrite = inside && !!userId
+  // The owner and co-hosts write the list; everyone with an account ticks their own.
+  const canTick = !!userId && extras.canPost
+  const canWrite = canTick && extras.canWritePacking
   const fieldId = useId()
   const [name, setName] = useState("")
   const [busy, setBusy] = useState(false)
@@ -443,20 +454,20 @@ function Packing({ tripId, extras, userId, reload }: PanelProps) {
         <div className={EXTRAS_DASHED}>
           <p className="font-display text-lg font-bold leading-6">nothing on the list yet</p>
           <p className="text-sm leading-5 text-brand-muted">
-            {inside ? "add what everyone should bring." : "nothing to bring yet. check back."}
+            {canWrite ? "add what everyone should bring." : "nothing to bring yet. check back."}
           </p>
           {form && <div className="mt-1.5 w-full">{form}</div>}
         </div>
       ) : (
         <>
-          {canWrite && <p className="text-[13px] leading-[18px] text-brand-muted">{packedLine(shown)}</p>}
+          {canTick && <p className="text-[13px] leading-[18px] text-brand-muted">{packedLine(shown)}</p>}
           <ul className="flex flex-col" aria-label="packing list">
             {shown.map((item) => (
               <li
                 key={item.id}
                 className="flex flex-wrap items-center justify-between gap-x-3 border-t-[1.5px] border-brand-line last:border-b-[1.5px]"
               >
-                {canWrite ? (
+                {canTick ? (
                   <label className="flex min-h-[48px] min-w-0 flex-1 cursor-pointer items-center gap-3 py-2 text-[15px] font-medium">
                     <input
                       type="checkbox"
@@ -483,7 +494,7 @@ function Packing({ tripId, extras, userId, reload }: PanelProps) {
               </li>
             ))}
           </ul>
-          {canWrite && (
+          {canTick && (
             <p className="text-[13px] leading-[18px] text-brand-muted">
               ticks are yours. nobody else sees what you’ve packed.
             </p>
@@ -491,13 +502,116 @@ function Packing({ tripId, extras, userId, reload }: PanelProps) {
           {form}
         </>
       )}
-      {inside && !userId && <SignInLine what="tick things off or add to the list" />}
+      {inside && !userId && <SignInLine what="tick things off" />}
+      {inside && userId && !canTick && <AnswerLine what="tick things off" />}
       {error && (
         <p role="alert" className={EXTRAS_ERROR}>
           {error}
         </p>
       )}
     </>
+  )
+}
+
+/** One comment. Whoever wrote it can change its words, in place. */
+function CommentRow({ comment, userId, reload }: { comment: TripComment; userId: string | null; reload: () => Promise<void> }) {
+  const fieldId = useId()
+  const [draft, setDraft] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault()
+    const value = (draft ?? "").trim()
+    if (!value || busy) return
+    if (value === comment.text) return setDraft(null)
+    setBusy(true)
+    setFailed(false)
+    try {
+      await editComment(comment.id, value)
+      await reload()
+      setDraft(null)
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <li className="flex gap-3">
+      <span
+        aria-hidden="true"
+        className="as-typed flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-ink text-sm font-bold text-white"
+      >
+        {comment.name.charAt(0)}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm leading-5">
+          <span className="as-typed font-bold">{comment.name}</span>{" "}
+          <span className="text-[13px] text-brand-muted">
+            {timeAgo(comment.at)}
+            {comment.edited ? " · edited" : ""}
+          </span>
+        </p>
+        {draft === null ? (
+          <>
+            <p className="whitespace-pre-wrap break-words text-[15px] leading-[22px] normal-case">{comment.text}</p>
+            {userId && (comment.canEdit || comment.canRemove) && (
+              <div className="flex flex-wrap items-center gap-x-4">
+                {comment.canEdit && (
+                  <button
+                    type="button"
+                    aria-label={`edit your comment: ${comment.text}`}
+                    onClick={() => setDraft(comment.text)}
+                    className={`inline-flex min-h-[44px] items-center text-[13px] font-semibold underline underline-offset-[3px] ${EXTRAS_FOCUS}`}
+                  >
+                    edit
+                  </button>
+                )}
+                {comment.canRemove && (
+                  <RemoveButton
+                    what={`comment from ${comment.name}`}
+                    onRemove={async () => {
+                      await removeExtra("comment", comment.id)
+                      await reload()
+                    }}
+                  />
+                )}
+              </div>
+            )}
+          </>
+        ) : (
+          <form onSubmit={save} className="flex flex-col gap-2 pt-1">
+            <label htmlFor={fieldId} className="sr-only">
+              edit your comment
+            </label>
+            <textarea
+              id={fieldId}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              maxLength={1000}
+              rows={2}
+              autoFocus
+              className={`w-full min-w-0 rounded-[18px] border-2 border-brand-ink bg-white px-4 py-2.5 text-base normal-case ${EXTRAS_FOCUS}`}
+            />
+            <div className="flex flex-wrap gap-2">
+              <button type="submit" disabled={busy || !draft.trim()} className={EXTRAS_PILL}>
+                {busy ? "saving…" : "save"}
+              </button>
+              <button type="button" disabled={busy} onClick={() => setDraft(null)} className={EXTRAS_PILL}>
+                cancel
+              </button>
+            </div>
+            {failed && (
+              <p role="alert" className={EXTRAS_ERROR}>
+                that didn’t save. try again.
+              </p>
+            )}
+          </form>
+        )}
+      </div>
+    </li>
   )
 }
 
@@ -537,34 +651,11 @@ function Comments({ tripId, extras, userId, reload }: PanelProps) {
       ) : (
         <ul className="flex flex-col gap-3" aria-label="comments">
           {comments.map((c) => (
-            <li key={c.id} className="flex gap-3">
-              <span
-                aria-hidden="true"
-                className="as-typed flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-ink text-sm font-bold text-white"
-              >
-                {c.name.charAt(0)}
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm leading-5">
-                  <span className="as-typed font-bold">{c.name}</span>{" "}
-                  <span className="text-[13px] text-brand-muted">{timeAgo(c.at)}</span>
-                </p>
-                <p className="whitespace-pre-wrap break-words text-[15px] leading-[22px] normal-case">{c.text}</p>
-                {c.canRemove && userId && (
-                  <RemoveButton
-                    what={`comment from ${c.name}`}
-                    onRemove={async () => {
-                      await removeExtra("comment", c.id)
-                      await reload()
-                    }}
-                  />
-                )}
-              </div>
-            </li>
+            <CommentRow key={c.id} comment={c} userId={userId} reload={reload} />
           ))}
         </ul>
       )}
-      {userId ? (
+      {userId && extras.canPost ? (
         <form onSubmit={send} className="flex flex-col gap-1.5">
           <label htmlFor={fieldId} className="text-sm font-semibold">
             add a comment
@@ -583,6 +674,8 @@ function Comments({ tripId, extras, userId, reload }: PanelProps) {
             </button>
           </div>
         </form>
+      ) : userId ? (
+        <AnswerLine what="comment" />
       ) : (
         <SignInLine what="comment" />
       )}

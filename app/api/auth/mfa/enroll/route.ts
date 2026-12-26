@@ -18,6 +18,15 @@ export async function POST() {
       )
     }
 
+    // A setup that was started and never finished keeps the name taken, and
+    // every later try would fail. Clear those first; a finished one stays.
+    const { data: existing } = await supabase.auth.mfa.listFactors()
+    for (const factor of existing?.all ?? []) {
+      if (factor.factor_type === "totp" && factor.status === "unverified") {
+        await supabase.auth.mfa.unenroll({ factorId: factor.id })
+      }
+    }
+
     const { data, error } = await supabase.auth.mfa.enroll({
       factorType: "totp",
       friendlyName: "Authenticator app",

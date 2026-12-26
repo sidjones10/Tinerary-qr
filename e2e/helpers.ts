@@ -15,7 +15,7 @@ interface MockState {
 }
 
 /** Read or change the stand-in backend. */
-export async function mock(body?: { reset?: boolean; delayMs?: number; seed?: Record<string, any[]>; rpc?: Record<string, unknown>; providers?: Record<string, boolean>; missing?: string[]; faults?: Record<string, number> }): Promise<MockState> {
+export async function mock(body?: { reset?: boolean; delayMs?: number; seed?: Record<string, any[]>; rpc?: Record<string, unknown>; providers?: Record<string, boolean>; missing?: string[]; faults?: Record<string, number>; factors?: { id: string; friendly_name: string; factor_type: string; status: string }[] }): Promise<MockState> {
   const res = await fetch(`${MOCK_URL}/__control`, body ? { method: "POST", body: JSON.stringify(body) } : undefined)
   return res.json()
 }
@@ -36,8 +36,8 @@ export async function resetMock(delayMs = 0, seed: Record<string, any[]> = {}, r
   })
 }
 
-export async function signIn(context: BrowserContext, baseURL: string): Promise<void> {
-  await context.addCookies([{ ...sessionCookie(), url: baseURL }])
+export async function signIn(context: BrowserContext, baseURL: string, aal: "aal1" | "aal2" = "aal2"): Promise<void> {
+  await context.addCookies([{ ...sessionCookie(aal), url: baseURL }])
 }
 
 /** A slow phone connection: 400 ms each way and about 50 kB/s. */

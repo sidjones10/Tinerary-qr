@@ -23,10 +23,13 @@ export const TEST_USER = {
 
 const b64 = (value) => Buffer.from(JSON.stringify(value)).toString("base64url")
 
-/** A session the browser client accepts without asking the server. */
-export function testSession(user = TEST_USER) {
+/**
+ * A session the browser client accepts without asking the server. "aal2" means
+ * a two-step code was entered, which admin pages need (lib/two-step.ts).
+ */
+export function testSession(user = TEST_USER, aal = "aal2") {
   const exp = Math.floor(Date.now() / 1000) + 3600 * 24
-  const access_token = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: user.id, exp, role: "authenticated", email: user.email, aud: "authenticated" })}.sig`
+  const access_token = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: user.id, exp, role: "authenticated", email: user.email, aud: "authenticated", aal })}.sig`
   return { access_token, refresh_token: `refresh-${user.id}`, token_type: "bearer", expires_in: 3600 * 24, expires_at: exp, user }
 }
 
@@ -41,8 +44,8 @@ function tokenSub(req) {
 }
 
 /** The cookie @supabase/ssr reads the session from. */
-export function sessionCookie() {
-  return { name: "sb-127-auth-token", value: `base64-${Buffer.from(JSON.stringify(testSession())).toString("base64url")}` }
+export function sessionCookie(aal = "aal2") {
+  return { name: "sb-127-auth-token", value: `base64-${Buffer.from(JSON.stringify(testSession(TEST_USER, aal))).toString("base64url")}` }
 }
 
 /** Columns with a database default, for rows the tests made without them (migration 120). */
@@ -448,6 +451,7 @@ export function startMock() {
           delayMs = 0
         }
         if (typeof body.delayMs === "number") delayMs = body.delayMs
+        if (body.factors) users[0].factors = body.factors
         for (const [name, rows] of Object.entries(body.seed || {})) table(name).push(...rows)
         Object.assign(rpcs, body.rpc || {})
         Object.assign(providers, body.providers || {})
@@ -515,6 +519,29 @@ export function startMock() {
         if (!user) return send(403, { code: 403, error_code: "otp_expired", msg: "Email link is invalid or has expired" })
         delete otps[body.token_hash] // works once
         return send(200, testSession(user))
+      }
+      // Two-step sign-in. The right code is always 123456.
+      const factorPath = /^\/auth\/v1\/factors(?:\/([^/]+)(?:\/(challenge|verify))?)?$/.exec(url.pathname)
+      if (factorPath) {
+        const user = userFor(req)
+        const [, id, step] = factorPath
+        user.factors ||= []
+        if (!id) {
+          if (user.factors.some((f) => f.friendly_name === body.friendly_name)) return send(422, { code: 422, error_code: "mfa_factor_name_conflict", msg: "A factor with the friendly name already exists" })
+          const factor = { id: randomUUID(), friendly_name: body.friendly_name, factor_type: "totp", status: "unverified" }
+          user.factors.push(factor)
+          return send(200, { id: factor.id, type: "totp", friendly_name: factor.friendly_name, totp: { qr_code: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/>", secret: "TESTSECRETKEY", uri: "otpauth://totp/tinerary?secret=TESTSECRETKEY" } })
+        }
+        const factor = user.factors.find((f) => f.id === id)
+        if (!factor) return send(404, { code: 404, error_code: "mfa_factor_not_found", msg: "Factor not found" })
+        if (req.method === "DELETE") {
+          user.factors = user.factors.filter((f) => f !== factor)
+          return send(200, { id })
+        }
+        if (step === "challenge") return send(200, { id: randomUUID(), type: "totp", expires_at: Math.floor(Date.now() / 1000) + 300 })
+        if (body.code !== "123456") return send(422, { code: 422, error_code: "mfa_verification_failed", msg: "Invalid TOTP code entered" })
+        factor.status = "verified"
+        return send(200, testSession(user, "aal2"))
       }
       if (url.pathname === "/auth/v1/logout") {
         signOuts.push({ user: tokenSub(req), scope: url.searchParams.get("scope") })

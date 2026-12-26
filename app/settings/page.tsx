@@ -12,6 +12,7 @@ import { PrivacySettings } from "@/components/privacy-settings"
 import { LanguageSettings } from "@/components/language-settings"
 import { HelpSupportSettings } from "@/components/help-support-settings"
 import { BusinessSettings } from "@/components/business-settings"
+import { OpenOnSettings } from "@/components/open-on"
 import { PHASE_2_ENABLED } from "@/lib/phase2"
 import { AppHeader } from "@/components/app-header"
 import { ArrowLeft, Loader2 } from "lucide-react"
@@ -39,6 +40,7 @@ function SettingsContent() {
         {activeSection === "account" && <AccountSettings />}
         {activeSection === "notifications" && <NotificationSettings />}
         {activeSection === "appearance" && <AppearanceSettings />}
+        {activeSection === "open-on" && <OpenOnSettings />}
         {activeSection === "privacy" && <PrivacySettings />}
         {activeSection === "language" && <LanguageSettings />}
         {activeSection === "help" && <HelpSupportSettings />}

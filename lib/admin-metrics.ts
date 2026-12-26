@@ -24,6 +24,10 @@ export type MetricKey =
   | "group_chat_plan_page"
   | "plans_with_cohost"
   | "cohost_stops"
+  | "opens_homepage"
+  | "opens_discover"
+  | "opens_plan"
+  | "opens_my_plans"
   | "public_plans_added"
   | "people_total"
   | "plans_total"
@@ -162,6 +166,12 @@ export function perVisit(count: number, visits: number): string {
   return (Math.round((count / visits) * 10) / 10).toString()
 }
 
+/** Story 119: steals started on discover and finished, per discover visit. Two decimals, because it starts near zero. */
+export function stealsPerVisit(v: Pick<Record<MetricKey, number>, "discover_stolen_standard" | "discover_stolen_full" | "discover_visits">): string {
+  if (!(v.discover_visits > 0)) return "–"
+  return (Math.round(((v.discover_stolen_standard + v.discover_stolen_full) / v.discover_visits) * 100) / 100).toString()
+}
+
 const DISCOVER_VIEW_METRICS: MetricDefinition[] = [
   ...DISCOVER_VIEW_ROWS.flatMap((row) => [
     { key: row.standard, label: `${row.label}, standard`, help: row.help },
@@ -232,6 +242,26 @@ export const WEEKLY_METRICS: MetricDefinition[] = [
     key: "cohost_stops",
     label: "stops added by co-hosts",
     help: "stops added in the period by a co-host and still on their plan. counted since story 118.",
+  },
+  {
+    key: "opens_homepage",
+    label: "opens on the homepage",
+    help: "signed out, someone opening tinerary. one per device per half hour. counted since story 119.",
+  },
+  {
+    key: "opens_discover",
+    label: "opens on discover",
+    help: "signed in, the app opening in full-screen discover: nothing coming up, or they chose it in settings. one per person per half hour.",
+  },
+  {
+    key: "opens_plan",
+    label: "opens on a plan",
+    help: "signed in, the app opening on their next plan. one per person per half hour.",
+  },
+  {
+    key: "opens_my_plans",
+    label: "opens on my plans",
+    help: "signed in, the app opening on home: they chose it, or a plan was waiting for them to confirm. one per person per half hour.",
   },
   {
     key: "public_plans_added",

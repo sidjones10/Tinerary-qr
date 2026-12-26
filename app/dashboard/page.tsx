@@ -6,12 +6,15 @@ import { useAuth } from "@/providers/auth-provider"
 import { Loader2 } from "lucide-react"
 import { AppHeader } from "@/components/app-header"
 import { SignedInHome } from "@/components/home/signed-in-home"
+import { useFirstScreen } from "@/hooks/use-first-screen"
 
 export default function DashboardPage() {
   const { user, isLoading, refreshSession } = useAuth()
   const router = useRouter()
   const [mounted, setMounted] = useState(false)
   const [authChecked, setAuthChecked] = useState(false)
+  // Story 119: opening the app may lead on to their next plan, or discover.
+  const showHome = useFirstScreen(mounted && !isLoading ? user : null)
 
   useEffect(() => {
     setMounted(true)
@@ -58,7 +61,7 @@ export default function DashboardPage() {
     )
   }
 
-  if (!user) {
+  if (!user || !showHome) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-brand-ink" />

@@ -123,6 +123,10 @@ describe("weekly report", () => {
       "send to the group chat, from a plan",
       "plans with a co-host",
       "stops added by co-hosts",
+      "opens on the homepage",
+      "opens on discover",
+      "opens on a plan",
+      "opens on my plans",
       "public plans added",
     ])
     for (const m of WEEKLY_METRICS) {

@@ -125,6 +125,23 @@ export function tripStatus(
 }
 
 /**
+ * Story 119: "in 6 days", "tomorrow", "today", "happening now", at the top of
+ * a plan for the people on it. "" when it is over or has no date.
+ */
+export function daysUntil(
+  start: string | null | undefined,
+  end: string | null | undefined,
+  today: string = localToday(),
+  dateTbd?: boolean | null,
+): string {
+  if (!hasTripDate(start, dateTbd) || tripStatus(start, end, today, dateTbd) === "past") return ""
+  const days = Math.round((Date.parse(parts(start)!.key) - Date.parse(today)) / 86_400_000)
+  if (days < 0) return "happening now"
+  if (days === 0) return "today"
+  return days === 1 ? "tomorrow" : `in ${days} days`
+}
+
+/**
  * Whether a plan is over: its last day (the end date, or the start date when
  * it has no end) is before today, compared as calendar days. A plan with no
  * date is never over. Story 85: this is what keeps a plan off discover.

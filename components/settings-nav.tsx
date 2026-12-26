@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
 import { useAuth } from "@/providers/auth-provider"
-import { User, Shield, Bell, Palette, Lock, Globe, HelpCircle, LogOut, ExternalLink, Briefcase, LockKeyhole } from "lucide-react"
+import { User, Shield, Bell, Palette, Lock, Globe, HelpCircle, LogOut, ExternalLink, Briefcase, LockKeyhole, DoorOpen } from "lucide-react"
 import { PHASE_2_ENABLED } from "@/lib/phase2"
 import { Button } from "@/components/ui/button"
 import { settingsCard } from "@/lib/profile-form"
@@ -23,6 +23,7 @@ export function SettingsNav({ activeSection, setActiveSection }: SettingsNavProp
     { id: "account", label: t("settings.nav.account"), icon: <Shield className="w-4 h-4" /> },
     { id: "notifications", label: t("settings.nav.notifications"), icon: <Bell className="w-4 h-4" /> },
     { id: "appearance", label: t("settings.nav.appearance"), icon: <Palette className="w-4 h-4" /> },
+    { id: "open-on", label: "open on", icon: <DoorOpen className="w-4 h-4" /> },
     { id: "privacy", label: t("settings.nav.privacy"), icon: <Lock className="w-4 h-4" /> },
     { id: "language", label: t("settings.nav.languageRegion"), icon: <Globe className="w-4 h-4" /> },
     { id: "help", label: t("settings.nav.helpSupport"), icon: <HelpCircle className="w-4 h-4" /> },

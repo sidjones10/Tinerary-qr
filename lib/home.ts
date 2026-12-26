@@ -34,6 +34,8 @@ export interface HomePlan {
   stolenFromName: string
   /** The viewer's own answer. Null for their own trips and for an invitation not answered yet. */
   myAnswer: TripAnswer | null
+  /** Story 118: they can edit its stops, whether or not they said they're in. */
+  cohost: boolean
   /** Up to three first names of other people who said they are in. */
   goingNames: string[]
   /** How many other people said they are in. */
@@ -62,20 +64,23 @@ export function toHomePlan(row: any): HomePlan {
     hostName: firstName(row.host_name),
     stolenFromName: firstName(row.stolen_from_name),
     myAnswer: ANSWERS.includes(row.my_answer) ? row.my_answer : null,
+    cohost: row.cohost === true && !row.is_owner,
     goingNames: names.map((n) => firstName(n)).filter(Boolean).slice(0, 3),
     goingCount: Math.max(0, Number(row.going_count) || 0),
     createdAt: row.created_at ?? "",
   }
 }
 
-/** An invitation the viewer has not answered. */
+/** An invitation the viewer has not answered. Being made a co-host is not one. */
 export function needsAnswer(plan: HomePlan): boolean {
-  return !plan.isOwner && plan.myAnswer === null
+  return !plan.isOwner && !plan.cohost && plan.myAnswer === null
 }
 
 export interface HomeSections {
   /** The soonest thing with a date today or later, or null. Never something with no date. */
   nextUp: HomePlan | null
+  /** The rest of what they co-host and isn't over: dated first, soonest first. */
+  cohosting: HomePlan[]
   /** The rest of what has a date and still needs an answer. Always listed in full. */
   unanswered: HomePlan[]
   /** The rest of what has a date: their own, and invitations already answered. */
@@ -99,10 +104,11 @@ export function isDated(plan: Pick<HomePlan, "startDate" | "dateTbd">): boolean 
 /**
  * Sorts everything into the home's sections. "next up" is the soonest thing
  * with a date that has not finished; something with no date never takes that
- * place, however new it is. An invitation the viewer said "can't" to is left out.
+ * place, however new it is. An invitation the viewer said "can't" to is left out,
+ * unless they are its co-host: those stay, under "co-hosting".
  */
 export function homeSections(plans: HomePlan[], today: string = localToday()): HomeSections {
-  const kept = plans.filter((plan) => plan.myAnswer !== "no")
+  const kept = plans.filter((plan) => plan.myAnswer !== "no" || plan.cohost)
   const dated: HomePlan[] = []
   const undated: HomePlan[] = []
   const past: HomePlan[] = []
@@ -116,12 +122,15 @@ export function homeSections(plans: HomePlan[], today: string = localToday()): H
   undated.sort((a, b) => Number(needsAnswer(b)) - Number(needsAnswer(a)) || b.createdAt.localeCompare(a.createdAt))
   past.sort((a, b) => (dayValue(b.endDate ?? b.startDate) ?? 0) - (dayValue(a.endDate ?? a.startDate) ?? 0))
 
-  const [nextUp = null, ...rest] = dated
+  // What's next is something they might go to, so not a plan they said "can't" to.
+  const nextUp = dated.find((plan) => plan.myAnswer !== "no") ?? null
+  const rest = dated.filter((plan) => plan !== nextUp)
   return {
     nextUp,
+    cohosting: [...rest, ...undated].filter((plan) => plan.cohost),
     unanswered: rest.filter(needsAnswer),
-    answered: rest.filter((plan) => !needsAnswer(plan)),
-    undated,
+    answered: rest.filter((plan) => !plan.cohost && !needsAnswer(plan)),
+    undated: undated.filter((plan) => !plan.cohost),
     past,
   }
 }
@@ -152,8 +161,9 @@ export function planMeta(plan: HomePlan, now: Date = new Date()): string {
   return [cardDates(plan, now), placeWord(plan.location)].filter(Boolean).join(" · ")
 }
 
-/** "invited by dre" on an invitation, "stolen from maya" on a copy, or "". */
+/** "co-hosting with dre", "invited by dre" on an invitation, "stolen from maya" on a copy, or "". */
 export function planTag(plan: HomePlan): string {
+  if (plan.cohost) return plan.hostName ? `co-hosting with ${plan.hostName}` : "co-hosting"
   if (!plan.isOwner) return plan.hostName ? `invited by ${plan.hostName}` : "invited"
   return plan.stolenFromName ? `stolen from ${plan.stolenFromName}` : ""
 }

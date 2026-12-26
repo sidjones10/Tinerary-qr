@@ -84,7 +84,7 @@ describe("next up", () => {
   })
 
   it("has nothing next up for someone brand new", () => {
-    expect(homeSections([], TODAY)).toEqual({ nextUp: null, unanswered: [], answered: [], undated: [], past: [] })
+    expect(homeSections([], TODAY)).toEqual({ nextUp: null, cohosting: [], unanswered: [], answered: [], undated: [], past: [] })
   })
 
   it("counts something happening today as coming up", () => {
@@ -298,5 +298,34 @@ describe("the signed-in home page", () => {
     expect(page).toContain("past · {past.length}")
     expect(page).toContain("useState(false)")
     expect(page).toContain('pastOpen ? "hide" : "show"')
+  })
+})
+
+describe("co-hosting (story 118)", () => {
+  const theirs = (over: Record<string, unknown>) => plan({ is_owner: false, host_name: "Sid", cohost: true, ...over })
+  const lake = theirs({ id: "lake", title: "lake", start_date: "2026-12-20", end_date: "2026-12-20" })
+  const cant = theirs({ id: "cant", title: "cant", start_date: "2026-12-10", end_date: "2026-12-10", my_answer: "no" })
+  const someday = theirs({ id: "someday", start_date: null, end_date: null })
+  const over = theirs({ id: "over", start_date: "2026-07-04", end_date: "2026-07-04" })
+  const ids = (list: { id: string }[]) => list.map((p) => p.id)
+
+  it("lists what they co-host on its own, not among invitations or plans with no date", () => {
+    const s = homeSections([someday, over, cant, lake, plan()], TODAY)
+    expect(s.nextUp?.id).toBe("a")
+    expect(ids(s.cohosting)).toEqual(["cant", "lake", "someday"])
+    expect([...ids(s.unanswered), ...ids(s.answered), ...ids(s.undated)]).toEqual([])
+    expect(ids(s.past)).toEqual(["over"])
+  })
+
+  it("can be what's next, once, unless they said they can't", () => {
+    const s = homeSections([cant, lake], TODAY)
+    expect(s.nextUp?.id).toBe("lake")
+    expect(ids(s.cohosting)).toEqual(["cant"])
+  })
+
+  it("isn't an invitation waiting for an answer, and says whose plan it is", () => {
+    expect(needsAnswer(lake)).toBe(false)
+    expect(planTag(lake)).toBe("co-hosting with Sid")
+    expect(plan({ cohost: true }).cohost).toBe(false)
   })
 })

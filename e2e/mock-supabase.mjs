@@ -317,6 +317,24 @@ export function startMock() {
       if (row) row.cancelled_at = new Date().toISOString()
       return Boolean(row)
     },
+    // Migration 146: who added and who changed a stop, for people on the plan.
+    plan_stop_credits: (args, user) => {
+      const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
+      const role = trip && planRole(args, user)
+      const answered =
+        (user && (isCohost(trip?.id, user) || table("itinerary_attendees").some((a) => a.itinerary_id === trip?.id && a.user_id === user))) ||
+        (args?.p_guest_token && table("guest_rsvps").some((r) => r.itinerary_id === trip?.id && r.guest_token === args.p_guest_token && r.response !== "no"))
+      if (role !== "owner" && !(role === "group" && answered)) return []
+      const name = (id) => String(table("profiles").find((p) => p.id === id)?.name || "someone").split(" ")[0]
+      return table("stop_credits")
+        .filter((c) => c.itinerary_id === trip.id)
+        .map((c) => ({
+          activity_id: c.activity_id,
+          added_by: c.added_by && c.added_by !== trip.user_id ? name(c.added_by) : null,
+          edited_by: role === "owner" && c.edited_by && c.edited_by !== trip.user_id && c.edited_by !== c.added_by ? name(c.edited_by) : null,
+        }))
+        .filter((c) => c.added_by || c.edited_by)
+    },
     cohost_invites_claim: (_args, user) => {
       const me = users.find((u) => u.id === user)
       const mine = me && me.app_metadata?.email_unverified !== true ? table("cohost_invites").filter((c) => c.email === me.email && !c.claimed_at && !c.cancelled_at) : []

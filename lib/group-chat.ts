@@ -25,8 +25,8 @@ export function groupChatMessage({ url, madeIt, answersOpen = true }: { url: str
  * is over.
  */
 export function groupChatPlans(plans: HomePlan[], today?: string): HomePlan[] {
-  const { nextUp, unanswered, answered, undated } = homeSections(plans, today)
-  return [...(nextUp ? [nextUp] : []), ...unanswered, ...answered, ...undated].filter(
+  const { nextUp, cohosting, unanswered, answered, undated } = homeSections(plans, today)
+  return [...(nextUp ? [nextUp] : []), ...cohosting, ...unanswered, ...answered, ...undated].filter(
     (plan) => plan.isOwner || (!needsAnswer(plan) && plan.isPublic),
   )
 }

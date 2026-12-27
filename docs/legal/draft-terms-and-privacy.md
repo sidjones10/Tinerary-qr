@@ -2,7 +2,7 @@
 
 # terms of service
 
-effective 27 january 2027 · version 2.1.0
+effective 27 january 2027 · version 2.2.0
 
 **tinerary is free. there is nothing to buy on it today. if that changes, we will tell you first.**
 
@@ -143,7 +143,7 @@ Tinerary, San Antonio, Texas. Email [support@tinerary.com](mailto:support@tinera
 
 # privacy policy
 
-effective 27 january 2027 · version 2.1.0
+effective 27 january 2027 · version 2.2.0
 
 **we collect what it takes to plan things together, and nothing to sell. we don’t sell your information, we don’t show ads, and we don’t track where you are.**
 
@@ -152,6 +152,7 @@ effective 27 january 2027 · version 2.1.0
 > - we took out location tracking, payments, google analytics, marketing cookies and partner businesses. tinerary uses none of them.
 > - we now say exactly who can see what: people with a plan’s link, guests, and people who find a public plan on discover.
 > - we now name the companies that handle your data, list every kind of email we send and how to stop it, and say how deleting a plan or an account works.
+> - we now say how we choose the stops we suggest while you make a plan, and how to turn off the part that is about you.
 
 ## 1. who we are
 
@@ -190,6 +191,8 @@ If you ask tinerary to email a plan to someone, we use the address you type to s
 ### how tinerary is used
 
 We count which plans are opened, saved and stolen from discover, and which way of browsing discover people use. These counts are tied to your account, or to a random code on your device if you are signed out. We use them to make discover better. We don’t use any outside analytics or advertising service.
+
+While you make a plan, we suggest stops from other people’s public plans. To choose which come first, we look at what is popular, and at the plans you make, open, save and steal and what you search for on tinerary. To turn off the part that is about you, use [settings, privacy](/settings?section=privacy).
 
 ### what we don’t collect
 

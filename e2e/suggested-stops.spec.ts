@@ -27,6 +27,7 @@ const plan = (over = {}) => ({
   kind: "trip", title: "TEST oaxaca", date: "2027-03-05", place: "Oaxaca, Mexico", visibility: "private", cover: "", starter: null,
   days: [{ id: "d1", stops: [stop(1, "boulenc"), stop(2, "mercado 20 de noviembre")] }, { id: "d2", stops: [] }, { id: "d3", stops: [stop(3, "farewell coffee")] }], ...over,
 })
+const GONE = { __error: { code: "PGRST202", message: "not here yet" } }
 const PROFILES = [{ id: USER_ID, name: "Tess", username: "tess_t", email: "tester@example.com" }, { id: PICKS, name: "tinerary picks", username: "picks" }, { id: MAYA, name: "maya", username: "maya" }]
 
 async function seed(draft = plan(), rpc: Record<string, unknown> = {}, tables: Record<string, any[]> = {}) {
@@ -37,7 +38,7 @@ async function seed(draft = plan(), rpc: Record<string, unknown> = {}, tables: R
       drafts: [{ id: DRAFT, user_id: USER_ID, title: draft.title, type: "trip", is_published: false, is_public: true, start_date: null, end_date: null, activities: [], content: { editor: 2, plan: draft } }],
       ...tables,
     },
-    { discover_cards: CARDS, suggested_stops: ROWS, trip_exists: true, resolve_trip_slug: TRIP, ...rpc },
+    { discover_cards: CARDS, ranked_stops: ROWS, suggested_stops: ROWS, trip_exists: true, resolve_trip_slug: TRIP, ...rpc },
   )
 }
 const panel = (page: Page) => page.locator('[data-suggested="stops"]')
@@ -79,21 +80,35 @@ test("stops from other plans, best first; the sunday market sits on the sunday; 
   await expect(link).toHaveAttribute("target", "_blank")
   await shot(page, "1-panel")
 
-  // Three more a tap.
-  for (const count of [6, 9, 10]) {
-    await panel(page).getByRole("button", { name: "more" }).click()
-    await expect(rows(page)).toHaveCount(count)
+  // "more" swaps the three for the next three and never grows the page; after the last comes the first.
+  const more = panel(page).getByRole("button", { name: "more" })
+  const names = () => rows(page).evaluateAll((all) => all.map((el) => el.getAttribute("data-stop")!))
+  const first = await names()
+  const seen = new Set(first)
+  for (let tap = 0; tap < 3; tap += 1) {
+    await more.click()
+    await expect(more).toBeFocused()
+    await expect(rows(page)).toHaveCount(3)
+    for (const name of await names()) seen.add(name)
+    if (tap === 1) await shot(page, "4-after-more", '[data-suggested="stops"]')
+    if (await item(page, "Hierve el Agua").count()) {
+      await expect(item(page, "Hierve el Agua")).toContainText("from maya’s plan")
+      await expect(item(page, "Hierve el Agua")).not.toContainText("in 1")
+    }
   }
-  await expect(item(page, "Hierve el Agua")).toContainText("from maya’s plan")
-  await expect(item(page, "Hierve el Agua")).not.toContainText("in 1")
-  await expect(panel(page).getByRole("button", { name: "more" })).toHaveCount(0)
+  expect(seen.size).toBe(10)
+  expect(seen).toContain("hierve el agua")
+  // Ten stops: the fourth three are the last one, then the first two again.
+  expect((await names()).slice(1)).toEqual(first.slice(0, 2))
 
   await page.getByRole("button", { name: "add Tlacolula Sunday market" }).click()
   await expect(panel(page).getByRole("status")).toHaveText("added Tlacolula Sunday market to day 3.")
   await expect(item(page, "Tlacolula")).toHaveCount(0)
   const added = day(page, 3).getByRole("textbox", { name: "day 3 stop 2 name" })
   await expect(added).toHaveValue("Tlacolula Sunday market")
-  await expect(rows(page).nth(1).getByRole("button")).toBeFocused()
+  await expect(rows(page)).toHaveCount(3)
+  await expect(rows(page).nth(1)).toContainText("Mezcaloteca")
+  await expect(rows(page).nth(2).getByRole("button")).toBeFocused()
   await added.fill("tlacolula, early")
   await day(page, 3).getByRole("button", { name: "details for day 3 stop 2" }).click()
   await expect(day(page, 3).getByLabel("address")).toHaveValue("Tlacolula de Matamoros, Oaxaca")
@@ -111,10 +126,10 @@ test("a plan that goes private stops being suggested, on reload and on a page le
   await signIn(context, baseURL!)
   await page.goto(`/start/plan?draft=${DRAFT}`)
   await expect(rows(page)).toHaveCount(3)
-  await mock({ rpc: { suggested_stops: ROWS.filter((r) => r.plan_id !== id(1)) } })
+  await mock({ rpc: { ranked_stops: ROWS.filter((r) => r.plan_id !== id(1)) } })
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")))
   await expect(rows(page)).toHaveCount(2)
-  await mock({ rpc: { discover_cards: [CARDS[2]], suggested_stops: [] } })
+  await mock({ rpc: { discover_cards: [CARDS[2]], ranked_stops: [] } })
   await page.reload()
   await expect(page.locator('[data-suggested="first"]')).toBeVisible()
   await expect(panel(page)).toHaveCount(0)
@@ -135,6 +150,16 @@ test("nobody has planned it: theirs is the first. no place: nothing at all", asy
   await page.getByLabel("place").fill("Oaxaca")
   await expect(panel(page)).toBeVisible()
   await expect(first).toHaveCount(0)
+})
+
+test("the database's score sets the order, and without scores there are still suggestions", async ({ page, context, baseURL }) => {
+  await seed(plan(), { ranked_stops: ROWS.map((r) => ({ ...r, score: r.title === "Itanoní" ? 0.6 : 0.1 })) })
+  await signIn(context, baseURL!)
+  await page.goto(`/start/plan?draft=${DRAFT}`)
+  await expect(rows(page).first()).toContainText("Itanoní")
+  await mock({ rpc: { ranked_stops: GONE } })
+  await page.reload()
+  await expect(rows(page).first()).toContainText("Mezcaloteca")
 })
 
 test("hide is remembered", async ({ page, context, baseURL }) => {
@@ -162,7 +187,7 @@ test("signed out, and on an event, it works too", async ({ page }) => {
 })
 
 test("if suggestions can't be read, the editor is as before", async ({ page, context, baseURL }) => {
-  await seed(plan(), { suggested_stops: { __error: { code: "PGRST202", message: "not here yet" } } })
+  await seed(plan(), { ranked_stops: GONE, suggested_stops: GONE })
   await signIn(context, baseURL!)
   await page.goto(`/start/plan?draft=${DRAFT}`)
   await expect(page.getByRole("button", { name: "just save it" })).toBeVisible()

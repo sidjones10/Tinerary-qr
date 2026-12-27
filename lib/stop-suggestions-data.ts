@@ -20,9 +20,12 @@ export async function fetchPublicPlans(): Promise<{ cards: DiscoverCardData[]; a
   return { cards, all: false }
 }
 
-/** The stops of these plans that are public right now. */
+/** The stops of these plans that are public right now, with a score each. */
 export async function fetchSuggestedStops(ids: string[]): Promise<SuggestedStopRow[]> {
-  const { data, error } = await createClient().rpc("suggested_stops", { p_ids: ids.slice(0, PAGE) })
+  const p_ids = ids.slice(0, PAGE)
+  const ranked = await createClient().rpc("ranked_stops", { p_ids, p_visitor_id: getGuestToken() })
+  // If they can't be scored they can still be suggested.
+  const { data, error } = ranked.error ? await createClient().rpc("suggested_stops", { p_ids }) : ranked
   if (error) throw error
   return Array.isArray(data) ? data : []
 }

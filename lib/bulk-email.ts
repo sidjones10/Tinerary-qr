@@ -77,17 +77,17 @@ function needsNotice(row: ProfileRow): boolean {
 }
 
 /** The version between 19 and 24 Dec 2026, with the minimum age still 13. It never took effect. */
-const SHORT_LIVED_VERSION = "2.0.0"
+const SHORT_LIVED_VERSIONS = ["2.0.0", "2.1.0"]
 
 /**
- * Nearly everyone who joined under 2.0.0 is a fake sign-up (20 Dec 2026
+ * Nearly everyone who joined under 2.0.0 or 2.1.0 is a fake sign-up (20 Dec 2026
  * onward) that never confirmed its address. Real people among them agreed to
- * the age of 13, so they are told; an address nobody confirmed is not.
+ * older words, so they are told; an address nobody confirmed is not.
  */
 async function dropFakeSignUps(db: Db, rows: ProfileRow[]): Promise<ProfileRow[]> {
   const keep = await Promise.all(
     rows.map(async (row) => {
-      if (row.tos_version !== SHORT_LIVED_VERSION) return true
+      if (!SHORT_LIVED_VERSIONS.includes(row.tos_version ?? "")) return true
       const { data, error } = await db.auth.admin.getUserById(row.id)
       if (error) throw new Error(error.message)
       return !!data?.user?.email_confirmed_at && data.user.app_metadata?.email_unverified !== true

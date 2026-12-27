@@ -49,6 +49,7 @@ function renderTermsUpdate(input: NoticeRenderInput): RenderedNoticeEmail {
     "we now say plainly who sees what: anyone with a plan’s link sees the whole plan, and public plans show the area only.",
     "disputes in the united states of america still go to arbitration in san antonio. the new terms say each person’s claim is handled on its own, and that either side can use small claims court instead.",
     "we list every email we send and how to stop each one, and how deleting a plan or your account works.",
+    "when you make a plan, we suggest stops from other people’s public plans. what you make, open, save, steal and search for on tinerary helps choose them. you can turn that part off in settings, privacy.",
   ]
   const body = [
     p(greeting(input.name)),

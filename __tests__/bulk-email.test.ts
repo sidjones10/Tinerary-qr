@@ -450,7 +450,7 @@ describe("story 104: the terms and privacy notice goes to every account", () => 
 
   it("tells real people who joined at 13 and over, but not that version's fake sign-ups", async () => {
     const row = (id: string, tos_version: string) => ({ ...people[0], id, email: `${id}@gmail.com`, tos_version })
-    people = [row("real", "2.0.0"), row("fake", "2.0.0"), row("typed", "2.0.0"), row("joined18", LEGAL_VERSION)]
+    people = [row("real", "2.0.0"), row("fake", "2.0.0"), row("typed", "2.0.0"), row("fake21", "2.1.0"), row("joined18", LEGAL_VERSION)]
     authUsers = {
       real: { email_confirmed_at: "2026-12-21", app_metadata: {} },
       fake: { email_confirmed_at: null, app_metadata: {} },

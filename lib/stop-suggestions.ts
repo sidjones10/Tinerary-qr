@@ -13,7 +13,7 @@ import { tripPath } from "@/lib/trip-link"
 
 export const SUGGESTIONS_PER_PAGE = 3
 
-/** A row of suggested_stops() (migration 149). */
+/** A row of ranked_stops() (migration 150), or of suggested_stops() (149) before it. */
 export interface SuggestedStopRow {
   plan_id: string
   title: string
@@ -23,6 +23,8 @@ export interface SuggestedStopRow {
   weekday: number | null
   /** "19:30" where the plan is. */
   clock: string | null
+  /** From ranked_stops() (migration 150): popular, theirs and buzz in one number, 0 to 1. */
+  score?: number
 }
 
 export interface SuggestedStop {
@@ -127,11 +129,17 @@ export function isFirstPlan(cards: DiscoverCardData[], place: string): boolean {
   })
 }
 
+/** What suiting the plan's days (or an event's time) is worth next to the database's score. */
+const SUITS = 0.1
+/** Without a score, how many plans have it: the same curve stop_scores() uses. */
+const byPlans = (plans: number) => (0.5 * 3 * (plans - 1)) / (3 * (plans - 1) + 4)
+
 /**
- * What to suggest, best first: stops in the most plans; then, among equals,
- * ones that suit this plan's days (or an event's time); then discover's order.
- * Suiting only moves a stop up or down, it never hides one. Stops already in
- * the plan are left out.
+ * What to suggest, best first. The order is the database's score (migration
+ * 150: how popular a stop is, what this person likes, buzz words), nudged by
+ * whether it suits this plan's days or an event's time; ties go to the stop in
+ * more plans, then discover's order. Suiting never hides a stop. Stops already
+ * in the plan are left out.
  */
 export function suggestStops(plans: DiscoverCardData[], rows: SuggestedStopRow[], draft: Editing): SuggestedStop[] {
   const rank = new Map(plans.map((plan, i) => [plan.id, i]))
@@ -180,10 +188,17 @@ export function suggestStops(plans: DiscoverCardData[], rows: SuggestedStopRow[]
       day: isTrip ? (day ?? theirDay ?? emptiest(draft.days)) : 0,
       because: isTrip && sure && day !== null ? WEEKDAYS[weekdayOf(fits!)!] : null,
     }
-    return { stop, suits, order: rank.get(lead.plan_id)! }
+    const scored = found.map((row) => row.score).filter((score): score is number => typeof score === "number")
+    const points = (scored.length ? Math.max(...scored) : byPlans(found.length)) + suits * SUITS
+    return { stop, points, order: rank.get(lead.plan_id)! }
   })
   // Sorting keeps the order within a plan, which is its maker's own.
-  return list.sort((a, b) => b.stop.plans - a.stop.plans || b.suits - a.suits || a.order - b.order).map((entry) => entry.stop)
+  return list.sort((a, b) => b.points - a.points || b.stop.plans - a.stop.plans || a.order - b.order).map((entry) => entry.stop)
+}
+
+/** Three at a time, going round: the list never grows, and after the last comes the first. */
+export function threeFrom<T>(stops: T[], start: number): T[] {
+  return stops.length <= SUGGESTIONS_PER_PAGE ? stops : Array.from({ length: SUGGESTIONS_PER_PAGE }, (_, i) => stops[(start + i) % stops.length])
 }
 
 /**

@@ -4,8 +4,8 @@
  * 30 days' notice of material changes. If the email goes out later than
  * that, move this date by the same number of days.
  */
-/** 2.1.0 raised the minimum age from 13 to 18 (24 Dec 2026), before 2.0.0 took effect. */
-export const LEGAL_VERSION = "2.1.0"
+/** 2.1.0 raised the minimum age from 13 to 18 (24 Dec 2026), before 2.0.0 took effect. 2.2.0 says how suggested stops are ordered. */
+export const LEGAL_VERSION = "2.2.0"
 export const LEGAL_EFFECTIVE = "27 january 2027"
 export const LEGAL_EFFECTIVE_ISO = "2027-01-27"
 

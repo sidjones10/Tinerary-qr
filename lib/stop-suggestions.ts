@@ -63,6 +63,24 @@ export function stopKey(title: string): string {
   return name.replace(/^(breakfast|brunch|lunch|dinner|drinks|coffee) at /, "").replace(/^the /, "") || name
 }
 
+// When and how, not where: "at opening", "at sunset", "again".
+const WHEN = new Set(
+  ("a an the and at in on of to by for from with over early late first last again opening closing sunrise sunset dawn dusk dark morning afternoon evening night midday noon " +
+    "walk visit see explore live el la los las de del").split(" "),
+)
+
+/**
+ * The same place under slightly different names: "Carara National Park" and
+ * "Carara National Park at opening", "Orotina fruit stands" and "Fruit stands
+ * in Orotina". Two words at least have to be left to go by, so "night market"
+ * and "market" stay apart.
+ */
+export function sameStopKey(title: string): string {
+  const key = stopKey(title)
+  const words = [...new Set(key.split(" ").filter((word) => !WHEN.has(word)))]
+  return words.length < 2 ? key : words.sort().join(" ")
+}
+
 const EVERYDAY = new Set(
   ("a an and at the to of on in our my for with up out off " +
     "arrive arrival home head hotel hostel motel airbnb airport flight fly drive travel pack unpack leave return check checkin checkout get ready go " +
@@ -71,11 +89,14 @@ const EVERYDAY = new Set(
     "day night morning afternoon evening big quick late early first last welcome farewell goodbye recovery clean town stop").split(" "),
 )
 const ON_THE_ROAD = /^(check ?in|check ?out|fly|flight|land|leave|leaving|arrive|arrival|back (to|in|home)|return|head home|get to|drive (to|home|back)|shuttle|travel)\b|\b(airport|airbnb|check ?in|check ?out)\b/
+/** Errands with a car, a bag or a shop: "pick up the car in San José", "groceries in Oakdale". */
+const ERRAND =
+  /\b(pick ?up|collect|drop ?off|return) (the |your |our |a )?(rental |hire )?(car|van|truck|rv|keys?|bags?|luggage)\b|\b(car|van) (rental|hire)\b|\brental (car|van)\b|\b(then|and) the drive (back|home)\b|\bgas\b|\bgroceries\b|^(back toward|drive from|check into|bus to|sleeper bus|pack|clean up)\b/
 
 /** "dinner", "hotel check in", "get to JFK": true of anyone's trip, and no help on yours. */
 export function isEveryday(title: string): boolean {
   const name = plain(title)
-  return !name || ON_THE_ROAD.test(name) || name.split(" ").every((word) => EVERYDAY.has(word))
+  return !name || ON_THE_ROAD.test(name) || ERRAND.test(name) || name.split(" ").every((word) => EVERYDAY.has(word))
 }
 
 /** "Tlacolula Sunday market" is on a Sunday whatever date the plan has. */
@@ -160,11 +181,11 @@ const byPlans = (plans: number) => (0.5 * 3 * (plans - 1)) / (3 * (plans - 1) + 
  */
 export function suggestStops(plans: DiscoverCardData[], rows: SuggestedStopRow[], draft: Editing, wide = false): SuggestedStop[] {
   const rank = new Map(plans.map((plan, i) => [plan.id, i]))
-  const have = new Set(draft.days.flatMap((day) => day.stops.map((stop) => stopKey(stop.name))).filter(Boolean))
+  const have = new Set(draft.days.flatMap((day) => day.stops.map((stop) => sameStopKey(stop.name))).filter(Boolean))
   const groups = new Map<string, SuggestedStopRow[]>()
   for (const row of rows) {
     if (!rank.has(row.plan_id) || isEveryday(row.title) || findStreetAddress(row.title)) continue
-    const key = stopKey(row.title)
+    const key = sameStopKey(row.title)
     if (have.has(key)) continue
     const same = groups.get(key) ?? []
     // Twice in one plan is still one plan.
@@ -181,7 +202,7 @@ export function suggestStops(plans: DiscoverCardData[], rows: SuggestedStopRow[]
     return eventAt !== null && at !== null && Math.abs(at - eventAt) <= NEAR_MINUTES
   }
 
-  const list = [...groups.entries()].map(([key, found]) => {
+  const list = [...groups.values()].map((found) => {
     const byRank = [...found].sort((a, b) => rank.get(a.plan_id)! - rank.get(b.plan_id)!)
     const lead = byRank[0]
     const said = weekdayInTitle(lead.title)
@@ -197,7 +218,7 @@ export function suggestStops(plans: DiscoverCardData[], rows: SuggestedStopRow[]
     const sure = said !== null || (byRank.length > 1 && byRank.every((row) => row.weekday !== null && row.weekday === lead.weekday))
     const theirDay = lead.day_number !== null && lead.day_number <= draft.days.length ? lead.day_number - 1 : null
     const stop: SuggestedStop = {
-      key,
+      key: stopKey(lead.title),
       title: lead.title,
       area: lead.area || town,
       town,
@@ -208,7 +229,9 @@ export function suggestStops(plans: DiscoverCardData[], rows: SuggestedStopRow[]
       because: isTrip && sure && day !== null ? WEEKDAYS[weekdayOf(fits!)!] : null,
     }
     const scored = found.map((row) => row.score).filter((score): score is number => typeof score === "number")
-    const points = (scored.length ? Math.max(...scored) : byPlans(found.length)) + suits * SUITS
+    // The database scores each name on its own, so people who typed it differently are counted here.
+    const people = new Set(found.map((row) => plans[rank.get(row.plan_id)!].author.id)).size
+    const points = (scored.length ? Math.max(...scored, byPlans(people)) : byPlans(found.length)) + suits * SUITS
     return { stop, points, order: rank.get(lead.plan_id)! }
   })
   // Sorting keeps the order within a plan, which is its maker's own.

@@ -9,6 +9,7 @@ import {
   isEveryday,
   isFirstPlan,
   isWide,
+  sameStopKey,
   plansForPlace,
   stopKey,
   suggestStops,
@@ -75,6 +76,24 @@ describe("the same stop, and stops that are no help", () => {
   it("leaves out what is on anyone's trip", () => {
     for (const t of ["Dinner", "Hotel Check In", "head home", "Get to JFK", "Check in, Marigny Airbnb", "Back to Almaty", "Eat", "recovery brunch"]) expect(isEveryday(t), t).toBe(true)
     for (const t of ["Night Market", "Mezcaloteca", "Swamp tour", "Drinks on Rainey Street", "Landmark Theatre", "Big brunch on Larimer"]) expect(isEveryday(t), t).toBe(false)
+  })
+
+  it("leaves out errands, and keeps places that only mention the drive", () => {
+    for (const errand of ["Pick up the car in San José", "Return van, fly home", "Land at MSY, pick up van", "Drive from SJO to San Mateo", "Back toward the airport", "Coffee + gas in Portland", "Groceries in Oakdale", "Long breakfast, then the drive back", "Sleeper bus to Hà Giang", "Check into a cabin on the creek"])
+      expect(isEveryday(errand), errand).toBe(true)
+    for (const real of ["Whataburger on the drive home", "Zilker Park before the drive home", "Train to Ella", "Ross Maxwell Scenic Drive", "Hays Street Bridge at sunset", "Strawberry stands on the way down", "Vegas neon museum"])
+      expect(isEveryday(real), real).toBe(false)
+  })
+
+  it("puts one place typed two ways together, and keeps different ones apart", () => {
+    for (const [a, b] of [["Carara National Park", "Carara National Park at opening"], ["South Pointe Park", "South Pointe Park at sunset"], ["Orotina fruit stands", "Fruit stands in Orotina"], ["Tunnel View", "Sunset at Tunnel View again"], ["Frenchmen Street music", "Live music on Frenchmen Street"]])
+      expect(sameStopKey(a), a).toBe(sameStopKey(b))
+    for (const [a, b] of [["Night market", "Market"], ["Tacos in Roma Norte", "Walk Roma Norte"], ["Kolsai Lake 1", "Hike to Kolsai Lake 2"], ["Museo del Jade", "Museo Frida Kahlo"], ["Central Park", "Central Park Zoo"], ["Hatteras Lighthouse", "Bodie Island Lighthouse"]])
+      expect(sameStopKey(a), a).not.toBe(sameStopKey(b))
+    const [stop, ...rest] = suggestStops(PLANS, [row(10, "Monte Albán ruins at opening", { score: 0 }), row(11, "Monte Albán ruins", { score: 0 }), row(10, "Itanoní", { score: 0.1 })], trip())
+    expect(stop).toMatchObject({ title: "Monte Albán ruins at opening", plans: 2 })
+    expect(rest).toHaveLength(1)
+    expect(suggestStops(PLANS, [row(10, "Monte Albán ruins at opening")], trip({ days: days(["monte alban ruins"]) }))).toEqual([])
   })
 
   it("a street address in a name is never suggested", () => {

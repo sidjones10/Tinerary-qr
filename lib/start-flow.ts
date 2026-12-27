@@ -29,6 +29,8 @@ export interface PlanStop {
   note: string
   /** Anything an older draft kept on the stop that this screen does not edit. Carried, never shown. */
   extra?: Record<string, unknown>
+  /** Story 116: the public plan this stop was suggested from. */
+  from?: string
 }
 
 export interface PlanDay {
@@ -422,6 +424,8 @@ export function isValidDraft(value: unknown): boolean {
   return Array.isArray(d.stops) && d.stops.every(isStop)
 }
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
 const fillStop = (s: any): PlanStop => ({
   id: s.id,
   name: s.name,
@@ -429,6 +433,7 @@ const fillStop = (s: any): PlanStop => ({
   address: typeof s.address === "string" ? s.address : "",
   note: typeof s.note === "string" ? s.note : "",
   ...(s.extra && typeof s.extra === "object" ? { extra: s.extra } : {}),
+  ...(typeof s.from === "string" && UUID.test(s.from) ? { from: s.from } : {}),
 })
 
 /** A stored draft in today's shape, or null when it is not a draft. Older drafts are brought forward, not dropped. */
@@ -492,6 +497,7 @@ export interface SentStop {
   date?: string
   /** Carried from a draft made in the old form. */
   requireRsvp?: boolean
+  suggestedFrom?: string
 }
 
 /** The stops as they are stored: named ones only, each on its own day. */
@@ -509,6 +515,7 @@ export function stopsToSend(draft: Pick<PlanDraft, "kind" | "date" | "days">): S
           ...(draft.kind === "trip" ? { day: `Day ${index + 1}` } : {}),
           ...(date ? { date } : {}),
           ...(s.extra?.requireRsvp === true ? { requireRsvp: true } : {}),
+          ...(s.from ? { suggestedFrom: s.from } : {}),
         }
       }),
   )

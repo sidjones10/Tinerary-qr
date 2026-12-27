@@ -314,7 +314,7 @@ export function tripChanges(draft: PlanDraft, originalStopIds: string[], opts: {
       } else if (existing && UUID.test(stop.id)) {
         update.push({ id: stop.id, values })
         addresses.push({ id: stop.id, address: stop.address.trim() })
-      } else insert.push(values)
+      } else insert.push({ ...values, ...(stop.from ? { suggested_from: stop.from } : {}) })
     }
   })
   return {

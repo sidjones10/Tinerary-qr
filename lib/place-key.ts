@@ -85,6 +85,19 @@ export function samePlace(a: PlaceKey | null, b: PlaceKey | null): boolean {
   return !a.region || !b.region || a.region === b.region
 }
 
+/** Every state, province and country typed after the town: "San Mateo, Alajuela, Costa Rica" is in both. */
+export function placeRegions(location: string | null | undefined): string[] {
+  const parts = (location ?? "").split(",").map((part) => part.trim()).filter((part) => clean(part))
+  const start = parts.findIndex((part) => !/^\d/.test(part))
+  return start < 0 ? [] : parts.slice(start + 1).map(regionName)
+}
+
+/** "Costa Rica" or "TX" as a state or country, when that is all that was typed. */
+export function placeAsRegion(location: string | null | undefined): string | null {
+  const parts = (location ?? "").split(",").filter((part) => clean(part))
+  return parts.length === 1 && !/^\s*\d/.test(parts[0]) ? regionName(parts[0]) : null
+}
+
 /** The town as it goes in a link: "new york" is "new-york". */
 export function placeSlug(key: PlaceKey | null): string {
   return (key?.town ?? "")

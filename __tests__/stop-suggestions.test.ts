@@ -8,6 +8,7 @@ import {
   fromText,
   isEveryday,
   isFirstPlan,
+  isWide,
   plansForPlace,
   stopKey,
   suggestStops,
@@ -34,6 +35,24 @@ describe("which plans", () => {
     expect(plansForPlace(cards, "Oaxaca, Mexico", { userId: ME, planId: id(11) }).map((c) => c.id)).toEqual([id(10), id(12)])
     expect(plansForPlace(cards, "Paris, France", { userId: null, planId: null })).toEqual([])
     expect(plansForPlace(cards, "", { userId: null, planId: null })).toEqual([])
+  })
+
+  it("a country or state brings in every town in it, and each stop says its town", () => {
+    const cards = [card(30, "San José, Costa Rica"), card(31, "San Mateo, Alajuela, Costa Rica"), card(32, "Costa Rica"), card(33, "Austin, TX"), card(34, "New York, NY"), card(35, "Buffalo, NY"), card(36, "San Mateo, CA")]
+    const at = (place: string) => plansForPlace(cards, place, { userId: null, planId: null }).map((c) => c.id)
+    expect(at("Costa Rica")).toEqual([id(30), id(31), id(32)])
+    expect(at("costa rica ")).toEqual(at("Costa Rica"))
+    expect(at("Texas")).toEqual([id(33)])
+    expect(at("TX")).toEqual([id(33)])
+    // The city, not the state, and not a town of another country.
+    expect(at("New York")).toEqual([id(34)])
+    expect(at("San Mateo, Costa Rica")).toEqual([id(31)])
+    expect(at("Tamarindo, Costa Rica")).toEqual([])
+    expect([isWide(cards, "Costa Rica"), isWide(cards, "New York"), isWide(cards, "San José, Costa Rica")]).toEqual([true, false, false])
+
+    const [first, second] = suggestStops(cards.slice(0, 3), [row(30, "Mercado Central", { area: "" }), row(32, "Zip lining", { area: "" })], trip(), true)
+    expect(first).toMatchObject({ title: "Mercado Central", town: "San José", area: "San José" })
+    expect(second).toMatchObject({ town: "", area: "" })
   })
 
   it("the first plan: only when nobody has one, and not for a country that has plans in it", () => {
@@ -101,7 +120,7 @@ describe("the order", () => {
 })
 
 describe("adding one", () => {
-  const stop = (over = {}) => ({ key: "k", title: "Itanoní", area: "Oaxaca", time: "", plans: 1, from: { id: id(10), name: "maya", href: "/p/x" }, day: 0, because: null, ...over })
+  const stop = (over = {}) => ({ key: "k", title: "Itanoní", area: "Oaxaca", time: "", town: "", plans: 1, from: { id: id(10), name: "maya", href: "/p/x" }, day: 0, because: null, ...over })
   const names = (list: PlanDay[]) => list.map((d) => d.stops.map((s) => s.name))
 
   it("fills an empty slot, else goes in time order, else last", () => {

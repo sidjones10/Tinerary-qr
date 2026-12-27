@@ -12,6 +12,7 @@ import {
   firstPlanTitle,
   fromText,
   isFirstPlan,
+  isWide,
   plansForPlace,
   suggestStops,
   suggestTitle,
@@ -78,6 +79,7 @@ export function SuggestedStops({
   }, [hasPlace, plans])
 
   const sources = useMemo(() => (plans && !isLoading ? plansForPlace(plans.cards, place, { userId, planId }) : []), [plans, isLoading, place, userId, planId])
+  const wide = useMemo(() => !!plans && isWide(plans.cards, place), [plans, place])
   const ids = sources.map((plan) => plan.id).join()
 
   useEffect(() => {
@@ -110,7 +112,7 @@ export function SuggestedStops({
   }, [ids])
 
   const { kind, date, days } = draft
-  const stops = useMemo(() => (found && found.ids === ids ? suggestStops(sources, found.rows, { kind, date, days }) : []), [found, ids, sources, kind, date, days])
+  const stops = useMemo(() => (found && found.ids === ids ? suggestStops(sources, found.rows, { kind, date, days }, wide) : []), [found, ids, sources, kind, date, days, wide])
   const open = stops.length > 0 && !hidden
 
   useEffect(() => {
@@ -182,6 +184,7 @@ export function SuggestedStops({
               <div className="flex min-w-0 flex-[1_1_11em] flex-col">
                 <span className="as-typed break-words text-base font-semibold leading-[22px]">{stop.title}</span>
                 <span className="text-[13px] leading-[18px] text-brand-muted">
+                  {stop.town && <span className="as-typed">{stop.town} · </span>}
                   {stop.plans > 1 && `in ${stop.plans} plans · `}from{" "}
                   <a
                     href={stop.from.href}

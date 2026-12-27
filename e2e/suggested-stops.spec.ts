@@ -162,6 +162,16 @@ test("the database's score sets the order, and without scores there are still su
   await expect(rows(page).first()).toContainText("Mezcaloteca")
 })
 
+test("a country suggests stops from its towns, and says which town", async ({ page, context, baseURL }) => {
+  await seed(plan({ place: "Mexico" }))
+  await signIn(context, baseURL!)
+  await page.goto(`/start/plan?draft=${DRAFT}`)
+  await expect(panel(page).getByRole("heading")).toHaveText("people who planned Mexico added these")
+  await expect(rows(page).first()).toContainText("Oaxaca · ")
+  expect(await overflow(page)).toBeLessThanOrEqual(0)
+  await shot(page, "5-country", '[data-suggested="stops"]')
+})
+
 test("hide is remembered", async ({ page, context, baseURL }) => {
   await seed()
   await signIn(context, baseURL!)

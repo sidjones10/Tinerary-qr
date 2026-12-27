@@ -5,7 +5,7 @@
  * rule place mode uses (lib/place-key.ts).
  */
 import { placeWord, type DiscoverCardData } from "@/lib/discover"
-import { placeKey, samePlace } from "@/lib/place-key"
+import { placeAsRegion, placeKey, placeRegions, samePlace } from "@/lib/place-key"
 import { newStop, type PlanDay, type PlanDraft } from "@/lib/start-flow"
 import { findStreetAddress } from "@/lib/stop-address"
 import { parseClockTime } from "@/lib/stop-times"
@@ -31,6 +31,8 @@ export interface SuggestedStop {
   key: string
   title: string
   area: string
+  /** The town of the plan it is from, when the place is a whole state or country. */
+  town: string
   time: string
   /** How many plans have this stop. */
   plans: number
@@ -110,23 +112,38 @@ const minutes = (time: string | null) => {
 /** An event's stops this close to its start are near its time. */
 const NEAR_MINUTES = 120
 
+/** The same town. "San Mateo, Costa Rica" is also "San Mateo, Alajuela, Costa Rica". */
+function sameTown(a: string, b: string | null): boolean {
+  const [one, other] = [placeKey(a), placeKey(b)]
+  if (samePlace(one, other)) return true
+  const theirs = placeRegions(b)
+  return !!one && one.town === other?.town && placeRegions(a).some((region) => theirs.includes(region))
+}
+
+/** Plans in the town typed; or, when it is a state or country ("Costa Rica"), in any of its towns. */
+function inPlace<T extends { location: string | null }>(cards: T[], place: string): { cards: T[]; wide: boolean } {
+  const town = cards.filter((card) => sameTown(place, card.location))
+  const region = placeAsRegion(place)
+  if (!region) return { cards: town, wide: false }
+  const towns = cards.filter((card) => placeRegions(card.location).includes(region))
+  // "New York" is a town first. "Costa Rica" keeps plans that say only that too.
+  return town.some((card) => placeRegions(card.location).length > 0) || !towns.length ? { cards: town, wide: false } : { cards: cards.filter((card) => town.includes(card) || towns.includes(card)), wide: true }
+}
+
 /** The public plans for this place: not the person's own, not the one being edited, in discover's order. */
 export function plansForPlace(cards: DiscoverCardData[], place: string, own: { userId: string | null; planId: string | null }): DiscoverCardData[] {
-  const key = placeKey(place)
-  return cards.filter((card) => card.id !== own.planId && (!own.userId || card.author.id !== own.userId) && samePlace(key, placeKey(card.location)))
+  return inPlace(cards, place).cards.filter((card) => card.id !== own.planId && (!own.userId || card.author.id !== own.userId))
 }
+
+/** True when the place is a state or country, so a stop has to say which town it is in. */
+export const isWide = (cards: DiscoverCardData[], place: string): boolean => inPlace(cards, place).wide
 
 /**
  * True when no public plan is for this place, so theirs would be the first.
  * A country or state that has plans in its towns ("Mexico") is not a first.
  */
 export function isFirstPlan(cards: DiscoverCardData[], place: string): boolean {
-  const key = placeKey(place)
-  if (!key) return false
-  return !cards.some((card) => {
-    const other = placeKey(card.location)
-    return samePlace(key, other) || other?.region === key.town
-  })
+  return !!placeKey(place) && inPlace(cards, place).cards.length === 0
 }
 
 /** What suiting the plan's days (or an event's time) is worth next to the database's score. */
@@ -141,7 +158,7 @@ const byPlans = (plans: number) => (0.5 * 3 * (plans - 1)) / (3 * (plans - 1) + 
  * more plans, then discover's order. Suiting never hides a stop. Stops already
  * in the plan are left out.
  */
-export function suggestStops(plans: DiscoverCardData[], rows: SuggestedStopRow[], draft: Editing): SuggestedStop[] {
+export function suggestStops(plans: DiscoverCardData[], rows: SuggestedStopRow[], draft: Editing, wide = false): SuggestedStop[] {
   const rank = new Map(plans.map((plan, i) => [plan.id, i]))
   const have = new Set(draft.days.flatMap((day) => day.stops.map((stop) => stopKey(stop.name))).filter(Boolean))
   const groups = new Map<string, SuggestedStopRow[]>()
@@ -173,6 +190,7 @@ export function suggestStops(plans: DiscoverCardData[], rows: SuggestedStopRow[]
     const day = fits ? dayOn(draft, weekdayOf(fits)) : null
     const near = byRank.find(nearEvent)
     const plan = plans[rank.get(lead.plan_id)!]
+    const town = wide && placeAsRegion(plan.location) === null ? placeWord(plan.location) : ""
     const wrongDay = said !== null && !!draft.date && day === null
     const suits = isTrip ? (day !== null ? 1 : wrongDay ? -1 : 0) : (near ? 1 : 0) - (wrongDay ? 1 : 0)
     // Said out loud only when the name says it, or every plan agrees.
@@ -181,7 +199,8 @@ export function suggestStops(plans: DiscoverCardData[], rows: SuggestedStopRow[]
     const stop: SuggestedStop = {
       key,
       title: lead.title,
-      area: lead.area ?? "",
+      area: lead.area || town,
+      town,
       time: (near ?? fits ?? lead).clock ?? "",
       plans: byRank.length,
       from: { id: plan.id, name: plan.author.name, href: tripPath(plan) },

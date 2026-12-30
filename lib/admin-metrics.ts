@@ -17,6 +17,7 @@ export type MetricKey =
   | "links_shared"
   | "shared_link_opens"
   | "guest_answers"
+  | "guest_answers_adopted"
   | "steals"
   | "steal_taps"
   | "steal_screens_finished"
@@ -210,6 +211,11 @@ export const WEEKLY_METRICS: MetricDefinition[] = [
     key: "guest_answers",
     label: "guest answers",
     help: "first answers (i'm in, maybe, can't) from guests without an account. changing an answer isn't a new one.",
+  },
+  {
+    key: "guest_answers_adopted",
+    label: "guest answers moved to an account",
+    help: "answers given with just a first name whose person then signed up or signed in on the same device. counted since story 120, one per plan. someone who signs up on another device isn't seen.",
   },
   {
     key: "steals",

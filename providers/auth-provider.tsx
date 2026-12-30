@@ -4,6 +4,8 @@ import { createContext, useContext, useEffect, useState } from "react"
 import { createClient } from "@/lib/supabase/client"
 import type { User, Session } from "@supabase/supabase-js"
 import { signInWithEmail, ensureProfileExists } from "@/lib/auth-service"
+import { getGuestFirstName } from "@/lib/guest-identity"
+import { settleMyAnswers } from "@/lib/my-answers"
 
 interface AuthContextType {
   user: User | null
@@ -87,6 +89,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     return () => subscription.unsubscribe()
   }, [])
+
+  // Story 120: whichever page they land on after signing in, an answer this
+  // device gave as a guest becomes theirs. Plan pages and home wait for it.
+  useEffect(() => {
+    if (user?.id && getGuestFirstName()) void settleMyAnswers(user.id)
+  }, [user?.id])
 
   const signIn = async (email: string, password: string) => {
     try {

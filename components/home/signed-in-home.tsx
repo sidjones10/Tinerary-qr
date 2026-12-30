@@ -101,8 +101,8 @@ function PlanActions({
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
 
   const who = whosIn(plan, answer)
-  // Being made a co-host doesn't ask "are you in?"; an answer they gave can still be changed.
-  const invited = !plan.isOwner && !(plan.cohost && answer === null)
+  // A co-host isn't asked "are you in?": taking up the invite put them in. A maybe or a can't can still be changed.
+  const invited = !plan.isOwner && !(plan.cohost && (plan.myAnswer === null || plan.myAnswer === "going"))
   // An invitation shows its link once answered, and only when the link opens for other people.
   const canCopy = plan.isOwner || ((answer !== null || plan.cohost) && plan.isPublic)
   // A copy nobody else can open yet: its owner is asked before the link shows.
@@ -320,7 +320,7 @@ export function SignedInHome({ userId }: { userId: string }) {
     setDrafts(null)
     setFailed(false)
     // What is next up shows as soon as it is known; it does not wait for drafts.
-    fetchHomePlans()
+    fetchHomePlans(userId)
       .then((p) => !cancelled && setPlans(p))
       .catch(() => {
         if (cancelled) return

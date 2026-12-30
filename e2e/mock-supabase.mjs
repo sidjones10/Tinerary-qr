@@ -125,6 +125,8 @@ export function startMock() {
       (v) => v.itinerary_id === trip.id && v.invitee_id === user && !v.removed_at && counts(v.joined_via, trip.show_on_discover === true),
     )
   const isCohost = (id, user) => table("itinerary_attendees").some((a) => a.itinerary_id === id && a.user_id === user && a.role === "admin")
+  const planName = (id, user) =>
+    String(table("profiles").find((x) => x.id === user)?.name || "").split(" ")[0] || table("guest_rsvps_adopted").find((a) => a.itinerary_id === id && a.user_id === user)?.first_name || "someone"
   const planRole = (args, user) => {
     const trip = table("itineraries").find((t) => t.id === args?.p_itinerary_id)
     if (!trip) return null
@@ -232,6 +234,8 @@ export function startMock() {
           response: args.p_response,
           joined_via: "share_link",
           held: plan?.ask_before_details === true,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
         })
       return [{ first_name: name, response: args.p_response }]
     },
@@ -255,20 +259,22 @@ export function startMock() {
       const guests = table("guest_rsvps").filter((r) => r.itinerary_id === trip.id)
       const key = (r) => String(r.first_name).replace(/\s+/g, " ").trim().toLowerCase()
       const answer = { accepted: "going", tentative: "maybe", declined: "no" }
-      return [
-        ...table("itinerary_invitations")
+      const accounts = table("itinerary_invitations")
           .filter((v) => v.itinerary_id === trip.id && answer[v.status] && !v.removed_at && counts(v.joined_via, listed))
           .map((v) => {
-            const p = table("profiles").find((x) => x.id === v.invitee_id)
-            return { kind: "account", id: v.id, first_name: String(p?.name || "someone").split(" ")[0], response: answer[v.status], held: !!v.held, possible_duplicate: false, counts: true }
-          }),
+            // Migration 151: the name they typed as a guest here, when the account has none; marked with a guest of the same first name.
+            const first_name = planName(trip.id, v.invitee_id)
+            return { kind: "account", id: v.id, first_name, response: answer[v.status], held: !!v.held, possible_duplicate: guests.some((g) => key(g).split(" ")[0] === first_name.toLowerCase()), counts: true }
+          })
+      return [
+        ...accounts,
         ...guests.map((r) => ({
           kind: "guest",
           id: r.id,
           first_name: r.first_name,
           response: r.response,
           held: !!r.held,
-          possible_duplicate: guests.filter((o) => key(o) === key(r)).length > 1,
+          possible_duplicate: guests.filter((o) => key(o) === key(r)).length > 1 || accounts.some((a) => a.first_name.toLowerCase() === key(r).split(" ")[0]),
           counts: counts(r.joined_via, listed),
         })),
       ].sort((x, y) => Number(y.held) - Number(x.held))
@@ -341,8 +347,27 @@ export function startMock() {
       for (const c of mine) {
         c.claimed_at = new Date().toISOString()
         table("itinerary_attendees").push({ id: randomUUID(), itinerary_id: c.itinerary_id, user_id: user, role: "admin", only_cohost: true })
+        // Migration 151: and in, unless they had answered.
+        const own = table("itinerary_invitations").find((v) => v.itinerary_id === c.itinerary_id && v.invitee_id === user)
+        if (!own) table("itinerary_invitations").push({ id: randomUUID(), itinerary_id: c.itinerary_id, invitee_id: user, status: "accepted", joined_via: "owner", created_at: c.claimed_at, updated_at: c.claimed_at })
+        else if (own.status === "pending") Object.assign(own, { status: "accepted", updated_at: c.claimed_at })
       }
       return mine.length
+    },
+    // Migration 151 (story 120): this device's guest answers become the account's, then co-host invites.
+    my_answers_settle: (args, user) => {
+      if (!user) return 0
+      const rows = table("guest_rsvps")
+      const mine = rows.filter((g) => args?.p_guest_token && g.guest_token === args.p_guest_token && table("itineraries").find((t) => t.id === g.itinerary_id)?.user_id !== user)
+      for (const g of mine) {
+        const status = { going: "accepted", maybe: "tentative", no: "declined" }[g.response]
+        const own = table("itinerary_invitations").find((v) => v.itinerary_id === g.itinerary_id && v.invitee_id === user)
+        if (!own) table("itinerary_invitations").push({ id: randomUUID(), itinerary_id: g.itinerary_id, invitee_id: user, status, joined_via: g.joined_via, held: !!g.held, created_at: g.created_at, updated_at: g.updated_at })
+        else if (own.status === "pending" || String(own.updated_at) < String(g.updated_at)) Object.assign(own, { status, updated_at: g.updated_at })
+        table("guest_rsvps_adopted").push({ ...g, user_id: user })
+        rows.splice(rows.indexOf(g), 1)
+      }
+      return mine.length + builtIn.cohost_invites_claim(args, user)
     },
     trip_answer_remove: (args, user) => {
       if (args?.p_kind === "guest") return builtIn.guest_rsvp_remove({ p_id: args.p_id }, user)
@@ -382,8 +407,13 @@ export function startMock() {
       const listed = trip.show_on_discover === true
       const role = planRole(args, user)
       const inside = role === "owner" || role === "group"
-      const rows = table("guest_rsvps").filter((r) => r.itinerary_id === args?.p_itinerary_id && counts(r.joined_via, listed))
-      const mine = (r) => Boolean(args?.p_guest_token) && r.guest_token === args.p_guest_token
+      const rows = [
+        ...table("itinerary_invitations")
+          .filter((v) => v.itinerary_id === trip.id && ["accepted", "tentative", "declined"].includes(v.status) && !v.removed_at && v.invitee_id !== trip.user_id && counts(v.joined_via, listed))
+          .map((v) => ({ first_name: planName(trip.id, v.invitee_id), response: { accepted: "going", tentative: "maybe", declined: "no" }[v.status], held: v.held, user: v.invitee_id })),
+        ...table("guest_rsvps").filter((r) => r.itinerary_id === args?.p_itinerary_id && counts(r.joined_via, listed)),
+      ]
+      const mine = (r) => (r.user ? r.user === user : Boolean(args?.p_guest_token) && r.guest_token === args.p_guest_token)
       // Counts (empty names) for someone who may answer but isn't on the plan.
       if (!role || !(inside || shareOk(trip, args?.p_share_token) || rows.some(mine))) return []
       // Migration 137 (story 69): on the plan is not enough. Names go to the

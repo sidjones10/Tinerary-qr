@@ -116,6 +116,7 @@ describe("weekly report", () => {
       "links copied or shared",
       "shared links opened by someone logged out",
       "guest answers",
+      "guest answers moved to an account",
       "steals",
       "tapped steal, signed out",
       "finished the steal screen",

@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { claimCohostInvites } from "@/lib/cohosts"
 import { chooseScreen, isOpening } from "@/lib/first-screen"
 import { fetchOpening, logAppOpen } from "@/lib/first-screen-data"
+import { settleMyAnswers } from "@/lib/my-answers"
 import { forgetWaitingFor, listWaiting } from "@/lib/pending-confirm"
 
 /** Home shows after this long if the answer hasn't come. */
@@ -48,9 +48,8 @@ export function useFirstScreen(user: { id: string; email?: string } | null): boo
       else setShowHome(true)
     }
     const timer = setTimeout(() => finish(null), GIVE_UP_MS)
-    // Story 118: a plan they were made a co-host of by email counts from now.
-    claimCohostInvites()
-      .catch(() => 0)
+    // A plan they answered as a guest here, or were made a co-host of by email, counts from now.
+    settleMyAnswers(userId)
       .then(fetchOpening)
       .then(finish)
     return () => {

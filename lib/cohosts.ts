@@ -125,9 +125,3 @@ export function creditLine(credit: StopCredits[string] | undefined): string | nu
   if (!credit) return null
   return [credit.addedBy && `added by ${credit.addedBy}`, credit.editedBy && `edited by ${credit.editedBy}`].filter(Boolean).join(" · ") || null
 }
-
-/** Takes up any plan this person was made a co-host of by email. Returns how many. */
-export async function claimCohostInvites(): Promise<number> {
-  const { data, error } = await createClient().rpc("cohost_invites_claim")
-  return error ? 0 : Number(data) || 0
-}

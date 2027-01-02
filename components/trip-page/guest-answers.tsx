@@ -8,7 +8,7 @@ import { RemoveButton } from "./remove-button"
  * For the person who made the plan (story 91): every answer, from people
  * with an account and people who gave just a first name, with "remove"
  * beside each. Answers waiting for an ok ("ask me before a new person sees
- * details") come first, with "let them in". Two devices using the same name are both
+ * details") come first, with "let them in". Two guests, or a guest and an account, with one name are both
  * kept and marked.
  */
 export function PlanAnswers({

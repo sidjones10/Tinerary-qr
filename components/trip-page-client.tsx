@@ -14,10 +14,11 @@ import { EventPrivate } from "@/components/event-private"
 import { stolenFromHref } from "@/lib/trip-delete"
 import { TripPageSkeleton, TripPageView, type TripCredit, type TripPageTrip } from "@/components/trip-page/trip-page-view"
 import { useTripRsvp } from "@/components/trip-page/use-trip-rsvp"
+import { settleMyAnswers } from "@/lib/my-answers"
 import { answerFromParam, visitorKind } from "@/lib/trip-page"
 import { currentSharePass, rememberSharePass } from "@/lib/share-pass"
 import { toPlanAccess, type PlanAccess } from "@/lib/plan-access"
-import { claimCohostInvites, COHOST_PARAM, creditLine, creditMap, type StopCredits } from "@/lib/cohosts"
+import { COHOST_PARAM, creditLine, creditMap, type StopCredits } from "@/lib/cohosts"
 import { logGrowthEvent } from "@/lib/growth"
 import { notePlanOpened } from "@/lib/sitting-plan"
 import { censorText } from "@/lib/content-moderation"
@@ -534,14 +535,19 @@ export function TripPageClient({
   // is never cached, so opening the link shows the plan as last saved, and a
   // friend who comes back to a page left open gets it read again, quietly.
   const [refresh, setRefresh] = useState(0)
-  // Story 118: made a co-host by email. Taken up here, then the plan is read
-  // again (a private one opens for them now).
+  // Made a co-host by email (story 118), or answered here as a guest before
+  // signing in (story 120). Taken up here, then the plan is read again (a
+  // private one opens for them now). "are you in?" waits until this is done.
   const [claims, setClaims] = useState(0)
+  const [settledFor, setSettledFor] = useState<string | null>(null)
+  const settled = !user || settledFor === user.id
   useEffect(() => {
     if (!user?.id) return
     let cancelled = false
-    claimCohostInvites().then((n) => {
-      if (n > 0 && !cancelled) setClaims((c) => c + 1)
+    settleMyAnswers(user.id).then((n) => {
+      if (cancelled) return
+      if (n > 0) setClaims((c) => c + 1)
+      setSettledFor(user.id)
     })
     return () => {
       cancelled = true
@@ -784,7 +790,7 @@ export function TripPageClient({
   const rsvp = useTripRsvp({
     tripId: id,
     signedIn: !!user,
-    enabled: ready && isValidUUID(id) && access !== null,
+    enabled: ready && settled && isValidUUID(id) && access !== null,
     // An answer in the address comes from an email invitation; it is taken
     // only from someone who may answer.
     initialAnswer: answersOpen && arrival?.hasInviteParam && access?.can_answer ? (arrival.answer ?? null) : null,
@@ -796,7 +802,7 @@ export function TripPageClient({
   const myAnswer = rsvp.rows?.find((r) => r.is_you)?.response ?? ""
   // Asked again when this viewer's answer changes (it may put them on the plan).
   useEffect(() => {
-    if (!event?.id || !isValidUUID(event.id) || authLoading || !arrival) return
+    if (!event?.id || !isValidUUID(event.id) || authLoading || !arrival || !settled) return
     let cancelled = false
     createClient()
       .rpc("plan_access", { p_itinerary_id: event.id, p_guest_token: user ? null : getGuestToken(), p_share_token: pass })
@@ -806,7 +812,7 @@ export function TripPageClient({
     return () => {
       cancelled = true
     }
-  }, [event?.id, user?.id, authLoading, pass, myAnswer, refresh, claims]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [event?.id, user?.id, authLoading, settled, pass, myAnswer, refresh, claims]) // eslint-disable-line react-hooks/exhaustive-deps
   const [addresses, setAddresses] = useState<Record<string, string>>({})
   useEffect(() => {
     if (!event?.id || !isValidUUID(event.id) || authLoading || !arrival) return
@@ -857,7 +863,8 @@ export function TripPageClient({
 
   const kind = visitorKind({
     isOwner,
-    canAnswer: access?.can_answer === true,
+    // Not before their answers are read: someone who has answered is never asked again, even for a moment.
+    canAnswer: settled && access?.can_answer === true && rsvp.rows !== null,
     answersOpen,
   })
   // Story 91: on the plan (owner, share link, added by the owner) or not.

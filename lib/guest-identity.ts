@@ -30,6 +30,15 @@ export function getGuestToken(): string | null {
   }
 }
 
+/** The device token if there is one. Never makes one. */
+export function knownGuestToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
 export function getGuestFirstName(): string {
   try {
     return localStorage.getItem(NAME_KEY) ?? ""

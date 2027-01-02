@@ -99,7 +99,7 @@ export async function setAskFirst(tripId: string, on: boolean): Promise<void> {
   if (error) throw new Error("not changed")
 }
 
-/** "2 answers use the same name …", over the guest answers in the list. */
+/** "2 answers use the same name …", over every answer in the list. */
 export function planDuplicateNote(answers: PlanAnswer[]): string {
   const n = answers.filter((a) => a.possibleDuplicate).length
   if (n === 0) return ""

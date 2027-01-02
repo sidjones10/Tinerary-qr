@@ -8,7 +8,7 @@ Checked against the code on `main` at cfc793c (story 103), the Vercel project's 
 
 | # | question | draft today | why it matters |
 | --- | --- | --- | --- |
-| 1 | Effective date and notice | 27 january 2027, with the "what changed" email sent by 28 Dec (Sid, 23 Dec) | The 9 Feb 2026 terms (§18) and privacy page (§14) promised **at least 30 days' notice by email** of material changes. Publishing sooner may break that promise. |
+| 1 | Effective date and notice | 3 february 2027, with the "what changed" email sent by 4 Jan (Sid, 1 Jan 2027) | The 9 Feb 2026 terms (§18) and privacy page (§14) promised **at least 30 days' notice by email** of material changes. Publishing sooner may break that promise. |
 | 2 | Is Tinerary LLC a formed Texas LLC? | no, not formed (Sid, 23 Dec). The pages now say an individual runs tinerary | If it isn't formed yet, the operator line and every "Tinerary LLC" must change. |
 | 3 | Contact address | support@tinerary.com (the footer's address) | The old pages used legal@tinerary.app. Nothing in the code shows that mailbox exists. Whichever is used must be read. |
 | 4 | Age | 18+, or older where local law says so (Sid, 24 Dec 2026; the first draft said 13+) | The old per-country table (EEA 16, Korea 14, Brazil 18) is gone. The Texas SCOPE Act (HB 18) question from story 94 is still open: tinerary has no age field on the quick sign-ups. A lawyer should decide this. |
@@ -102,7 +102,7 @@ Send only after the reviewer's yes, through the admin bulk email flow (preview, 
 >
 > hi [first name],
 >
-> we rewrote tinerary's terms and privacy page so they describe what tinerary really does. the new versions take effect on 27 january 2027.
+> we rewrote tinerary's terms and privacy page so they describe what tinerary really does. the new versions take effect on 3 february 2027.
 >
 > - tinerary is free. there is nothing to buy on it today. if that changes, we will tell you first.
 > - we took out paid plans, bookings, payments and location tracking. tinerary has none of them.
@@ -110,7 +110,7 @@ Send only after the reviewer's yes, through the admin bulk email flow (preview, 
 > - disputes in the united states of america still go to arbitration in san antonio. the new terms say each person's claim is handled on its own, and that either side can use small claims court instead.
 > - we list every email we send and how to stop each one, and how deleting a plan or your account works.
 >
-> you don't need to do anything. if you keep using tinerary after 27 january, the new terms apply. if you'd rather not, you can delete your account in settings.
+> you don't need to do anything. if you keep using tinerary after 3 february, the new terms apply. if you'd rather not, you can delete your account in settings.
 >
 > [read the terms] [read the privacy page]
 >

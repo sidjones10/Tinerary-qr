@@ -2,7 +2,7 @@
 
 # terms of service
 
-effective 27 january 2027 · version 2.2.0
+effective 3 february 2027 · version 2.2.0
 
 **tinerary is free. there is nothing to buy on it today. if that changes, we will tell you first.**
 
@@ -143,7 +143,7 @@ Tinerary, San Antonio, Texas. Email [support@tinerary.com](mailto:support@tinera
 
 # privacy policy
 
-effective 27 january 2027 · version 2.2.0
+effective 3 february 2027 · version 2.2.0
 
 **we collect what it takes to plan things together, and nothing to sell. we don’t sell your information, we don’t show ads, and we don’t track where you are.**
 

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import * as Menu from "@radix-ui/react-dropdown-menu"
 import * as Radio from "@radix-ui/react-radio-group"
 import { Check } from "lucide-react"
-import { nearNote, OPEN_ON_CHOICES, type HomeCity, type OpenOn } from "@/lib/first-screen"
+import { nearNote, OPEN_ON_CHOICES, OPEN_ON_DEFAULT, type HomeCity, type OpenOn } from "@/lib/first-screen"
 import { cityFor, fetchOpening, saveOpenOn } from "@/lib/first-screen-data"
 import { useAuth } from "@/providers/auth-provider"
 import { cn } from "@/lib/utils"
@@ -14,9 +14,6 @@ import { cn } from "@/lib/utils"
  * same three choices in settings and under "more" in full-screen discover.
  * Each choice saves as it is tapped.
  */
-const key = (value: OpenOn) => value ?? "next"
-const fromKey = (value: string): OpenOn => OPEN_ON_CHOICES.find((choice) => key(choice.value) === value)?.value ?? null
-
 function useOpenOn(userId: string | null) {
   // Undefined until the account answers: nothing is ticked before that.
   const [openOn, setOpenOn] = useState<OpenOn | undefined>(undefined)
@@ -28,7 +25,7 @@ function useOpenOn(userId: string | null) {
     let cancelled = false
     fetchOpening().then((opening) => {
       if (cancelled) return
-      setOpenOn((now) => (now === undefined ? (opening?.openOn ?? null) : now))
+      setOpenOn((now) => (now === undefined ? (opening?.openOn ?? OPEN_ON_DEFAULT) : now))
       setCity(cityFor(opening))
     })
     return () => {
@@ -63,15 +60,15 @@ export function OpenOnSettings() {
         <p className="mb-3 text-sm text-brand-muted">what you see first when you open tinerary</p>
         <Radio.Root
           aria-labelledby="open-on"
-          value={openOn === undefined ? "" : key(openOn)}
-          onValueChange={(value) => void pick(fromKey(value))}
+          value={openOn ?? ""}
+          onValueChange={(value) => void pick(value as OpenOn)}
           disabled={openOn === undefined}
           className="flex flex-col gap-2.5"
         >
           {OPEN_ON_CHOICES.map((choice) => (
             <Radio.Item
-              key={key(choice.value)}
-              value={key(choice.value)}
+              key={choice.value}
+              value={choice.value}
               className="flex min-h-[52px] w-full items-center gap-2.5 rounded-[26px] border-2 border-brand-ink bg-white px-3 py-2 text-left hover:bg-brand-tint data-[state=checked]:bg-brand"
             >
               <span aria-hidden="true" className="flex h-5 w-5 flex-none items-center justify-center rounded-full border-2 border-brand-ink bg-white">
@@ -107,11 +104,11 @@ export function OpenOnMenu({ userId }: { userId: string }) {
     <>
       <Menu.Separator className="mx-2 my-1.5 h-[1.5px] bg-brand-line" />
       <Menu.Label className="px-3 pb-1 pt-1.5 text-[13px] font-bold">when you open tinerary, open on</Menu.Label>
-      <Menu.RadioGroup value={openOn === undefined ? "" : key(openOn)} onValueChange={(value) => void pick(fromKey(value))}>
+      <Menu.RadioGroup value={openOn ?? ""} onValueChange={(value) => void pick(value as OpenOn)}>
         {OPEN_ON_CHOICES.map((choice) => (
           <Menu.RadioItem
-            key={key(choice.value)}
-            value={key(choice.value)}
+            key={choice.value}
+            value={choice.value}
             disabled={openOn === undefined}
             onSelect={(event) => event.preventDefault()}
             className={cn("flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl px-3 text-[15px] font-semibold outline-none data-[highlighted]:bg-brand-tint", openOn === choice.value && "font-bold")}

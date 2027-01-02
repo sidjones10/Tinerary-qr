@@ -3,9 +3,8 @@ import { expect, test, type Page } from "@playwright/test"
 import { mock, resetMock, signIn, USER_ID } from "./helpers"
 
 /**
- * Story 119: what opens first. Signed out, the homepage; signed in, the next
- * plan, or full-screen discover when nothing is coming up; "open on" in
- * settings beats both. The first card is a plan for the person's city.
+ * Story 119: what opens first. Signed out, the homepage; signed in, full-screen
+ * discover, unless "open on" in settings says the next plan or home. The first card is a plan for the person's city.
  */
 const BASE = `http://localhost:${Number(process.env.E2E_PORT || 3100)}`
 const JO = "abababab-abab-4bab-8bab-abababababab"
@@ -35,6 +34,7 @@ const plan = (over = {}) => ({
 })
 const answer = (over = {}) => [{ open_on: null, plan_id: null, plan_slug: null, event_places: [], trip_places: [], ...over }]
 const withPlan = { plan_id: PLAN, plan_slug: SLUG }
+const next = { ...withPlan, open_on: "next" }
 
 async function seed(opening: unknown, rpc: Record<string, unknown> = {}, trip = plan()) {
   await resetMock(
@@ -119,8 +119,8 @@ test("no plan for their city: discover's own first card and no label", async ({ 
   await expect(full(page).locator("[data-near]")).toHaveCount(0)
 })
 
-test("a plan next week: opens on it, 'in 7 days' at the top; home is one tap away and stays", async ({ page, context, baseURL }) => {
-  await seed(answer(withPlan))
+test("set to whatever's next, with a plan next week: opens on it, 'in 7 days' at the top; home is one tap away and stays", async ({ page, context, baseURL }) => {
+  await seed(answer(next))
   await signIn(context, baseURL!)
   await page.goto("/")
   await expect(page).toHaveURL(new RegExp(`/p/${SLUG}$`))
@@ -156,8 +156,8 @@ test("someone who found the plan on discover isn't told how many days", async ({
   await expect(page.getByText("in 7 days", { exact: true })).toHaveCount(0)
 })
 
-test("set to discover, it opens on discover anyway; set to my plans, on home", async ({ page, context, baseURL }) => {
-  await seed(answer({ ...withPlan, open_on: "discover" }))
+test("nothing picked, it opens on discover even with a plan next week; set to my plans, on home", async ({ page, context, baseURL }) => {
+  await seed(answer(withPlan))
   await signIn(context, baseURL!)
   await page.goto("/")
   await expect(full(page)).toBeVisible()
@@ -169,7 +169,7 @@ test("set to discover, it opens on discover anyway; set to my plans, on home", a
 })
 
 test("a plan waiting for the emailed link is never skipped", async ({ page, context, baseURL }) => {
-  await seed(answer(withPlan))
+  await seed(answer(next))
   await signIn(context, baseURL!)
   await context.addInitScript(() => {
     const entry = { key: "w1", kind: "plan", title: "TEST waiting", email: "other@example.com", path: "/start", createdAt: Date.now(), expiresAt: Date.now() + 86_400_000 }
@@ -192,13 +192,13 @@ test("settings: 'open on' saves as it's tapped, and says where 'near you' comes 
   await seed(answer({ event_places: ["San Antonio, TX"] }))
   await signIn(context, baseURL!)
   await page.goto("/settings?section=open-on")
-  await expect(page.getByRole("radio", { name: /whatever’s next/ })).toBeChecked()
+  await expect(page.getByRole("radio", { name: "discover, full screen" })).toBeChecked()
   await expect(page.getByText("we use the city from your plans, never your location.")).toBeVisible()
   await page.getByRole("heading", { name: "near you" }).evaluate((el) => el.scrollIntoView({ block: "end" }))
   await shot(page, "settings")
-  await page.getByRole("radio", { name: "discover, full screen" }).click()
+  await page.getByRole("radio", { name: /whatever’s next/ }).click()
   await expect(page.getByText("saved.", { exact: true })).toBeVisible()
-  expect((await mock()).tables.user_preferences).toMatchObject([{ user_id: USER_ID, open_on: "discover" }])
+  expect((await mock()).tables.user_preferences).toMatchObject([{ user_id: USER_ID, open_on: "next" }])
   await largestText(page)
   expect(await overflow(page)).toBeLessThanOrEqual(1)
   // Every choice's words stay inside its box.
@@ -216,7 +216,7 @@ test("the same choice is under 'more' in full screen, only when signed in", asyn
   await signIn(context, baseURL!)
   await page.goto("/discover?view=full")
   await first(page).getByRole("button", { name: "more", exact: true }).first().click()
-  await expect(page.getByRole("menuitemradio", { name: "whatever’s next" })).toBeChecked()
+  await expect(page.getByRole("menuitemradio", { name: "discover, full screen" })).toBeChecked()
   await page.getByRole("menuitemradio", { name: "my plans" }).click()
   await expect(page.getByRole("menuitemradio", { name: "my plans" })).toBeChecked()
   await shot(page, "more-menu")

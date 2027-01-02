@@ -3,7 +3,7 @@ import { PGlite } from "@electric-sql/pglite"
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { ON_THE_PLAN_SCHEMA } from "./on-the-plan-schema"
 
-/** Story 119 (migration 148), in a real Postgres: which plan the app opens on, the setting, and opens by first screen. */
+/** Story 119 (migrations 148 and 152), in a real Postgres: which plan the app opens on, the setting, and opens by first screen. */
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`
 const [ME, FRIEND, ADMIN] = [1, 2, 3].map(id)
 const SHARE = "3f0c9a1b2c3d4e5f60718293a4b5c6d7"
@@ -27,7 +27,7 @@ CREATE FUNCTION is_excluded_account(u uuid) RETURNS boolean LANGUAGE sql STABLE 
 CREATE FUNCTION is_test_plan(u uuid) RETURNS boolean LANGUAGE sql STABLE AS $$ SELECT false $$;
 CREATE FUNCTION discover_view_metrics(a timestamptz, b timestamptz, c boolean) RETURNS TABLE (metric text, value bigint) LANGUAGE sql STABLE AS $$ SELECT 'discover_visits'::text, 0::bigint $$;
 `
-const FILES = ["098_home_plans", "123_stop_addresses", "130_private_notes", "132_on_the_plan", "142_group_chat_taps", "145_cohosts", "146_cohost_names", "148_first_screen"]
+const FILES = ["098_home_plans", "123_stop_addresses", "130_private_notes", "132_on_the_plan", "142_group_chat_taps", "145_cohosts", "146_cohost_names", "148_first_screen", "152_open_on_next"]
 
 let base: PGlite
 let db: PGlite
@@ -119,10 +119,12 @@ describe("my_opening()", () => {
     expect(await opening()).toMatchObject({ event_places: ["Austin, TX", "San Antonio, TX"], trip_places: ["Oaxaca, Mexico"] })
   })
 
-  it("carries the setting, which takes only its two values, and is closed when signed out", async () => {
+  it("carries the setting, which takes only its three values, and is closed when signed out", async () => {
     await db.query(`INSERT INTO user_preferences (user_id, open_on) VALUES ($1, 'discover')`, [ME])
     expect((await opening()).open_on).toBe("discover")
     await db.query(`UPDATE user_preferences SET open_on = 'plans'`)
+    await db.query(`UPDATE user_preferences SET open_on = 'next'`)
+    expect((await opening()).open_on).toBe("next")
     await db.query(`UPDATE user_preferences SET open_on = null`)
     await expect(db.query(`UPDATE user_preferences SET open_on = 'explore'`)).rejects.toThrow()
     await expect(as(null, `SELECT * FROM my_opening($1)`, [TODAY])).rejects.toThrow(/permission denied/)

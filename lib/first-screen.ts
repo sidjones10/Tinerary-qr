@@ -1,20 +1,23 @@
 /**
  * Story 119: what opens first.
  *
- * Signed out it is the homepage. Signed in it is their next plan, or
- * full-screen discover when nothing is coming up; "open on" in settings
- * overrides that either way. Only opening the app decides it: the "home" link
- * always goes home. The plan itself is picked in the database (my_opening,
- * migration 148); everything here is pure, or a small call around that.
+ * Signed out it is the homepage. Signed in it is full-screen discover, unless
+ * "open on" in settings says their next plan or home. Only opening the app
+ * decides it: the "home" link always goes home. The plan itself is picked in
+ * the database (my_opening, migration 148); everything here is pure, or a small
+ * call around that.
  */
 import { placeKey, samePlace, type PlaceKey } from "@/lib/place-key"
 import { tripPath } from "@/lib/trip-link"
 
-/** Null is the rule above. */
-export type OpenOn = "discover" | "plans" | null
+/** "next" is their next plan, or discover when nothing is coming up. */
+export type OpenOn = "next" | "discover" | "plans"
+
+/** For everyone who hasn't picked. */
+export const OPEN_ON_DEFAULT: OpenOn = "discover"
 
 export const OPEN_ON_CHOICES: { value: OpenOn; label: string; detail?: string }[] = [
-  { value: null, label: "whatever’s next", detail: "your plan if you have one, else discover" },
+  { value: "next", label: "whatever’s next", detail: "your plan if you have one, else discover" },
   { value: "discover", label: "discover, full screen" },
   { value: "plans", label: "my plans" },
 ]
@@ -34,7 +37,7 @@ export function toOpening(data: unknown): Opening | null {
   const row = Array.isArray(data) ? data[0] : null
   if (!row) return null
   return {
-    openOn: row.open_on === "discover" || row.open_on === "plans" ? row.open_on : null,
+    openOn: OPEN_ON_CHOICES.find((choice) => choice.value === row.open_on)?.value ?? OPEN_ON_DEFAULT,
     plan: row.plan_id ? { id: row.plan_id, slug: row.plan_slug ?? null } : null,
     eventPlaces: texts(row.event_places),
     tripPlaces: texts(row.trip_places),
@@ -53,7 +56,7 @@ export const DISCOVER_FULL_HREF = "/discover?view=full"
  */
 export function chooseScreen(opening: Opening | null, waiting: number): { screen: FirstScreen; href: string | null } {
   if (!opening || waiting > 0 || opening.openOn === "plans") return { screen: "my plans", href: null }
-  if (opening.openOn !== "discover" && opening.plan) return { screen: "plan", href: tripPath(opening.plan) }
+  if (opening.openOn === "next" && opening.plan) return { screen: "plan", href: tripPath(opening.plan) }
   return { screen: "discover", href: DISCOVER_FULL_HREF }
 }
 

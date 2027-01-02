@@ -4,20 +4,23 @@ import { daysUntil } from "@/lib/trip-dates"
 import { stealsPerVisit } from "@/lib/admin-metrics"
 
 /** Story 119: what opens first. */
-const opening = (over: Partial<Opening> = {}): Opening => ({ openOn: null, plan: null, eventPlaces: [], tripPlaces: [], ...over })
+const opening = (over: Partial<Opening> = {}): Opening => ({ openOn: "discover", plan: null, eventPlaces: [], tripPlaces: [], ...over })
 const PLAN = { id: "p1", slug: "lake" }
 
 describe("which screen opens", () => {
-  it("the soonest plan, else full-screen discover", () => {
-    expect(chooseScreen(opening({ plan: PLAN }), 0)).toEqual({ screen: "plan", href: "/p/lake" })
-    expect(chooseScreen(opening(), 0)).toEqual({ screen: "discover", href: "/discover?view=full" })
+  it("full-screen discover for anyone who hasn't picked, plan or no plan", () => {
+    const row = { open_on: null, plan_id: "p1", plan_slug: "lake", event_places: [], trip_places: [] }
+    expect(chooseScreen(toOpening([row]), 0)).toEqual({ screen: "discover", href: "/discover?view=full" })
+    expect(chooseScreen(toOpening([{ ...row, plan_id: null }]), 0).screen).toBe("discover")
   })
-  it("the setting beats the rule both ways", () => {
-    expect(chooseScreen(opening({ plan: PLAN, openOn: "discover" }), 0).screen).toBe("discover")
+  it("what they picked wins: whatever's next is the soonest plan, else discover", () => {
+    const next = toOpening([{ open_on: "next", plan_id: "p1", plan_slug: "lake", event_places: [], trip_places: [] }])
+    expect(chooseScreen(next, 0)).toEqual({ screen: "plan", href: "/p/lake" })
+    expect(chooseScreen(opening({ openOn: "next" }), 0).screen).toBe("discover")
     expect(chooseScreen(opening({ openOn: "plans" }), 0)).toEqual({ screen: "my plans", href: null })
   })
   it("a plan waiting to be confirmed is shown first, whatever the setting", () => {
-    expect(chooseScreen(opening({ plan: PLAN }), 1).href).toBeNull()
+    expect(chooseScreen(opening({ plan: PLAN, openOn: "next" }), 1).href).toBeNull()
     expect(chooseScreen(opening({ openOn: "discover" }), 2).href).toBeNull()
   })
   it("home, as before, when the answer isn't known", () => {
@@ -26,7 +29,7 @@ describe("which screen opens", () => {
   })
   it("reads the database's row", () => {
     expect(toOpening([{ open_on: "nope", plan_id: "p1", plan_slug: null, event_places: ["Austin, TX"], trip_places: null }])).toEqual({
-      openOn: null, plan: { id: "p1", slug: null }, eventPlaces: ["Austin, TX"], tripPlaces: [],
+      openOn: "discover", plan: { id: "p1", slug: null }, eventPlaces: ["Austin, TX"], tripPlaces: [],
     })
   })
 })

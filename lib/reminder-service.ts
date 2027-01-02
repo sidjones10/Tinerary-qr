@@ -270,6 +270,7 @@ async function answersByPlan(
     .select("itinerary_id, invitee_id, status")
     .in("itinerary_id", itineraryIds)
     .in("status", ["accepted", "tentative"])
+    .is("removed_at", null)
   if (error) console.error("Error fetching answers for reminders:", error)
   for (const row of data ?? []) {
     const list = byPlan.get(row.itinerary_id) ?? []

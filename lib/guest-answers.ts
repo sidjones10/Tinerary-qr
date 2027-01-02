@@ -81,7 +81,7 @@ export async function fetchPlanAnswers(tripId: string): Promise<PlanAnswer[]> {
   return toPlanAnswers(data)
 }
 
-/** Takes the person off the plan. The answer itself is kept. */
+/** Takes the person off the plan, unless they co-host it: then only their answer goes. The answer itself is kept. */
 export async function removePlanAnswer(answer: Pick<PlanAnswer, "kind" | "id">): Promise<void> {
   const { data, error } = await createClient().rpc("trip_answer_remove", { p_kind: answer.kind, p_id: answer.id })
   if (error || data !== true) throw new Error("not removed")

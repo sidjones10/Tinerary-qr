@@ -111,7 +111,7 @@ export async function POST(
             role: "member",
             joined_at: new Date().toISOString(),
           },
-          { onConflict: "itinerary_id,user_id" }
+          { onConflict: "itinerary_id,user_id", ignoreDuplicates: true }
         )
 
       if (attendeeError) {
@@ -124,6 +124,7 @@ export async function POST(
         .delete()
         .eq("itinerary_id", invitation.itinerary_id)
         .eq("user_id", user.id)
+        .eq("role", "member") // a co-host stays one
     }
 
     // Notify the inviter about the response

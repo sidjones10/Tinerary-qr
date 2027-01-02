@@ -13,6 +13,7 @@ export const COHOST_COPY = {
   emailLine: "or by email. they get the plan’s link and sign in to edit.",
   noPeople: "nobody on the plan has an account yet. someone who gave just a first name can’t edit, so add them by email.",
   waiting: "hasn’t signed in yet",
+  noAnswer: "co-host, no answer",
   /** On the plan, for the co-host. */
   you: "you’re a co-host. add stops, or change the ones here.",
   edit: "edit stops",
@@ -34,6 +35,8 @@ export interface CohostPerson {
   firstName: string
   /** Only when two people here share a first name. */
   username: string | null
+  /** A co-host who hasn't answered, or whose answer the owner removed. */
+  noAnswer?: boolean
 }
 
 export interface PlanCohosts {
@@ -54,7 +57,7 @@ export function toPlanCohosts(data: any): PlanCohosts | null {
     return { userId: String(r.user_id), firstName, username: shared && r.username ? String(r.username) : null }
   }
   return {
-    cohosts: rows(data.cohosts).map(person),
+    cohosts: rows(data.cohosts).map((r) => ({ ...person(r), noAnswer: r.no_answer === true })),
     waiting: rows(data.waiting).map((r) => ({ id: String(r.id), email: String(r.email) })),
     people: rows(data.people).map(person),
   }

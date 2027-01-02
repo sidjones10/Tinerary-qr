@@ -36,7 +36,7 @@ CREATE FUNCTION touch_invitation_answer() RETURNS trigger LANGUAGE plpgsql AS $$
 begin if new.status is distinct from old.status then new.updated_at := now(); end if; return new; end $$;
 CREATE TRIGGER itinerary_invitations_touch_answer BEFORE UPDATE ON itinerary_invitations FOR EACH ROW EXECUTE FUNCTION touch_invitation_answer();
 `
-const FILES = ["098_home_plans", "123_stop_addresses", "130_private_notes", "132_on_the_plan", "142_group_chat_taps", "145_cohosts", "146_cohost_names", "147_extras_for_the_group", "151_one_answer"]
+const FILES = ["098_home_plans", "123_stop_addresses", "130_private_notes", "132_on_the_plan", "142_group_chat_taps", "145_cohosts", "146_cohost_names", "147_extras_for_the_group", "151_one_answer", "153_answer_only"]
 
 let base: PGlite
 let db: PGlite
@@ -287,5 +287,80 @@ describe("the weekly number", () => {
     await settle(TESTER, OTHER_DEVICE)
     expect(await adoptedCount()).toBe(2)
     expect(await adoptedCount(true)).toBe(3)
+  })
+})
+
+describe("removing a co-host's answer (migration 153)", () => {
+  /** A co-host by email who signed in, so is in. Returns their answer's id. */
+  async function cohost() {
+    await invite()
+    await settle(NEWBIE, null)
+    return (await rows(`SELECT id FROM itinerary_invitations WHERE invitee_id = $1`, [NEWBIE]))[0].id as string
+  }
+  const remove = (answer: string) => value<boolean>(OWNER, "trip_answer_remove('account', $1)", [answer])
+  const listed = async () => (await value<any>(OWNER, "plan_cohosts($1)", [PLAN])).cohosts
+  const isCohost = (who: string) => value<boolean>(null, "is_itinerary_cohost($1, $2)", [PLAN, who])
+  const access = (who: string) => value<any>(who, "plan_access($1, NULL, $2)", [PLAN, SHARE])
+
+  it("takes the answer and leaves the co-host, and the owner's list says so", async () => {
+    const answer = await cohost()
+    expect(await listed()).toMatchObject([{ user_id: NEWBIE, no_answer: false }])
+    expect(await remove(answer)).toBe(true)
+    expect(await answers()).toEqual([])
+    expect(await listed()).toMatchObject([{ user_id: NEWBIE, no_answer: true }])
+    expect(await isCohost(NEWBIE)).toBe(true)
+    expect(await access(NEWBIE)).toMatchObject({ role: "group", cohost: true, can_answer: true })
+    // Not in any more: on the page, in expenses, or on either home.
+    expect(await as(OWNER, `SELECT * FROM trip_whos_in($1)`, [PLAN])).toEqual([])
+    expect(await value(OWNER, "trip_is_going($1, $2)", [PLAN, NEWBIE])).toBe(false)
+    expect((await as(OWNER, `SELECT going_count FROM home_plans() WHERE id = $1`, [PLAN]))[0].going_count).toBe(0)
+    expect((await as(NEWBIE, `SELECT my_answer, cohost FROM home_plans() WHERE id = $1`, [PLAN]))[0]).toEqual({ my_answer: null, cohost: true })
+    // The answer itself is kept, and signing in again doesn't bring it back.
+    expect(await rows(`SELECT status FROM itinerary_invitations WHERE removed_at IS NOT NULL`)).toEqual([{ status: "accepted" }])
+    await settle(NEWBIE, null)
+    expect(await answers()).toEqual([])
+  })
+
+  it("they can answer again", async () => {
+    await remove(await cohost())
+    expect(await value<any>(NEWBIE, "rsvp_to_event($1, 'tentative', NULL, 1, $2)", [PLAN, SHARE])).toMatchObject({ success: true })
+    expect(await answers()).toMatchObject([{ kind: "account", response: "maybe" }])
+    expect(await listed()).toMatchObject([{ no_answer: false }])
+  })
+
+  it("an answer given as a guest since then is theirs; an older one isn't", async () => {
+    const answer = await cohost()
+    await guest("Priya", "going", 5)
+    await remove(answer)
+    expect(await settle(NEWBIE)).toBe(0)
+    await db.query(`UPDATE guest_rsvps SET response = 'maybe', updated_at = now() + interval '1 second'`)
+    expect(await settle(NEWBIE)).toBe(1)
+    expect(await answers()).toMatchObject([{ kind: "account", response: "maybe" }])
+  })
+
+  it("the answer and then the co-hosting: off the plan", async () => {
+    await remove(await cohost())
+    expect(await value(OWNER, "cohost_remove($1, $2)", [PLAN, NEWBIE])).toBe(true)
+    expect(await access(NEWBIE)).toMatchObject({ role: "visitor", cohost: false, can_answer: false })
+    expect(await rows(`SELECT 1 FROM itinerary_attendees`)).toEqual([])
+  })
+
+  it("a co-host picked from the plan keeps it too", async () => {
+    await account(MAYA, "accepted", 3)
+    await value(OWNER, "cohost_add($1, $2)", [PLAN, MAYA])
+    const [{ id: answer }] = await rows(`SELECT id FROM itinerary_invitations WHERE invitee_id = $1`, [MAYA])
+    await remove(answer)
+    expect(await isCohost(MAYA)).toBe(true)
+    expect(await listed()).toMatchObject([{ first_name: "Maya", no_answer: true }])
+  })
+
+  it("anyone else is still taken off the plan, and it leaves their home", async () => {
+    await account(MAYA, "accepted", 3)
+    const [{ id: answer }] = await rows(`SELECT id FROM itinerary_invitations WHERE invitee_id = $1`, [MAYA])
+    await remove(answer)
+    expect(await access(MAYA)).toMatchObject({ role: "visitor", can_answer: false })
+    expect(await value<any>(MAYA, "rsvp_to_event($1, 'accepted', NULL, 1, $2)", [PLAN, SHARE])).toMatchObject({ success: false, error: "Removed" })
+    expect(await as(MAYA, `SELECT id FROM home_plans()`)).toEqual([])
+    expect((await as(OWNER, `SELECT going_count FROM home_plans() WHERE id = $1`, [PLAN]))[0].going_count).toBe(0)
   })
 })

@@ -110,6 +110,7 @@ export async function DELETE(
         .delete()
         .eq("itinerary_id", invitation.itinerary_id)
         .eq("user_id", invitation.invitee_id)
+        .eq("role", "member") // a co-host stays one: only the co-hosts box ends that
     }
 
     // Delete the invitation

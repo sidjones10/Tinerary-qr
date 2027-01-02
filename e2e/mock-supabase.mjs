@@ -292,7 +292,11 @@ export function startMock() {
       const invited = table("itinerary_invitations").filter((v) => v.itinerary_id === trip.id && !v.removed_at && !v.held && v.status !== "declined" && counts(v.joined_via, trip.show_on_discover === true))
       const people = [...new Set([...attendees.map((a) => a.user_id), ...invited.map((v) => v.invitee_id)])].filter((id) => !cohosts.includes(id))
       return {
-        cohosts: cohosts.map(person),
+        // Migration 153: a co-host with no answer, or whose answer was removed.
+        cohosts: cohosts.map((id) => ({
+          ...person(id),
+          no_answer: !table("itinerary_invitations").some((v) => v.itinerary_id === trip.id && v.invitee_id === id && !v.removed_at && ["accepted", "tentative", "declined"].includes(v.status) && counts(v.joined_via, trip.show_on_discover === true)),
+        })),
         waiting: table("cohost_invites").filter((c) => c.itinerary_id === trip.id && !c.claimed_at && !c.cancelled_at).map((c) => ({ id: c.id, email: c.email })),
         people: people.map(person),
       }
@@ -307,7 +311,8 @@ export function startMock() {
     cohost_remove: (args, user) => {
       const row = table("itinerary_attendees").find((a) => a.itinerary_id === args?.p_itinerary_id && a.user_id === args?.p_user_id && a.role === "admin")
       if (!row || table("itineraries").find((t) => t.id === row.itinerary_id)?.user_id !== user) return false
-      row.role = "member"
+      if (table("itinerary_invitations").some((v) => v.itinerary_id === row.itinerary_id && v.invitee_id === row.user_id && v.status === "accepted" && !v.removed_at)) row.role = "member"
+      else table("itinerary_attendees").splice(table("itinerary_attendees").indexOf(row), 1)
       return true
     },
     cohost_invite: (args, user) => {

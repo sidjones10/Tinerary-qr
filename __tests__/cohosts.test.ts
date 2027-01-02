@@ -20,11 +20,11 @@ describe("the co-host email (story 118)", () => {
 describe("the owner's list", () => {
   it("shows a username only when two people share a first name", () => {
     const list = toPlanCohosts({
-      cohosts: [{ user_id: "a", first_name: "Maya", username: "maya_r" }],
+      cohosts: [{ user_id: "a", first_name: "Maya", username: "maya_r", no_answer: true }],
       people: [{ user_id: "b", first_name: "maya", username: "mayab" }, { user_id: "c", first_name: "Jo", username: "jo" }],
       waiting: [{ id: "w", email: "x@y.test" }],
     })!
-    expect(list.cohosts[0].username).toBe("maya_r")
+    expect(list.cohosts[0]).toMatchObject({ username: "maya_r", noAnswer: true })
     expect(list.people.map((p) => p.username)).toEqual(["mayab", null])
     expect(list.waiting).toEqual([{ id: "w", email: "x@y.test" }])
   })

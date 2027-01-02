@@ -1004,6 +1004,9 @@ export function TripPageView({
   // Story 64: each day of a trip shows its first few photos, with "see all".
   const [photos, setPhotos] = useState<TripPhoto[]>([])
   const [photoFocus, setPhotoFocus] = useState<PhotoFocus | null>(null)
+  // The owner's answers and co-hosts lists each reload when the other changes.
+  const [answersChanged, setAnswersChanged] = useState(0)
+  const [cohostsChanged, setCohostsChanged] = useState(0)
   const photoPlan = useMemo(
     () => ({ isTrip: trip.isTrip, start: trip.start_date, end: trip.end_date, planDays: trip.days.map((d) => d.day) }),
     [trip.isTrip, trip.start_date, trip.end_date, trip.days],
@@ -1251,9 +1254,22 @@ export function TripPageView({
               {kind === "owner" && isOwner && signedIn && <AskFirstSwitch trip={trip} />}
               {kind === "owner" && isOwner && signedIn && !trip.listed && <StealSwitch trip={trip} />}
               {isOwner && signedIn && rows !== null && (
-                <PlanAnswers tripId={trip.id} refreshKey={rows.map((r) => r.response).join(",")} onChanged={rsvp.reload} />
+                <PlanAnswers
+                  tripId={trip.id}
+                  refreshKey={`${rows.map((r) => r.response).join(",")}:${cohostsChanged}`}
+                  onChanged={() => {
+                    rsvp.reload()
+                    setAnswersChanged((n) => n + 1)
+                  }}
+                />
               )}
-              {isOwner && signedIn && rows !== null && <Cohosts tripId={trip.id} refreshKey={rows.map((r) => r.response).join(",")} />}
+              {isOwner && signedIn && rows !== null && (
+                <Cohosts
+                  tripId={trip.id}
+                  refreshKey={`${rows.map((r) => r.response).join(",")}:${answersChanged}`}
+                  onChanged={() => setCohostsChanged((n) => n + 1)}
+                />
+              )}
               {asking && (
                 <div className="hidden lg:block">
                   <Ask rsvp={rsvp} signedIn={signedIn} hint="no sign-up. just a first name." madeBy={trip.host_name || "someone"} />

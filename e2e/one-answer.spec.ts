@@ -174,3 +174,36 @@ test("the owner sees a guest and an account with one first name marked, and can 
   await expect(rows).toHaveCount(2)
   await expect(page.getByText("possible duplicate")).toHaveCount(0)
 })
+
+test("removing a co-host's answer keeps them a co-host, and the list says so", async ({ page, context, baseURL }) => {
+  const IRENA = "abababab-abab-4bab-8bab-abababababab"
+  await seed(USER_ID, {
+    itinerary_invitations: [{ id: "20120120-1201-4120-8120-000000000501", itinerary_id: TRIP_ID, invitee_id: IRENA, status: "accepted", joined_via: "owner" }],
+    itinerary_attendees: [{ id: "20120120-1201-4120-8120-000000000801", itinerary_id: TRIP_ID, user_id: IRENA, role: "admin", only_cohost: false }],
+  })
+  await mock({ seed: { profiles: [{ id: IRENA, name: "irena", username: "irena" }] } })
+  await signIn(context, baseURL!)
+  await page.goto(`/p/${SHARE_LINK}`)
+  const rows = page.getByRole("list", { name: "answers", exact: true }).getByRole("listitem")
+  const cohosts = page.getByRole("list", { name: "co-hosts", exact: true }).getByRole("listitem")
+  await expect(rows).toHaveCount(1)
+  await expect(rows).not.toContainText("no answer")
+  await rows.getByRole("button", { name: /^remove/ }).click()
+  await rows.getByRole("button", { name: /^yes, remove/ }).click()
+  await expect(rows).toHaveText("irena · co-host, no answer")
+  await expect(rows.getByRole("button")).toHaveCount(0)
+  await expect(cohosts).toHaveCount(1)
+  expect((await mock()).tables.itinerary_attendees[0].role).toBe("admin")
+  await rows.scrollIntoViewIfNeeded()
+  await shot(page, "co-host-no-answer")
+  await largestText(page)
+  await rows.scrollIntoViewIfNeeded()
+  await shot(page, "co-host-no-answer-largest-text")
+
+  // Then the co-hosting: gone from both lists without a reload.
+  await page.reload()
+  await cohosts.getByRole("button", { name: /^remove/ }).click()
+  await cohosts.getByRole("button", { name: /^yes, remove/ }).click()
+  await expect(cohosts).toHaveCount(0)
+  await expect(rows).toHaveCount(0)
+})

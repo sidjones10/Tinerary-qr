@@ -2,13 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { answerLabel, approvePlanAnswer, fetchPlanAnswers, planDuplicateNote, removePlanAnswer, type PlanAnswer } from "@/lib/guest-answers"
+import { COHOST_COPY, fetchPlanCohosts, type CohostPerson } from "@/lib/cohosts"
 import { RemoveButton } from "./remove-button"
 
 /**
  * For the person who made the plan (story 91): every answer, from people
  * with an account and people who gave just a first name, with "remove"
  * beside each. Answers waiting for an ok ("ask me before a new person sees
- * details") come first, with "let them in". Two guests, or a guest and an account, with one name are both
+ * details") come first, with "let them in". A co-host with no answer is listed
+ * last, saying so. Two guests, or a guest and an account, with one name are both
  * kept and marked.
  */
 export function PlanAnswers({
@@ -22,21 +24,27 @@ export function PlanAnswers({
   onChanged: () => void
 }) {
   const [answers, setAnswers] = useState<PlanAnswer[]>([])
+  const [cohosts, setCohosts] = useState<CohostPerson[]>([])
   const [failed, setFailed] = useState("")
 
   const load = useCallback(async () => {
-    setAnswers(await fetchPlanAnswers(tripId))
+    const [list, people] = await Promise.all([fetchPlanAnswers(tripId), fetchPlanCohosts(tripId)])
+    return () => {
+      setAnswers(list)
+      setCohosts(people?.cohosts ?? [])
+    }
   }, [tripId])
 
   useEffect(() => {
     let cancelled = false
-    fetchPlanAnswers(tripId).then((list) => !cancelled && setAnswers(list))
+    load().then((show) => !cancelled && show())
     return () => {
       cancelled = true
     }
-  }, [tripId, refreshKey])
+  }, [load, refreshKey])
 
-  if (answers.length === 0) return null
+  const unanswered = cohosts.filter((p) => p.noAnswer)
+  if (answers.length === 0 && unanswered.length === 0) return null
   const note = planDuplicateNote(answers)
 
   return (
@@ -44,6 +52,7 @@ export function PlanAnswers({
       <h3 className="font-display text-base font-bold leading-6">answers</h3>
       <p className="text-[13px] leading-[18px] text-brand-muted">
         everyone who answered. only you see this list. remove takes someone off the plan.
+        {cohosts.length > 0 && " a co-host stays a co-host."}
       </p>
       {answers.some((a) => !a.counts) && (
         <p className="text-[13px] leading-[18px] text-brand-muted">
@@ -80,7 +89,8 @@ export function PlanAnswers({
                     setFailed("")
                     try {
                       await approvePlanAnswer(a)
-                      await load()
+                      const show = await load()
+                      show()
                       onChanged()
                     } catch {
                       setFailed("that didn’t save. try again.")
@@ -94,10 +104,20 @@ export function PlanAnswers({
                 what={`${a.first_name}’s answer`}
                 onRemove={async () => {
                   await removePlanAnswer(a)
-                  await load()
+                  const show = await load()
+                  show()
                   onChanged()
                 }}
               />
+            </span>
+          </li>
+        ))}
+        {unanswered.map((p) => (
+          <li key={p.userId} className="flex min-h-[44px] flex-wrap items-center border-b-[1.5px] border-brand-line py-1 text-sm last:border-b-0">
+            <span className="min-w-0 break-words">
+              <span className="as-typed font-semibold">{p.firstName}</span>
+              {p.username && <span className="as-typed text-brand-muted"> @{p.username}</span>}
+              <span className="text-brand-muted"> · {COHOST_COPY.noAnswer}</span>
             </span>
           </li>
         ))}

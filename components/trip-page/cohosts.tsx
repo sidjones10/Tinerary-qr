@@ -30,7 +30,16 @@ function Name({ person }: { person: CohostPerson }) {
  * Story 118: the owner picks co-hosts from the people on the plan who have an
  * account, or by email, and removes them with the same control as an answer.
  */
-export function Cohosts({ tripId, refreshKey }: { tripId: string; /** Changes when the answers on the page do. */ refreshKey: string }) {
+export function Cohosts({
+  tripId,
+  refreshKey,
+  onChanged,
+}: {
+  tripId: string
+  /** Changes when the answers on the page do. */
+  refreshKey: string
+  onChanged: () => void
+}) {
   const [list, setList] = useState<PlanCohosts | null>(null)
   const [picking, setPicking] = useState(false)
   const [email, setEmail] = useState("")
@@ -56,6 +65,7 @@ export function Cohosts({ tripId, refreshKey }: { tripId: string; /** Changes wh
     try {
       await addCohost(tripId, person.userId)
       await load()
+      onChanged()
       setPicking(false)
       setNote(`${person.firstName} can edit stops now.`)
     } catch {
@@ -97,6 +107,7 @@ export function Cohosts({ tripId, refreshKey }: { tripId: string; /** Changes wh
                   await removeCohost(tripId, person.userId)
                   setNote(`${person.firstName} can’t edit any more. the stops they added stay.`)
                   await load()
+                  onChanged()
                 }}
               />
             </li>
